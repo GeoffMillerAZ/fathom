@@ -28,10 +28,14 @@ var _ = registerVerbTest(verbTest{
 		{"TestInputs", jsonTags(compose.TestInputsUsed{})},
 		{"TestInputArc", jsonTags(compose.TestInputArc{})},
 		{"TestInputEnv", jsonTags(compose.TestInputEnv{})},
+	}, "affected-keys": {
+		{"UnitKey", jsonTags(compose.UnitKey{})},
+		{"Unknown", jsonTags(compose.UnitKeyUnknown{})},
 	}},
 	Goldens: []verbGolden{
 		{"affected", []string{"affected", "-root", graphRoot, "lib/lib.go"}},
 		{"affected", []string{"affected", "-root", graphRoot, "-kinds", "deps,links,order", "ts/util.ts"}},
+		{"affected-keys", []string{"affected", "-keys", "-root", graphRoot, "-toolchain", "go1"}},
 	},
 })
 
@@ -179,6 +183,48 @@ func TestAffectedTestInputFlags(t *testing.T) {
 		{"-observed", "", "lib/lib.go"},
 	} {
 		if _, _, code := runGraph(t, append([]string{"affected", "-root", graphRoot}, args...)...); code != 2 {
+			t.Errorf("%v: exit %d, want 2", args, code)
+		}
+	}
+}
+
+// The build of a test names no release, so the reader is an unknown part.
+func TestAffectedKeysVerb(t *testing.T) {
+	was := buildVersion
+	defer func() { buildVersion = was }()
+	root := t.TempDir()
+	for name, body := range map[string]string{"go.mod": "module example.test/m\n", "a/a.go": "package a\n", "a/a_test.go": "package a\n"} {
+		at := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for version, unknown := range map[string]string{"": "observed reader toolchain", "v1.0.0": "observed toolchain"} {
+		buildVersion = func() string { return version }
+		out, errw, code := runGraph(t, "affected", "-keys", "-root", root)
+		var d affectedKeysReport
+		if err := json.Unmarshal([]byte(out), &d); err != nil || code != 0 || len(d.Units) != 1 {
+			t.Fatalf("exit %d %v: %s%s", code, err, out, errw)
+		}
+		var parts []string
+		for _, u := range d.Units[0].Unknown {
+			parts = append(parts, u.Part)
+		}
+		if got := strings.Join(parts, " "); got != unknown || !d.Units[0].Partial {
+			t.Errorf("version %q: %q, want %q", version, got, unknown)
+		}
+		if err := validator(t, "affected-keys")([]byte(out)); err != nil {
+			t.Error(err)
+		}
+		if again, _, _ := runGraph(t, "affected", "-keys", "-root", root); again != out {
+			t.Error("a rerun differs")
+		}
+	}
+	for _, args := range [][]string{{"-keys", "a/a.go"}, {"-keys", "-kinds", "deps"}, {"-toolchain", "go1", "a/a.go"}} {
+		if _, _, code := runGraph(t, append([]string{"affected", "-root", root}, args...)...); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)
 		}
 	}

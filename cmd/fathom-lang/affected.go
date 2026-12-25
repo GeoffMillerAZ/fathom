@@ -20,6 +20,8 @@ const affectedUsage = `usage:
   fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
                        [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...
+  fathom-lang affected -keys [-toolchain VALUE] [-observed DIR] [-declared FILE]
+                       [-root DIR] [-go-config GOOS/GOARCH/cgo0|cgo1] [-max-memory SIZE]
 
 Print the files that a change to the PATHs may reach. "core" is the PATHs and
 what reaches them through files read whole: no file on the way has a stop that
@@ -83,6 +85,17 @@ Read the tree after the change. For other PATHs, one that is not in it, such as
 a deleted file, is a stopper, the superset is then every file, and the exit code
 is 1. For a deleted file, also run the verb on the tree before the change. With
 -kinds deps, arcs go through a proven Go package to its files.
+
+-keys takes no PATH and prints one input key for each folder with a _test.go
+file, so a caller can tell that nothing a test rests on changed. A key covers the
+Go files of the folder, the non-test files of every package it imports directly
+or not, embedded files, their C, assembly and .syso files, go.mod, go.sum,
+go.work, go.work.sum, the observed and declared reads, the reader identity, the
+-toolchain value, the program pins, -go-config and a hash of the value of each
+declared env name. An observed folder counts by the names and types of its
+children. "unknown" lists what no key byte stands for. A key with such a part is
+"partial" and never equals a whole key. The key is evidence, not a proof that a
+test passes. Nothing is stored or run, and the skip is the caller's decision.
 `
 
 type affectedReport struct {
@@ -107,9 +120,11 @@ var _ = registerVerb(verbRecord{
 	Name: "affected",
 	Usage: `  fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
-                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...`,
+                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...
+  fathom-lang affected -keys [-toolchain VALUE] [-observed DIR] [-declared FILE]
+                       [-root DIR] [-go-config GOOS/GOARCH/cgo0|cgo1] [-max-memory SIZE]`,
 	Run:         cmdAffected,
-	Schemas:     []string{"affected"},
+	Schemas:     []string{"affected", "affected-keys"},
 	Provisional: true,
 })
 
@@ -118,11 +133,19 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
 	observed := flags.String("observed", "", "directory of Go test logs")
 	declared := flags.String("declared", "", "file of declared test inputs")
+	keys := flags.Bool("keys", false, "print one input key for each test package")
+	toolchain := flags.String("toolchain", "", "name of the Go toolchain, for -keys")
 	if help, err := parseGraphFlags(flags, args, affectedUsage, out); help || err != nil {
 		return err
 	}
 	ctx = common.bounds(ctx)
-	if flags.NArg() == 0 {
+	if !*keys && *toolchain != "" {
+		return usageError{errors.New("-toolchain needs -keys")}
+	}
+	if *keys && flags.NArg() > 0 {
+		return usageError{errors.New("affected -keys takes no PATH")}
+	}
+	if !*keys && flags.NArg() == 0 {
 		return usageError{errors.New("affected needs at least one PATH")}
 	}
 	run, err := common.run()
@@ -138,6 +161,20 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		chosen = chosen || f.Name == "kinds" || f.Name == "deps-kinds"
 		withInputs = withInputs || f.Name == "observed" || f.Name == "declared"
 	})
+	if *keys {
+		if named != nil || chosen {
+			return usageError{errors.New("-keys needs one root and no -kinds or -deps-kinds")}
+		}
+		var inputs compose.TestInputs
+		if withInputs {
+			given, err := testInputs(*observed, *declared)
+			if err != nil {
+				return err
+			}
+			inputs = *given
+		}
+		return affectedKeys(ctx, run.root, compose.UnitKeyOptions{Inputs: inputs, GoConfig: *goConfig, Toolchain: *toolchain}, out)
+	}
 	if withInputs {
 		if named != nil || chosen {
 			return usageError{errors.New("-observed and -declared need one root and no -kinds or -deps-kinds")}
@@ -286,6 +323,44 @@ func affectedGo(ctx context.Context, root, goConfig string, paths []string, inpu
 	}
 	if len(answer.Unread) > 0 {
 		return fmt.Errorf("%s was not read; see skipped paths%s", answer.Unread[0], stoppedBy(ctx, answer.Skipped))
+	}
+	return treeReadExit(ctx, answer.Skipped, "graph tree read incomplete; see skipped paths")
+}
+
+type affectedKeysReport struct {
+	SchemaVersion int               `json:"schema_version"`
+	GoConfig      string            `json:"go_config,omitzero"`
+	Units         []compose.UnitKey `json:"units"`
+	// Present when the test folders are not all known.
+	UnitsUnknown string     `json:"units_unknown,omitzero"`
+	FilesRead    int        `json:"files_read"`
+	Skipped      []linkSkip `json:"skipped"`
+}
+
+func affectedKeys(ctx context.Context, root string, opts compose.UnitKeyOptions, out io.Writer) error {
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return errors.New("cannot open the graph root")
+	}
+	defer repo.Close()
+	identity, err := readerIdentity(map[string]string{"verb": "affected -keys"})
+	if err != nil {
+		return err
+	}
+	// A build that names no released code gives no digest.
+	opts.Reader = identity.Digest
+	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
+	defer cancel()
+	limits := treeLimits(ctx)
+	answer, err := compose.ComputeUnitKeys(ctx, repo, opts, compose.Limits{Entries: limits.entries, Files: limits.files, Bytes: limits.bytes})
+	if err != nil {
+		return inputUsage(err)
+	}
+	if err := writeJSON(out, affectedKeysReport{
+		SchemaVersion: schemaVersion, GoConfig: opts.GoConfig, Units: answer.Units,
+		UnitsUnknown: answer.UnitsUnknown, FilesRead: answer.FilesRead, Skipped: answer.Skipped,
+	}); err != nil {
+		return err
 	}
 	return treeReadExit(ctx, answer.Skipped, "graph tree read incomplete; see skipped paths")
 }

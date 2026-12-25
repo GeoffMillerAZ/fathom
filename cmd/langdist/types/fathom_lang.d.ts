@@ -21,6 +21,34 @@ export interface Affected {
   "widened": Affected_AffectedFile[];
 }
 
+export interface AffectedKeys {
+  "files_read": number;
+  "go_config"?: string;
+  "schema_version": 1;
+  "skipped": AffectedKeys_skipped_item[];
+  "units": AffectedKeys_UnitKey[];
+  "units_unknown"?: string;
+}
+
+export interface AffectedKeys_UnitKey {
+  "key": string;
+  "partial": boolean;
+  "path": string;
+  "unknown": AffectedKeys_Unknown[];
+}
+
+export interface AffectedKeys_Unknown {
+  "code": string;
+  "name": string;
+  "part": "cgo" | "env" | "link" | "observed" | "observed-partial" | "program" | "reader" | "replace" | "stop" | "toolchain" | "unread";
+}
+
+export interface AffectedKeys_skipped_item {
+  "path": string;
+  "reason": string;
+  "subtree"?: boolean;
+}
+
 // Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
 export interface Affected_AffectedFile {
   "path": string;

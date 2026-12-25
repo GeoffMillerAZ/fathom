@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/affected-keys.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang affected -keys (provisional)",
+  "description": "One input key for each folder with a _test.go file. A key is evidence that nothing it covers changed. It proves no test result.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "go_config": {
+      "type": "string",
+      "description": "The one build of -go-config. Absent for every build."
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnitKey"
+      },
+      "description": "Sorted by path."
+    },
+    "units_unknown": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the test folders are not all known. Absent when they are."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "subtree": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ]
+      },
+      "description": "Tree paths not read."
+    }
+  },
+  "required": [
+    "schema_version",
+    "units",
+    "files_read",
+    "skipped"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UnitKey": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "partial": {
+          "type": "boolean",
+          "description": "unknown is not empty. Such a key never equals a whole one."
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Unknown"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "key",
+        "partial",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "Unknown": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "enum": [
+            "cgo",
+            "env",
+            "link",
+            "observed",
+            "observed-partial",
+            "program",
+            "reader",
+            "replace",
+            "stop",
+            "toolchain",
+            "unread"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "A path or a name, never a value."
+        },
+        "code": {
+          "type": "string",
+          "description": "A stop code, or empty."
+        }
+      },
+      "required": [
+        "part",
+        "name",
+        "code"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

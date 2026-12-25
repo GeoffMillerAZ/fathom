@@ -842,3 +842,52 @@ func (t Tree) StopSeeds(b *Graph, seeds []string)
     StopSeeds keeps the stops of a seed that lies outside the named Go build.
     It does nothing when no build was named.
 
+type UnitKey struct {
+	Path    string           `json:"path"`
+	Key     string           `json:"key"`
+	Partial bool             `json:"partial"`
+	Unknown []UnitKeyUnknown `json:"unknown"`
+}
+    UnitKey is the input key of the tests of one package folder. Partial
+    says Unknown is not empty, and the key then never equals a whole one.
+    Provisional.
+
+type UnitKeyOptions struct {
+	Inputs TestInputs
+	// GoConfig names the one build, such as linux/amd64/cgo0, or is empty.
+	GoConfig string
+	// Toolchain names the Go toolchain, and Reader is the identity digest of
+	// the build that reads. An empty one is an unknown part.
+	Toolchain string
+	Reader    string
+	// LookupEnv gives the current value of a variable. Nil is os.LookupEnv.
+	LookupEnv func(string) (string, bool)
+}
+    UnitKeyOptions is what a unit key rests on beside the tree. Provisional.
+
+type UnitKeyUnknown struct {
+	Part string `json:"part"`
+	Name string `json:"name"`
+	Code string `json:"code"`
+}
+    UnitKeyUnknown is one part of a unit that no key byte stands for. Part is
+    the kind, Name a position or a name, and Code a stop code. Provisional.
+
+type UnitKeys struct {
+	Units []UnitKey
+	// UnitsUnknown says why the folders are not all known, and is empty when
+	// they are.
+	UnitsUnknown string
+	FilesRead    int
+	Skipped      []view.TreeSkip
+}
+    UnitKeys is one key for each folder with a _test.go file. Provisional.
+
+func ComputeUnitKeys(ctx context.Context, repo *os.Root, opts UnitKeyOptions, limits Limits) (UnitKeys, error)
+    ComputeUnitKeys gives each test package folder a depgraph.InputKey over
+    the Go files of the folder, the non-test files of the packages it imports,
+    the files they embed, their other build files, the module and work files,
+    the observed and declared reads, the reader, the toolchain, the program
+    pins and hashed environment values. A key is evidence that nothing it covers
+    changed. It proves no test result. Nothing is stored or run. Provisional.
+

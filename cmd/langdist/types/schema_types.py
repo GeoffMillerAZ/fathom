@@ -24,6 +24,34 @@ Affected = TypedDict("Affected", {
     "widened": List["Affected_AffectedFile"],
 })
 
+AffectedKeys = TypedDict("AffectedKeys", {
+    "files_read": int,
+    "go_config": NotRequired[str],
+    "schema_version": Literal[1],
+    "skipped": List["AffectedKeys_skipped_item"],
+    "units": List["AffectedKeys_UnitKey"],
+    "units_unknown": NotRequired[str],
+})
+
+AffectedKeys_UnitKey = TypedDict("AffectedKeys_UnitKey", {
+    "key": str,
+    "partial": bool,
+    "path": str,
+    "unknown": List["AffectedKeys_Unknown"],
+})
+
+AffectedKeys_Unknown = TypedDict("AffectedKeys_Unknown", {
+    "code": str,
+    "name": str,
+    "part": Literal["cgo", "env", "link", "observed", "observed-partial", "program", "reader", "replace", "stop", "toolchain", "unread"],
+})
+
+AffectedKeys_skipped_item = TypedDict("AffectedKeys_skipped_item", {
+    "path": str,
+    "reason": str,
+    "subtree": NotRequired[bool],
+})
+
 # Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
 Affected_AffectedFile = TypedDict("Affected_AffectedFile", {
     "path": str,
