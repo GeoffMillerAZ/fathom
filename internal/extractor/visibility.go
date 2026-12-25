@@ -1,6 +1,7 @@
 package extractor
 
 import (
+	"bytes"
 	"slices"
 	"strings"
 
@@ -280,6 +281,10 @@ func (f *visibilityFacts) typescript(def *tsDef) string {
 	block, inBlock := enclosing(def, f.nodes["block"])
 	if inBlock && (!inNamespace || block.StartByte != namespace.StartByte) {
 		return visPrivate
+	}
+	// A later part of a dotted namespace name is exported from the part before.
+	if def.kind == "TSNamespace" && bytes.HasSuffix(bytes.TrimSpace(f.src[:def.nameStart]), []byte(".")) {
+		return visPublic
 	}
 	members, member := enclosing(def, f.nodes["members"])
 	if member && (!inNamespace || members.StartByte > namespace.StartByte) {

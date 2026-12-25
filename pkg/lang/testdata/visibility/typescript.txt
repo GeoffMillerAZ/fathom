@@ -106,17 +106,17 @@ export function f() { const a = 1 }
 === +a
 import z from 'z'
 export const a = () => { const b = 1 }
-=== +f -g
+=== +N +f -g
 import z from 'z'
 export namespace N { export function f() {}
  function g() {} }
-=== +f
+=== +f -N
 import z from 'z'
 namespace N { export function f() {} }
-=== +f
+=== +N +f
 import z from 'z'
 export declare namespace N { function f(): void }
-=== +f -g
+=== +f -N -g
 import z from 'z'
 declare namespace N { export function f(): void; function g(): void; export {} }
 === +f

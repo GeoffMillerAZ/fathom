@@ -1,16 +1,18 @@
 package extractor
 
 import (
+	"bytes"
 	"cmp"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
 
 // The declarations whose names are read here: one whose name is a pattern, at
 // module scope, exported (in a namespace too) or ambient, and a using
-// declaration. A grammar without a form skips it.
+// declaration. Hoisted vars are added to them. A grammar without a form skips it.
 var patternDeclarations = func() (out []string) {
 	for _, declaration := range []string{
 		`(lexical_declaration (variable_declarator name: (_) @kid))`,
@@ -41,17 +43,13 @@ const unreadPattern = "a declaration binds through a pattern form that was not r
 
 const unreadStatement = "a declaration was read as an expression, so its names are not listed"
 
-const unlistedNamespace = "a namespace declaration's name is not listed"
-
-// A var in a block or a loop head binds a module name, and no definition names
-// it (a binding in a block is none, LB-F382).
-const unlistedHoisted = "a var inside a block or a loop head binds a module name that is not listed"
+const unreadNamespace = "a namespace declaration's name was not read"
 
 // Every var, the ones a definition is read for, and what keeps a var from the
 // module's scope. A grammar without a node skips it.
 var hoistedVars = []string{
-	`(variable_declaration) @var`,
-	`(for_in_statement "var" @var)`,
+	`(variable_declaration (variable_declarator name: (_) @kid)) @var`,
+	`(for_in_statement "var" @var left: (_) @kid)`,
 	`(program (variable_declaration) @direct)`,
 	`(export_statement (variable_declaration) @direct)`,
 	`(ambient_declaration (variable_declaration) @direct)`,
@@ -67,39 +65,55 @@ var hoistedVars = []string{
 	`(ambient_declaration (statement_block) @scope)`,
 }
 
-// hiddenVar reports a var of the module's scope that is not a direct statement.
-func hiddenVar(p *tsengine.Parser, tree *tsengine.Tree) (bool, error) {
-	rows, err := captureRows(p, tree, "script-hoisted", hoistedVars)
+// hoistedPatterns are what the vars of the module's scope that are not direct
+// statements bind through, in source order.
+func hoistedPatterns(p *tsengine.Parser, tree *tsengine.Tree) ([]patternNode, error) {
+	matches, err := typedMatches(p, tree, "script-hoisted", hoistedVars)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	direct := map[uint32]bool{}
-	var vars, scopes []tsengine.Node
-	for _, row := range rows {
-		if n, ok := row["var"]; ok {
-			vars = append(vars, n)
-		} else if n, ok := row["direct"]; ok {
-			direct[n.StartByte] = true
-		} else {
-			scopes = append(scopes, row["scope"])
+	type hoisted struct {
+		at   tsengine.Node
+		root patternNode
+	}
+	var vars []hoisted
+	var scopes []tsengine.Node
+	for _, m := range matches {
+		var v hoisted
+		for _, c := range m.Captures {
+			switch c.Name {
+			case "var":
+				v.at = c.Node
+			case "kid":
+				v.root = patternNode{c.Node, c.Type}
+			case "direct":
+				direct[c.Node.StartByte] = true
+			case "scope":
+				scopes = append(scopes, c.Node)
+			}
+		}
+		if v.root.kind != "" {
+			vars = append(vars, v)
 		}
 	}
 	// Scopes nest, so the furthest end of those begun before a var tells
 	// whether one of them holds it.
 	byStart := func(a, b tsengine.Node) int { return cmp.Compare(a.StartByte, b.StartByte) }
-	slices.SortFunc(vars, byStart)
+	slices.SortFunc(vars, func(a, b hoisted) int { return cmp.Compare(a.root.at.StartByte, b.root.at.StartByte) })
 	slices.SortFunc(scopes, byStart)
 	var end uint32
 	next := 0
+	var out []patternNode
 	for _, v := range vars {
-		for ; next < len(scopes) && scopes[next].StartByte <= v.StartByte; next++ {
+		for ; next < len(scopes) && scopes[next].StartByte <= v.at.StartByte; next++ {
 			end = max(end, scopes[next].EndByte)
 		}
-		if !direct[v.StartByte] && v.StartByte >= end {
-			return true, nil
+		if !direct[v.at.StartByte] && v.at.StartByte >= end {
+			out = append(out, v.root)
 		}
 	}
-	return false, nil
+	return out, nil
 }
 
 // What the grammar gives for a declaration it did not read: a `let` cut from its
@@ -111,11 +125,47 @@ var misreadStatements = []string{
 
 var usingStart = regexp.MustCompile(`^(await\s+)?using\s+[\p{L}_$]`)
 
-// A namespace binds its name, and no definition names it.
+// The declarations that bind a namespace's name. A string names a module, not
+// a binding.
 var namespaceDeclarations = []string{
-	`(internal_module name: (_) @name)`,
-	`(module name: (identifier) @name)`,
-	`(module name: (nested_identifier) @name)`,
+	`(internal_module name: (identifier) @name) @def`,
+	`(internal_module name: (nested_identifier) @name) @def`,
+	`(module name: (identifier) @name) @def`,
+	`(module name: (nested_identifier) @name) @def`,
+}
+
+var namespaceSegment = regexp.MustCompile(`^[\p{L}\p{Nl}_$][\p{L}\p{Mn}\p{Mc}\p{Nd}\p{Nl}\p{Pc}$\x{200C}\x{200D}]*$`)
+
+// scriptNamespaceNames are the definitions of namespace names, one for each
+// part of a dotted name. unread is the reason when a part was not read.
+func scriptNamespaceNames(p *tsengine.Parser, tree *tsengine.Tree, src []byte, kind tsDefKind) (out []*tsDef, unread string, err error) {
+	rows, err := captureRows(p, tree, "script-namespaces", namespaceDeclarations)
+	if err != nil {
+		return nil, "", err
+	}
+	for _, row := range rows {
+		def, name := row["def"], row["name"]
+		at := name.StartByte
+		for i, part := range strings.Split(name.Text(src), ".") {
+			segment := strings.TrimSpace(part)
+			start := at + uint32(strings.Index(part, segment))
+			at += uint32(len(part)) + 1
+			if !namespaceSegment.MatchString(segment) {
+				unread = unreadNamespace
+				continue
+			}
+			line := name.Line() + bytes.Count(src[name.StartByte:start], []byte("\n"))
+			defLine := def.Line()
+			if i > 0 {
+				defLine = line
+			}
+			out = append(out, &tsDef{
+				kind: kind.Kind, name: segment, qualName: segment, start: def.StartByte, end: def.EndByte,
+				line: line, defLine: defLine, nameStart: start, parent: -1,
+			})
+		}
+	}
+	return out, unread, nil
 }
 
 // scriptUnread is why the file was not read whole.
@@ -133,23 +183,6 @@ func scriptUnread(p *tsengine.Parser, tree *tsengine.Tree, src []byte) (string, 
 		}
 	}
 	return "", nil
-}
-
-// scriptUnlisted is why a name the file declares is in no definition though the
-// file was read whole. One loop variable must not make the whole file uncertain.
-func scriptUnlisted(p *tsengine.Parser, tree *tsengine.Tree) (why []string, err error) {
-	hidden, err := hiddenVar(p, tree)
-	if err != nil {
-		return nil, err
-	}
-	if hidden {
-		why = append(why, unlistedHoisted)
-	}
-	namespaces, err := captureRows(p, tree, "script-namespaces", namespaceDeclarations)
-	if len(namespaces) > 0 {
-		why = append(why, unlistedNamespace)
-	}
-	return why, err
 }
 
 type patternNode struct {
@@ -220,6 +253,11 @@ func scriptPatternNames(p *tsengine.Parser, tree *tsengine.Tree, src []byte, kin
 			}
 		}
 	}
+	hoisted, err := hoistedPatterns(p, tree)
+	if err != nil {
+		return nil, "", err
+	}
+	roots = append(roots, hoisted...)
 	unread, err := scriptUnread(p, tree, src)
 	if err != nil || len(roots) == 0 {
 		return nil, unread, err

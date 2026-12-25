@@ -29,6 +29,7 @@
     "prop":            { "source_kind": "JSProp",           "canonical": "field" },
     "module":          { "source_kind": "JSModule",         "canonical": "module" },
     "test":            { "source_kind": "JSTest",           "canonical": "function", "callable": true, "titled": true },
+    "namespace":       { "source_kind": "TSNamespace",      "canonical": "namespace" },
     "constant":        { "source_kind": "JSConst",          "canonical": "constant" },
     "field":           { "source_kind": "JSField",          "canonical": "field" }
   },

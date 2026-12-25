@@ -258,7 +258,8 @@ func TestTypeScriptDialectScope(t *testing.T) {
 			"parse": "JSFunc", "internalArrow": "JSFunc", "legacy": "JSFunc",
 			"handle": "JSFunc", "nested": "JSFunc",
 			"Service": "JSClass", "Service.lookup": "JSMethod",
-			"Service.cache": "JSField", // a class field (LB-F383)
+			"Service.cache": "JSField",     // a class field (LB-F383)
+			"Codec":         "TSNamespace", // a namespace name (LP2-238)
 			"encode":        "JSFunc", "decode": "JSFunc",
 			"<module>": "JSModule", // K18 (LB-F381)
 			"handlers": "JSConst",  // an exported module-level const (LB-F382)

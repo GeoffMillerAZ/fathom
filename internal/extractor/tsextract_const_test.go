@@ -83,6 +83,7 @@ func TestModuleLevelConstants(t *testing.T) {
 			"first": "JSConst", "second": "JSConst",
 			"Upper": "JSConst", "Made": "JSConst", "config": "JSConst",
 			"$ZodType": "JSConst", "Shape": "JSConst", "inner": "JSConst",
+			"NS":      "TSNamespace",                  // LP2-238
 			"mutable": "JSConst", "legacy": "JSConst", // TypeScript's let and var too (S3, TestTSModuleLevelBindings)
 			"handler": "JSFunc", "Dialog": "JSComponent", "Fancy": "JSComponent", "f": "JSFunc",
 			"<module>": "JSModule",
@@ -144,7 +145,7 @@ func TestModuleLevelConstants(t *testing.T) {
 // own, as LB-F382 names a const: scip-typescript defines each as a global term
 // of the file (express's 468 and webpack's 294 module-level var and let
 // bindings read as unmapped definitions). A binding inside a function, a block
-// or a loop head is none; one bound to a function, or an export assigned a
+// or a loop head is none, except a `var`, which binds a module name (LP2-238); one bound to a function, or an export assigned a
 // function or a call wrapping one, stays the function (one node, one name, the
 // earlier pattern's); a member assigned on another object and
 // `module.exports = value` are none. TypeScript's let and var are constants
@@ -209,6 +210,7 @@ function f() {
 		"pending": "JSConst", "live": "JSConst", "legacy": "JSConst",
 		"version": "JSConst", "router": "JSConst", "config": "JSConst",
 		"handler": "JSFunc", "create": "JSFunc", "wrapped": "JSFunc", "f": "JSFunc",
+		"hoisted": "JSConst", "i": "JSConst", // LP2-238
 	}
 	if !reflect.DeepEqual(kinds, want) {
 		t.Errorf("definitions = %v\nwant %v", kinds, want)
@@ -252,7 +254,8 @@ function f() {
 // bindings read as unmapped definitions, the targets of 8,010 references). One
 // bound to a function, a hook or a component stays that definition (one node,
 // one name, the earlier pattern's: oneDefPerNode); a binding inside a function,
-// a block or a loop head is none. Direct identifier ambient declarations use
+// a block or a loop head is none, except a `var`, which binds a module name
+// (LP2-238). Direct identifier ambient declarations use
 // the same kind as their ordinary module-level keyword (LX-53c).
 func TestTSModuleLevelBindings(t *testing.T) {
 	e, err := NewTSExtractor("javascript")
@@ -302,6 +305,7 @@ namespace NS {
 			"first": "JSConst", "second": "JSConst", "pending": "JSConst", "typed": "JSConst",
 			"live": "JSConst", "legacy": "JSConst", "kept": "JSConst", "inner": "JSConst", "ambient": "JSConst",
 			"handler": "JSFunc", "arrow": "JSFunc", "useThing": "JSHook", "f": "JSFunc",
+			"hoisted": "JSConst", "i": "JSConst", "NS": "TSNamespace", // LP2-238
 		}, map[string][]string{
 			"<module>": {"pair", "require"},
 			"total":    {"sum"}, "typed": {"Map"}, "live": {"start"}, "inner": {"make"},

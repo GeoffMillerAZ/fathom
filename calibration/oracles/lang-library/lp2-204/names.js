@@ -74,6 +74,7 @@ for (const line of fs.readFileSync(path.resolve(pins), 'utf8').split('\n').filte
       if (!f.read) { count('files incomplete'); count('names in incomplete files', f.names.length); }
       for (const n of f.names) {
         count('names');
+        if (n.what === 'ModuleDeclaration' || n.what === 'hoisted var') count('names: ' + n.what);
         if (n.depth > 0) count('names from patterns');
         if (n.depth > 1) count('names from nested patterns');
         if (n.listed) count('names listed');

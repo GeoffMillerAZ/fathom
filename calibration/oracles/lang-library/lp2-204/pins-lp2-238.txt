@@ -1,0 +1,3 @@
+microsoft/pxt a124ae650d9a0e3ef8ec0fc8237ed8b1883f33e3 MIT
+ajaxorg/ace 2e1b35190636654b14b089383e031ff3f065369b BSD-3-Clause
+jquery/jquery-ui dcf10556bbcfdf3e10e3ea30966482e201191411 MIT

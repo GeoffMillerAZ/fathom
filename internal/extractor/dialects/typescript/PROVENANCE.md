@@ -40,3 +40,4 @@
   satisfy (a component by its body's JSX, a JSX element as a call, now named structurally as
   `jsx_opening_element` / `jsx_self_closing_element`) moved to `tags.tsx.scm`, the tsx variant's own tags query
   (`variants[].queries.tags`, O732, LB-F385), compiled before `tags.scm` for `.tsx` files alone.
+- LP2-238 (written in this repository): `namespace` (TSNamespace, canonical namespace), read in Go (`scriptNamespaceNames`), not by `tags.scm`. A module-level `var` in a block or a loop head is a JSConst.

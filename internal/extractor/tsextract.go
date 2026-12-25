@@ -914,12 +914,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		if unread != "" {
 			e.noteReadFault(unread)
 		}
-		if out != nil {
-			if out.Unlisted, err = scriptUnlisted(p, tree); err != nil {
-				e.noteFault(l)
-				return nil, nil, fmt.Errorf("tsextract[%s] %s: unlisted names: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
-			}
+		// A tags query may already define a hoisted name as a function.
+		named := map[uint32]bool{}
+		for _, d := range defs {
+			named[d.nameStart] = true
 		}
+		bound = slices.DeleteFunc(bound, func(d *tsDef) bool { return named[d.nameStart] })
 		if methods = append(append(methods, assigned...), bound...); len(methods) > 0 {
 			defs = append(defs, methods...)
 			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })
@@ -955,6 +955,25 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		attachTSCalls(defs, calls, locations, attaches...)
 	}
 	defs = mintTSModule(defs, calls, attaches, src, rules, withInjections, locations) // K18: the file's module symbol (tsextract_module.go); no-op without module_symbol and for an injected range
+	// Added after calls and members are read: a namespace owns no call, and its
+	// members keep their keys.
+	if kind, ok := rules.kinds["namespace"]; ok && script {
+		namespaces, unread, err := scriptNamespaceNames(p, tree, src, kind)
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: namespaces: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+		if unread != "" {
+			e.noteReadFault(unread)
+		}
+		if len(namespaces) > 0 {
+			for _, d := range namespaces {
+				d.comments = comments
+			}
+			defs = append(defs, namespaces...)
+			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })
+		}
+	}
 	var docs []DocSpan
 	if out.wantsDocSpans() && withInjections && lineOffset == 0 {
 		// LX-6: the file's own definitions; an injected range's read 0 (tsextract_docspans.go)

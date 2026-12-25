@@ -54,7 +54,7 @@ var PlainVar = 3;
 			got[node.Name] = node.Line
 			kinds[node.Name] = string(node.Kind)
 		}
-		if node.Name == "AmbientSpace" || node.Name == "NestedAmbient" || node.Name == "NestedExportedAmbient" {
+		if node.Name == "NestedAmbient" || node.Name == "NestedExportedAmbient" {
 			t.Errorf("%s unexpectedly emitted", node.Name)
 		}
 	}

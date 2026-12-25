@@ -1,0 +1,1 @@
+TypeScript lists each namespace name as a `TSNamespace` symbol, canonical `namespace`. JavaScript and TypeScript list a module-level `var` in a block or a loop head as a `JSConst`. Re-extract previously indexed JavaScript and TypeScript files.

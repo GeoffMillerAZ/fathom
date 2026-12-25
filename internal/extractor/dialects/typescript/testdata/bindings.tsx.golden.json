@@ -139,6 +139,22 @@
         "run"
       ],
       "tier": "verified"
+    },
+    {
+      "name": "hoisted",
+      "kind": "JSConst",
+      "package": "bindings",
+      "line": 22,
+      "end_line": 22,
+      "tier": "verified"
+    },
+    {
+      "name": "i",
+      "kind": "JSConst",
+      "package": "bindings",
+      "line": 24,
+      "end_line": 24,
+      "tier": "verified"
     }
   ],
   "imports": [

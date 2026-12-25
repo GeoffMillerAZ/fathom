@@ -230,6 +230,14 @@
       "tier": "verified"
     },
     {
+      "name": "Geometry",
+      "kind": "TSNamespace",
+      "package": "shapes",
+      "line": 55,
+      "end_line": 59,
+      "tier": "verified"
+    },
+    {
       "name": "inner",
       "kind": "JSFunc",
       "package": "shapes",

@@ -109,6 +109,14 @@
       "tier": "verified"
     },
     {
+      "name": "Codec",
+      "kind": "TSNamespace",
+      "package": "scope",
+      "line": 34,
+      "end_line": 40,
+      "tier": "verified"
+    },
+    {
       "name": "encode",
       "kind": "JSFunc",
       "package": "scope",

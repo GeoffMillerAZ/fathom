@@ -160,6 +160,14 @@
   "truth": "native:typescript@6.0.3"
  },
  {
+  "key": "shapes.Space",
+  "line": 66,
+  "doc_line": 65,
+  "doc_end_line": 65,
+  "shape": "namespace",
+  "truth": "hand-labelled"
+ },
+ {
   "key": "shapes.inner",
   "line": 68,
   "doc_line": 67,

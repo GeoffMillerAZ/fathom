@@ -2,9 +2,12 @@ package extractor
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/internal/core"
 )
 
 // The forms that wrap one inner binding target, and those that bind one name.
@@ -179,30 +182,64 @@ func TestScriptBindingUsingDeclaration(t *testing.T) {
 	}
 }
 
-// A namespace name and a var in a block or a loop head are in no definition. The file says so and stays whole.
-func TestScriptBindingUnlistedNamesAreSaid(t *testing.T) {
+func TestScriptNamespaceNamesAreListed(t *testing.T) {
 	e, err := NewTSExtractor("typescript")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer e.Close()
 	for src, want := range map[string][]string{
-		"namespace N {}\n":                                 {unlistedNamespace},
-		"export declare namespace A.B {}\n":                {unlistedNamespace},
-		"module M { export const a = 1; }\n":               {unlistedNamespace},
-		"for (var i = 0; i < 1; i++) {}\nnamespace N {}\n": {unlistedHoisted, unlistedNamespace},
-		"declare module \"m\" {}\ndeclare global {}\n":     nil,
-		"function f() { for (var i of []) {} }\n":          nil,
+		"namespace N {}\n":                                    {"TSNamespace N"},
+		"export declare namespace A.B {}\n":                   {"TSNamespace A", "TSNamespace B"},
+		"module M { export const a = 1; }\n":                  {"TSNamespace M", "JSConst a"},
+		"namespace N { export function f() {} class C {} }\n": {"TSNamespace N", "JSFunc f", "JSClass C"},
+		"declare module \"m\" {}\ndeclare global {}\n":        nil,
+		"function f() { for (var i of []) {} }\n":             {"JSFunc f"},
+		"for (var i = 0, j; i < 1; i++) {}\nnamespace N {}\n": {"JSConst i", "JSConst j", "TSNamespace N"},
+		"if (ok) { var f = () => 1; }\n":                      {"JSConst f"},
+		"namespace N { if (ok) { var v = 1; } }\n":            {"TSNamespace N"},
 	} {
-		_, out, why, err := e.ExtractDoor("s", "a.ts", []byte(src), DoorWant{})
-		if err != nil || why != "" || !slices.Equal(out.Unlisted, want) {
-			t.Errorf("%q: unlisted %q, incomplete %q, err %v, want %q", src, out.Unlisted, why, err, want)
+		nodes, out, why, err := e.ExtractDoor("s", "a.ts", []byte(src), DoorWant{})
+		var got []string
+		for _, n := range nodes {
+			if n.Name != core.ModuleSymbolName {
+				got = append(got, string(n.Kind)+" "+n.Name)
+			}
+		}
+		slices.Sort(got)
+		slices.Sort(want)
+		if err != nil || why != "" || len(out.Unlisted) > 0 || !slices.Equal(got, want) {
+			t.Errorf("%q: listed %q, unlisted %q, incomplete %q, err %v, want %q", src, got, out.Unlisted, why, err, want)
 		}
 	}
 }
 
-// Every form of a var in a block or a loop head is said to be unlisted.
-func TestScriptBindingHoistedVarsAreSaid(t *testing.T) {
+// The later parts of a dotted namespace name are exported from the part before.
+func TestScriptNamespaceDottedPartsArePublic(t *testing.T) {
+	e, err := NewTSExtractor("typescript")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	const src = "export {};\nnamespace D.E {}\nfunction h() { namespace I.J {} }\n"
+	nodes, out, why, err := e.ExtractDoor("s", "a.ts", []byte(src), DoorWant{Visibility: true})
+	if err != nil || why != "" {
+		t.Fatal(why, err)
+	}
+	got := map[string]string{}
+	for i, n := range nodes {
+		if n.Kind == "TSNamespace" {
+			got[n.Name] = out.Visibility[i]
+		}
+	}
+	want := map[string]string{"D": visPrivate, "E": visPublic, "I": visPrivate, "J": visPrivate}
+	if !maps.Equal(got, want) {
+		t.Errorf("visibility = %v, want %v", got, want)
+	}
+}
+
+// Every form of a var in a block or a loop head is listed.
+func TestScriptBindingHoistedVarsAreListed(t *testing.T) {
 	templates := []string{
 		"for (var %s of source) {}", "for (var %s in source) {}", "for (var %s = source; ; ) {}",
 		"if (ok) { var %s = source; }", "if (ok) var %s = source;", "{ { var %s = source; } }",
@@ -228,9 +265,16 @@ func TestScriptBindingHoistedVarsAreSaid(t *testing.T) {
 				src.WriteString(strings.Replace(template, "%s", form, 1) + "\n")
 			}
 			slices.Sort(want)
-			_, out, why, err := e.ExtractDoor("s", c.path, []byte(src.String()), DoorWant{})
-			if err != nil || why != "" || !slices.Equal(out.Unlisted, []string{unlistedHoisted}) {
-				t.Errorf("%s %q: unlisted %q, incomplete %q, err = %v", c.dialect, template, out.Unlisted, why, err)
+			nodes, out, why, err := e.ExtractDoor("s", c.path, []byte(src.String()), DoorWant{})
+			var got []string
+			for _, n := range nodes {
+				if n.Name != core.ModuleSymbolName && n.Name != "label" {
+					got = append(got, n.Name)
+				}
+			}
+			slices.Sort(got)
+			if err != nil || why != "" || len(out.Unlisted) > 0 || !slices.Equal(got, want) {
+				t.Errorf("%s %q: listed %q, unlisted %q, incomplete %q, err = %v, want %q", c.dialect, template, got, out.Unlisted, why, err, want)
 			}
 			t.Run(c.path+" "+template, func(t *testing.T) {
 				compareNames(t, "compiler", runTypeScript(t, typeScriptBindings, c.path, src.String()), want)
