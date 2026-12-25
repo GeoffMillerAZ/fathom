@@ -21,8 +21,12 @@ func FingerprintBytes(src []byte) string {
 
 // byteTier reports whether dialect takes byte fingerprints: L3 or L4, span
 // proven and the structural fingerprint unmeasured. A non-code dialect reads
-// its fingerprint as not-applicable, so none of those qualifies.
+// its fingerprint as not-applicable, so none of those qualifies. Shell functions
+// carry an exact-node fingerprint, and delta compares it, so bash takes none.
 func (r *Reader) byteTier(dialect string) bool {
+	if dialect == "bash" {
+		return false
+	}
 	for _, d := range r.dialects {
 		if d.ID != dialect {
 			continue
