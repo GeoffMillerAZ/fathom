@@ -190,7 +190,7 @@ func TestLX42F206GitExpectations(t *testing.T) {
 	commit := func(message string) string {
 		t.Helper()
 		gitBytes(t, repo, nil, "add", "-A")
-		gitBytes(t, repo, nil, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", message)
+		gitBytes(t, repo, nil, "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", message)
 		return strings.TrimSpace(string(gitBytes(t, repo, nil, "rev-parse", "HEAD")))
 	}
 

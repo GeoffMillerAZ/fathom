@@ -87,7 +87,8 @@ func TestCOVFinalNativeIsolation(t *testing.T) {
 	git := func(dir string, args ...string) string {
 		t.Helper()
 		prefix := []string{"-C", dir, "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
-			"-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.test"}
+			"-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.test",
+			"-c", "maintenance.auto=false", "-c", "gc.auto=0"}
 		out, err := exec.CommandContext(t.Context(), "git", append(prefix, args...)...).CombinedOutput()
 		if err != nil {
 			t.Fatalf("synthetic Git fixture: %v: %s", err, out)

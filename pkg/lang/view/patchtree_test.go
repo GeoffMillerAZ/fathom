@@ -168,7 +168,9 @@ func patchAgainstGit(t *testing.T) {
 	repo := t.TempDir()
 	git := func(args ...string) []byte {
 		t.Helper()
-		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
+		// Without these two a commit may start maintenance in the background, which
+		// adds and removes files while the test copies the folder.
+		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=t", "-c", "user.email=t@example.com",
 			"-c", "core.autocrlf=false", "-c", "commit.gpgsign=false"}, args...)...)
 		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 		out, err := cmd.Output()
