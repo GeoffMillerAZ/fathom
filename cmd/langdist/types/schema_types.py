@@ -3597,6 +3597,35 @@ Tasks_Task = TypedDict("Tasks_Task", {
     "tests": List[str],
 })
 
+UnusedExports = TypedDict("UnusedExports", {
+    "candidates": List["UnusedExports_candidates_item"],
+    "files_read": int,
+    "schema_version": Literal[1],
+    "status": Literal["read", "unknown"],
+    "unknown": List["UnusedExports_unknown_item"],
+})
+
+UnusedExports_SourceRange = TypedDict("UnusedExports_SourceRange", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
+})
+
+UnusedExports_candidates_item = TypedDict("UnusedExports_candidates_item", {
+    "name": str,
+    "path": str,
+    "range": "UnusedExports_SourceRange",
+    "reasons": List[Literal["package-entry", "dynamic-import", "test-only", "unread-importer", "none-found"]],
+})
+
+UnusedExports_unknown_item = TypedDict("UnusedExports_unknown_item", {
+    "path": str,
+    "reason": str,
+})
+
 Window = TypedDict("Window", {
     "queries": List["Window_Query"],
     "schema_version": Literal[1],

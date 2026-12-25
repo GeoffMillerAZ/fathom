@@ -3594,6 +3594,35 @@ export interface Tasks_Task {
   "tests": string[];
 }
 
+export interface UnusedExports {
+  "candidates": UnusedExports_candidates_item[];
+  "files_read": number;
+  "schema_version": 1;
+  "status": "read" | "unknown";
+  "unknown": UnusedExports_unknown_item[];
+}
+
+export interface UnusedExports_SourceRange {
+  "col": number;
+  "end_byte": number;
+  "end_col": number;
+  "end_line": number;
+  "line": number;
+  "start_byte": number;
+}
+
+export interface UnusedExports_candidates_item {
+  "name": string;
+  "path": string;
+  "range": UnusedExports_SourceRange;
+  "reasons": ("package-entry" | "dynamic-import" | "test-only" | "unread-importer" | "none-found")[];
+}
+
+export interface UnusedExports_unknown_item {
+  "path": string;
+  "reason": string;
+}
+
 export interface Window {
   "queries": Window_Query[];
   "schema_version": 1;

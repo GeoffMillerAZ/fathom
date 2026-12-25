@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/unused-exports.schema.json",
+  "title": "fathom-lang unused-exports document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "read",
+        "unknown"
+      ]
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "range": {
+            "$ref": "#/$defs/SourceRange"
+          },
+          "reasons": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "package-entry",
+                "dynamic-import",
+                "test-only",
+                "unread-importer",
+                "none-found"
+              ]
+            }
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "range",
+          "reasons"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unknown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "status",
+    "candidates",
+    "unknown",
+    "files_read"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SourceRange": {
+      "description": "Byte offsets identify the half-open range in one file. Line and column coordinates describe those same offsets. LF starts a new line. A byte order mark, CR and invalid UTF-8 bytes occupy their authored byte positions.",
+      "type": "object",
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based inclusive start byte offset."
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero-based exclusive end byte offset."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the inclusive start offset."
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the inclusive start offset."
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based line at the exclusive end offset."
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based UTF-8 byte column at the exclusive end offset."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

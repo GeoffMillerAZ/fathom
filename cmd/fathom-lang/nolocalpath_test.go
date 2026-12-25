@@ -116,7 +116,7 @@ var localPathReads = map[string][]localPathRead{
 var localPathReadsNone = []string{
 	"agent-config", "annotate", "bisect", "callkeys", "capabilities", "commands", "cycles", "dialects", "dossier", "envjoin", "facts",
 	"find", "ignored", "inventory", "licences", "links", "mentions", "occurrences", "owners", "roles", "rollup", "rows", "sbom",
-	"schema", "serve", "tasks", "treedelta",
+	"schema", "serve", "tasks", "treedelta", "unused-exports",
 }
 
 func localPathVerbs(t *testing.T) []string {

@@ -333,6 +333,15 @@ const (
     could not decide; a skip is a path it deliberately did not walk.
 
 const (
+	UnusedPackageEntry   = "package-entry"
+	UnusedDynamicImport  = "dynamic-import"
+	UnusedTestOnly       = "test-only"
+	UnusedUnreadImporter = "unread-importer"
+	UnusedNoneFound      = "none-found"
+)
+    Reasons a candidate could still be used.
+
+const (
 	// SnapSymbol: the window is the extent of one symbol, its doc block included.
 	SnapSymbol = "symbol"
 	// SnapCentered: no symbol extent that holds the line fits the size, so the window is centered on the line.
@@ -1524,6 +1533,10 @@ type MentionSymbol struct {
     MentionSymbol is one symbol a span may name. Address is spelled by
     lang.FormatSymbolAddress.
 
+type ModuleResolver func(ctx context.Context, files []string) (map[string]map[string]string, error)
+    ModuleResolver gives, for each script file, the tree file each of its
+    specifiers names.
+
 type OccurrenceFile struct {
 	Path    string `json:"path"`
 	Dialect string `json:"dialect"`
@@ -2544,6 +2557,35 @@ type UnreadCommandFile struct {
     UnreadCommandFile is a file that may declare commands and was not read as an
     entry: another tool's file, a shadowed file or a Make fragment that no read
     Makefile includes.
+
+type UnusedExport struct {
+	Path    string           `json:"path"`
+	Name    string           `json:"name"`
+	Range   lang.SourceRange `json:"range"`
+	Reasons []string         `json:"reasons"`
+}
+    UnusedExport is one exported name no read file imports. It is a candidate
+    and never a verdict.
+
+type UnusedExportsGap struct {
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+    UnusedExportsGap names a file whose names read unknown.
+
+type UnusedExportsResult struct {
+	Status     string             `json:"status"`
+	Candidates []UnusedExport     `json:"candidates"`
+	Unknown    []UnusedExportsGap `json:"unknown"`
+	FilesRead  int                `json:"files_read"`
+}
+    UnusedExportsResult lists candidates in path and position order. Status is
+    "unknown" when a script file was not read or parsed, and then there are no
+    candidates. Unknown names what was not read and the CommonJS modules.
+
+func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolve ModuleResolver) (UnusedExportsResult, error)
+    ReadUnusedExports lists the names the ES modules of a tree export and no
+    file of the tree imports. A nil resolve follows relative specifiers only.
 
 type VersionFile struct {
 	Path    string

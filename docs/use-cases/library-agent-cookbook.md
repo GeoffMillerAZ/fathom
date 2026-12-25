@@ -1343,6 +1343,16 @@ Each site is a call, or a function taken as a value, from the Go `crypto` packag
 
 **Unknown here.** An algorithm that is absent is not proven unused. A `computed` site builds its algorithm or key size, a `withheld` site has a literal outside the list, and an `unresolved` site writes a name the file does not bind or gives no such argument. Not looked for: methods on a value such as `PrivateKey.Sign` or `crypto.SHA256.New`, packages outside `packages` such as `golang.org/x/crypto`, `crypto/tls`, `crypto/x509`, `crypto/hpke` or Python `cryptography`, a module reached through `getattr`, and other languages. `skipped` names the files that were not read.
 
+## Which exports of JavaScript modules no file imports
+
+```sh recipe=unused-exports
+fathom-lang unused-exports
+```
+
+Each candidate is a name an ES module exports and no file of the tree imports. It is never a verdict. `reasons` says why it could still be used: `package-entry`, `dynamic-import`, `test-only`, `unread-importer` (HTML, a component file, TypeScript, or an unresolved `#` or `/` specifier) or `none-found`. The output validates against `fathom-lang schema unused-exports`.
+
+**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.
