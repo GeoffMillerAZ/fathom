@@ -5968,9 +5968,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-194-csharp-occurrences.md",
+        "reason": "LP2-194: 1,877 of 1,877 read files of three projects had exactly the Roslyn identifier token ranges. Files with conditional directives are skipped. The rules were fitted on these projects and no held-out repository was graded."
       }
     ],
     "css": [
