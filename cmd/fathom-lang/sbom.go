@@ -19,12 +19,17 @@ import (
 )
 
 const sbomUsage = `usage:
-  fathom-lang sbom [-root DIR] [-statement]
+  fathom-lang sbom [-root DIR] [-statement] [-crypto]
 
 Emit CycloneDX 1.6 JSON for external inputs the inventory observes. Each
 component carries written evidence. The composition names coverage stops.
 Language packages that source files import are components with their import
 sites. The list holds direct written imports and no transitive package.
+
+With -crypto (provisional), each algorithm and key size that a call of the
+covered Go and Python packages names is a cryptographic-asset component with
+its call sites. An algorithm that was not read is counted, never a component.
+It gives no strength or quantum-safety verdict.
 
 With -statement, wrap the document in an unsigned in-toto v1 Statement whose
 subjects are the files read, each with its SHA-256. A refusal prints nothing
@@ -40,6 +45,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	statement := flags.Bool("statement", false, "wrap the document in an in-toto Statement")
+	crypto := flags.Bool("crypto", false, "add a component per cryptography algorithm and key size")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err := fmt.Fprint(out, sbomUsage)
@@ -84,6 +90,12 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	input := sbomInput(view.Inventory(files), files, skipped, states)
 	input.Imports = imports
 	input.Stops = append(input.Stops, dependencyStops...)
+	var cryptoSkips []view.TreeSkip
+	if *crypto {
+		if input.Crypto, cryptoSkips, err = sbomCrypto(ctx, repo.FS()); err != nil {
+			return err
+		}
+	}
 	header, err := newProvenance(ctx, flags, provenanceSource{dir: *root})
 	if err != nil {
 		return err
@@ -114,7 +126,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 		if err := export.WriteCycloneDX(out, input); err != nil {
 			return err
 		}
-		return treeReadExit(ctx, skipped, "sbom tree read incomplete; see metadata properties")
+		return sbomExit(ctx, skipped, cryptoSkips)
 	}
 	var doc bytes.Buffer
 	if err := export.WriteCycloneDX(&doc, input); err != nil {
@@ -123,7 +135,48 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	if err := export.WriteStatement(out, subjects, doc.Bytes()); err != nil {
 		return err
 	}
-	return treeReadExit(ctx, skipped, "sbom tree read incomplete; see metadata properties")
+	return sbomExit(ctx, skipped, cryptoSkips)
+}
+
+// sbomExit fails when either read of the tree was incomplete.
+func sbomExit(ctx context.Context, skipped []linkSkip, cryptoSkips []view.TreeSkip) error {
+	const message = "sbom tree read incomplete; see metadata properties"
+	if err := treeReadExit(ctx, skipped, message); err != nil {
+		return err
+	}
+	for i, skip := range cryptoSkips {
+		// The table has no row for the file's language. The metadata names it and the read is whole.
+		if skip.Reason == view.SkipUnmeasuredDialect {
+			continue
+		}
+		if err := treeReadExit(ctx, cryptoSkips[i:i+1], message); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// sbomCrypto reads the cryptography calls of the tree as the writer's plain rows.
+func sbomCrypto(ctx context.Context, repo fs.FS) (*export.CryptoRead, []view.TreeSkip, error) {
+	limits := treeLimits(ctx)
+	got, err := view.ReadCallKeys(ctx, repo, "crypto", view.TreeOptions{
+		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
+		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	read := &export.CryptoRead{Packages: got.Packages}
+	for _, site := range got.Sites {
+		read.Sites = append(read.Sites, export.CryptoSite{Path: site.Path, Line: int(site.Range.Line),
+			Column: int(site.Range.Col), Class: site.Class, Algorithm: site.Algorithm, KeySize: site.KeySize})
+	}
+	for _, skip := range got.Skipped {
+		if skip.Reason != "vcs-metadata" {
+			read.Skipped = append(read.Skipped, export.CoverageStop{Path: skip.Path, Reason: skip.Reason, Subtree: skip.Subtree})
+		}
+	}
+	return read, got.Skipped, nil
 }
 
 // statementSubjects lists every input file the header covers, with its digest. A tree with no input list leaves

@@ -39,15 +39,17 @@ type BOMMetadata struct {
 
 // BOMComponent is one declared external input, grouped by identity.
 type BOMComponent struct {
-	Type       string        `json:"type"`
-	BOMRef     string        `json:"bom-ref"`
-	Group      string        `json:"group,omitempty"`
-	Name       string        `json:"name"`
-	Version    string        `json:"version,omitempty"`
-	PURL       string        `json:"purl,omitempty"`
-	Hashes     []BOMHash     `json:"hashes,omitempty"`
-	Evidence   BOMEvidence   `json:"evidence"`
-	Properties []BOMProperty `json:"properties"`
+	Type     string      `json:"type"`
+	BOMRef   string      `json:"bom-ref"`
+	Group    string      `json:"group,omitempty"`
+	Name     string      `json:"name"`
+	Version  string      `json:"version,omitempty"`
+	PURL     string      `json:"purl,omitempty"`
+	Hashes   []BOMHash   `json:"hashes,omitempty"`
+	Evidence BOMEvidence `json:"evidence"`
+	// Crypto is set on a cryptographic-asset component only.
+	Crypto     *BOMCryptoProperties `json:"cryptoProperties,omitempty"`
+	Properties []BOMProperty        `json:"properties"`
 }
 
 // BOMHash is a content hash of a component.
@@ -61,10 +63,11 @@ type BOMEvidence struct {
 	Occurrences []BOMOccurrence `json:"occurrences"`
 }
 
-// BOMOccurrence is one written place: a path and a line.
+// BOMOccurrence is one written place: a path and a line. A call site also has its column as Offset.
 type BOMOccurrence struct {
 	Location string `json:"location"`
 	Line     int    `json:"line"`
+	Offset   *int   `json:"offset,omitempty"`
 }
 
 // BOMProperty is a name and value pair in the fathom namespace.
@@ -81,6 +84,8 @@ type Input struct {
 	// Imports are the external imports of the source files. Nil means imports were not read, and the document
 	// then covers the inventory only.
 	Imports []Import
+	// Crypto is the cryptography read. Nil means it was not asked for.
+	Crypto *CryptoRead
 	// Provenance is the provenance header as JSON. Empty writes no fathom:provenance property.
 	Provenance string
 }
@@ -151,16 +156,7 @@ func BuildCycloneDX(in Input) BOM {
 		bom.Compositions[0].Aggregate = "incomplete"
 	}
 	for _, stop := range in.Stops {
-		reason := stop.Reason
-		if sbomSecretLiteral.MatchString(reason) {
-			reason = "credential-shaped-evidence"
-		}
-		data, _ := json.Marshal(struct {
-			Path    string `json:"path,omitempty"`
-			Reason  string `json:"reason"`
-			Subtree bool   `json:"subtree,omitempty"`
-		}{SafePath(stop.Path), reason, stop.Subtree})
-		bom.Metadata.Properties = append(bom.Metadata.Properties, BOMProperty{"fathom:coverage-stop", string(data)})
+		bom.Metadata.Properties = append(bom.Metadata.Properties, coverageStopProperty(stop))
 	}
 	bom.Metadata.Properties = append(bom.Metadata.Properties, BOMProperty{"fathom:withheld-count", strconv.Itoa(withheld)})
 	slices.SortFunc(bom.Metadata.Properties, func(a, b BOMProperty) int {
@@ -176,7 +172,39 @@ func BuildCycloneDX(in Input) BOM {
 	if in.Imports != nil {
 		AddImportEvidence(&bom, in.Imports)
 	}
+	if in.Crypto != nil {
+		AddCryptoComponents(&bom, *in.Crypto)
+	}
 	return bom
+}
+
+func coverageStopProperty(stop CoverageStop) BOMProperty {
+	reason := stop.Reason
+	if sbomSecretLiteral.MatchString(reason) {
+		reason = "credential-shaped-evidence"
+	}
+	data, _ := json.Marshal(struct {
+		Path    string `json:"path,omitempty"`
+		Reason  string `json:"reason"`
+		Subtree bool   `json:"subtree,omitempty"`
+	}{SafePath(stop.Path), reason, stop.Subtree})
+	return BOMProperty{"fathom:coverage-stop", string(data)}
+}
+
+// addProperties adds to the sorted metadata properties. The provenance property stays last.
+func addProperties(bom *BOM, added []BOMProperty) {
+	var properties, provenance []BOMProperty
+	for _, p := range append(bom.Metadata.Properties, added...) {
+		if p.Name == "fathom:provenance" {
+			provenance = append(provenance, p)
+			continue
+		}
+		properties = append(properties, p)
+	}
+	slices.SortFunc(properties, func(a, b BOMProperty) int {
+		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Value, b.Value))
+	})
+	bom.Metadata.Properties = append(properties, provenance...)
 }
 
 func sortComponents(components []BOMComponent) {
@@ -411,7 +439,7 @@ func sbomComponentFor(id sbomIdentity, sites []InputSite) BOMComponent {
 		}
 	}
 	for _, site := range sites {
-		out.Evidence.Occurrences = append(out.Evidence.Occurrences, BOMOccurrence{site.Path, site.Line})
+		out.Evidence.Occurrences = append(out.Evidence.Occurrences, BOMOccurrence{Location: site.Path, Line: site.Line})
 		data, _ := json.Marshal(site)
 		out.Properties = append(out.Properties, BOMProperty{"fathom:source-site", string(data)})
 	}

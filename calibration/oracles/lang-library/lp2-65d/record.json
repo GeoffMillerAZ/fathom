@@ -1,0 +1,430 @@
+{
+ "subjects": [
+  {
+   "subject": "rclone",
+   "dialect": "go",
+   "native": 134,
+   "native_named": 134,
+   "native_unnamed": 0,
+   "occurrences": 138,
+   "judged": 134,
+   "missing": 0,
+   "extra": 0,
+   "components": 14,
+   "algorithms": [
+    "aes",
+    "ctr",
+    "ecdsa",
+    "ed25519",
+    "hmac",
+    "md5",
+    "p256",
+    "pbkdf2",
+    "rsa",
+    "sha1",
+    "sha256",
+    "sha512"
+   ],
+   "unknown": {
+    "key-size-computed": 1
+   },
+   "skipped_files": 1,
+   "schema_errors": 0,
+   "rerun_equal": true,
+   "plain_equal": true,
+   "sha256": "71c5c73c92c853f309c25653c3b628c76b4dfebebcb3d2e7905873454ade09f4"
+  },
+  {
+   "subject": "certificates",
+   "dialect": "go",
+   "native": 216,
+   "native_named": 216,
+   "native_unnamed": 0,
+   "occurrences": 220,
+   "judged": 216,
+   "missing": 0,
+   "extra": 0,
+   "components": 14,
+   "algorithms": [
+    "dsa",
+    "ecdsa",
+    "ed25519",
+    "hmac",
+    "ml-dsa",
+    "p224",
+    "p256",
+    "p384",
+    "p521",
+    "rsa",
+    "sha1",
+    "sha256"
+   ],
+   "unknown": {},
+   "skipped_files": 0,
+   "schema_errors": 0,
+   "rerun_equal": true,
+   "plain_equal": true,
+   "sha256": "a70b7803eb3a7a5bfd23afdbd5104ecf9dc83a1e2adc0976674634b346fc3590"
+  },
+  {
+   "subject": "caddy",
+   "dialect": "go",
+   "native": 40,
+   "native_named": 40,
+   "native_unnamed": 0,
+   "occurrences": 40,
+   "judged": 40,
+   "missing": 0,
+   "extra": 0,
+   "components": 7,
+   "algorithms": [
+    "ecdsa",
+    "hmac",
+    "md5",
+    "p256",
+    "sha1",
+    "sha256",
+    "x25519"
+   ],
+   "unknown": {},
+   "skipped_files": 0,
+   "schema_errors": 0,
+   "rerun_equal": true,
+   "plain_equal": true,
+   "sha256": "1dbe8aea9896f1e7da77dd2421d9566441dd9f3ccc9629c0ef6a615ddef5bf8a"
+  },
+  {
+   "subject": "paramiko",
+   "dialect": "python",
+   "native": 33,
+   "native_named": 31,
+   "native_unnamed": 2,
+   "occurrences": 31,
+   "judged": 31,
+   "missing": 0,
+   "extra": 0,
+   "components": 5,
+   "algorithms": [
+    "md5",
+    "sha1",
+    "sha256",
+    "sha384",
+    "sha512"
+   ],
+   "unknown": {
+    "algorithm-computed": 2
+   },
+   "skipped_files": 0,
+   "schema_errors": 0,
+   "rerun_equal": true,
+   "plain_equal": true,
+   "sha256": "e7a09796a84f8c22324b34709ff37603016df8ce69f269fef48cb3ef66ed5721"
+  }
+ ],
+ "fixture_sites": [
+  {
+   "path": "calls.go",
+   "line": 19,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "md5",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 20,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "md5",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 21,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "sha256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 22,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "sha384",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 23,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "hmac",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 23,
+   "column": 11,
+   "class": "literal",
+   "algorithm": "sha256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 24,
+   "column": 14,
+   "class": "literal",
+   "algorithm": "aes",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 25,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "gcm",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 26,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "ctr",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 27,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "rsa",
+   "key_size": 2048
+  },
+  {
+   "path": "calls.go",
+   "line": 28,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "rsa",
+   "key_size": 4096
+  },
+  {
+   "path": "calls.go",
+   "line": 29,
+   "column": 2,
+   "class": "computed",
+   "algorithm": "rsa",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 30,
+   "column": 2,
+   "class": "computed",
+   "algorithm": "rsa",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 31,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "rsa",
+   "key_size": 4096
+  },
+  {
+   "path": "calls.go",
+   "line": 32,
+   "column": 2,
+   "class": "literal",
+   "algorithm": "ecdsa",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 32,
+   "column": 20,
+   "class": "literal",
+   "algorithm": "p256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.go",
+   "line": 33,
+   "column": 7,
+   "class": "literal",
+   "algorithm": "sha224",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 9,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "md5",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 10,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 11,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha1",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 12,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 13,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "md5",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 14,
+   "column": 5,
+   "class": "withheld",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 15,
+   "column": 5,
+   "class": "computed",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 16,
+   "column": 5,
+   "class": "withheld",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 17,
+   "column": 5,
+   "class": "computed",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 18,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha512",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 19,
+   "column": 5,
+   "class": "computed",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 20,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha1",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 21,
+   "column": 5,
+   "class": "computed",
+   "algorithm": "",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 21,
+   "column": 29,
+   "class": "literal",
+   "algorithm": "sha384",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 22,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha3_256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 23,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "blake2b",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 24,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "sha256",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 26,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "tls",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 27,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "tls",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 28,
+   "column": 5,
+   "class": "literal",
+   "algorithm": "tls",
+   "key_size": 0
+  },
+  {
+   "path": "calls.py",
+   "line": 29,
+   "column": 15,
+   "class": "literal",
+   "algorithm": "sha512",
+   "key_size": 0
+  }
+ ]
+}

@@ -50,35 +50,25 @@ func AddImportEvidence(bom *BOM, imports []Import) {
 			withheld[reason]++
 			continue
 		}
-		sites[key] = append(sites[key], BOMOccurrence{item.Path, item.Line})
+		sites[key] = append(sites[key], BOMOccurrence{Location: item.Path, Line: item.Line})
 	}
 
-	// The provenance property stays last.
-	var provenance []BOMProperty
-	properties := bom.Metadata.Properties[:0]
-	for _, p := range bom.Metadata.Properties {
-		switch p.Name {
-		case "fathom:provenance":
-			provenance = append(provenance, p)
-			continue
-		case "fathom:scope":
-			p.Value = importScope
+	for i, p := range bom.Metadata.Properties {
+		if p.Name == "fathom:scope" {
+			bom.Metadata.Properties[i].Value = importScope
 		}
-		properties = append(properties, p)
 	}
+	var added []BOMProperty
 	for _, reason := range slices.Sorted(maps.Keys(withheld)) {
 		data, _ := json.Marshal(struct {
 			Reason string `json:"reason"`
 			Count  int    `json:"count"`
 		}{reason, withheld[reason]})
-		properties = append(properties, BOMProperty{"fathom:import-withheld", string(data)})
+		added = append(added, BOMProperty{"fathom:import-withheld", string(data)})
 		bom.Compositions[0].Aggregate = "incomplete"
 	}
-	properties = append(properties, BOMProperty{"fathom:implied-import-count", strconv.Itoa(implied)})
-	slices.SortFunc(properties, func(a, b BOMProperty) int {
-		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Value, b.Value))
-	})
-	bom.Metadata.Properties = append(properties, provenance...)
+	added = append(added, BOMProperty{"fathom:implied-import-count", strconv.Itoa(implied)})
+	addProperties(bom, added)
 
 	for key, occurrences := range sites {
 		bom.Components = append(bom.Components, packageComponent(key, occurrences))

@@ -109,7 +109,7 @@ const usage = `usage:
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
-  fathom-lang sbom [-root DIR]
+  fathom-lang sbom [-root DIR] [-statement] [-crypto]
   fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
   fathom-lang annotate [-root DIR]
   fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
@@ -261,6 +261,7 @@ Its declared_versions lists each written language or tool version with its posit
 Its suppressions lists each inline checker suppression by tool, rule and position. Reason text is never printed.
 fathom-lang sbom (provisional) exports observed inventory inputs and directly imported
 packages as CycloneDX 1.6 with source lines and coverage.
+With -crypto (provisional) it adds a component per cryptography algorithm and key size the covered packages name.
 With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
 With -base DIR -diff FILE (provisional) review applies a unified diff to DIR in memory and reviews the result, so a
 patch is checked before it touches the tree. Nothing is written. A hunk applies only at its stated line with its

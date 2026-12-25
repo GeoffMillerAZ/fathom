@@ -355,7 +355,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"inventory": {r("inventory", "-root", root)},
 		"dossier":   {r("dossier", "-root", root)},
 		"facts":     {r("facts", "-root", root), r("facts", "-values", "-root", root)},
-		"sbom":      {r("sbom", "-root", root)},
+		"sbom":      {r("sbom", "-root", root), r("sbom", "-crypto", "-root", root)},
 		"delta":     {},
 		"annotate":  {{args: []string{"annotate", "-root", root}, stdin: strings.Join(hits, "\n") + "\n"}},
 		"find":      {r("find", "-root", root, "*"), r("find", "-root", root, "-kind", "function", "*")},

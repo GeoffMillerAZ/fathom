@@ -553,3 +553,22 @@ func assertSBOMWithheldReceipt(t *testing.T, doc export.BOM, want export.BOMProp
 		t.Fatalf("withholding receipts = %d, want 1", found)
 	}
 }
+
+func TestSBOMCryptoAddsComponentsOnlyWithTheFlag(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.py", "import hashlib\nhashlib.sha256(b'')\nhashlib.new(name)\n")
+
+	plain, _, _ := runCmd(t, "sbom", "-root", root)
+	if strings.Contains(plain, "cryptographic-asset") || strings.Contains(plain, "fathom:crypto") {
+		t.Fatalf("sbom without -crypto reports cryptography:\n%s", plain)
+	}
+	wire, stderr, code := runCmd(t, "sbom", "-crypto", "-root", root)
+	if code != 0 || stderr != "" {
+		t.Fatalf("sbom -crypto exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{`"bom-ref": "fathom:crypto:sha256"`, `"offset": 1`, `\"reason\":\"algorithm-computed\",\"count\":1`} {
+		if !strings.Contains(wire, want) {
+			t.Fatalf("missing %s:\n%s", want, wire)
+		}
+	}
+}

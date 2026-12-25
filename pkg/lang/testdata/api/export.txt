@@ -25,6 +25,12 @@ var ErrNoSubject = errors.New("no-subject: no input file was read")
 
 FUNCTIONS
 
+func AddCryptoComponents(bom *BOM, read CryptoRead)
+    AddCryptoComponents adds one cryptographic-asset component per algorithm
+    and key size, with its call sites. A site whose algorithm or key size
+    was not read is counted by reason, and it and every skipped path make the
+    composition incomplete. It gives no strength or quantum-safety verdict.
+
 func AddImportEvidence(bom *BOM, imports []Import)
     AddImportEvidence adds one component per package URL without its subpath,
     with the sites that import it. An import without a URL is counted by reason
@@ -72,16 +78,24 @@ type BOM struct {
 func BuildCycloneDX(in Input) BOM
     BuildCycloneDX returns the document WriteCycloneDX writes.
 
+type BOMAlgorithmProperties struct {
+	ParameterSetIdentifier string `json:"parameterSetIdentifier"`
+}
+    BOMAlgorithmProperties holds what a call states about its algorithm:
+    a written key size.
+
 type BOMComponent struct {
-	Type       string        `json:"type"`
-	BOMRef     string        `json:"bom-ref"`
-	Group      string        `json:"group,omitempty"`
-	Name       string        `json:"name"`
-	Version    string        `json:"version,omitempty"`
-	PURL       string        `json:"purl,omitempty"`
-	Hashes     []BOMHash     `json:"hashes,omitempty"`
-	Evidence   BOMEvidence   `json:"evidence"`
-	Properties []BOMProperty `json:"properties"`
+	Type     string      `json:"type"`
+	BOMRef   string      `json:"bom-ref"`
+	Group    string      `json:"group,omitempty"`
+	Name     string      `json:"name"`
+	Version  string      `json:"version,omitempty"`
+	PURL     string      `json:"purl,omitempty"`
+	Hashes   []BOMHash   `json:"hashes,omitempty"`
+	Evidence BOMEvidence `json:"evidence"`
+	// Crypto is set on a cryptographic-asset component only.
+	Crypto     *BOMCryptoProperties `json:"cryptoProperties,omitempty"`
+	Properties []BOMProperty        `json:"properties"`
 }
     BOMComponent is one declared external input, grouped by identity.
 
@@ -89,6 +103,12 @@ type BOMComposition struct {
 	Aggregate string `json:"aggregate"`
 }
     BOMComposition states whether the components are the complete inventory.
+
+type BOMCryptoProperties struct {
+	AssetType string                  `json:"assetType"`
+	Algorithm *BOMAlgorithmProperties `json:"algorithmProperties,omitempty"`
+}
+    BOMCryptoProperties describes a cryptographic asset.
 
 type BOMEvidence struct {
 	Occurrences []BOMOccurrence `json:"occurrences"`
@@ -109,8 +129,10 @@ type BOMMetadata struct {
 type BOMOccurrence struct {
 	Location string `json:"location"`
 	Line     int    `json:"line"`
+	Offset   *int   `json:"offset,omitempty"`
 }
-    BOMOccurrence is one written place: a path and a line.
+    BOMOccurrence is one written place: a path and a line. A call site also has
+    its column as Offset.
 
 type BOMProperty struct {
 	Name  string `json:"name"`
@@ -125,6 +147,26 @@ type CoverageStop struct {
 }
     CoverageStop is a path or subtree the tree read did not cover, with the
     reason.
+
+type CryptoRead struct {
+	Packages []string
+	Sites    []CryptoSite
+	Skipped  []CoverageStop
+}
+    CryptoRead is one read of the cryptography calls of a tree: the packages
+    looked for, the call sites found and the paths the read did not cover.
+
+type CryptoSite struct {
+	Path      string
+	Line      int
+	Column    int
+	Class     string
+	Algorithm string
+	KeySize   int
+}
+    CryptoSite is one call site. Line and Column start at 1. Class is literal,
+    computed, withheld or unresolved. Algorithm is empty when the read could not
+    name it, and KeySize is zero when no size was read.
 
 type Envelope struct {
 	Schema        string `json:"schema"`
@@ -155,6 +197,8 @@ type Input struct {
 	// Imports are the external imports of the source files. Nil means imports were not read, and the document
 	// then covers the inventory only.
 	Imports []Import
+	// Crypto is the cryptography read. Nil means it was not asked for.
+	Crypto *CryptoRead
 	// Provenance is the provenance header as JSON. Empty writes no fathom:provenance property.
 	Provenance string
 }
