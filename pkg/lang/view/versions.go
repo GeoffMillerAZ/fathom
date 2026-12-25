@@ -61,6 +61,12 @@ var (
 	dockerDialects    = []string{"dockerfile"}
 	kubeDialects      = []string{"kubernetes"}
 	actionsDialects   = []string{"github-actions"}
+	csharpDialects    = []string{"csharp"}
+	phpDialects       = []string{"php"}
+	rubyDialects      = []string{"ruby"}
+	cDialects         = []string{"c"}
+	cppDialects       = []string{"cpp"}
+	cmakeDialects     = []string{"c", "cpp"}
 )
 
 const versionPart = `[\^~<>=!]*\s*v?[0-9xX*]+(\.([0-9]+[A-Za-z0-9]*|[xX*]))*([-+][0-9A-Za-z.-]+)?`
@@ -86,6 +92,14 @@ func versionDialects(name, dialect string) []string {
 		return scriptDialects
 	case base == "pom.xml" || base == "build.gradle" || base == "build.gradle.kts":
 		return javaDialects
+	case strings.HasSuffix(base, ".csproj") || base == "Directory.Build.props" || base == "global.json":
+		return csharpDialects
+	case base == "composer.json":
+		return phpDialects
+	case base == ".ruby-version" || base == "Gemfile" || strings.HasSuffix(base, ".gemspec"):
+		return rubyDialects
+	case base == "CMakeLists.txt" || strings.HasSuffix(base, ".cmake"):
+		return cmakeDialects
 	case base == ".terraform.lock.hcl" || dialect == "terraform":
 		return terraformDialects
 	case base == "Chart.yaml":
@@ -132,7 +146,8 @@ func (r *versionRead) add(key, value string, shape *regexp.Regexp, start, end in
 }
 
 // ReadDeclaredVersions returns every version the files declare, for the
-// language and tool dialects of bands A and B. Declarations that disagree are
+// language and tool dialects of bands A and B, and for C#, PHP, Ruby, C and
+// C++. Declarations that disagree are
 // all returned. A dialect present in the tree with no declaration and no other
 // gap reads as one gap. When a file of unknown dialect was not read, every
 // dialect with no row reads incomplete-tree, present or not. Nothing is inferred from the syntax a file uses.
@@ -161,11 +176,14 @@ func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion {
 	answered := map[string]bool{}
 	for _, row := range out {
 		if row.Key != lockProviderKey {
-			answered[row.Dialects[0]] = true
+			for _, d := range row.Dialects {
+				answered[d] = true
+			}
 		}
 	}
 	for _, dialects := range [][]string{goDialects, pythonDialects, scriptDialects, javaDialects, terraformDialects,
-		helmDialects, kustomizeDialects, composeDialects, dockerDialects, kubeDialects, actionsDialects} {
+		helmDialects, kustomizeDialects, composeDialects, dockerDialects, kubeDialects, actionsDialects,
+		csharpDialects, phpDialects, rubyDialects, cDialects, cppDialects} {
 		if answered[dialects[0]] {
 			continue
 		}
@@ -223,13 +241,13 @@ func (r *versionRead) read() {
 		r.goMod()
 	case "pyproject.toml":
 		r.pyproject()
-	case ".python-version":
-		r.versionLines("python-version")
-	case ".nvmrc", ".node-version":
-		r.versionLines(strings.TrimPrefix(base, "."))
+	case ".python-version", ".nvmrc", ".node-version":
+		r.versionLines(strings.TrimPrefix(base, "."), versionLiteral)
+	case ".ruby-version":
+		r.versionLines("ruby-version", rubyFileLiteral)
 	case "setup.py", "setup.cfg":
 		r.setup()
-	case "package.json", "tsconfig.json":
+	case "package.json", "tsconfig.json", "global.json", "composer.json":
 		r.json()
 	case "pom.xml":
 		r.pom()
@@ -237,6 +255,12 @@ func (r *versionRead) read() {
 		r.gradle()
 	default:
 		switch r.dialects[0] {
+		case "csharp":
+			r.msbuild()
+		case "ruby":
+			r.ruby()
+		case "c":
+			r.cmake()
 		case "terraform":
 			r.terraform()
 		case "dockerfile":
@@ -382,12 +406,12 @@ func beforeHash(line string) string {
 }
 
 // versionLines reads a file that holds a version alone on a line.
-func (r *versionRead) versionLines(key string) {
+func (r *versionRead) versionLines(key string, shape *regexp.Regexp) {
 	at := 0
 	for _, line := range strings.SplitAfter(string(r.file.Src), "\n") {
 		if v := strings.TrimSpace(line); v != "" && !strings.HasPrefix(v, "#") {
 			start := at + strings.Index(line, v)
-			r.add(key, v, versionLiteral, start, start+len(v))
+			r.add(key, v, shape, start, start+len(v))
 		}
 		at += len(line)
 	}
@@ -442,7 +466,7 @@ func blankComments(src []byte, singleQuoted bool) []byte {
 
 func (r *versionRead) json() {
 	src := r.file.Src
-	if path.Base(r.file.Path) == "tsconfig.json" {
+	if base := path.Base(r.file.Path); base == "tsconfig.json" || base == "global.json" {
 		src = blankComments(src, false)
 	}
 	if !json.Valid(src) {
@@ -478,6 +502,21 @@ func (r *versionRead) json() {
 	walk(src, 0, func(section string, value []byte, at int) {
 		walk(value, at, func(key string, value []byte, at int) {
 			switch {
+			case path.Base(r.file.Path) == "composer.json":
+				switch {
+				case section == "require" && key == "php":
+					add("require.php", value, at, composerLiteral)
+				case section == "config" && key == "platform":
+					walk(value, at, func(key string, value []byte, at int) {
+						if key == "php" {
+							add("config.platform.php", value, at, composerLiteral)
+						}
+					})
+				}
+			case path.Base(r.file.Path) == "global.json":
+				if section == "sdk" && key == "version" {
+					add("sdk.version", value, at, versionLiteral)
+				}
 			case section == "engines" && key == "node":
 				add("engines.node", value, at, versionLiteral)
 			case (section == "dependencies" || section == "devDependencies") && key == "typescript":

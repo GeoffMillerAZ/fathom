@@ -418,3 +418,30 @@ func TestFactsAdmitsTriggersAndCheckouts(t *testing.T) {
 		}
 	}
 }
+
+func TestFactsDeclaredVersionsOfManagedAndNativeTrees(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "A.cs", "class A {}\n")
+	write(t, root, "A.csproj", "<Project><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>\n")
+	write(t, root, "composer.json", `{"require":{"php":">=8.1"}}`)
+	write(t, root, "a.gemspec", "Gem::Specification.new do |s|\n  s.required_ruby_version = \">= 3.0\"\nend\n")
+	write(t, root, "CMakeLists.txt", "set(CMAKE_C_STANDARD 11)\ntarget_compile_features(a PUBLIC cxx_std_17)\n")
+	wire, _, _ := runCmd(t, "facts", "-root", root)
+	if err := validator(t, "facts")([]byte(wire)); err != nil {
+		t.Fatalf("document does not validate: %v", err)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(wire), &report); err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, row := range report.DeclaredVersions {
+		if row.Constraint != "" {
+			got = append(got, row.Dialects[0]+" "+row.Path+" "+row.Constraint)
+		}
+	}
+	want := []string{"c CMakeLists.txt 11", "cpp CMakeLists.txt 17", "csharp A.csproj net8.0", "php composer.json >=8.1", "ruby a.gemspec >= 3.0"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("declared versions %q, want %q", got, want)
+	}
+}

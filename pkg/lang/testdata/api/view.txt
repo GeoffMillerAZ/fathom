@@ -894,11 +894,12 @@ type DeclaredVersion struct {
 
 func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion
     ReadDeclaredVersions returns every version the files declare, for the
-    language and tool dialects of bands A and B. Declarations that disagree
-    are all returned. A dialect present in the tree with no declaration and no
-    other gap reads as one gap. When a file of unknown dialect was not read,
-    every dialect with no row reads incomplete-tree, present or not. Nothing is
-    inferred from the syntax a file uses.
+    language and tool dialects of bands A and B, and for C#, PHP, Ruby,
+    C and C++. Declarations that disagree are all returned. A dialect present
+    in the tree with no declaration and no other gap reads as one gap.
+    When a file of unknown dialect was not read, every dialect with no row reads
+    incomplete-tree, present or not. Nothing is inferred from the syntax a file
+    uses.
 
 type DeltaCarry struct {
 	BeforeStart int `json:"before_start"`
