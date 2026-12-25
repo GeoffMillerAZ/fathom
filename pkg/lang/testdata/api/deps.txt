@@ -181,6 +181,14 @@ func ProjectFileCoverage(f FileDeps) []coverage.Record
     pack reader's engine, and CodeIncomplete when an incomplete file names no
     unknown. Provisional.
 
+func ReadLockPeers(name string, src []byte) (peers map[string][]string, ok bool)
+    ReadLockPeers returns, for each package an npm, pnpm or Yarn Berry lockfile
+    holds, the sorted names it asks for as peers. A package is listed under
+    its own name and its install name, with the peers of every version held.
+    name is the lockfile's base name. ok is false when the file was not read:
+    it is too large, does not parse, or its format records no peers, as Yarn 1
+    does not.
+
 func ReadPackageURL(to, version string) (url, withheld string)
     ReadPackageURL reads the package URL of one external target and its pinned
     version. Exactly one result is set. The URL claims the name and version of

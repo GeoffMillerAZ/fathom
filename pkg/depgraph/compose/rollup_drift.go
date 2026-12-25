@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -26,6 +27,8 @@ const (
 	rollupReasonConfig = "config-file-unread"
 	rollupReasonNone   = "none-found"
 	rollupReasonUnread = "input-unread"
+	rollupReasonPeerOf = "peer-of"
+	rollupPeersUnread  = "peers-unread"
 
 	rollupComputedImport  = "computed-import"
 	rollupParseError      = "parse-error"
@@ -46,6 +49,11 @@ type RollupImport struct {
 	File   string `json:"file"`
 	Line   int    `json:"line"`
 	Reason string `json:"reason,omitempty"`
+	// PeerOf lists the declared packages that ask for an undeclared name.
+	PeerOf []string `json:"peer_of,omitempty"`
+	// TypeOnly says every import of the name is one of types. It is left out
+	// where that was not shown.
+	TypeOnly bool `json:"type_only,omitempty"`
 }
 
 // RollupUnused is a declared dependency no file imports. It is a candidate:
@@ -55,6 +63,8 @@ type RollupUnused struct {
 	Name    string   `json:"name"`
 	Reasons []string `json:"reasons"`
 	Unread  []string `json:"unread,omitempty"`
+	// PeerOf lists the declared packages that ask for the name, for peer-of.
+	PeerOf []string `json:"peer_of,omitempty"`
 }
 
 // RollupDrift compares the names a package's files import with its manifest.
@@ -118,6 +128,175 @@ func rollupDeclares(p rollupPackageJSON) map[string]bool {
 	return out
 }
 
+// asked maps each name to the declared packages of p and root that ask for it
+// as a peer. A member answers with its manifest, any other package with the
+// lockfile. held is false when one of them could not be answered.
+func (t rollupDriftTree) asked(p, root rollupPackageJSON) (out map[string][]string, held bool) {
+	declared := rollupDeclares(p)
+	maps.Copy(declared, rollupDeclares(root))
+	out, held = map[string][]string{}, t.peers != nil
+	for _, name := range slices.Sorted(maps.Keys(declared)) {
+		peers, ok := t.peers[name]
+		if real := rollupAliasOf(name, p, root); !ok && real != "" {
+			peers, ok = t.peers[real]
+		}
+		if dir, member := t.names[name]; member {
+			var q rollupPackageJSON
+			q, ok = t.manifest(dir)
+			peers = slices.Collect(maps.Keys(q.PeerDependencies))
+		}
+		if t.peers == nil {
+			continue
+		}
+		held = held && ok
+		for _, peer := range peers {
+			if peer != name {
+				out[peer] = append(out[peer], name)
+			}
+		}
+	}
+	return out, held
+}
+
+// locked says the lockfile holds a package of this name.
+func (t rollupDriftTree) locked(name string) bool {
+	_, ok := t.peers[name]
+	return ok
+}
+
+// rollupAliasOf is the package an "npm:" version of name installs, or "".
+func rollupAliasOf(name string, manifests ...rollupPackageJSON) string {
+	for _, p := range manifests {
+		for _, set := range []map[string]json.RawMessage{p.Dependencies, p.DevDependencies, p.PeerDependencies, p.OptionalDependencies} {
+			var version string
+			if json.Unmarshal(set[name], &version) != nil {
+				continue
+			}
+			if spec, ok := strings.CutPrefix(version, "npm:"); ok {
+				at := strings.LastIndex(spec, "@")
+				if at <= 0 {
+					return spec
+				}
+				return spec[:at]
+			}
+		}
+	}
+	return ""
+}
+
+// rollupTypeUse says one use is shown to import types only: in a declaration
+// file, a comment, a type statement or after typeof.
+func rollupTypeUse(use rollupUse, src string) bool {
+	if rollupDeclarationFile(use.file) {
+		return true
+	}
+	lines := strings.Split(src, "\n")
+	if use.line < 1 || use.line > len(lines) {
+		return false
+	}
+	line, start := lines[use.line-1], 0
+	for _, before := range lines[:use.line-1] {
+		start += len(before) + 1
+	}
+	quoted := "[\"']" + regexp.QuoteMeta(use.spec) + "[\"']"
+	mask := rollupMask(src)
+	typeofs := regexp.MustCompile(`\btypeof\s+import\s*\(\s*`+quoted).FindAllStringIndex(line, -1)
+	// Every place the line writes the specifier must be one of types.
+	found := regexp.MustCompile(quoted).FindAllStringIndex(line, -1)
+	if len(found) != 0 && !slices.ContainsFunc(found, func(at []int) bool {
+		return mask[start+at[0]] != rollupInComment && !slices.ContainsFunc(typeofs, func(t []int) bool { return t[1] == at[1] })
+	}) {
+		return true
+	}
+	statement := regexp.MustCompile(`(?m)^[ \t]*(?:import|export)\s+type\b\s*(?:\{[^{}'"` + "`" + `;]*\}|\*(?:\s*as\s+[\w$]+)?|[\w$]+)\s*(?:from\s*|=\s*require\s*\(\s*)` + quoted)
+	for _, at := range statement.FindAllStringIndex(src, -1) {
+		first := 1 + strings.Count(src[:at[0]], "\n")
+		if use.line >= first && use.line <= first+strings.Count(src[at[0]:at[1]], "\n") {
+			return true
+		}
+	}
+	return false
+}
+
+// Bytes rollupMask marks: the inside of a comment or of a string.
+const (
+	rollupInComment = 'c'
+	rollupInString  = 's'
+)
+
+// rollupMask marks each byte of a script that lies in a comment or a string.
+// Code, an opening quote and a template's ${} stay zero. A regular expression
+// is skipped where the byte before it cannot end a value.
+func rollupMask(src string) []byte {
+	mask := make([]byte, len(src))
+	var open []int // brace depth outside each template that is inside ${}
+	depth, quote, last := 0, byte(0), byte(0)
+	for i := 0; i < len(src); i++ {
+		c := src[i]
+		if quote != 0 {
+			mask[i] = rollupInString
+			switch {
+			case c == '\\' && i+1 < len(src):
+				i++
+				mask[i] = rollupInString
+			case c == quote || c == '\n' && quote != '`':
+				quote, last = 0, c
+			case quote == '`' && strings.HasPrefix(src[i:], "${"):
+				open, depth, quote, last = append(open, depth), 0, 0, '{'
+				i++
+			}
+			continue
+		}
+		end := 0
+		if strings.HasPrefix(src[i:], "//") {
+			if end = strings.IndexByte(src[i:], '\n'); end < 0 {
+				end = len(src) - i
+			}
+		} else if strings.HasPrefix(src[i:], "/*") {
+			if end = strings.Index(src[i+2:], "*/") + 4; end < 4 {
+				end = len(src) - i
+			}
+		}
+		if end != 0 {
+			for ; end > 0; end, i = end-1, i+1 {
+				mask[i] = rollupInComment
+			}
+			i--
+			continue
+		}
+		switch {
+		case c == '/' && (last == 0 || strings.IndexByte("(,=:[!&|?{};", last) >= 0):
+			class := false
+			for i++; i < len(src) && src[i] != '\n' && (class || src[i] != '/'); i++ {
+				switch src[i] {
+				case '\\':
+					i++
+				case '[':
+					class = true
+				case ']':
+					class = false
+				}
+			}
+		case c == '"' || c == '\'' || c == '`':
+			quote = c
+		case c == '{':
+			depth++
+		case c == '}' && depth == 0 && len(open) != 0:
+			depth, open, quote = open[len(open)-1], open[:len(open)-1], '`'
+		case c == '}':
+			depth--
+		}
+		if c != ' ' && c != '\t' && c != '\r' && c != '\n' {
+			last = c
+		}
+	}
+	return mask
+}
+
+func rollupDeclarationFile(name string) bool {
+	return strings.HasSuffix(name, ".d.ts") || strings.HasSuffix(name, ".d.mts") || strings.HasSuffix(name, ".d.cts")
+}
+
 // rollupUse is one written specifier. Local means the reader resolved it to a
 // path in the tree. UseOnly marks a loader call the reader does not follow,
 // such as import.meta.resolve: it uses a name and claims nothing else.
@@ -134,6 +313,9 @@ type rollupDriftTree struct {
 	isDir   func(string) bool
 	members map[string]string // member name by directory
 	names   map[string]string // member directory by name
+	// peers are the peer names each locked package asks for, nil when no
+	// lockfile was read.
+	peers map[string][]string
 }
 
 // owner is the nearest member directory at or above name, or "".
@@ -201,15 +383,27 @@ func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, r
 		for _, f := range files {
 			dir := t.owner(f.Path)
 			var lines []string
+			var starts []int
+			var mask []byte
 			operands := func(line int) [][]string {
 				if lines == nil {
 					src, _ := t.read(f.Path)
 					lines = strings.Split(string(src), "\n")
+					mask, starts = rollupMask(string(src)), make([]int, len(lines))
+					for i := 1; i < len(lines); i++ {
+						starts[i] = starts[i-1] + len(lines[i-1]) + 1
+					}
 				}
 				if line < 1 || line > len(lines) {
 					return nil
 				}
-				return rollupOperand.FindAllStringSubmatch(lines[line-1], -1)
+				var out [][]string
+				for _, m := range rollupOperand.FindAllStringSubmatchIndex(lines[line-1], -1) {
+					if mask[starts[line-1]+m[0]] != rollupInString {
+						out = append(out, []string{lines[line-1][m[0]:m[1]], lines[line-1][m[2]:m[3]]})
+					}
+				}
+				return out
 			}
 			// add records a use. The reader writes "***" for a specifier with
 			// a protocol or a query, so its spelling is read from the line.
@@ -284,7 +478,9 @@ func (t rollupDriftTree) npmDependencyDrift(dir string, uses []rollupUse, unread
 		}
 		return a.line - b.line
 	})
-	used := map[string]bool{}
+	asked, peersHeld := t.asked(p, root)
+	used, valueUse := map[string]bool{}, map[string]bool{}
+	sources := map[string]string{}
 	found := map[string]RollupImport{}
 	nested := map[string]map[string]bool{}
 	for _, use := range uses {
@@ -306,7 +502,15 @@ func (t rollupDriftTree) npmDependencyDrift(dir string, uses []rollupUse, unread
 			}
 			below = below || nested[at][name] || nested[at][types]
 		}
-		if use.useOnly || below || own[name] || own[types] || name == p.Name {
+		if below || own[name] || own[types] || name == p.Name {
+			continue
+		}
+		if _, ok := sources[use.file]; !ok {
+			src, _ := t.read(use.file)
+			sources[use.file] = string(src)
+		}
+		valueUse[name] = valueUse[name] || use.useOnly || !rollupTypeUse(use, sources[use.file])
+		if use.useOnly {
 			continue
 		}
 		_, member := t.names[name]
@@ -316,7 +520,8 @@ func (t rollupDriftTree) npmDependencyDrift(dir string, uses []rollupUse, unread
 			reason = rollupUnknownAlias
 		case atRoot[name] || atRoot[types]:
 			reason = rollupDeclaredAtRoot
-		case use.local && !member || aliases.match(t.inv.Files, use.spec, name):
+		case use.local && !member || aliases.match(t.inv.Files, use.spec, name) ||
+			aliases.foreign && !member && !t.locked(name):
 			reason = rollupUnknownAlias
 		case !rootRead:
 			reason = rollupRootUnread
@@ -329,8 +534,16 @@ func (t rollupDriftTree) npmDependencyDrift(dir string, uses []rollupUse, unread
 		}
 	}
 	d := &RollupDrift{Undeclared: []RollupImport{}, Unplaced: []RollupImport{}, Unread: []RollupCause{}}
-	for _, imp := range found {
-		if imp.Reason == "" {
+	for name, imp := range found {
+		imp.TypeOnly = !valueUse[name]
+		undeclared := imp.Reason == ""
+		if undeclared && asked[name] != nil {
+			imp.Reason, imp.PeerOf = rollupReasonPeerOf, asked[name]
+		}
+		if !undeclared {
+			imp.TypeOnly = false
+		}
+		if undeclared {
 			d.Undeclared = append(d.Undeclared, imp)
 		} else {
 			d.Unplaced = append(d.Unplaced, imp)
@@ -345,6 +558,21 @@ func (t rollupDriftTree) npmDependencyDrift(dir string, uses []rollupUse, unread
 		return d
 	}
 	d.Unused = t.unused(dir, p, root, used)
+	for i, entry := range d.Unused {
+		reasons := entry.Reasons
+		peerOf := asked[entry.Name]
+		if (peerOf != nil || !peersHeld) && slices.Equal(reasons, []string{rollupReasonNone}) {
+			reasons = nil
+		}
+		if peerOf != nil {
+			reasons = append(reasons, rollupReasonPeerOf)
+		}
+		if !peersHeld {
+			reasons = append(reasons, rollupPeersUnread)
+		}
+		slices.Sort(reasons)
+		d.Unused[i].Reasons, d.Unused[i].PeerOf = reasons, peerOf
+	}
 	return d
 }
 
@@ -461,9 +689,12 @@ func rollupTSConfig(base string) bool {
 
 // rollupAliases are the paths keys and baseUrl directories that may apply to a
 // member. unknown means a config could not be read, so any name may be one.
+// foreign means a config extends another package's, so a name that no
+// installed or member package has may be one.
 type rollupAliases struct {
 	keys, bases []string
 	unknown     bool
+	foreign     bool
 }
 
 func (a rollupAliases) match(files []string, spec, name string) bool {
@@ -494,7 +725,7 @@ var (
 
 // aliases reads every tsconfig and jsconfig under dir or above it, and what
 // they extend by a relative path or a member name. A config of another
-// package is not read: its paths lead into that package.
+// package is not read, and marks the aliases foreign.
 func (t rollupDriftTree) aliases(dir string) rollupAliases {
 	var out rollupAliases
 	var queue []string
@@ -546,6 +777,7 @@ func (t rollupDriftTree) aliases(dir string) rollupAliases {
 					target = path.Join(target, "tsconfig.json")
 				}
 			} else {
+				out.foreign = true
 				continue
 			}
 			if _, ok := slices.BinarySearch(t.inv.Files, target); !ok {

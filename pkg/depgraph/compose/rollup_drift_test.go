@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -53,6 +54,16 @@ func driftManifest(name string, fields map[string]any) string {
 		m[k] = v
 	}
 	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+// driftLock is an npm lockfile that holds names, none asking for a peer.
+func driftLock(names ...string) string {
+	packages := map[string]any{}
+	for _, name := range names {
+		packages["node_modules/"+name] = map[string]string{"version": "1.0.0"}
+	}
+	b, _ := json.Marshal(map[string]any{"lockfileVersion": 3, "packages": packages})
 	return string(b)
 }
 
@@ -117,6 +128,7 @@ func TestDependencyDrift(t *testing.T) {
 		"p/a/src/local.ts":                "export default 1\n",
 		"p/a/src/nested/fixture/data.mjs": "",
 	}
+	files["package-lock.json"] = driftLock(slices.Concat(slices.Collect(maps.Keys(declared)), slices.Collect(maps.Keys(used)))...)
 	report := driftRun(t, files, 100)
 	d := driftOf(t, report, "@s/a")
 	var got, stale []string
@@ -173,6 +185,8 @@ func TestDependencyDriftReasons(t *testing.T) {
 		"p/a/test/root/based/y.ts": "",
 		"p/a/jest.config.js":       "module.exports = { preset: 'ts-preset' }\n",
 		"p/a/.eslintrc.json":       `{}`,
+		"package-lock.json": driftLock("runner", "@types/rooty", "scripted", "@types/node", "peered", "@types/typed", "@types/s__scoped",
+			"plain", "resolved", "ts-preset", "eslint-plugin-z", "typescript", "keyed"),
 	}, 100)
 	d := driftOf(t, report, "a")
 	var names, unplaced, unused []string
@@ -216,6 +230,7 @@ func TestDependencyDriftUnsearched(t *testing.T) {
 			files := map[string]string{
 				"pnpm-workspace.yaml": "packages: ['p/*']\n",
 				"p/a/package.json":    `{"name":"a","dependencies":{"dep":"1"},"peerDependencies":{"held":"1"},"devDependencies":{"held":"1"}}`,
+				"pnpm-lock.yaml":      "lockfileVersion: '9.0'\npackages:\n  dep@1.0.0: {}\n  held@1.0.0: {}\n",
 			}
 			if tc.link == "" {
 				files[tc.file] = tc.body
@@ -266,5 +281,156 @@ func TestDependencyDriftUnread(t *testing.T) {
 				t.Errorf("undeclared %v", d.Undeclared)
 			}
 		})
+	}
+}
+
+// TestDependencyDriftPeers: a name a declared package asks for as a peer says
+// so, unused or undeclared. A lockfile that was not read, or does not hold a
+// declared package, leaves every unused entry peers-unread.
+func TestDependencyDriftPeers(t *testing.T) {
+	files := map[string]string{
+		"package.json":     `{"workspaces":["p/*"],"devDependencies":{"rootdep":"1"}}`,
+		"p/a/package.json": `{"name":"a","dependencies":{"plugin":"1","host":"1","rooted":"1","b":"1"}}`,
+		"p/b/package.json": `{"name":"b","peerDependencies":{"asked-by-member":"1"}}`,
+		"p/a/i.js":         "import 'plugin'\nimport 'b'\nimport 'engine'\n",
+	}
+	lock := `{"lockfileVersion":3,"packages":{"":{},
+  "node_modules/plugin":{"version":"1.0.0","peerDependencies":{"host":"*","engine":"*"}},
+  "node_modules/rootdep":{"version":"1.0.0","peerDependencies":{"rooted":"*"}},
+  "node_modules/host":{"version":"1.0.0"},
+  "node_modules/rooted":{"version":"1.0.0"}}}`
+	for _, tc := range []struct {
+		name, lock string
+		unused     []RollupUnused
+		engine     []string
+	}{
+		{"held", lock, []RollupUnused{
+			{Name: "host", Reasons: []string{"peer-of"}, PeerOf: []string{"plugin"}},
+			{Name: "rooted", Reasons: []string{"peer-of"}, PeerOf: []string{"rootdep"}},
+		}, []string{"plugin"}},
+		{"not-held", strings.Replace(lock, "node_modules/rootdep", "node_modules/other", 1), []RollupUnused{
+			{Name: "host", Reasons: []string{"peer-of", "peers-unread"}, PeerOf: []string{"plugin"}},
+			{Name: "rooted", Reasons: []string{"peers-unread"}},
+		}, []string{"plugin"}},
+		{"no-lockfile", "", []RollupUnused{
+			{Name: "host", Reasons: []string{"peers-unread"}},
+			{Name: "rooted", Reasons: []string{"peers-unread"}},
+		}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree := maps.Clone(files)
+			if tc.lock != "" {
+				tree["package-lock.json"] = tc.lock
+			}
+			d := driftOf(t, driftRun(t, tree, 100), "a")
+			if !reflect.DeepEqual(d.Unused, tc.unused) {
+				t.Errorf("unused %+v, want %+v", d.Unused, tc.unused)
+			}
+			want := RollupImport{Name: "engine", File: "p/a/i.js", Line: 3, PeerOf: tc.engine}
+			if tc.engine != nil {
+				want.Reason = "peer-of"
+			}
+			if !reflect.DeepEqual(d.Undeclared, []RollupImport{want}) {
+				t.Errorf("undeclared %+v, want %+v", d.Undeclared, want)
+			}
+		})
+	}
+}
+
+// TestDependencyDriftPeersAlias: an "npm:" dependency is held under the name
+// it installs.
+func TestDependencyDriftPeersAlias(t *testing.T) {
+	d := driftOf(t, driftRun(t, map[string]string{
+		"package.json":      `{"workspaces":["p/*"],"devDependencies":{"ts5":"npm:typed@5","s5":"npm:@s/typed"}}`,
+		"p/a/package.json":  `{"name":"a","dependencies":{"dep":"1"}}`,
+		"package-lock.json": driftLock("dep", "typed", "@s/typed"),
+	}, 100), "a")
+	if want := []RollupUnused{{Name: "dep", Reasons: []string{"none-found"}}}; !reflect.DeepEqual(d.Unused, want) {
+		t.Errorf("unused %+v, want %+v", d.Unused, want)
+	}
+}
+
+// TestDependencyDriftNested: a loader written inside a string is not an
+// import.
+func TestDependencyDriftNested(t *testing.T) {
+	d := driftOf(t, driftRun(t, map[string]string{
+		"package.json":     `{"workspaces":["p/*"]}`,
+		"p/a/package.json": `{"name":"a"}`,
+		"p/a/a.mjs": `export * from 'data:text/javascript,import.meta.resolve("x"); import.meta.resolve("bare-pkg")'` + "\n" +
+			`const q = /'/; import.meta.resolve("after-regex"); const s = 'require("in-string")'; import.meta.resolve("plain")` + "\n",
+	}, 100), "a")
+	var got []string
+	for _, n := range d.Undeclared {
+		got = append(got, n.Name)
+	}
+	if len(got) != 0 {
+		t.Errorf("undeclared %v, want none", got)
+	}
+	if d.Unused == nil {
+		t.Errorf("unread %v", d.Unread)
+	}
+}
+
+// TestDependencyDriftExtendsPackage: a config that extends another package's
+// config may take an alias from it, so a name no lockfile holds is unknown.
+func TestDependencyDriftExtendsPackage(t *testing.T) {
+	files := map[string]string{
+		"package.json":      `{"workspaces":["p/*"]}`,
+		"p/a/package.json":  `{"name":"a"}`,
+		"p/a/tsconfig.json": `{"extends":"@other/tsconfig"}`,
+		"p/a/i.js":          "import '@site/src'\nimport 'real'\n",
+	}
+	for _, tc := range []struct {
+		name, lock          string
+		undeclared, unknown []string
+	}{
+		{"locked", driftLock("real"), []string{"real"}, []string{"@site/src"}},
+		{"no-lockfile", "", nil, []string{"@site/src", "real"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tree := maps.Clone(files)
+			if tc.lock != "" {
+				tree["package-lock.json"] = tc.lock
+			}
+			d := driftOf(t, driftRun(t, tree, 100), "a")
+			var undeclared, unknown []string
+			for _, n := range d.Undeclared {
+				undeclared = append(undeclared, n.Name)
+			}
+			for _, n := range d.Unplaced {
+				if n.Reason == "unknown-alias" {
+					unknown = append(unknown, n.Name)
+				}
+			}
+			if !slices.Equal(undeclared, tc.undeclared) || !slices.Equal(unknown, tc.unknown) {
+				t.Errorf("undeclared %v unknown %v, want %v %v", undeclared, unknown, tc.undeclared, tc.unknown)
+			}
+		})
+	}
+}
+
+// TestDependencyDriftTypeOnly: an undeclared name says it is type only when
+// every import of it is one.
+func TestDependencyDriftTypeOnly(t *testing.T) {
+	d := driftOf(t, driftRun(t, map[string]string{
+		"package.json":     `{"workspaces":["p/*"]}`,
+		"p/a/package.json": `{"name":"a"}`,
+		"p/a/a.ts": "import type A from 'default'\nimport type {\n  B,\n} from 'braces'\nexport type * from 'star'\n" +
+			"let q: typeof import('query')\nimport type C from 'both'\nimport type from 'named-type'\n" +
+			"import types from 'ident'\nexport type D = string\nimport 'after'\nimport { type E } from 'inline'\n",
+		"p/a/b.ts":   "import 'both'\n",
+		"p/a/c.d.ts": "import { F } from 'declared-file'\n",
+		"p/a/d.js":   "/** @type {import('jsdoc').G} */\nlet g\n",
+		"p/a/e.js": "/** @type {import('cast').T} */ const c = require('cast')\n/* c */ import v from 'led'\n" +
+			"/*\n * note\n */ import w from 'closed'\n/**\n@type {import('block').T}\n*/\nlet h\n",
+	}, 100), "a")
+	got := map[string]bool{}
+	for _, n := range d.Undeclared {
+		got[n.Name] = n.TypeOnly
+	}
+	want := map[string]bool{"default": true, "braces": true, "star": true, "query": true, "declared-file": true, "jsdoc": true,
+		"both": false, "cast": false, "led": false, "closed": false, "block": true, "named-type": false, "ident": false, "after": false, "inline": false}
+	if !maps.Equal(got, want) {
+		t.Errorf("type only %v, want %v", got, want)
 	}
 }

@@ -2,11 +2,14 @@ package compose
 
 import (
 	"encoding/json"
+	"os"
 	"path"
 	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 const (
@@ -184,4 +187,26 @@ func rollupNPMUnits(inv rollupInventory) ([]RollupUnit, []RollupEdge, []RollupSk
 		}
 	}
 	return units, edges, skips
+}
+
+// rollupLockPeers reads the peers from the lockfile at the root: the pnpm one
+// for a pnpm workspace, else the first of npm's and Yarn's. It is nil when
+// that file is missing or was not read.
+func rollupLockPeers(repo *os.Root, inv rollupInventory) map[string][]string {
+	names := []string{"npm-shrinkwrap.json", "package-lock.json", "yarn.lock"}
+	if _, pnpm := inv.Manifests[rollupPnpmFile]; pnpm {
+		names = []string{"pnpm-lock.yaml"}
+	}
+	for _, name := range names {
+		if !slices.Contains(inv.Files, name) {
+			continue
+		}
+		src, err := readFile(repo, name, deps.MaxLockfileBytes)
+		if err != nil {
+			return nil
+		}
+		peers, _ := deps.ReadLockPeers(name, src)
+		return peers
+	}
+	return nil
 }

@@ -56,6 +56,15 @@ reasons: config-file-unread, peer, script, types-package or none-found. It is
 input-unread, with the paths in the entry's unread, when nothing was found and a
 manifest or configuration file could not be searched. The unit's unread
 says which source files were not read. Then unused is null and undeclared may be short.
+
+The lockfile at the root (pnpm-lock.yaml, package-lock.json,
+npm-shrinkwrap.json or a Yarn Berry yarn.lock) says which names each installed
+package asks for as a peer. An unused entry or an undeclared name that a
+declared package asks for reads peer-of, with those packages in peer_of. Every
+unused entry reads peers-unread when the lockfile was not read or does not hold
+a declared package. An undeclared name imported only for types has type_only true.
+Where a tsconfig or jsconfig extends another package's config, a name the
+lockfile does not hold reads unknown-alias.
 `
 
 func cmdRollup(ctx context.Context, args []string, out io.Writer) error {

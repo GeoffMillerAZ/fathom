@@ -711,6 +711,11 @@ type RollupImport struct {
 	File   string `json:"file"`
 	Line   int    `json:"line"`
 	Reason string `json:"reason,omitempty"`
+	// PeerOf lists the declared packages that ask for an undeclared name.
+	PeerOf []string `json:"peer_of,omitempty"`
+	// TypeOnly says every import of the name is one of types. It is left out
+	// where that was not shown.
+	TypeOnly bool `json:"type_only,omitempty"`
 }
     RollupImport is one name a package's files import and its manifest does not
     declare, at its first place in path and line order.
@@ -761,6 +766,8 @@ type RollupUnused struct {
 	Name    string   `json:"name"`
 	Reasons []string `json:"reasons"`
 	Unread  []string `json:"unread,omitempty"`
+	// PeerOf lists the declared packages that ask for the name, for peer-of.
+	PeerOf []string `json:"peer_of,omitempty"`
 }
     RollupUnused is a declared dependency no file imports. It is a candidate:
     Reasons says what may still use it, or none-found. It says input-unread when

@@ -202,6 +202,7 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 			info, err := repo.Stat(name)
 			return err != nil || info.IsDir()
 		}}
+	drift.peers = rollupLockPeers(repo, inv)
 	if err := rollupDependencyDrift(ctx, drift, fsys, reader, maxFiles-len(inputs), &report); err != nil {
 		return RollupReport{}, err
 	}
