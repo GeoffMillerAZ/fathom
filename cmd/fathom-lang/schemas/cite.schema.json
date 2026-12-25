@@ -29,7 +29,8 @@
           "enum": [
             "defines",
             "encloses",
-            "imports"
+            "imports",
+            "occurs"
           ]
         },
         "subject": {
@@ -41,6 +42,10 @@
           "minimum": 1
         },
         "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
           "type": "string",
           "minLength": 1
         },
@@ -66,12 +71,25 @@
             "implied-arc",
             "directory-arc",
             "unresolved-arc",
-            "external-target"
+            "external-target",
+            "written",
+            "no-file",
+            "no-line",
+            "comment-or-string",
+            "not-written",
+            "unmeasured-language"
           ]
         },
         "evidence_line": {
           "type": "integer",
           "minimum": 1
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/SourceRange"
+          }
         },
         "coverage": {
           "$ref": "#/$defs/Coverage"
@@ -94,7 +112,8 @@
             "ground": {
               "enum": [
                 "symbol",
-                "arc"
+                "arc",
+                "written"
               ]
             }
           },
@@ -111,7 +130,11 @@
             },
             "ground": {
               "enum": [
-                "absent"
+                "absent",
+                "no-file",
+                "no-line",
+                "comment-or-string",
+                "not-written"
               ]
             },
             "coverage": {
@@ -150,7 +173,8 @@
                 "implied-arc",
                 "directory-arc",
                 "unresolved-arc",
-                "external-target"
+                "external-target",
+                "unmeasured-language"
               ]
             }
           },
@@ -161,6 +185,37 @@
           ]
         }
       ]
+    },
+    "SourceRange": {
+      "type": "object",
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["start_byte", "end_byte", "line", "col", "end_line", "end_col"],
+      "additionalProperties": false
     },
     "Coverage": {
       "type": "object",
@@ -175,7 +230,8 @@
         "family": {
           "enum": [
             "symbols",
-            "import"
+            "import",
+            "occurrences"
           ]
         },
         "state": {

@@ -687,23 +687,34 @@ Cite = TypedDict("Cite", {
     "schema_version": Literal[1],
 })
 
-# Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target"]}},"required":["answer","ground"],"type":"object"}
+# Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc","written"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent","no-file","no-line","comment-or-string","not-written"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target","unmeasured-language"]}},"required":["answer","ground"],"type":"object"}
 Cite_Cited = TypedDict("Cite_Cited", {
     "answer": Literal["yes", "no", "unknown"],
     "coverage": "Cite_Coverage",
     "evidence_line": NotRequired[int],
-    "ground": Literal["symbol", "arc", "absent", "not-vouched", "unread-file", "misread", "several-of-key", "span-unknown", "fingerprint-unknown", "not-a-definition", "implied-arc", "directory-arc", "unresolved-arc", "external-target"],
-    "kind": Literal["defines", "encloses", "imports"],
+    "ground": Literal["symbol", "arc", "absent", "not-vouched", "unread-file", "misread", "several-of-key", "span-unknown", "fingerprint-unknown", "not-a-definition", "implied-arc", "directory-arc", "unresolved-arc", "external-target", "written", "no-file", "no-line", "comment-or-string", "not-written", "unmeasured-language"],
+    "kind": Literal["defines", "encloses", "imports", "occurs"],
     "line": NotRequired[int],
+    "name": NotRequired[str],
+    "ranges": NotRequired[List["Cite_SourceRange"]],
     "subject": str,
     "target": NotRequired[str],
 })
 
 Cite_Coverage = TypedDict("Cite_Coverage", {
-    "family": Literal["symbols", "import"],
+    "family": Literal["symbols", "import", "occurrences"],
     "grounds": List[str],
     "scope": Literal["file", "unit", "tree"],
     "state": Literal["vouched", "partial", "unvouched"],
+})
+
+Cite_SourceRange = TypedDict("Cite_SourceRange", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
 })
 
 Closure = TypedDict("Closure", {

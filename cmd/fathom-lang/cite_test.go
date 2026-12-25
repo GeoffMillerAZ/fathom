@@ -25,6 +25,7 @@ var citeGolden = []string{
 	"cite", "-root", graphRoot, "-defines", "main.go#main.main", "-defines", "main.go#main.gone",
 	"-encloses", "py/a.py#a.<module>:1", "-imports", "main.go=lib", "-imports", "main.go=lib/lib.go",
 	"-imports", "lib/lib.go=main.go", "-imports", "ts/index.ts=ts/util.ts", "-imports", "gone.py=py/a.py",
+	"-occurs", "main.go:1=main", "-occurs", "gone.py:1=main", "-occurs", "ts/index.ts:1=main",
 }
 
 var _ = registerVerbTest(verbTest{
@@ -42,7 +43,7 @@ var _ = registerVerbTest(verbTest{
 		}
 	}}},
 	Schemas: map[string][]verbShape{"cite": {
-		{"Cited", append(jsonTags(claim.Claim{}), "answer", "ground", "evidence_line", "coverage")},
+		{"Cited", append(jsonTags(claim.Claim{}), "answer", "ground", "evidence_line", "ranges", "coverage")},
 		{"Coverage", jsonTags(coverage.Record{})},
 	}},
 	Goldens: []verbGolden{{"cite", citeGolden}},
@@ -92,6 +93,7 @@ func TestCiteMisuse(t *testing.T) {
 	for _, args := range [][]string{
 		{}, {"main.go"}, {"-defines", "main.go"}, {"-encloses", "main.go#main.main"}, {"-encloses", "main.go#main.main:0"},
 		{"-imports", "main.go"}, {"-imports", "main.go="}, {"-imports", "../main.go=lib"},
+		{"-occurs", "main.go=main"}, {"-occurs", "main.go:0=main"}, {"-occurs", "main.go:1="}, {"-occurs", "main.go:1=a.b"},
 	} {
 		if _, _, code := runCmd(t, append([]string{"cite", "-root", graphRoot}, args...)...); code != 2 {
 			t.Errorf("%q: exit %d, want 2", args, code)
@@ -355,5 +357,60 @@ func TestFactsPolicyPassesCleanTree(t *testing.T) {
 	}
 	if !bytes.Equal(got.Bytes(), want) {
 		t.Errorf("the recorded OPA run does not cover the policy, the trees or the answers of this change. Record it again with %s on PATH and -args -update-golden.\n%s", policyEngine, got.String())
+	}
+}
+
+// An occurs claim says no about a missing file or line only from a tree that was read whole.
+func TestCiteOccursReadsOnlyWhatIsThere(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		t.Helper()
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("pkg/a.py", "match = 1\r\n# match\r\ntype = f\"{match}\"\r\n")
+	write("cr.py", "a = 1\rb = 2\n")
+	write("bad.py", "def (:\n")
+	write("bad.go", "package a\nfunc {\n")
+	write("s.go", "package a\nvar v = \"\\tfoo\"\n")
+	if err := os.Mkdir(filepath.Join(root, "submodule"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	answers := func(claims ...string) []string {
+		args := []string{"-root", root}
+		for _, c := range claims {
+			args = append(args, "-occurs", c)
+		}
+		var out []string
+		for _, c := range runCite(t, args...) {
+			out = append(out, c.Subject+":"+strconv.Itoa(c.Line)+" "+string(c.Answer)+" "+string(c.Ground))
+		}
+		return out
+	}
+	got := answers("pkg/a.py:1=match", "pkg/a.py:2=match", "pkg/a.py:3=match", "pkg/a.py:3=type", "pkg/a.py:4=match",
+		"pkg/A.py:1=match", "pkg/gone.py:1=match", "no/dir.py:1=match", "submodule/x.py:1=x", "cr.py:1=a", "bad.py:1=x",
+		"bad.go:1=a", "s.go:2=foo", "a.rb:1=x")
+	// A file system that folds case resolves pkg/A.py, so its absence is not shown there.
+	folded := "pkg/A.py:1 no no-file"
+	if _, err := os.Lstat(filepath.Join(root, "pkg", "A.py")); err == nil {
+		folded = "pkg/A.py:1 unknown unread-file"
+	}
+	want := []string{
+		"a.rb:1 unknown unmeasured-language", "bad.go:1 unknown unread-file", "bad.py:1 unknown unread-file",
+		"cr.py:1 unknown unread-file", "no/dir.py:1 no no-file", folded, "pkg/a.py:1 yes written",
+		"pkg/a.py:2 no comment-or-string", "pkg/a.py:3 yes written", "pkg/a.py:3 yes written", "pkg/a.py:4 no no-line",
+		"pkg/gone.py:1 no no-file", "s.go:2 no comment-or-string", "submodule/x.py:1 unknown unread-file",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	write(".git/info/sparse-checkout", "/pkg/\n")
+	if got := answers("pkg/gone.py:1=match"); !slices.Equal(got, []string{"pkg/gone.py:1 unknown unread-file"}) {
+		t.Errorf("sparse checkout: %q", got)
 	}
 }

@@ -3,11 +3,12 @@ package claim // import "github.com/geoffmilleraz/fathom/pkg/lang/claim"
 Package claim is provisional: it answers claims about source files with yes,
 no or unknown.
 
-A claim says that a file defines a symbol, that a symbol encloses a line or that
-a file imports a target. The caller reads the files and hands over the symbols,
-the import arcs and their coverage records. The package reads nothing itself.
-Every answer has a ground and the coverage record it rests on. "No" needs a
-record that reads Vouched. Everything else that is not shown reads unknown.
+A claim says that a file defines a symbol, that a symbol encloses a line,
+that a file imports a target or that a line writes a name. The caller reads
+the files and hands over the symbols, the import arcs, the identifiers and the
+coverage records. The package reads nothing itself. Every answer has a ground
+and the coverage record it rests on. "No" needs a record that reads Vouched.
+Everything else that is not shown reads unknown.
 
 CONSTANTS
 
@@ -17,6 +18,9 @@ const (
 )
     The fact families a claim cites. FamilyImports is the import family of
     pkg/lang/deps.
+
+const FamilyOccurrences coverage.Family = "occurrences"
+    FamilyOccurrences is the family of a lexical read of identifiers.
 
 
 FUNCTIONS
@@ -49,14 +53,16 @@ type Arc struct {
 
 type Cited struct {
 	Claim
-	Answer       Answer          `json:"answer"`
-	Ground       Ground          `json:"ground"`
-	EvidenceLine int             `json:"evidence_line,omitempty"`
-	Coverage     coverage.Record `json:"coverage"`
+	Answer       Answer             `json:"answer"`
+	Ground       Ground             `json:"ground"`
+	EvidenceLine int                `json:"evidence_line,omitempty"`
+	Ranges       []lang.SourceRange `json:"ranges,omitempty"`
+	Coverage     coverage.Record    `json:"coverage"`
 }
     Cited is the answer to one claim. EvidenceLine is where the symbol or the
-    import starts for Yes, and 0 when it is not known. Coverage is the record
-    the answer rests on.
+    import starts for Yes, and 0 when it is not known. Ranges are where the line
+    writes the name of an Occurs claim. Coverage is the record the answer rests
+    on.
 
 func CiteClaims(claims []Claim, files []File) ([]Cited, error)
     CiteClaims answers each claim from the files, sorted by kind, subject, line
@@ -69,12 +75,14 @@ type Claim struct {
 	Subject string `json:"subject"`
 	Line    int    `json:"line,omitempty"`
 	Target  string `json:"target,omitempty"`
+	Name    string `json:"name,omitempty"`
 }
     Claim is one statement to check. Subject is a symbol address (see
     lang.FormatSymbolAddress) for Defines and Encloses, and a slash path for
     Imports. PATH#KEY stands for every symbol of that key. Line is set for
-    Encloses only. Target is set for Imports only: a slash path in the tree,
-    or the ecosystem:name of an external package.
+    Encloses and Occurs only. Target is set for Imports only: a slash path in
+    the tree, or the ecosystem:name of an external package. Occurs takes a slash
+    path as its Subject and Name, the caller's own text, which answers echo.
 
 func (c Claim) Path() (string, error)
     Path returns the path of the file the claim is about, or an error when the
@@ -85,6 +93,7 @@ type File struct {
 	Result   lang.Result
 	Arcs     []Arc
 	Coverage []coverage.Record
+	Lexical  *Lexical // answers Occurs
 }
     File is what the caller read of one file. Result answers Defines and
     Encloses, and Arcs answer Imports. Coverage holds the records of the
@@ -116,6 +125,16 @@ const (
 )
     The grounds of Unknown.
 
+const (
+	GroundWritten         Ground = "written"             // yes: the line writes the name as an identifier
+	GroundNoFile          Ground = "no-file"             // no: a tree read whole has no such file
+	GroundNoLine          Ground = "no-line"             // no: the file ends before the line
+	GroundCommentOrString Ground = "comment-or-string"   // no: the line has the name only in a comment or a string
+	GroundNotWritten      Ground = "not-written"         // no: the line exists and does not have the name
+	GroundUnmeasured      Ground = "unmeasured-language" // unknown: no admitted occurrence reader for the language
+)
+    The grounds of an Occurs claim.
+
 type Kind string
     Kind is what a claim says.
 
@@ -125,4 +144,26 @@ const (
 	Imports  Kind = "imports"  // a statement of the file imports the target directly
 )
     The kinds.
+
+const Occurs Kind = "occurs"
+    Occurs says that Name is written as an identifier at the line of the file.
+    It claims a written name and never what the name binds to. Columns are not
+    claimed.
+
+type Lexical struct {
+	Dialect string        // the reader that ran, empty when the language has none
+	Skipped coverage.Code // why the file was not read whole, empty when it was
+	Missing bool          // a tree that was read whole has no such file
+	Lines   int
+	Names   []Written // one for each name claimed of the file
+}
+    Lexical is what the caller's identifier reader saw of one file.
+
+type Written struct {
+	Name       string
+	Ranges     []lang.SourceRange
+	OtherLines []int
+}
+    Written is where one name stands in a file. OtherLines are the lines that
+    have it in a comment or a string.
 

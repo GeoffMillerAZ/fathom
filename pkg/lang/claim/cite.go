@@ -1,9 +1,9 @@
 // Package claim is provisional: it answers claims about source files with yes, no or unknown.
 //
-// A claim says that a file defines a symbol, that a symbol encloses a line or that a file imports a target. The
-// caller reads the files and hands over the symbols, the import arcs and their coverage records. The package reads
-// nothing itself. Every answer has a ground and the coverage record it rests on. "No" needs a record that reads
-// Vouched. Everything else that is not shown reads unknown.
+// A claim says that a file defines a symbol, that a symbol encloses a line, that a file imports a target or that a
+// line writes a name. The caller reads the files and hands over the symbols, the import arcs, the identifiers and
+// the coverage records. The package reads nothing itself. Every answer has a ground and the coverage record it rests
+// on. "No" needs a record that reads Vouched. Everything else that is not shown reads unknown.
 package claim
 
 import (
@@ -37,12 +37,14 @@ const (
 
 // Claim is one statement to check. Subject is a symbol address (see lang.FormatSymbolAddress) for Defines and
 // Encloses, and a slash path for Imports. PATH#KEY stands for every symbol of that key. Line is set for Encloses
-// only. Target is set for Imports only: a slash path in the tree, or the ecosystem:name of an external package.
+// and Occurs only. Target is set for Imports only: a slash path in the tree, or the ecosystem:name of an external
+// package. Occurs takes a slash path as its Subject and Name, the caller's own text, which answers echo.
 type Claim struct {
 	Kind    Kind   `json:"kind"`
 	Subject string `json:"subject"`
 	Line    int    `json:"line,omitempty"`
 	Target  string `json:"target,omitempty"`
+	Name    string `json:"name,omitempty"`
 }
 
 // Arc is one import of a file, as the caller's reader resolved it. To is a file or directory path in the tree, an
@@ -60,6 +62,7 @@ type File struct {
 	Result   lang.Result
 	Arcs     []Arc
 	Coverage []coverage.Record
+	Lexical  *Lexical // answers Occurs
 }
 
 // Answer is yes, no or unknown.
@@ -98,13 +101,14 @@ const (
 )
 
 // Cited is the answer to one claim. EvidenceLine is where the symbol or the import starts for Yes, and 0 when it
-// is not known. Coverage is the record the answer rests on.
+// is not known. Ranges are where the line writes the name of an Occurs claim. Coverage is the record the answer rests on.
 type Cited struct {
 	Claim
-	Answer       Answer          `json:"answer"`
-	Ground       Ground          `json:"ground"`
-	EvidenceLine int             `json:"evidence_line,omitempty"`
-	Coverage     coverage.Record `json:"coverage"`
+	Answer       Answer             `json:"answer"`
+	Ground       Ground             `json:"ground"`
+	EvidenceLine int                `json:"evidence_line,omitempty"`
+	Ranges       []lang.SourceRange `json:"ranges,omitempty"`
+	Coverage     coverage.Record    `json:"coverage"`
 }
 
 // symbolDialects are the dialects whose symbol addresses and spans were read against a native parser.
@@ -162,10 +166,15 @@ func CiteClaims(claims []Claim, files []File) ([]Cited, error) {
 			return nil, fmt.Errorf("claim %d: %w", i+1, err)
 		}
 		f, ok := byPath[path]
-		out = append(out, answer(c, f, ok))
+		if c.Kind == Occurs {
+			out = append(out, citeOccurrence(c, f, ok))
+			continue
+		}
+		// A file given for its identifiers alone was not read for any other claim.
+		out = append(out, answer(c, f, ok && (f.Lexical == nil || len(f.Coverage) > 0)))
 	}
 	slices.SortFunc(out, func(a, b Cited) int {
-		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Subject, b.Subject), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Target, b.Target))
+		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Subject, b.Subject), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Target, b.Target), cmp.Compare(a.Name, b.Name))
 	})
 	return slices.CompactFunc(out, func(a, b Cited) bool { return a.Claim == b.Claim }), nil
 }
@@ -175,7 +184,14 @@ var unescape = strings.NewReplacer("%25", "%", "%23", "#")
 // Path returns the path of the file the claim is about, or an error when the claim is malformed.
 func (c Claim) Path() (string, error) {
 	path := c.Subject
+	if c.Kind != Occurs && c.Name != "" {
+		return "", errors.New("only occurs takes a name")
+	}
 	switch c.Kind {
+	case Occurs:
+		if c.Line < 1 || c.Target != "" || !identifierText(c.Name) {
+			return "", errors.New("occurs needs a line from 1 and one identifier as its name, and takes no target")
+		}
 	case Defines, Encloses:
 		written, key, ok := strings.Cut(c.Subject, "#")
 		path = unescape.Replace(written)
@@ -190,7 +206,7 @@ func (c Claim) Path() (string, error) {
 			return "", errors.New("imports needs a target, a clean path or ECOSYSTEM:NAME, and takes no line")
 		}
 	default:
-		return "", errors.New("the kind is not defines, encloses or imports")
+		return "", errors.New("the kind is not defines, encloses, imports or occurs")
 	}
 	if !fs.ValidPath(path) || path == "." {
 		return "", errors.New("the subject's path is not a clean slash path")

@@ -17,11 +17,12 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
-const citeUsage = `  fathom-lang cite [-root DIR] [-defines ADDRESS]... [-encloses ADDRESS:LINE]... [-imports PATH=TARGET]...
+const citeUsage = `  fathom-lang cite [-root DIR] [-defines ADDRESS]... [-encloses ADDRESS:LINE]... [-imports PATH=TARGET]... [-occurs PATH:LINE=NAME]...
 
 cite answers each claim with yes, no or unknown, a ground and the coverage record behind it. ADDRESS is PATH#KEY or
 PATH#KEY~DISAMBIGUATOR. TARGET is a path in the tree or ECOSYSTEM:NAME, and only direct imports count. "no" needs
-vouched coverage, which only imports can have. Exit 0 says that the claims were answered, not that they hold.`
+vouched coverage, which only imports and occurs can have. occurs says that NAME is written as an identifier on the
+line, in Go and Python only, and never what it binds to. Exit 0 says that the claims were answered, not that they hold.`
 
 var _ = registerVerb(verbRecord{
 	Name:        "cite",
@@ -61,11 +62,24 @@ func cmdCite(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) 
 		claims = append(claims, claim.Claim{Kind: claim.Imports, Subject: path, Target: target})
 		return nil
 	})
+	flags.Func("occurs", "PATH:LINE=NAME: the line writes the identifier", func(v string) error {
+		equals := strings.LastIndexByte(v, '=')
+		at := strings.LastIndexByte(v[:max(equals, 0)], ':')
+		if at < 0 {
+			return errors.New("want PATH:LINE=NAME")
+		}
+		line, err := strconv.Atoi(v[at+1 : equals])
+		if err != nil {
+			return errors.New("want PATH:LINE=NAME")
+		}
+		claims = append(claims, claim.Claim{Kind: claim.Occurs, Subject: v[:at], Line: line, Name: v[equals+1:]})
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
 	if flags.NArg() != 0 || len(claims) == 0 {
-		return usageError{errors.New("cite needs at least one -defines, -encloses or -imports, and takes no PATH")}
+		return usageError{errors.New("cite needs at least one -defines, -encloses, -imports or -occurs, and takes no PATH")}
 	}
 	// With no files every claim is checked for its form before anything is read.
 	if _, err := claim.CiteClaims(claims, nil); err != nil {
@@ -91,11 +105,15 @@ func readCited(ctx context.Context, root string, claims []claim.Claim) ([]claim.
 	defer repo.Close()
 	ctx, stop := supervisedInterrupt(ctx)
 	defer stop()
-	symbols, imports := map[string]bool{}, map[string]bool{}
+	symbols, imports, names := map[string]bool{}, map[string]bool{}, map[string][]string{}
 	for _, c := range claims {
 		path, err := c.Path()
 		if err != nil {
 			return nil, err
+		}
+		if c.Kind == claim.Occurs {
+			names[path] = append(names[path], c.Name)
+			continue
 		}
 		// The stat follows links and refuses one that leaves the root.
 		if info, err := repo.Stat(filepath.FromSlash(path)); err != nil || !info.Mode().IsRegular() {
@@ -148,6 +166,21 @@ func readCited(ctx context.Context, root string, claims []claim.Claim) ([]claim.
 			f.Path = fd.Path
 			f.Arcs, f.Coverage = importArcs(fd), append(f.Coverage, importCoverage(fd)...)
 			files[fd.Path] = f
+		}
+	}
+	if len(names) > 0 {
+		rootAbs, err := filepath.Abs(root)
+		if err != nil {
+			return nil, err
+		}
+		for _, path := range slices.Sorted(maps.Keys(names)) {
+			f := files[path]
+			f.Path, f.Lexical = path, readLexical(ctx, repo, rootAbs, path, names[path])
+			files[path] = f
+		}
+		// A read that was interrupted must not pass for a file that could not be read.
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
 	}
 	return slices.Collect(maps.Values(files)), nil

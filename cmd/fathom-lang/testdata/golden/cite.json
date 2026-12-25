@@ -114,6 +114,61 @@
           "dynamic-import"
         ]
       }
+    },
+    {
+      "kind": "occurs",
+      "subject": "gone.py",
+      "line": 1,
+      "name": "main",
+      "answer": "no",
+      "ground": "no-file",
+      "coverage": {
+        "scope": "tree",
+        "family": "occurrences",
+        "state": "vouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "occurs",
+      "subject": "main.go",
+      "line": 1,
+      "name": "main",
+      "answer": "yes",
+      "ground": "written",
+      "evidence_line": 1,
+      "ranges": [
+        {
+          "start_byte": 8,
+          "end_byte": 12,
+          "line": 1,
+          "col": 9,
+          "end_line": 1,
+          "end_col": 13
+        }
+      ],
+      "coverage": {
+        "scope": "file",
+        "family": "occurrences",
+        "state": "vouched",
+        "grounds": []
+      }
+    },
+    {
+      "kind": "occurs",
+      "subject": "ts/index.ts",
+      "line": 1,
+      "name": "main",
+      "answer": "unknown",
+      "ground": "unmeasured-language",
+      "coverage": {
+        "scope": "file",
+        "family": "occurrences",
+        "state": "unvouched",
+        "grounds": [
+          "unmeasured-reader"
+        ]
+      }
     }
   ]
 }

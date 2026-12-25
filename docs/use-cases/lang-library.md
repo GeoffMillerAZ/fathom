@@ -114,7 +114,7 @@ fathom-lang bisect [-predicate pinned|exported] -git DIR OLD..NEW
 fathom-lang mutants [-root DIR] FILE
 fathom-lang receipt [-declare ADDR]... OLD NEW
 fathom-lang receipt [-declare ADDR]... -base DIR -diff FILE
-fathom-lang cite [-root DIR] [-defines ADDRESS]... [-encloses ADDRESS:LINE]... [-imports PATH=TARGET]...
+fathom-lang cite [-root DIR] [-defines ADDRESS]... [-encloses ADDRESS:LINE]... [-imports PATH=TARGET]... [-occurs PATH:LINE=NAME]...
 fathom-lang keys [-check FILE]
 fathom-lang dialects [-pack DIR] [-json]
 fathom-lang capabilities [-pack DIR]
@@ -732,7 +732,7 @@ fathom-lang affected -root . src/util.py
 
 `resolve` (provisional) prints the current span of one symbol address, or refuses it with exit 1 as `not-found`, `ambiguous`, `stale` or `unread`. `-expect` takes the `fingerprint` of an earlier answer. In Go, call `view.ResolveAddress`.
 
-`cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line or that a file imports a target: `yes`, `no` or `unknown`, each with a ground and a coverage record. `no` needs vouched coverage, which only imports can have. In Go, call `claim.CiteClaims` of `pkg/lang/claim`, which reads no file and takes the symbols, the import arcs and their coverage from the caller.
+`cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line, that a file imports a target or that a line writes a name: `yes`, `no` or `unknown`, each with a ground and a coverage record. `no` needs vouched coverage, which only imports and `-occurs PATH:LINE=NAME` can have. `occurs` reads Go and Python, claims a written identifier and never what it binds to, and says when the line has the name only in a comment or a string. In Go, call `claim.CiteClaims` of `pkg/lang/claim`, which reads no file and takes the symbols, the import arcs, the identifiers and their coverage from the caller.
 
 `paths` also answers whether A reaches B, in `reach` (provisional): `yes` with a shortest `witness`, `no`, or `unknown` with `stoppers`. `no` needs every file with no known path to B to have vouched coverage for each followed kind, which only `import` can have. An endpoint can be a Go package, written `d:DIR/`. In Go, call `compose.FindReachWitness`.
 

@@ -466,7 +466,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					optional = true
 				}
 				// LP2-79: a claim has the line or the target its kind takes, and only yes has a known evidence line.
-				if s.def == "Cited" && (tag == "line" || tag == "target" || tag == "evidence_line") {
+				// LP2-51a: only occurs takes a name, and only its yes has ranges.
+				if s.def == "Cited" && (tag == "line" || tag == "target" || tag == "evidence_line" || tag == "name" || tag == "ranges") {
 					optional = true
 				}
 				if optional && contains(required, tag) {
