@@ -1,0 +1,189 @@
+{
+ "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+ "projects": [
+  {
+   "project": "Bash-it/bash-it",
+   "license": "MIT",
+   "commit": "45c1e76bb259d74c30c0168bf29b8e8801b3e2b9",
+   "counts": {
+    "bash_functions": 986,
+    "files": 348,
+    "files_whole": 348,
+    "listed": 986,
+    "range_ok": 986,
+    "seeded": 348,
+    "seeded_not_clean": 348,
+    "seeded_unknown": 0,
+    "signature_ok": 986,
+    "valid": 348
+   },
+   "misses": 0,
+   "sha256": "15c1cfbbf0c1e3d3b7f6a23d5c51c7f2a5ee3e294f97c3df4da17ab7ef786009"
+  },
+  {
+   "project": "dokku/dokku",
+   "license": "MIT",
+   "commit": "d584a49fda6f7ee61698c7309ce42ee5ffc58bf3",
+   "counts": {
+    "bash_functions": 1387,
+    "files": 491,
+    "files_whole": 491,
+    "listed": 1387,
+    "range_ok": 1387,
+    "seeded": 491,
+    "seeded_not_clean": 491,
+    "seeded_unknown": 0,
+    "signature_ok": 1387,
+    "valid": 491
+   },
+   "misses": 0,
+   "sha256": "f5cfe2168047f0ffff0139deade92ea72e6b1ab9eebca81c1a607e38dd5e5e9d"
+  },
+  {
+   "project": "ohmybash/oh-my-bash",
+   "license": "MIT",
+   "commit": "94c2977eda06f230aafa9628fcd869123f01896b",
+   "counts": {
+    "bash_functions": 1217,
+    "bash_rejects": 1,
+    "bash_rejects_read_clean": 0,
+    "files": 235,
+    "files_whole": 234,
+    "listed": 1217,
+    "range_ok": 1217,
+    "seeded": 234,
+    "seeded_not_clean": 234,
+    "seeded_unknown": 0,
+    "signature_ok": 1217,
+    "valid": 234
+   },
+   "misses": 0,
+   "sha256": "16d9145f35e11ee90723fefda1d0106dc5830c14887d7cb8013c7344b22d86b3"
+  }
+ ],
+ "cases": [
+  {
+   "src": "#!/bin/bash\na() {\n  function b { :; }\n  c() (\n    :\n  )\n}\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "a",
+     "line": 2,
+     "end": 7
+    },
+    {
+     "name": "b",
+     "line": 3,
+     "end": 3
+    },
+    {
+     "name": "c",
+     "line": 4,
+     "end": 6
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\ncommand -v x && function g { x \"$@\"; }\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "g",
+     "line": 2,
+     "end": 2
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\ncommand -v x && i() { x http://a.b ; }\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "i",
+     "line": 2,
+     "end": 2
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\nt()\n{\n  :\n} &&\ncomplete -F t t\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "t",
+     "line": 2,
+     "end": 5
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\ncase $x in\n  a)\n    function r { :; } ;;\nesac\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "r",
+     "line": 4,
+     "end": 4
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\nfunction f\n{\n  cat <<E\n}\nE\n}\ny() ( : )\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "f",
+     "line": 2,
+     "end": 7
+    },
+    {
+     "name": "y",
+     "line": 8,
+     "end": 8
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\nfunction k() { :; } >x\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "k",
+     "line": 2,
+     "end": 2
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\na-b.c:d() { :; }\nif :; then\n  e() {\n    :\n  }\nfi\n",
+   "clean": true,
+   "functions": [
+    {
+     "name": "a-b.c:d",
+     "line": 2,
+     "end": 2
+    },
+    {
+     "name": "e",
+     "line": 4,
+     "end": 6
+    }
+   ]
+  },
+  {
+   "src": "#!/bin/bash\nf() { }\n",
+   "clean": false,
+   "functions": []
+  },
+  {
+   "src": "#!/bin/bash\nif :; then\nfi\n",
+   "clean": false,
+   "functions": []
+  },
+  {
+   "src": "#!/bin/bash\nx=$(\n",
+   "clean": false,
+   "functions": []
+  }
+ ]
+}

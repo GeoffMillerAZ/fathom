@@ -1,0 +1,7 @@
+{
+  "dialect": "bash",
+  "counts": {
+    "range_ok": 3590,
+    "range_eligible": 3590
+  }
+}

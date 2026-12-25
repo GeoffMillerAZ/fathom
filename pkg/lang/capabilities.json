@@ -492,8 +492,22 @@
     "bash": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "There is no committed native syntax proof for this dialect."
+        "state": "proven",
+        "reason": "The parse verdict agrees with bash -n. An undecided script gets no verdict.",
+        "scope": "1073 valid files and 1073 seeded broken files from three public repositories, judged by bash 5.3.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-149-bash-check-and.md"
+          },
+          {
+            "path": "internal/extractor/bashfresh_test.go",
+            "test": "TestBashCheckAndSpansOnFreshProjects"
+          },
+          {
+            "path": "internal/extractor/bashsyntax_test.go",
+            "test": "TestBashCheckAgreesWithBash"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -592,24 +606,40 @@
       },
       {
         "name": "signature",
-        "state": "unmeasured",
-        "reason": "No public declaration signature proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "The signature is the function name with (). It copies no source text.",
+        "scope": "3590 function signatures from three public repositories, against the names bash 5.3 prints.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-149-bash-check-and.md"
+          },
+          {
+            "path": "internal/extractor/bashfresh_test.go",
+            "test": "TestBashCheckAndSpansOnFreshProjects"
+          }
+        ]
       },
       {
         "name": "span",
-        "state": "partial",
-        "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
-        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "state": "proven",
+        "reason": "Range agreement is graded for eligible matched definitions. A script the reader cannot decide is marked incomplete and is outside this proof.",
+        "scope": "3590 of 3590 functions of three public repositories start and end where bash 5.3 reads them.",
         "coverage": {
-          "measure": "range_agreement",
-          "numerator": 1034,
-          "denominator": 1035,
-          "share": 0.999,
-          "oracle_tier": "B"
+          "measure": "range_counts",
+          "numerator": 3590,
+          "denominator": 3590,
+          "share": 1
         },
         "evidence": [
           {
-            "path": "docs/bench/readings/lang/bash.json"
+            "path": "docs/bench/readings/library-platform/lp2-149-bash-check-and.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-149-spans.json"
+          },
+          {
+            "path": "internal/extractor/bashfresh_test.go",
+            "test": "TestBashCheckAndSpansOnFreshProjects"
           }
         ]
       },
