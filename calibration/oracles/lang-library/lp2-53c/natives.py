@@ -4,7 +4,7 @@
 # The mapping, fixed before the first run:
 #   def and class at any depth. A def whose class is its nearest scope is "Class.name", every other is "name".
 #   A module or class level Assign, AnnAssign or type alias, through if, try, with and loops: each Name bound.
-#   self.x assigned in a method: "Class.x" at its first site, unless the class body already binds x.
+#   self.x assigned in a method: "Class.x". The class body and self.x give one declaration, the first in the file.
 #   A declaration starts at its first decorator and ends at end_lineno.
 import ast
 import json
@@ -67,6 +67,8 @@ def walk(node, owner, function, method):
             if not function:
                 for name in names(target):
                     full = owner + "." + name.id if owner else name.id
+                    if owner and full in sites and sites[full][0] < child.lineno:
+                        continue
                     seen.add(full)
                     flags = ["member"] if owner else []
                     if isinstance(getattr(child, "value", None), ast.Lambda):
@@ -75,7 +77,8 @@ def walk(node, owner, function, method):
         walk(child, owner, function, method)
 
 
-def fields(tree):
+def self_sites(tree):
+    sites = {}
     for klass in [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]:
         found = []
 
@@ -93,16 +96,17 @@ def fields(tree):
 
         visit(klass, False)
         for _, attr, node in sorted(found, key=lambda f: (f[0], f[1])):
-            full = klass.name + "." + attr
-            if full not in seen:
-                seen.add(full)
-                add(full, node, node.lineno, ["member"])
+            sites.setdefault(klass.name + "." + attr, (node.lineno, node))
+    return sites
 
 
 with open(sys.argv[1], "rb") as handle:
     source = handle.read()
 tree = ast.parse(source)
+sites = self_sites(tree)
 walk(tree, "", False, "")
-fields(tree)
+for full, (_, node) in sites.items():
+    if full not in seen:
+        add(full, node, node.lineno, ["member"])
 trivia = [i + 1 for i, line in enumerate(source.split(b"\n")) if not line.strip() or line.strip().startswith(b"#")]
 json.dump({"decls": out, "trivia": trivia}, sys.stdout)

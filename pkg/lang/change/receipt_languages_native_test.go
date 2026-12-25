@@ -218,6 +218,11 @@ func recordLanguage(t *testing.T, reader *lang.Reader, dir, language string, sub
 		limit = v
 	}
 	record := languagesOracle + "record-" + language + ".json"
+	// A diagnosis keeps the addresses, in a folder of its own.
+	keep := os.Getenv("FATHOM_RECEIPT_ADDRESSES")
+	if keep != "" {
+		record = filepath.Join(keep, "record-"+language+".json")
+	}
 	var cases []receiptCase
 	if data, err := os.ReadFile(record); err == nil {
 		if err := json.Unmarshal(data, &cases); err != nil {
@@ -248,7 +253,9 @@ func recordLanguage(t *testing.T, reader *lang.Reader, dir, language string, sub
 			listed := gitLines(git(t, repo, "diff", "--no-renames", "-U0", from, commit), [2]fs.FS{os.DirFS(trees[0]), os.DirFS(trees[1])})
 			c := gradeReceipt(t, reader, languageReceipt(t, reader, language, &listed), repo, from, commit, trees[0], trees[1])
 			c.Subject = s.Subject
-			c.Failures = failureKinds(c.Failures)
+			if keep == "" {
+				c.Failures = failureKinds(c.Failures)
+			}
 			cases = append(cases, c)
 			// One case is one line.
 			lines := make([]string, len(cases))

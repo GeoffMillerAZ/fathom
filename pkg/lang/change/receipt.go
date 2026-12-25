@@ -260,6 +260,75 @@ func crossed(pairs [][2]receiptChunk) []bool {
 	return out
 }
 
+// maxAligned bounds the table of inFileOrder. A larger middle keeps only its equal ends.
+const maxAligned = 4 << 20
+
+// inFileOrder aligns the regions of two sides of a file, names and bytes equal, by their longest common
+// subsequence. It maps the start of an old region to the start of its new one.
+func inFileOrder(old, new receiptSide) map[int]int {
+	type unit struct {
+		key   string
+		start int
+	}
+	list := func(side receiptSide) (out []unit) {
+		for _, units := range []map[string][]receiptChunk{side.symbols, side.gaps} {
+			// Addresses count copies, so the names stand for a region here.
+			for names, chunks := range units {
+				for _, c := range chunks {
+					out = append(out, unit{c.kind + "\x00" + names + "\x00" + string(c.bytes), c.span.Start})
+				}
+			}
+		}
+		slices.SortFunc(out, func(a, b unit) int { return cmp.Compare(a.start, b.start) })
+		return out
+	}
+	a, b := list(old), list(new)
+	// A region only one side holds matches nothing, and left in place it would sway a tie.
+	only := func(units, other []unit) []unit {
+		held := map[string]bool{}
+		for _, u := range other {
+			held[u.key] = true
+		}
+		return slices.DeleteFunc(slices.Clone(units), func(u unit) bool { return !held[u.key] })
+	}
+	a, b = only(a, b), only(b, a)
+	out := map[int]int{}
+	for len(a) > 0 && len(b) > 0 && a[0].key == b[0].key {
+		out[a[0].start] = b[0].start
+		a, b = a[1:], b[1:]
+	}
+	for len(a) > 0 && len(b) > 0 && a[len(a)-1].key == b[len(b)-1].key {
+		out[a[len(a)-1].start] = b[len(b)-1].start
+		a, b = a[:len(a)-1], b[:len(b)-1]
+	}
+	width := len(b) + 1
+	if (len(a)+1)*width > maxAligned {
+		return out
+	}
+	// best[i*width+j] is the length of the longest common subsequence of a[i:] and b[j:].
+	best := make([]int32, (len(a)+1)*width)
+	for i := len(a) - 1; i >= 0; i-- {
+		for j := len(b) - 1; j >= 0; j-- {
+			best[i*width+j] = max(best[(i+1)*width+j], best[i*width+j+1])
+			if a[i].key == b[j].key {
+				best[i*width+j] = max(best[i*width+j], best[(i+1)*width+j+1]+1)
+			}
+		}
+	}
+	for i, j := 0, 0; i < len(a) && j < len(b); {
+		switch {
+		case a[i].key == b[j].key && best[i*width+j] == best[(i+1)*width+j+1]+1:
+			out[a[i].start] = b[j].start
+			i, j = i+1, j+1
+		case best[(i+1)*width+j] >= best[i*width+j+1]:
+			i++
+		default:
+			j++
+		}
+	}
+	return out
+}
+
 // compareSides reports the regions of one file that differ and those that moved.
 func (out *Receipt) compareSides(file string, d receiptDeclared, old, new receiptSide) {
 	keys := func(a, b map[string][]receiptChunk) []string {
@@ -275,9 +344,22 @@ func (out *Receipt) compareSides(file string, d receiptDeclared, old, new receip
 	}
 	var equal [][2]receiptChunk
 	var gone, come []receiptChunk // chunks with no equal chunk of the same names
+	kept := inFileOrder(old, new)
 	for _, k := range keys(old.symbols, new.symbols) {
 		left, right := []receiptChunk{}, slices.Clone(new.symbols[k])
+		// Equal symbols pair along the file first, so that of two copies the one that left is reported.
+		var rest []receiptChunk
 		for _, c := range old.symbols[k] {
+			to, ok := kept[c.span.Start]
+			i := slices.IndexFunc(right, func(n receiptChunk) bool { return ok && n.span.Start == to })
+			if i < 0 {
+				rest = append(rest, c)
+				continue
+			}
+			equal = append(equal, [2]receiptChunk{c, right[i]})
+			right = slices.Delete(right, i, i+1)
+		}
+		for _, c := range rest {
 			i := slices.IndexFunc(right, func(n receiptChunk) bool { return bytes.Equal(n.bytes, c.bytes) })
 			if i < 0 {
 				left = append(left, c)

@@ -4,10 +4,14 @@
 // The mapping, fixed before the first run:
 //   Function, class, interface, type alias and enum declarations at any depth, by their own name.
 //   Members of a class, an interface or a type alias literal, and enum members: "Owner.name". A constructor
-//   parameter with a modifier is a member. Index, call and construct signatures are none.
+//   parameter with a modifier is a member. Index, call and construct signatures are none, and neither is a property
+//   with a computed or quoted name.
+//   A type alias that is a union, an intersection or in parentheses gives its method signatures only. A method
+//   signature of any other type literal is "name".
 //   Each name a variable statement of the file binds, or an exported one of a namespace.
 //   Methods and function values of an object literal such a variable holds: "variable.name".
-//   describe, it and test called with a title and a function: the quoted titles from the outermost call.
+//   describe, it and test called with a title and a function: the titles from the outermost call, each quoted with
+//   its quotes escaped.
 //   A declaration runs from getStart, so from its first decorator, to getEnd. Leading comments are not part.
 const ts = require("typescript");
 const fs = require("fs");
@@ -38,9 +42,14 @@ const decorated = (n) => (ts.canHaveDecorators(n) && (ts.getDecorators(n) || [])
 const overloaded = (n, siblings) =>
   !n.body && siblings.filter((s) => s.kind === n.kind && nameOf(s.name) === nameOf(n.name)).length > 1 ? ["overload"] : [];
 
+const listed = new Set();
+
 function members(owner, list, inClass) {
   const flags = inClass ? ["member"] : [];
   for (const m of list) {
+    listed.add(m);
+    if ((ts.isPropertyDeclaration(m) || ts.isPropertySignature(m)) && !ts.isIdentifier(m.name) && !ts.isPrivateIdentifier(m.name))
+      continue;
     if (ts.isConstructorDeclaration(m)) {
       add(owner + ".constructor", m, [...flags, ...overloaded(m, list)]);
       for (const p of m.parameters)
@@ -59,8 +68,8 @@ function members(owner, list, inClass) {
   }
 }
 
-function literals(owner, type) {
-  if (ts.isTypeLiteralNode(type)) members(owner, type.members, false);
+function literals(owner, type, direct) {
+  if (ts.isTypeLiteralNode(type)) members(owner, direct ? type.members : type.members.filter(ts.isMethodSignature), false);
   else if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) type.types.forEach((t) => literals(owner, t));
   else if (ts.isParenthesizedTypeNode(type)) literals(owner, type.type);
 }
@@ -100,12 +109,14 @@ function walk(node, titles) {
     members(node.name.text, node.members, false);
   } else if (ts.isTypeAliasDeclaration(node)) {
     add(node.name.text, node, []);
-    literals(node.name.text, node.type);
+    literals(node.name.text, node.type, true);
   } else if (ts.isEnumDeclaration(node)) {
     add(node.name.text, node, []);
     for (const m of node.members) add(node.name.text + "." + nameOf(m.name), m, []);
   } else if (ts.isVariableStatement(node) && (ts.isSourceFile(node.parent) || exported(node))) {
     if (ts.isSourceFile(node.parent) || ts.isModuleBlock(node.parent)) variables(node);
+  } else if (ts.isMethodSignature(node) && !listed.has(node)) {
+    add(nameOf(node.name), node, []);
   } else if (ts.isCallExpression(node)) {
     let callee = node.expression;
     const step = ts.isPropertyAccessExpression(callee) && callee.name.text === "step";
@@ -113,7 +124,7 @@ function walk(node, titles) {
     const [title, body] = node.arguments;
     if (!step && ts.isIdentifier(callee) && /^(describe|it|test)$/.test(callee.text) && title &&
         ts.isStringLiteral(title) && !title.getText(sf).includes("\\") && isFn(body)) {
-      titles = [...titles, '"' + title.text + '"'];
+      titles = [...titles, JSON.stringify(title.text)];
       add(titles.join(" "), node, []);
     }
   }

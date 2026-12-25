@@ -118,3 +118,42 @@ func TestReadReceipt(t *testing.T) {
 		}
 	}
 }
+
+// Of two equal symbols, the one reported removed is the one that left its place in the file.
+func TestReadReceiptPairsEqualSymbolsInFileOrder(t *testing.T) {
+	const head = "package p\n\n"
+	const same = "func init() { _ = 1 }\n"
+	old := head + "func A() {}\n\n" + same + "\nfunc B() {}\n\n" + same
+	got := receiptOf(t, files("p.go", old), files("p.go", head+"func B() {}\n\n"+same))
+	var removed []int
+	for _, r := range got.Regions {
+		if r.Kind == change.ReceiptSymbol && strings.Contains(r.Addresses[0], "init") {
+			removed = append(removed, r.Old[0].Start)
+		}
+	}
+	if want := []int{strings.Index(old, same)}; !slices.Equal(removed, want) || len(got.Moved) != 0 {
+		t.Errorf("removed at %v, want %v, moved %v", removed, want, got.Moved)
+	}
+}
+
+// A region that changed beside the copies, and the blank lines between them, do not move the pairing.
+func TestReadReceiptPairsEqualSymbolsBesideChangedText(t *testing.T) {
+	defer change.AdmitReceiptLanguage("python")()
+	const dup = "    def f():\n        pass\n"
+	first := func(x string) string { return "def a():\n    y = " + x + "\n" + dup }
+	gone := "def b():\n    z = 3\n" + dup
+	const last = "v = 0\n"
+	old := first("1") + gone + last
+	got := receiptOf(t, files("p.py", old), files("p.py", first("2")+last))
+	var removed []int
+	for _, r := range got.Regions {
+		if r.Kind == change.ReceiptSymbol {
+			for _, s := range r.Old {
+				removed = append(removed, s.Start)
+			}
+		}
+	}
+	if want := []int{strings.LastIndex(old, dup)}; !slices.Equal(removed, want) || len(got.Moved) != 0 {
+		t.Errorf("removed at %v, want %v, moved %v", removed, want, got.Moved)
+	}
+}

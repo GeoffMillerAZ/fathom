@@ -1,8 +1,8 @@
 [
-  {"language": "python", "subject": "attrs", "repository": "python-attrs/attrs", "revision": "bc28ba9b990378ae74de9243aba5adcad562f9f7"},
-  {"language": "python", "subject": "pydantic", "repository": "pydantic/pydantic", "revision": "dfee29ce4f3289d5ce46f0e129e41f175bb6b8ef"},
-  {"language": "python", "subject": "litestar", "repository": "litestar-org/litestar", "revision": "ea155a784108f680690ed0fdc3e123490832c144"},
-  {"language": "typescript", "subject": "typeorm", "repository": "typeorm/typeorm", "revision": "a68efbacdfceca3f2b76ffcbdf7de7c1ab8b09a5"},
-  {"language": "typescript", "subject": "nest", "repository": "nestjs/nest", "revision": "ae947f4d266fce1cc198a70fb145b73a69748d55"},
-  {"language": "typescript", "subject": "zod", "repository": "colinhacks/zod", "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1"}
+  {"language": "python", "subject": "redis-py", "repository": "redis/redis-py", "revision": "c1cf11f90790154ce94d09da017d3a52b89c7615"},
+  {"language": "python", "subject": "prefect", "repository": "PrefectHQ/prefect", "revision": "07bc6a2475faab33cf21a4a7b02629baba45b300"},
+  {"language": "python", "subject": "anyio", "repository": "agronholm/anyio", "revision": "ba743cfc2eba8b5597bf58f6e7bc1fede69e19f4"},
+  {"language": "typescript", "subject": "core", "repository": "vuejs/core", "revision": "20e2eef27b04b2a2195c8cadffd3f7b00631512d"},
+  {"language": "typescript", "subject": "query", "repository": "TanStack/query", "revision": "2bd4cd05a74f38f5ad147567939ce3edb967efbf"},
+  {"language": "typescript", "subject": "lit", "repository": "lit/lit", "revision": "42d7d267dfecb5aeb5c72207a162b42027f9961a"}
 ]
