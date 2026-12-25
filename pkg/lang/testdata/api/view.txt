@@ -2610,6 +2610,36 @@ type SiteRow struct {
     SiteRow is one recorded site of a reference: Reference is the reference's i,
     Line the site's line, 0 when the reader recorded none.
 
+type Skaffold struct {
+	Artifacts []SkaffoldArtifact
+	Gaps      []SkaffoldGap
+	Whole     bool
+}
+    Skaffold is the builds one file declares, provisional. Whole says that every
+    document of the file is a Skaffold config that was decoded.
+
+func ReadSkaffold(name string, src []byte) Skaffold
+    ReadSkaffold reads the builds of the file at name, provisional. Only a
+    skaffold.yaml or skaffold.yml is read, and only its documents of kind Config
+    with a skaffold apiVersion.
+
+type SkaffoldArtifact struct {
+	Key, Image, Context, Dockerfile string
+	Line                            int
+	Reason, ImageReason             string
+}
+    SkaffoldArtifact is one build.artifacts entry of a Skaffold config,
+    provisional. Key is its position in the file. Context and Dockerfile are
+    tree paths. Reason says why they are unknown and ImageReason why the image
+    name is.
+
+type SkaffoldGap struct {
+	Line   int
+	Reason string
+}
+    SkaffoldGap is a part of a Skaffold file that may change what it builds,
+    provisional.
+
 type Sources struct {
 	Before, After []byte
 }

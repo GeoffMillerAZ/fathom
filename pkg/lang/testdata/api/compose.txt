@@ -228,8 +228,9 @@ type Build struct {
 	Reason                       string
 	Read                         deps.BuildContext
 }
-    Build is one Compose build read for the build-context feeder. Reason says
-    why its inputs are unknown. Read is empty then.
+    Build is one Compose build or Skaffold artifact read for the build-context
+    feeder. Compose is the path of the declaring file. Reason says why its
+    inputs are unknown. Read is empty then.
 
 type EntryPoint struct {
 	Kind        string `json:"kind"`

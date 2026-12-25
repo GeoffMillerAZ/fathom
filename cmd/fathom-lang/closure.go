@@ -33,8 +33,9 @@ row is shown unreached, over the followed kinds, only when its state is vouched.
 -rows leaves out provenance, files_read and skipped, and refuses -format dot.
 -kinds picks the arc sources (default deps): deps, links, order, and the opt-in
 experimental build-context and image-name. build-context adds arcs from a Compose
-service to its Dockerfile, ignore file and local inputs. image-name adds arcs
-from a consumer to the service that builds the name. An image-name arc is marked
+service or a Skaffold artifact to its Dockerfile, ignore file and local inputs.
+image-name adds arcs from a consumer to the service or artifact that builds the
+name. A Skaffold artifact is named by its position. An image-name arc is marked
 "candidate", because an equal name does not prove which build made the image.
 An unresolved source or name is a stopper. -deps-kinds picks the deps edge
 kinds followed (import, embed, config-ref, build-input, include, exec; default

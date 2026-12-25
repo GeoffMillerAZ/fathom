@@ -53,6 +53,9 @@ func loadBuildGraph(t *testing.T, dir string, kinds Kinds) (Tree, *Graph) {
 			}
 			res, err := extract.Extract(ctx, lang.File{Path: p, Src: src})
 			file := view.FileResult{Path: p, Result: res}
+			if view.NeedsSource(p) {
+				file.Src = src
+			}
 			if err != nil {
 				file.Err = "unreadable"
 			}

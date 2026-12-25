@@ -43,6 +43,8 @@ agent through `fathom serve-mcp --url <daemon rpc url>`, a stdio front that open
 so quote levels from there; it is regenerated, never hand-edited.
 
 To use that reading without the rest of fathom, import `pkg/lang` from Go or run `fathom-lang extract|dialects|resources|contract` (and the provisional `at PATH:LINE[-END]`, which names the symbol holding a line, `outline [-skeleton] PATH...`, which prints the nested shape of a file (with `-skeleton`, each node's doc-comment span), `window PATH:LINE...`, which plans the lines to read around a position, `extract -rows`, which prints JSON Lines for jq and SQL, `links`, which joins results across a bounded local tree, `closure`, `cycles` and `paths`, which walk the dependency graph of a tree with an explicit completeness flag, and `schema`, which prints the JSON Schema of each shape)
+
+`fathom-lang closure -reverse -kinds deps,build-context,image-name PATH` goes from a source file to the workloads that run it, for images that Compose or Skaffold builds. It reads `build.artifacts` of `skaffold.yaml` and `skaffold.yml`. Another builder, a template, a required config or image, and a profile that changes artifacts make the answer incomplete. A workload match is a candidate.
 (JSON, stdlib flags only; release archives and `task deploy` carry it beside `fathom`). `extract` reads in a supervised
 child process, so a file that hangs, overflows the stack or allocates without bound costs that file's result (`Incomplete`,
 a `read-killed:` note) and not the batch; `-deadline`, `-max-memory` and `-in-process` tune it.

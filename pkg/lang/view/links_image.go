@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -33,7 +34,12 @@ type imageSite struct {
 	line   int
 	name   imageName
 	reason string
+	// anyTag marks a producer whose builder replaces its name under any tag.
+	anyTag bool
 }
+
+// bare is a name as written, without its tag and digest.
+func (n imageName) bare() imageName { return imageName{registry: n.registry, repository: n.repository} }
 
 func (s imageSite) link(edge string) Link {
 	return Link{
@@ -42,12 +48,14 @@ func (s imageSite) link(edge string) Link {
 	}
 }
 
-// containerImageLinks joins the image name of a Compose build to the places
-// in the tree that run it. A match is a candidate: an equal name does not
+// containerImageLinks joins the image name of a Compose build or a Skaffold
+// artifact to the places in the tree that run it. A Skaffold name is matched as
+// written, whatever the tag. A match is a candidate: an equal name does not
 // prove which build made the image.
 func containerImageLinks(files []FileResult, _ map[string][]FileResult, out []Link) []Link {
 	var producers, consumers []imageSite
 	for _, file := range files {
+		producers = skaffoldImageSites(file, ReadSkaffold(file.Path, file.Src), producers)
 		switch file.Result.Dialect {
 		case "docker-compose":
 			producers, consumers = composeImageSites(file, producers, consumers)
@@ -57,10 +65,14 @@ func containerImageLinks(files []FileResult, _ map[string][]FileResult, out []Li
 			consumers = append(consumers, imageSites(file, "GHAJob")...)
 		}
 	}
-	named := make(map[imageName][]imageSite)
+	named, tagless := make(map[imageName][]imageSite), make(map[imageName][]imageSite)
 	for _, p := range producers {
 		if p.reason != "" {
 			out = append(out, p.link("builds"))
+			continue
+		}
+		if p.anyTag {
+			tagless[p.name.bare()] = append(tagless[p.name.bare()], p)
 			continue
 		}
 		key := p.name.withDefaults()
@@ -71,11 +83,11 @@ func containerImageLinks(files []FileResult, _ map[string][]FileResult, out []Li
 			out = append(out, c.link("runs"))
 			continue
 		}
-		for _, p := range named[c.name.withDefaults()] {
+		for _, p := range slices.Concat(named[c.name.withDefaults()], tagless[c.name.bare()]) {
 			link := c.link("runs")
 			to := p.end
 			link.To, link.Status = &to, "candidate"
-			if p.name != c.name {
+			if !p.anyTag && p.name != c.name {
 				link.Strategy = "default-registry"
 			}
 			out = append(out, link)

@@ -18,8 +18,9 @@ const (
 	arcImageName    = "image-name"
 )
 
-// Build is one Compose build read for the build-context feeder. Reason says why
-// its inputs are unknown. Read is empty then.
+// Build is one Compose build or Skaffold artifact read for the build-context
+// feeder. Compose is the path of the declaring file. Reason says why its inputs
+// are unknown. Read is empty then.
 type Build struct {
 	Compose, Service, Dockerfile string
 	Line                         int
@@ -65,18 +66,51 @@ func readBuilds(ctx context.Context, fsys fs.FS, results []view.FileResult, read
 		if l.To != nil {
 			b.Dockerfile = l.To.Path
 			dir := path.Join(path.Dir(b.Compose), contexts[[2]string{b.Compose, b.Service}])
-			read, err := reader.ReadBuildContext(ctx, fsys, dir, b.Dockerfile)
-			b.Read = read
-			switch {
-			case ctx.Err() != nil:
-				b.Reason = "time-limit"
-			case err != nil:
-				b.Reason = "unreadable-build-context"
-			}
+			b.readContext(ctx, fsys, dir, reader)
 		}
 		out = append(out, b)
 	}
 	return out
+}
+
+// readSkaffoldBuilds reads every Skaffold artifact of the tree. An artifact is
+// a service named by its position. A gap of a file has no service.
+func readSkaffoldBuilds(ctx context.Context, fsys fs.FS, results []view.FileResult, reader *deps.Reader) []Build {
+	var out []Build
+	for _, fr := range results {
+		if base := path.Base(fr.Path); base != "skaffold.yaml" && base != "skaffold.yml" || fr.Result.Skipped != "" {
+			continue
+		}
+		src, err := fs.ReadFile(fsys, fr.Path)
+		if err != nil {
+			out = append(out, Build{Compose: fr.Path, Reason: "incomplete-read"})
+			continue
+		}
+		skaffold := view.ReadSkaffold(fr.Path, src)
+		for _, gap := range skaffold.Gaps {
+			out = append(out, Build{Compose: fr.Path, Line: gap.Line, Reason: gap.Reason})
+		}
+		for _, a := range skaffold.Artifacts {
+			b := Build{Compose: fr.Path, Service: a.Key, Line: a.Line, Reason: a.Reason}
+			if b.Reason == "" {
+				b.Dockerfile = a.Dockerfile
+				b.readContext(ctx, fsys, a.Context, reader)
+			}
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+func (b *Build) readContext(ctx context.Context, fsys fs.FS, dir string, reader *deps.Reader) {
+	read, err := reader.ReadBuildContext(ctx, fsys, dir, b.Dockerfile)
+	b.Read = read
+	switch {
+	case ctx.Err() != nil:
+		b.Reason = "time-limit"
+	case err != nil:
+		b.Reason = "unreadable-build-context"
+	}
 }
 
 // AddBuildArcs adds the arcs of the selected build feeders and freezes the
@@ -108,7 +142,9 @@ func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build) {
 	}
 	// A file read in part may hide a build or a consumer.
 	for _, fr := range results {
-		if fr.Result.Incomplete && b.buildDialect(fr.Result.Dialect) {
+		// The Kubernetes reader cannot key a Skaffold config, which the build
+		// feeders read whole.
+		if fr.Result.Incomplete && b.buildDialect(fr.Result.Dialect) && !view.ReadSkaffold(fr.Path, fr.Src).Whole {
 			b.stop(b.addFile(fr.Path), "link-unknown", 0, "incomplete-read")
 		}
 	}
@@ -128,6 +164,10 @@ func (b *Graph) buildDialect(dialect string) bool {
 
 func (b *Graph) addBuild(build Build) {
 	for _, from := range b.symbolNodes(build.Compose, build.Service, build.Line) {
+		// A Skaffold artifact is no declared symbol, so its file leads to it.
+		if base := path.Base(build.Compose); build.Service != "" && (base == "skaffold.yaml" || base == "skaffold.yml") {
+			b.arc(b.addFile(build.Compose), from, arcBuildContext, build.Line, "artifact")
+		}
 		if build.Reason != "" {
 			// A remote context names no file of the tree.
 			if build.Reason != "remote" {

@@ -1110,7 +1110,7 @@ func ReadTree(ctx context.Context, repo *os.Root, opts ReadOptions) (Tree, error
 		if opts.Reader == nil {
 			return Tree{}, InputError{errors.New("the build-context kind needs a dependency reader")}
 		}
-		tree.Builds = readBuilds(ctx, fsys, tree.Results, opts.Reader)
+		tree.Builds = append(readBuilds(ctx, fsys, tree.Results, opts.Reader), readSkaffoldBuilds(ctx, fsys, tree.Results, opts.Reader)...)
 	}
 	if kinds.Deps {
 		files, skipped, err := readGraphDepsFromView(ctx, repo, fsys, paths, limits, opts.Reader)
