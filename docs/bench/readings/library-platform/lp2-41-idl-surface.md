@@ -1,11 +1,53 @@
-LP2-41 verdict: FAIL
+LP2-41 verdict: PASS
 
 # LP2-41: the IDL surface family against buf and oasdiff
 
 Bar: the surface agrees with the buf and oasdiff surface listings at 1.000 on the pinned corpus.
 
-The bar is missed on protobuf. The parser refuses 10 graded files that buf builds. Those files read as incomplete
-and give no surface fact, so no `idl.unread` covers their 2082 entries. All other entries agree or are unknown.
+The second grade, after LP2-140, meets it. No native entry is neither listed nor covered, no listed entry is one
+the native tool lacks, and no listed required-ness differs. All 10 files the first grade found refused read whole,
+and no graded protobuf file reads incomplete. The bar LP2-140 set was at least 9 of the 10.
+
+| Format | Kind | Native | Agreed | Unknown | Missing, not covered |
+| --- | --- | --- | --- | --- | --- |
+| protobuf | type | 3420 | 3420 | 0 | 0 |
+| protobuf | field | 12302 | 11480 | 822 | 0 |
+| protobuf | operation | 432 | 432 | 0 | 0 |
+| OpenAPI | type | 4894 | 4894 | 0 | 0 |
+| OpenAPI | field | 23910 | 23900 | 10 | 0 |
+| OpenAPI | operation | 3268 | 3268 | 0 | 0 |
+
+Unknown share: protobuf 822 of 16154 (0.051). OpenAPI 10 of 32072 (under 0.001). The protobuf unknowns are the
+required-ness of fields in two files, `unittest.proto` and `unittest_fuzz_extensions.proto`, which set a presence
+default that is not read. The first grade counted 82 of them, because it could not read `unittest.proto`.
+
+The corpus and sample rule are those of the first grade, with two protobuf projects added. They were pinned in
+`grade.py` before the run.
+
+| Project | Commit | Files graded | Digest of inputs |
+| --- | --- | --- | --- |
+| open-telemetry/opentelemetry-proto | 0373fe874d44 | 11 | 205cf445164c |
+| temporalio/api | 13ddbfdd06c1 | 72 | c8fa856d760e |
+
+The other seven projects have the file counts and digests of the first grade. The same files are not graded.
+
+## What the parser refused
+
+The parser is github.com/emicklei/proto v1.14.3, the latest version. `blankProtoConstructs` writes spaces over
+each construct before the parse. None of them declares a message, field, enum or operation.
+
+| Construct | Parser error | Files under `src/google/protobuf` |
+| --- | --- | --- |
+| `import option "x";` | `found "option" but expected [import classifier weak\|public\|quoted]` | `edition_unittest`, `late_loaded_option_user`, `sample_messages_edition`, `unittest_legacy_features`, `unittest_no_field_presence`, `unittest_no_package`, `unittest_string_type` |
+| `local` or `export` before a message or enum | `found "local" but expected [.proto element ...]` | `cpp_file_options`, `json_enumvalue_options` |
+| A comment inside an `extensions` statement | `found "//..." but expected [range integer]` | `unittest` |
+
+A file the parser still cannot read states `idl.unread` for the whole file, with an empty entity.
+
+## First grade, as history
+
+The first grade failed. The parser refused 10 graded files that buf builds. Those files read as incomplete
+and gave no surface fact, so no `idl.unread` covered their 2082 entries. All other entries agreed or were unknown.
 
 | Format | Kind | Native | Agreed | Unknown | Missing, not covered |
 | --- | --- | --- | --- | --- | --- |
@@ -19,7 +61,7 @@ and give no surface fact, so no `idl.unread` covers their 2082 entries. All othe
 Unknown share: protobuf 82 of 11709 (0.007). OpenAPI 10 of 32072 (under 0.001). The share does not count the
 entries of the refused files. No listed entry is one the native tool lacks, and no listed required-ness differs.
 
-## Method
+## Method of the first grade
 
 `calibration/oracles/lang-library/lp2-41/grade.py` with buf v1.76.0 and oasdiff v1.46.0. It reads the extractor's
 document result, not the CLI output, so file routing is not graded.
@@ -47,9 +89,9 @@ Not graded:
   value's position costs time that grows with the square of the line length. The YAML copy at the same commit is
   graded instead. This choice was made after the first run stopped there.
 
-## Files that disagree
+## Files that disagreed
 
-Paths are under `src` in protocolbuffers/protobuf. All read as incomplete.
+Paths are under `src` in protocolbuffers/protobuf. All read as incomplete then.
 
 - `google/protobuf/cpp_file_options.proto`
 - `google/protobuf/edition_unittest.proto`

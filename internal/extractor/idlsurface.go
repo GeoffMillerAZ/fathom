@@ -35,17 +35,18 @@ func addIDL(res *DocResult, entity, key, value string, line int) {
 // ExtractDoorDoc is ExtractReport with the file's surface facts, for the
 // standalone door.
 func (p *ProtoExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
-	nodes, incomplete, err := p.ExtractReport(service, relPath, src)
+	def, reason := parseProto(src)
+	nodes, incomplete := protoNodes(service, relPath, def, reason)
 	res := DocResult{Nodes: nodes, Incomplete: incomplete}
-	if err != nil || incomplete != "" {
-		return res, err
+	if incomplete != "" {
+		// No declaration is listed, and the empty list is not an empty surface.
+		addIDL(&res, "", idlUnread, "form", 1)
+		return res, nil
 	}
-	def, err := proto.NewParser(strings.NewReader(string(src))).Parse()
-	if err != nil || def == nil {
-		return res, nil // ExtractReport parsed these bytes or refused them
+	if def != nil {
+		protoSurface(&res, "", def.Elements, false)
+		sortObsData(&res)
 	}
-	protoSurface(&res, "", def.Elements, false)
-	sortObsData(&res)
 	return res, nil
 }
 

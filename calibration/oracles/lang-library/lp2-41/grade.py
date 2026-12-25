@@ -20,7 +20,13 @@ PROTO = {  # name: (repository, commit, include root)
     "googleapis": ("googleapis/googleapis", "172e6463a2dfae51c381cbeff940454b04f62bff", "."),
     "grpc-proto": ("grpc/grpc-proto", "a0515b76877ff1298b0f430198043705a216541d", "."),
     "protobuf": ("protocolbuffers/protobuf", "b79e03025205c47871f021088bc632c70af9512c", "src"),
+    # Added for LP2-140 and pinned before its run.
+    "opentelemetry": ("open-telemetry/opentelemetry-proto", "0373fe874d44dc914aff4d7e9bc1e064d4a10a50", "."),
+    "temporal": ("temporalio/api", "13ddbfdd06c1d987be9e07c2820150f6500b5655", "."),
 }
+# The files LP2-41 found refused, under src/google/protobuf of the protobuf project.
+REFUSED = """cpp_file_options edition_unittest json_enumvalue_options late_loaded_option_user sample_messages_edition
+unittest_legacy_features unittest_no_field_presence unittest_no_package unittest_string_type unittest""".split()
 OPENAPI = {  # name: (repository, commit, sparse folder, spec pattern)
     "github": ("github/rest-api-description", "969698b2f8d0d511d3ed208a3868d0772d4f5df6",
                "descriptions/api.github.com", r"descriptions/api\.github\.com/api\.github\.com\.json"),
@@ -134,7 +140,7 @@ def covered(key, unread):
         owners |= {"components", "components.schemas"}
     else:
         owners |= {"components", "components.schemas"}
-    return bool(owners & unread)
+    return bool((owners | {""}) & unread)  # "" states the whole file unread
 
 
 def compare(facts, native):
@@ -186,7 +192,7 @@ def proto_case(work, buf, tool, rel, files):
     fd = next(f for f in json.loads(out.stdout)["file"] if f["name"] == rel)
     got = dump(tool, str(stage / rel))
     count, bad = compare(got["facts"], native_proto(fd))
-    return {"count": count, "bad": bad}
+    return {"count": count, "bad": bad, "incomplete": got["incomplete"]}
 
 
 def openapi_case(work, oasdiff, tool, spec):
@@ -236,6 +242,7 @@ def main():
     saved = work / "cases"
     saved.mkdir(parents=True, exist_ok=True)
     totals, graded, skipped, failed, inputs = {}, Counter(), Counter(), [], {}
+    partial, whole = Counter(), set()
     for fmt, name, rel, source, grade in cases(work, buf, oasdiff, tool):
         out = saved / (digest(name + "/" + rel) + ".json")
         if not out.exists():
@@ -245,6 +252,10 @@ def main():
             skipped[(name, result["skip"])] += 1
             continue
         graded[(fmt, name)] += 1
+        if result.get("incomplete"):
+            partial[name] += 1
+        elif name == "protobuf":
+            whole.add(rel)
         inputs.setdefault(name, []).append(digest(source.read_bytes()))
         totals.setdefault(fmt, Counter()).update(result["count"])
         if result["bad"]:
@@ -259,6 +270,9 @@ def main():
         n = sum(count[k] for k in ("type", "field", "operation"))
         u = sum(count["unknown " + k] for k in ("type", "field", "operation"))
         print(f"{fmt} unknown share: {u}/{n} = {u / max(n, 1):.3f}")
+    for name, n in sorted(partial.items()):
+        print(f"not read whole {name}: {n} files")
+    print(f"LP2-41 refused files read whole: {sum(f'google/protobuf/{f}.proto' in whole for f in REFUSED)}/{len(REFUSED)}")
     bad = Counter()
     for _, _, b in failed:
         bad.update(b)

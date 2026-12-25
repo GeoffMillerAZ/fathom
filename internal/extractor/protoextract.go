@@ -15,7 +15,8 @@ import (
 //   - KindProtoRPC    for each RPC method (Signature = "RequestType -> ReturnsType")
 //   - KindProtoEnum   for each enum definition
 //
-// Parsing is best-effort: on error the extractor returns whatever nodes were
+// Constructs the parser refuses and that declare nothing are blanked first
+// (blankProtoConstructs). Parsing is best-effort: on error the extractor returns whatever nodes were
 // collected before the failure, never a non-nil error.
 type ProtoExtractor struct{}
 
@@ -32,19 +33,29 @@ func (p *ProtoExtractor) Extract(service, relPath string, src []byte) ([]core.Sy
 // ExtractReport is Extract and, when the file could not be parsed, the reason
 // (ReportingExtractor).
 func (p *ProtoExtractor) ExtractReport(service, relPath string, src []byte) ([]core.SymbolNode, string, error) {
+	def, reason := parseProto(src)
+	nodes, reason := protoNodes(service, relPath, def, reason)
+	return nodes, reason, nil
+}
+
+// parseProto is the one read of a .proto file, for the symbols and the surface.
+// A reason says the file was not read whole.
+func parseProto(src []byte) (*proto.Proto, string) {
+	if why := protoRefusal(src); why != "" {
+		return nil, why
+	}
+	def, err := proto.NewParser(bytes.NewReader(blankProtoConstructs(src))).Parse()
+	if err != nil {
+		return def, incompleteReason("proto parse", err)
+	}
+	return def, ""
+}
+
+func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]core.SymbolNode, string) {
 	pkg := pkgFromPath(relPath)
 	var nodes []core.SymbolNode
-
-	if why := protoRefusal(src); why != "" {
-		return nil, why, nil
-	}
-	def, perr := proto.NewParser(bytes.NewReader(src)).Parse()
-	reason := ""
-	if perr != nil {
-		reason = incompleteReason("proto parse", perr)
-	}
 	if def == nil {
-		return nodes, reason, nil
+		return nodes, reason
 	}
 
 	proto.Walk(
@@ -102,5 +113,5 @@ func (p *ProtoExtractor) ExtractReport(service, relPath string, src []byte) ([]c
 		}
 		return nodes[i].Name < nodes[j].Name
 	})
-	return nodes, reason, nil
+	return nodes, reason
 }

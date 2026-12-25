@@ -1,0 +1,1 @@
+A `.proto` file with `import option`, `local` or `export` before a message or enum, or a comment inside an `extensions` statement now reads whole, with its symbols and `idl` facts; a `.proto` file that cannot be read states `idl.unread` for the whole file. Re-extract previously indexed protobuf files.
