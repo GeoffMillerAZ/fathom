@@ -117,6 +117,9 @@ type tsDialectRules struct {
 	// the rewritten text's, and every name, signature and line is cut from the
 	// file as written.
 	preprocessSameLength bool
+	// keepWrittenSyntax reports the syntax errors of the file as written when
+	// the rewritten text still has some, so a broken file's count never drops.
+	keepWrittenSyntax bool
 	// callName rewrites every call site's callee after the match is split (a
 	// variant's call_names): Tailwind's `@apply hover:btn!` calls `btn`.
 	callName func(string) string
@@ -350,6 +353,12 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 		r.preprocess = pre
 		// The blanked text is for the parse only.
 		r.preprocessSameLength = d.Preprocess == "java-varargs-annotations"
+	}
+	// Set here and not by a manifest preprocess name: it repairs the pinned
+	// grammar, and the tsx variant takes it too.
+	if d.ID == "typescript" {
+		r.preprocess = tsSeparateCallSignatures
+		r.preprocessLenient, r.preprocessSameLength, r.keepWrittenSyntax = true, true, true
 	}
 	if d.Queries.Injections != "" {
 		b, err := fs.ReadFile(fsys, path.Join("dialects", d.ID, d.Queries.Injections))
@@ -782,6 +791,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	rules := variant.rules
 	written := src
 	swapped := false
+	asWritten := tsErrorRun{p: p, tree: tree, src: written}
+	if rules.keepWrittenSyntax && out != nil && out.Want.Syntax {
+		_, _ = asWritten.run() // before the step closes the tree; a failure is read again below
+	}
 	if rules.preprocess != nil {
 		raw := tree
 		if tree, src, err = tsPreprocessed(p, tree, src, rules.preprocess, rules.preprocessLenient); err != nil {
@@ -896,6 +909,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	// read the fingerprint guard and the syntax report both read it, so the
 	// first of the two runs it, ahead of the fingerprint read.
 	errorRun := tsErrorRun{p: p, tree: tree, src: written}
+	if asWritten.done && asWritten.err == nil && asWritten.report.Count > 0 {
+		if n, ok := errorRun.count(); !swapped || ok && n > 0 {
+			errorRun = asWritten
+		}
+	}
 	guardCount := errorRun.count
 	if !withInjections || len(injected) > 0 {
 		guardCount = func() (int, bool) { // an injected range keeps the guard's own count

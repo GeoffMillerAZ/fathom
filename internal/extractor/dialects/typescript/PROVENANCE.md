@@ -13,6 +13,7 @@
   decision 5); moved unchanged from the tags query it used to share a file with. The import-equals
   pattern (`import x = require('./y')`, a whole-module binding) was added in this repository in
   wave lh; no upstream query adapted.
+- Pre-parse step: `tssignatures.go`, written in this repository (LP2-143). No upstream code adapted.
 - `testdata/`: fixtures written in this repository; the goldens were written by the
   pre-manifest engine at fdbc2ee4 (TestTagsDialectParity). `scope.ts` added in this repository
   (LB-Q-typescript-rest) for the scope rule; since then the goldens are the full ones

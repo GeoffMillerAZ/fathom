@@ -5217,21 +5217,17 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "LX-11 classifies the residual TypeScript spans as interfaces with separatorless generic call signatures.",
-        "scope": "LX-11 replay on eligible matched definitions with comparable ends in the original pinned oracle scope.",
+        "reason": "A tagged template with an object type argument can end the enclosing function late. A generic call signature with no indent after a bare LF can end its interface early.",
+        "scope": "LP2-143 end lines of classes, interfaces, enums, functions and methods that both the reader and the TypeScript compiler list, on five pinned public projects.",
         "coverage": {
-          "measure": "range_agreement",
-          "numerator": 3678,
-          "denominator": 3710,
-          "share": 0.9914,
-          "oracle_tier": "A"
+          "measure": "range_counts",
+          "numerator": 9926,
+          "denominator": 9927,
+          "share": 0.9998992646318122
         },
         "evidence": [
           {
-            "path": "docs/bench/readings/lang/typescript.json"
-          },
-          {
-            "path": "docs/bench/readings/library-excellence/lx-11-span.md"
+            "path": "docs/bench/readings/library-excellence/lp2-143-span.json"
           }
         ]
       },

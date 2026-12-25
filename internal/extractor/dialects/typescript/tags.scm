@@ -6,6 +6,10 @@
 ; file repeats them plus the TS-only constructs (interfaces, type aliases,
 ; enums). Used for both the "typescript" and "tsx" grammar entry points.
 ;
+;
+; A generic call signature on its own line with no separator before it needs
+; a pre-parse step under this grammar (tssignatures.go, LP2-143).
+;
 ; Predicate-free by design — see python.scm's header comment for why.
 ;
 ; Scope (LB-Q-typescript-rest, measured against scip-typescript 0.4.0 on zod

@@ -56,7 +56,7 @@ func TestCapabilitiesDispatch(t *testing.T) {
 		switch fact.Name {
 		case "span":
 			span = fact.State == "partial" && fact.Reason != "" && len(fact.Evidence) > 0 &&
-				fact.Evidence[0].Path == "docs/bench/readings/lang/typescript.json"
+				fact.Evidence[0].Path == "docs/bench/readings/library-excellence/lp2-143-span.json"
 		case "deps":
 			deps = fact.State == "partial" && len(fact.Evidence) > 0
 		}

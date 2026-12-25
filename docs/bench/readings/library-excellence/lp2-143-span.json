@@ -1,0 +1,63 @@
+{
+  "dialect": "typescript",
+  "measured_at": "2026-12-24",
+  "oracle": "typescript@6.0.3 compiler",
+  "subjects": [
+    {
+      "name": "gcanti/fp-ts",
+      "sha": "669cd3ed7cb5726024331a7a1cf35125669feb30",
+      "license": "MIT",
+      "files": 271,
+      "refused_files": 0,
+      "range_ok": 3932,
+      "range_eligible": 3932
+    },
+    {
+      "name": "ReactiveX/rxjs",
+      "sha": "72bc92191ab959e27a969dc4476e14d95416573f",
+      "license": "Apache-2.0",
+      "files": 759,
+      "refused_files": 1,
+      "range_ok": 1549,
+      "range_eligible": 1549
+    },
+    {
+      "name": "kysely-org/kysely",
+      "sha": "ed80b2c83e179a1eed486a4a7483a5785eeff776",
+      "license": "MIT",
+      "files": 494,
+      "refused_files": 0,
+      "range_ok": 3299,
+      "range_eligible": 3300
+    },
+    {
+      "name": "remeda/remeda",
+      "sha": "800d4e823054b7ee999bc8b7c061f65b6be5805a",
+      "license": "MIT",
+      "files": 661,
+      "refused_files": 0,
+      "range_ok": 1104,
+      "range_eligible": 1104
+    },
+    {
+      "name": "millsp/ts-toolbelt",
+      "sha": "b8a49285e3ed3a7d8bb8e0b433389eac46a5f140",
+      "license": "Apache-2.0",
+      "files": 257,
+      "refused_files": 0,
+      "range_ok": 42,
+      "range_eligible": 42
+    }
+  ],
+  "counts": {
+    "range_ok": 9926,
+    "range_eligible": 9927
+  },
+  "verdict": "MISS: 9926 of 9927 end lines agree and the mark is 1.000",
+  "population": "Every tracked .ts, .tsx, .mts and .cts file of each project, no sample. A pair is one class, interface, enum, function or method that both list, matched by kind, name and a start line at most two lines apart. A function includes a variable bound to an arrow or function expression. ts-toolbelt appears in no earlier reading.",
+  "replay": "calibration/oracles/lang-library/lp2-143: native.cjs, then compare",
+  "failing_constructs": [
+    "A tagged template with an object type argument is read with an error. One kysely test function ends at line 225 and the compiler says 70.",
+    "A generic call signature that starts a line with no indent after a bare LF has no byte for the separator. No corpus file in this reading shows it."
+  ]
+}

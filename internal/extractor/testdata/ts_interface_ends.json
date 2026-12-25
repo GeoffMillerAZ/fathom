@@ -1,0 +1,118 @@
+[
+ {
+  "name": "generic_returns",
+  "path": "a.ts",
+  "source": "interface G {\n  <A>(a: A): Array<A>\n  <B>(b: B): Array<B>\n  <C>(c: C): C\n}\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "seeded_6_10",
+  "path": "a.ts",
+  "source": "const a = 1\n\n\n\n\ninterface G {\n  <A>(a: A): Array<A>\n  <B>(b: B): Array<B>\n  <C>(c: C): C\n}\n",
+  "ends": {
+   "G": 10
+  }
+ },
+ {
+  "name": "tsx",
+  "path": "a.tsx",
+  "source": "interface G {\n  <A>(a: A): Array<A>\n  <B>(b: B): Array<B>\n  <C>(c: C): C\n}\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "mts",
+  "path": "a.mts",
+  "source": "interface G {\n  <A>(a: A): Array<A>\n  <B>(b: B): Array<B>\n  <C>(c: C): C\n}\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "crlf",
+  "path": "a.ts",
+  "source": "interface G {\r\n  <A>(a: A): Array<A>\r\n  <B>(b: B): Array<B>\r\n  <C>(c: C): C\r\n}\r\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "crlf_no_indent",
+  "path": "a.ts",
+  "source": "interface G {\r\n<A>(a: A): Array<A>\r\n<B>(b: B): Array<B>\r\n<C>(c: C): C\r\n}\r\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "tabs",
+  "path": "a.ts",
+  "source": "interface G {\n\t<A>(a: A): Array<A>\n\t<B>(b: B): Array<B>\n\t<C>(c: C): C\n}\n",
+  "ends": {
+   "G": 5
+  }
+ },
+ {
+  "name": "endings",
+  "path": "a.ts",
+  "source": "export interface H<T = {}> extends Base<{ k: T }> {\n  a: Array<A>\n  <A>(a: A): A\n  b: A[]\n  <B>(b: B): { b: B }\n  <C>(c: C): c is C\n  <D>(d: D): asserts this\n  e: '<x>'\n  <E>(e: E): `p${E & string}`\n  <F>(f: F): void\n}\n",
+  "ends": {
+   "H": 11
+  }
+ },
+ {
+  "name": "comments",
+  "path": "a.ts",
+  "source": "interface I {\n  <A>(a: A): Array<A> // keeps < going\n  /** doc\n   * <b>bold</b>\n   */\n  <B>(b: B): Array<B>\n  /* c */\n  <C>(c: C): C\n}\n",
+  "ends": {
+   "I": 9
+  }
+ },
+ {
+  "name": "type_literal",
+  "path": "a.ts",
+  "source": "type T = {\n  <A>(a: A): Array<A>\n  <B>(b: B): Array<B>\n}\nexport function f(x: {\n  <A>(a: A): Array<A>\n  <B>(b: B): B\n}): void {\n  return\n}\n",
+  "ends": {
+   "T": 4,
+   "f": 10
+  }
+ },
+ {
+  "name": "nested",
+  "path": "a.ts",
+  "source": "interface J {\n  inner: {\n    <A>(a: A): Array<A>\n    <B>(b: B): B\n  }\n  <C>(c: C): C\n}\nclass K {\n  m() {\n    return 1\n  }\n}\n",
+  "ends": {
+   "J": 7,
+   "K": 12
+  }
+ },
+ {
+  "name": "namespaced",
+  "path": "a.ts",
+  "source": "declare namespace N {\n  interface L {\n    <A>(a: A): Array<A>\n    <B>(b: B): B\n  }\n  enum E {\n    X,\n  }\n}\n",
+  "ends": {
+   "L": 5,
+   "E": 8
+  }
+ },
+ {
+  "name": "continued",
+  "path": "a.ts",
+  "source": "interface M {\n  a: () =>\n    <T>(t: T) => T\n  c:\n    <T>(t: T) => T\n  foo\n  <T>(t: T): T\n  new\n  <U>(u: U): U\n  <A>(a: A): Array<A>\n  <B>(b: B): B\n}\n",
+  "ends": {
+   "M": 12
+  }
+ },
+ {
+  "name": "text",
+  "path": "a.ts",
+  "source": "const s = `\ninterface X {\n  a(): B\n  <C>()\n}\n`\n// interface Y {\ninterface Z {\n  <A>(a: A): Array<A>\n  <B>(b: B): B\n}\nconst r = /[`{]/\ninterface W {\n  <A>(a: A): Array<A>\n  <B>(b: B): B\n}\n",
+  "ends": {
+   "Z": 11,
+   "W": 16
+  }
+ }
+]
