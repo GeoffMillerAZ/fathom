@@ -856,6 +856,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	e.typeRefs.Add(int64(typeRefs))
 	resolveTSParents(defs)
 	qualifyTSDefs(defs, rules)
+	if rules.id == "sql" {
+		var unread string
+		if defs, unread = sqlRoutines(src, defs, lineOffset); unread != "" {
+			e.noteReadFault(unread)
+		}
+	}
 	defs = scopeTSMembers(matches, defs, src, rules) // LB-F241: @member marks (tsextract_members.go); no-op without them
 	if rules.splitCalls {
 		calls = splitTSCallSites(calls) // wave lf5: one callee per token of a set (tsextract_callsowner.go)

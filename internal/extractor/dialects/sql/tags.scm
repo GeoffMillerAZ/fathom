@@ -9,9 +9,8 @@
 ; node-types.json.
 ;
 ; Grammar variance (PROVENANCE.md has the full account): this grammar
-; (v0.3.11) has no create_procedure production at all — "CREATE PROCEDURE"
-; fails to parse into any node (an ERROR blob) — so, unlike the incumbent,
-; this dialect cannot detect stored procedures; and a table constraint
+; (v0.3.11) has no create_procedure production at all, so procedures and
+; functions are read by sqlextract_routines.go (LP2-136); and a table constraint
 ; named with CONSTRAINT before FOREIGN KEY ("CONSTRAINT fk FOREIGN KEY
 ; (...) REFERENCES ...") mis-parses the "CONSTRAINT <name>" prefix into an
 ; ERROR node, though the parser recovers and still yields a usable
@@ -41,8 +40,8 @@
 (create_index
   column: (identifier) @name) @definition.index
 
-; --- function (CREATE PROCEDURE: see the grammar-variance note above —
-; not captured, this grammar does not parse it) ---------------------------
+; --- function (sqlextract_routines.go replaces these with one per routine
+; head, and reports a match that has none) --------------------------------
 (create_function
   (object_reference name: (identifier) @name)
   (function_body) @body) @definition.function

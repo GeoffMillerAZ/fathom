@@ -18,6 +18,15 @@
       "tier": "verified"
     },
     {
+      "name": "broken_proc",
+      "kind": "SQLFunction",
+      "package": "broken",
+      "line": 9,
+      "end_line": 14,
+      "signature": "CREATE PROCEDURE broken_proc(IN p_id INT) LANGUAGE plpgsql",
+      "tier": "verified"
+    },
+    {
       "name": "survivor_after",
       "kind": "SQLView",
       "package": "broken",

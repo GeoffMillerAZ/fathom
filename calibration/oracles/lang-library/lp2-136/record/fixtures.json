@@ -1,0 +1,1 @@
+{"name":"fixtures","sql_files":1,"unparsed":0,"procedures":2,"files":[{"path":"routines.sql","sha256_16":"bcf11bcf6d34887c","routines":["touch:3","flag:4","listing:5","archive:7","Mixed Case:8","atomic_body:10","upper_name:17"]}]}

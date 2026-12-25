@@ -95,6 +95,15 @@
       "tier": "verified"
     },
     {
+      "name": "process_order",
+      "kind": "SQLFunction",
+      "package": "shapes",
+      "line": 31,
+      "end_line": 36,
+      "signature": "CREATE PROCEDURE process_order(IN p_id INT) LANGUAGE plpgsql",
+      "tier": "verified"
+    },
+    {
       "name": "order_status",
       "kind": "SQLType",
       "package": "shapes",

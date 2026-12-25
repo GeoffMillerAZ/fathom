@@ -1,0 +1,7 @@
+[
+  {"name": "timescaledb", "repo": "timescale/timescaledb", "commit": "dc8715d7935b10f9dd552bc48757a0d93b2113e6"},
+  {"name": "pgtap", "repo": "theory/pgtap", "commit": "21ceed193bf370892d530c5115680839ee322851"},
+  {"name": "postgrest", "repo": "PostgREST/postgrest", "commit": "0b963dc10163a9c89d5bf3f55a5ce72fd28de8dc"},
+  {"name": "postgres", "repo": "postgres/postgres", "commit": "a176886ac10cf1309e532a0429000635b26ee9bd"},
+  {"name": "pg_partman", "repo": "pgpartman/pg_partman", "commit": "e0a6c384a6c77846d2560f9251089339c9637814"}
+]

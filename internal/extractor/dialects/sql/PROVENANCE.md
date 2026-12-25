@@ -23,19 +23,16 @@
 - **Kept from the incumbent** (§11 step 3, port parity): `SQLTable`,
   `SQLView`, `SQLIndex`, `SQLFunction`, `SQLType` source kinds, unchanged
   strings (`CREATE PROCEDURE` also emits `SQLFunction`, matching the
-  incumbent — see the grammar-variance note below for why it is never
-  captured). **Added beyond the incumbent** (a port may add, never drop):
+  incumbent). **Added beyond the incumbent** (a port may add, never drop):
   `SQLColumn` (the incumbent never emitted table columns at all) and FK
   references as L2 `reference.call` edges (the incumbent's queue note asks
   for this explicitly; the incumbent had no call/reference concept).
 - **Grammar variance (disclosed, LB-Q-sql's own queue note)**:
-  - `CREATE PROCEDURE` has no production in this grammar at all — the whole
-    statement fails to parse into any node (an `ERROR` blob; verified:
-    `CREATE PROCEDURE p(...) AS $$ ... $$ LANGUAGE plpgsql;` produces no
-    `keyword_procedure` token anywhere, not even as an unrecognized one).
-    Unlike the incumbent regex extractor, this dialect cannot detect stored
-    procedures with this grammar version. `testdata/broken.sql` exercises
-    the survival (a table before, a view after, both still extract).
+  - `CREATE PROCEDURE` has no production in this grammar, and a return type
+    reads as a second function name. Functions and procedures are therefore
+    read by a scanner over the statement heads
+    (`internal/extractor/sqlextract_routines.go`, LP2-136), which also drops
+    what the grammar read inside those statements.
   - A table-level constraint named before `FOREIGN KEY`
     (`CONSTRAINT fk_x FOREIGN KEY (...) REFERENCES t(c)`) desyncs the
     parser: `CONSTRAINT fk_x FOREIGN` becomes an `ERROR` node, though the
@@ -69,8 +66,8 @@
   form is also the one syntax error the parser must survive).
   `quoted.sql` — schema-qualified/quoted names, `OR REPLACE`,
   `MATERIALIZED`, `TEMPORARY` and `IF NOT EXISTS` variants (the incumbent's
-  own coverage width). `broken.sql` — `CREATE PROCEDURE`'s full-statement
-  parse failure, isolated, with a survivor table before and view after.
+  own coverage width). `broken.sql` — `CREATE PROCEDURE`, which the
+  grammar cannot parse, with a survivor table before and view after.
   Goldens hand-written from `indexbench lang-probe`'s capture and tree
   output, reviewed against each fixture before this dialect's own test
   (`TestSQLDialectGoldens`) first went green.
