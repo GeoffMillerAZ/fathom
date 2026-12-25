@@ -23,6 +23,7 @@
         "docker-compose",
         "dockerfile",
         "github-actions",
+        "go-template",
         "helm",
         "kubernetes",
         "kustomize",
