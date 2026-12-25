@@ -5,9 +5,11 @@ export interface Affected {
   "core": Affected_AffectedFile[];
   "deps_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "files_read": number;
+  "go_config"?: string;
   "go_packages"?: Affected_GoPackage[];
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
   "not_in_tree"?: string[];
+  "outside_build"?: string[];
   "schema_version": 1;
   "skipped": Affected_Skip[];
   "stoppers": Affected_Stopper[];
@@ -39,7 +41,7 @@ export interface Affected_Skip {
 }
 
 export interface Affected_Stop {
-  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "unbounded-glob" | "unmeasured-reader" | "unresolved-alias" | "unsupported-construct";
+  "code": "capability-partial" | "capability-unmeasured" | "computed-path" | "directory-dependency" | "dynamic-import" | "external-unpinned" | "link-unknown" | "missing-config" | "no-module" | "not-read" | "order-unmodelled" | "order-unresolved" | "outside-tree" | "parse-error" | "read-limit" | "relative-import" | "replace" | "standard-name" | "unbounded-glob" | "undecided-build" | "unmeasured-reader" | "unparsed-go-file" | "unread-embed" | "unread-go-file" | "unread-go-mod" | "unread-go-work" | "unread-path" | "unread-seed" | "unresolved-alias" | "unsupported-construct" | "vendor" | "workspace";
   "inward": boolean;
   "line": number;
   "reason": string;

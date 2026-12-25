@@ -134,3 +134,23 @@ func TestAffectedEmbedDirectory(t *testing.T) {
 		}
 	}
 }
+
+func TestAffectedGoConfig(t *testing.T) {
+	out, errw, code := runGraph(t, "affected", "-root", graphRoot, "-go-config", "linux/amd64/cgo0", "lib/lib.go")
+	var d affectedReport
+	if err := json.Unmarshal([]byte(out), &d); err != nil || code != 0 {
+		t.Fatalf("exit %d %v: %s", code, err, errw)
+	}
+	if d.GoConfig != "linux/amd64/cgo0" || d.OutsideBuild == nil || len(d.OutsideBuild) != 0 || len(d.GoPackages) == 0 {
+		t.Errorf("answer: %s", out)
+	}
+	for _, args := range [][]string{
+		{"-go-config", "plan9/386/cgo0", "lib/lib.go"},
+		{"-go-config", "linux/amd64/cgo0", "ts/util.ts"},
+		{"-go-config", "linux/amd64/cgo0", "-kinds", "deps", "lib/lib.go"},
+	} {
+		if _, _, code := runGraph(t, append([]string{"affected", "-root", graphRoot}, args...)...); code != 2 {
+			t.Errorf("%v: exit %d, want 2", args, code)
+		}
+	}
+}

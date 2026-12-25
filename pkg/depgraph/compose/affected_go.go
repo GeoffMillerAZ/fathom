@@ -34,58 +34,174 @@ type AffectedGo struct {
 	// NotInTree are the changed paths that are not in the tree.
 	NotInTree []string
 	// Unread are the changed paths that are in the tree and were not read.
-	Unread    []string
-	FilesRead int
-	Skipped   []view.TreeSkip
+	Unread []string
+	// GoConfig is the one build the answer covers, empty for every build.
+	GoConfig string
+	// OutsideBuild are the changed paths that reach nothing in that build. It is
+	// nil without a GoConfig.
+	OutsideBuild []string
+	FilesRead    int
+	Skipped      []view.TreeSkip
 }
 
-// AffectedGoPackages answers what changing Go files reaches, over the written
-// imports that ReverseGoPackages reads. Provisional. Each changed entry is the
-// path of a .go file that the go command builds. A path that is not in the tree
-// is taken as deleted and seeds its folder.
+// AffectedGoPackages answers what changing files reaches, over the written
+// imports that ReverseGoPackages reads and the go:embed patterns. Provisional.
+// Each changed entry is the path of a .go file that the go command builds, or
+// of a file that a pattern matches. A path that is not in the tree is taken as
+// deleted. A .go file seeds its folder, and a matched file seeds the folder of
+// the file that embeds it, only its tests when that is a test file.
 //
-// Core is the Go files of the reached folders, and only the test files of a
-// folder whose tests alone are reached. A stop written in a Go file widens to
-// its folder and what reaches it, or to the tests of its folder when the file
-// is a test. Any other stop widens to every folder. Only Entries, Files and
-// Bytes of limits apply, and a zero Files is no file limit.
+// Core is the Go files of the reached folders, only the test files of a folder
+// whose tests alone are reached, and each matched file that is not a .go file.
+// A stop written in a Go file widens to its folder and what reaches it, or to
+// the tests of its folder when the file is a test. Any other stop widens to
+// every folder. Only Entries, Files and Bytes of limits apply, and a zero Files
+// is no file limit.
 func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error) {
-	changed = slices.Compact(slices.Sorted(slices.Values(changed)))
-	for _, p := range changed {
-		if !validTreePath(p) || !strings.HasSuffix(p, ".go") || goIgnoredName(p) {
-			return AffectedGo{}, InputError{fmt.Errorf("%q: want the path of a .go file that the go command builds", p)}
-		}
+	return AffectedGoBuild(ctx, repo, "", changed, roles, limits)
+}
+
+// AffectedGoBuild is AffectedGoPackages over the files of one build, such as
+// linux/amd64/cgo0, or of every build when goConfig is empty. Provisional.
+func AffectedGoBuild(ctx context.Context, repo *os.Root, goConfig string, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error) {
+	build, err := newGoBuild(ctx, goConfig)
+	if err != nil {
+		return AffectedGo{}, err
 	}
 	paths, skipped := Inventory(ctx, repo.FS(), limits.Entries)
-	out := AffectedGo{GoPackages: []AffectedGoPackage{}, NotInTree: []string{}, Skipped: skipped}
+	return affectedGoAnswer(ctx, repo, paths, skipped, build, changed, roles, limits,
+		func(propagates bool, gone []string) (*goTree, error) {
+			return readGoTree(ctx, repo, paths, skipped, propagates, gone, build, limits)
+		})
+}
 
-	lib, tests := map[string]bool{}, map[string]bool{}
-	gone, unread := []string{}, map[string]bool{}
+// GoReading is one reading of a tree that many changed sets are asked of.
+// Provisional.
+type GoReading struct {
+	repo    *os.Root
+	paths   []string
+	skipped []view.TreeSkip
+	build   *goBuild
+	tree    *goTree
+	limits  Limits
+}
+
+// ReadGoReading reads the tree once, as AffectedGoBuild does. Provisional.
+func ReadGoReading(ctx context.Context, repo *os.Root, goConfig string, limits Limits) (*GoReading, error) {
+	build, err := newGoBuild(ctx, goConfig)
+	if err != nil {
+		return nil, err
+	}
+	r := &GoReading{repo: repo, build: build, limits: limits}
+	r.paths, r.skipped = Inventory(ctx, repo.FS(), limits.Entries)
+	r.tree, err = readGoTree(ctx, repo, r.paths, r.skipped, true, nil, build, limits)
+	return r, err
+}
+
+// Affected answers as AffectedGoBuild does. A folder that only a deleted file
+// named is not known to the reading, so an import of it by another build setup
+// is not seen. Provisional.
+func (r *GoReading) Affected(ctx context.Context, changed []string, roles []view.FileRole) (AffectedGo, error) {
+	return affectedGoAnswer(ctx, r.repo, r.paths, r.skipped, r.build, changed, roles, r.limits,
+		func(propagates bool, _ []string) (*goTree, error) {
+			t := *r.tree
+			if !propagates && len(r.paths) > 0 {
+				t.stops, t.propagates = []GoPackageStop{}, false
+			}
+			return &t, nil
+		})
+}
+
+func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skipped []view.TreeSkip, build *goBuild,
+	changed []string, roles []view.FileRole, limits Limits, read func(bool, []string) (*goTree, error),
+) (AffectedGo, error) {
+	changed = slices.Compact(slices.Sorted(slices.Values(changed)))
+	refused := func(p string) error {
+		return InputError{fmt.Errorf("%q: want the path of a .go file that the go command builds, or of a file that go:embed matches", p)}
+	}
 	for _, p := range changed {
+		if !validTreePath(p) {
+			return AffectedGo{}, refused(p)
+		}
+	}
+	embed, err := goEmbedSeeds(ctx, repo, changed, build, limits.Bytes)
+	if err != nil {
+		return AffectedGo{}, err
+	}
+	out := AffectedGo{GoPackages: []AffectedGoPackage{}, NotInTree: []string{}, Skipped: skipped}
+	if build != nil {
+		out.GoConfig, out.OutsideBuild = string(build.config), []string{}
+	}
+
+	lib, tests := maps.Clone(embed.lib), maps.Clone(embed.tests)
+	gone, unread := []string{}, map[string]bool{}
+	var embedded []string // matched files of the build that are not Go files
+	for _, p := range changed {
+		isGo := strings.HasSuffix(p, ".go") && !goIgnoredName(p)
+		// A scan that ran out of time cannot refuse a path.
+		if !isGo && !embed.matched[p] && ctx.Err() == nil {
+			return AffectedGo{}, refused(p)
+		}
 		out.Changed = append(out.Changed, "f:"+p)
-		dir := path.Dir(p)
-		if strings.HasSuffix(p, "_test.go") {
-			tests[dir] = true
-		} else {
-			lib[dir] = true
+		// An embedded file is not read, so it can be in a folder that is not.
+		_, found := slices.BinarySearch(paths, p)
+		deleted := false
+		if !found {
+			if _, err := repo.Lstat(filepath.FromSlash(p)); errors.Is(err, fs.ErrNotExist) {
+				out.NotInTree = append(out.NotInTree, p)
+				deleted = true
+			} else if isGo {
+				unread[p] = true
+			}
 		}
-		if _, found := slices.BinarySearch(paths, p); found {
-			continue
+		inBuild := false
+		if isGo {
+			// The content of a deleted file is gone, so only its name can
+			// leave it out. A file that cannot be read stays in.
+			src, readErr := []byte("package p\n"), error(nil)
+			if !deleted {
+				src, readErr = goReadFile(repo, p, limits.Bytes)
+			}
+			inBuild = true
+			if readErr == nil {
+				inBuild, _ = build.has(p, src)
+			}
 		}
-		if _, err := repo.Lstat(filepath.FromSlash(p)); errors.Is(err, fs.ErrNotExist) {
-			out.NotInTree = append(out.NotInTree, p)
-			gone = append(gone, dir)
-		} else {
-			unread[p] = true
+		if inBuild {
+			dir := path.Dir(p)
+			if strings.HasSuffix(p, "_test.go") {
+				tests[dir] = true
+			} else {
+				lib[dir] = true
+			}
+			if deleted {
+				gone = append(gone, dir)
+			}
+		}
+		if build != nil && !inBuild && !embed.built[p] {
+			out.OutsideBuild = append(out.OutsideBuild, p)
+		}
+		if !isGo && embed.built[p] && !deleted {
+			embedded = append(embedded, p)
 		}
 	}
 
-	t, err := readGoTree(ctx, repo, paths, skipped, len(lib) > 0, gone, limits)
+	t, err := read(len(lib) > 0, gone)
 	if err != nil {
 		return AffectedGo{}, err
 	}
 	out.FilesRead, out.Skipped = t.filesRead, t.skipped
-	core := t.query(lib, tests)
+	// The time can end after the last file the tree read asked for.
+	timedOut := func(s view.TreeSkip) bool { return s.Reason == treeContextReason(ctx) }
+	if ctx.Err() != nil && !slices.ContainsFunc(out.Skipped, timedOut) {
+		out.Skipped = append(slices.Clone(out.Skipped), view.TreeSkip{Path: ".", Reason: treeContextReason(ctx), Subtree: true})
+	}
+	query := func() goQuery {
+		q := t.query(lib, tests)
+		q.stops = append(q.stops, embed.stops...)
+		return q
+	}
+	core := query()
 
 	// A stop widens the seeds, and an import that another build setup could
 	// give a widened folder is then a stop too.
@@ -94,7 +210,7 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
 		grew = false
 		for _, s := range wide.stops {
 			switch s.Code {
-			case goStopParse, goStopFile, goStopReplace, goStopWorkspace, goStopVendor, goStopRelative:
+			case goStopParse, goStopFile, goStopReplace, goStopWorkspace, goStopVendor, goStopRelative, goStopEmbed, goStopBuild:
 				if strings.HasSuffix(s.Path, ".go") {
 					set := lib
 					if strings.HasSuffix(s.Path, "_test.go") {
@@ -109,7 +225,7 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
 			every = true
 		}
 		if grew {
-			wide = t.query(lib, tests)
+			wide = query()
 		}
 	}
 	stops := wide.stops
@@ -166,6 +282,14 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
 		if !inCore && !every && !reached(wide, dir, test) {
 			continue
 		}
+		if build != nil {
+			// A file that cannot be read stays in.
+			if src, err := goReadFile(repo, p, limits.Bytes); err == nil {
+				if in, _ := build.has(p, src); !in {
+					continue
+				}
+			}
+		}
 		role, ok := byPath[p]
 		file := AffectedFile{Path: p, Role: role.Role, RoleUnknown: role.Unknown}
 		if !ok {
@@ -177,6 +301,15 @@ func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, ro
 			out.Widened = append(out.Widened, file)
 		}
 	}
+	for _, p := range embedded {
+		role, ok := byPath[p]
+		file := AffectedFile{Path: p, Role: role.Role, RoleUnknown: role.Unknown}
+		if !ok {
+			file.RoleUnknown = "the file was not classified"
+		}
+		out.Core = append(out.Core, file)
+	}
+	slices.SortFunc(out.Core, func(a, b AffectedFile) int { return cmp.Compare(a.Path, b.Path) })
 	for _, dir := range slices.Sorted(maps.Keys(listed)) {
 		node := AffectedGoPackage{Path: dir, ImportPath: t.g.importPath(dir), TestOnly: listed[dir]}
 		d, whole := core.depth[dir]

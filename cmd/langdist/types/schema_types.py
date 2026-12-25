@@ -8,9 +8,11 @@ Affected = TypedDict("Affected", {
     "core": List["Affected_AffectedFile"],
     "deps_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "files_read": int,
+    "go_config": NotRequired[str],
     "go_packages": NotRequired[List["Affected_GoPackage"]],
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
     "not_in_tree": NotRequired[List[str]],
+    "outside_build": NotRequired[List[str]],
     "schema_version": Literal[1],
     "skipped": List["Affected_Skip"],
     "stoppers": List["Affected_Stopper"],
@@ -42,7 +44,7 @@ Affected_Skip = TypedDict("Affected_Skip", {
 })
 
 Affected_Stop = TypedDict("Affected_Stop", {
-    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "unbounded-glob", "unmeasured-reader", "unresolved-alias", "unsupported-construct"],
+    "code": Literal["capability-partial", "capability-unmeasured", "computed-path", "directory-dependency", "dynamic-import", "external-unpinned", "link-unknown", "missing-config", "no-module", "not-read", "order-unmodelled", "order-unresolved", "outside-tree", "parse-error", "read-limit", "relative-import", "replace", "standard-name", "unbounded-glob", "undecided-build", "unmeasured-reader", "unparsed-go-file", "unread-embed", "unread-go-file", "unread-go-mod", "unread-go-work", "unread-path", "unread-seed", "unresolved-alias", "unsupported-construct", "vendor", "workspace"],
     "inward": bool,
     "line": int,
     "reason": str,

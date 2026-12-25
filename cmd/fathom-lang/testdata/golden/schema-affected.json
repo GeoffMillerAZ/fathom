@@ -132,6 +132,19 @@
       "uniqueItems": true,
       "description": "Present when written Go imports answered. The changed paths that are not in the tree, taken as deleted."
     },
+    "go_config": {
+      "type": "string",
+      "description": "Present with -go-config: the one Go build the answer covers. Without it the answer covers every build."
+    },
+    "outside_build": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Present with -go-config: the changed paths that reach nothing in that build, sorted."
+    },
     "trusted": {
       "type": "array",
       "items": {
@@ -296,16 +309,30 @@
             "external-unpinned",
             "link-unknown",
             "missing-config",
+            "no-module",
             "not-read",
             "order-unmodelled",
             "order-unresolved",
             "outside-tree",
             "parse-error",
             "read-limit",
+            "relative-import",
+            "replace",
+            "standard-name",
             "unbounded-glob",
+            "undecided-build",
             "unmeasured-reader",
+            "unparsed-go-file",
+            "unread-embed",
+            "unread-go-file",
+            "unread-go-mod",
+            "unread-go-work",
+            "unread-path",
+            "unread-seed",
             "unresolved-alias",
-            "unsupported-construct"
+            "unsupported-construct",
+            "vendor",
+            "workspace"
           ]
         },
         "line": {

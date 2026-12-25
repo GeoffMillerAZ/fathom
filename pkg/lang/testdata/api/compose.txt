@@ -63,6 +63,10 @@ func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build)
 func DepsKindNames() []string
     DepsKindNames is the closed set of deps.Kind wire values, sorted.
 
+func GoEmbeddedPaths(ctx context.Context, repo *os.Root, paths []string, limits Limits) ([]string, error)
+    GoEmbeddedPaths gives the paths, of those given, that a go:embed pattern of
+    the tree matches. A path need not exist. Provisional.
+
 func Inventory(ctx context.Context, tree fs.FS, maxEntries int) ([]string, []view.TreeSkip)
     Inventory lists regular files in lexical order. The entry cap covers
     directories as well as files. A capped inventory is refused whole because
@@ -141,24 +145,36 @@ type AffectedGo struct {
 	// NotInTree are the changed paths that are not in the tree.
 	NotInTree []string
 	// Unread are the changed paths that are in the tree and were not read.
-	Unread    []string
-	FilesRead int
-	Skipped   []view.TreeSkip
+	Unread []string
+	// GoConfig is the one build the answer covers, empty for every build.
+	GoConfig string
+	// OutsideBuild are the changed paths that reach nothing in that build. It is
+	// nil without a GoConfig.
+	OutsideBuild []string
+	FilesRead    int
+	Skipped      []view.TreeSkip
 }
     AffectedGo is the Affected answer for Go files, read from written imports.
     Provisional.
 
-func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error)
-    AffectedGoPackages answers what changing Go files reaches, over the written
-    imports that ReverseGoPackages reads. Provisional. Each changed entry is
-    the path of a .go file that the go command builds. A path that is not in the
-    tree is taken as deleted and seeds its folder.
+func AffectedGoBuild(ctx context.Context, repo *os.Root, goConfig string, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error)
+    AffectedGoBuild is AffectedGoPackages over the files of one build, such as
+    linux/amd64/cgo0, or of every build when goConfig is empty. Provisional.
 
-    Core is the Go files of the reached folders, and only the test files of a
-    folder whose tests alone are reached. A stop written in a Go file widens to
-    its folder and what reaches it, or to the tests of its folder when the file
-    is a test. Any other stop widens to every folder. Only Entries, Files and
-    Bytes of limits apply, and a zero Files is no file limit.
+func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error)
+    AffectedGoPackages answers what changing files reaches, over the written
+    imports that ReverseGoPackages reads and the go:embed patterns. Provisional.
+    Each changed entry is the path of a .go file that the go command builds,
+    or of a file that a pattern matches. A path that is not in the tree is taken
+    as deleted. A .go file seeds its folder, and a matched file seeds the folder
+    of the file that embeds it, only its tests when that is a test file.
+
+    Core is the Go files of the reached folders, only the test files of a folder
+    whose tests alone are reached, and each matched file that is not a .go file.
+    A stop written in a Go file widens to its folder and what reaches it,
+    or to the tests of its folder when the file is a test. Any other stop widens
+    to every folder. Only Entries, Files and Bytes of limits apply, and a zero
+    Files is no file limit.
 
 type AffectedGoPackage struct {
 	Path       string `json:"path"`
@@ -309,6 +325,20 @@ type GoPackageStop struct {
 }
     GoPackageStop is one reason the set may miss a package. To is the folder an
     import may name, and is empty when the stop has no single target.
+
+type GoReading struct {
+	// Has unexported fields.
+}
+    GoReading is one reading of a tree that many changed sets are asked of.
+    Provisional.
+
+func ReadGoReading(ctx context.Context, repo *os.Root, goConfig string, limits Limits) (*GoReading, error)
+    ReadGoReading reads the tree once, as AffectedGoBuild does. Provisional.
+
+func (r *GoReading) Affected(ctx context.Context, changed []string, roles []view.FileRole) (AffectedGo, error)
+    Affected answers as AffectedGoBuild does. A folder that only a deleted file
+    named is not known to the reading, so an import of it by another build setup
+    is not seen. Provisional.
 
 type Graph struct {
 	// Has unexported fields.

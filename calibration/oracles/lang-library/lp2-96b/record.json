@@ -1,0 +1,76 @@
+[
+  {
+    "tree": "fathom",
+    "commit": "eaba94f94c14b595f2b99f49b7477a4c4670f427",
+    "modules": 78,
+    "modules_go_list_refused": [
+      "calibration/oracles/alertmanager",
+      "calibration/oracles/prometheus"
+    ],
+    "packages": 411,
+    "go_list_package_errors": 0,
+    "files_read": 6477,
+    "skipped": {
+      "not-regular": 5,
+      "skipped-folder": 2,
+      "vcs-metadata": 1
+    },
+    "cases": 475,
+    "embed_cases": 64,
+    "missed_test_packages": 0,
+    "missed_by_core": 2,
+    "median_go_test_packages": 1,
+    "median_core_test_packages": 1,
+    "cases_by_stop_code": {
+      "replace": 24,
+      "standard-name": 7,
+      "unread-path": 472
+    },
+    "cases_with_a_miss": []
+  },
+  {
+    "tree": "etcd",
+    "commit": "f5d605a93abe2fdfa13880aab0f1f3a4203628dd",
+    "modules": 12,
+    "packages": 176,
+    "go_list_package_errors": 0,
+    "files_read": 1034,
+    "skipped": {
+      "not-regular": 11,
+      "vcs-metadata": 1
+    },
+    "cases": 176,
+    "embed_cases": 0,
+    "missed_test_packages": 0,
+    "missed_by_core": 2756,
+    "median_go_test_packages": 18.5,
+    "median_core_test_packages": 1,
+    "cases_by_stop_code": {
+      "replace": 114,
+      "unread-go-file": 166
+    },
+    "cases_with_a_miss": []
+  },
+  {
+    "tree": "hugo",
+    "commit": "3f35721fb2c75a1f7cc5a7a14400b66e73d4b06e",
+    "modules": 2,
+    "packages": 184,
+    "go_list_package_errors": 0,
+    "files_read": 852,
+    "skipped": {
+      "skipped-folder": 2,
+      "vcs-metadata": 1
+    },
+    "cases": 190,
+    "embed_cases": 6,
+    "missed_test_packages": 0,
+    "missed_by_core": 0,
+    "median_go_test_packages": 74,
+    "median_core_test_packages": 74,
+    "cases_by_stop_code": {
+      "unread-path": 190
+    },
+    "cases_with_a_miss": []
+  }
+]

@@ -80,6 +80,8 @@ const (
 	goStopWorkspace    = "workspace"
 	goStopVendor       = "vendor"
 	goStopRelative     = "relative-import"
+	goStopEmbed        = "unread-embed"
+	goStopBuild        = "undecided-build"
 )
 
 var goStopReasons = map[string]string{
@@ -95,6 +97,8 @@ var goStopReasons = map[string]string{
 	goStopWorkspace:    "a workspace may move the import",
 	goStopVendor:       "a vendor folder may supply the import",
 	goStopRelative:     "a relative import has no meaning in module mode",
+	goStopEmbed:        "a go:embed pattern was not read",
+	goStopBuild:        "whether the build has a Go file is not known",
 }
 
 // Target names of Go's file name rule, including historical ones.
@@ -174,7 +178,7 @@ func ReverseGoPackages(ctx context.Context, repo *os.Root, seeds []string, limit
 			lib[path.Dir(seed)] = true
 		}
 	}
-	t, err := readGoTree(ctx, repo, paths, skipped, len(lib) > 0, nil, limits)
+	t, err := readGoTree(ctx, repo, paths, skipped, len(lib) > 0, nil, nil, limits)
 	if err != nil {
 		return GoPackageReach{}, err
 	}
@@ -234,8 +238,9 @@ type goMaybe struct {
 
 // readGoTree reads the manifests and, when propagates, every Go file. gone
 // names folders that held a Go file before the change. When it is not nil, a
-// folder whose Go file was not followed can be imported too.
-func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []view.TreeSkip, propagates bool, gone []string, limits Limits) (*goTree, error) {
+// folder whose Go file was not followed can be imported too. A file that build
+// does not have gives no import.
+func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []view.TreeSkip, propagates bool, gone []string, build *goBuild, limits Limits) (*goTree, error) {
 	t := &goTree{g: &goReverse{modules: map[string]*goModule{}, goDirs: map[string]bool{}}, imports: map[string][]GoPackageArc{}, propagates: propagates, stops: []GoPackageStop{}}
 	g := t.g
 	stop := func(code, file string, line int, to string) {
@@ -329,6 +334,13 @@ func readGoTree(ctx context.Context, repo *os.Root, paths []string, skipped []vi
 			continue
 		}
 		t.filesRead++
+		in, known := build.has(p, src)
+		if !in {
+			continue
+		}
+		if !known {
+			stop(goStopBuild, p, 0, "")
+		}
 		if m := g.moduleOf(path.Dir(p)); m != nil && m.path == "" && !blamed[m] {
 			blamed[m] = true
 			stop(goStopManifest, path.Join(m.dir, "go.mod"), 0, "")
