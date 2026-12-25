@@ -196,7 +196,7 @@
       "package": "members",
       "line": 37,
       "end_line": 37,
-      "signature": "define_method('quoted')",
+      "signature": "define_method(***",
       "tier": "verified"
     },
     {

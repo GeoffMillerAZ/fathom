@@ -44,7 +44,7 @@
       "package": "legacy",
       "line": 31,
       "end_line": 33,
-      "signature": "#[Route('/x'), Deprecated] function attributed(): void",
+      "signature": "#[Route(***",
       "tier": "verified"
     },
     {

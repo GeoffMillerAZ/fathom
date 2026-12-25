@@ -183,6 +183,27 @@ var quoteLed = map[string]string{
 	"typescript": "TypeScript takes the ECMAScript literal grammar: string literals open with ' or \", template literals with a backtick",
 }
 
+// grammarCut is the list of code dialects whose Signature the extractor already
+// cut at its first literal node, since they have literals no quote opens. The
+// quote cut stays behind it as a second net.
+var grammarCut = map[string]string{
+	"php":  "the extractor cuts at the first string, heredoc, nowdoc or shell literal node",
+	"ruby": "the extractor cuts at the first string, heredoc, regex, character or percent literal node",
+}
+
+// cutAtLiteral is what the door returns of a grammar-cut Signature. The literal
+// cut is made in the extractor, which holds the tree. This is the second net: the
+// quote cut and the URL userinfo mask. In Ruby the ";" or "; end" that closes a
+// header on its own line is no part of the header.
+func cutAtLiteral(sig string, ruby bool) string {
+	if ruby {
+		if head, ok := strings.CutSuffix(strings.TrimSuffix(sig, " end"), ";"); ok {
+			sig = strings.TrimRight(head, " ")
+		}
+	}
+	return withholdURLUserinfo(cutAtQuote(sig, false, false))
+}
+
 // cutAtQuote is sig up to its first quote character (', " or a backtick), and ***
 // from the quote on, the quote included: no pairing, no closer search, no grammar of any dialect. The
 // prefix characters before the quote stay as written. A quote that opens no
@@ -554,6 +575,7 @@ func shellSignature(kind, name string) string {
 func (res *Result) withhold(dialectKind, path string) {
 	code := dialectKind == "language"
 	_, quoteLedDialect := quoteLed[res.Dialect]
+	_, cutByGrammar := grammarCut[res.Dialect]
 	rust := res.Dialect == "rust"
 	_, angle := angleLed[res.Dialect]
 	// A Key is Package.Name (design rule 9), so it is rebuilt from the scrubbed
@@ -573,6 +595,8 @@ func (res *Result) withhold(dialectKind, path string) {
 			s.Signature = labelSignature(s.Name, s.Signature)
 		case code && (res.Dialect == "javascript" || res.Dialect == "typescript"):
 			s.Signature = withholdURLUserinfo(cutScript(s.Signature, path))
+		case code && cutByGrammar:
+			s.Signature = cutAtLiteral(s.Signature, res.Dialect == "ruby")
 		case code && quoteLedDialect:
 			s.Signature = withholdURLUserinfo(cutAtQuote(s.Signature, rust, angle))
 		case code:

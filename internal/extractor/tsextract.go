@@ -931,8 +931,18 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		e.noteFault(l)
 		return nil, nil, fmt.Errorf("tsextract[%s] %s: comments: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 	}
+	var literals, broken []tsengine.Node
+	if names := tsLiteralTypes[rules.id]; len(names) > 0 {
+		if literals, err = tsNodes(p, tree, "signature-literals", names); err == nil {
+			broken, err = tsNodes(p, tree, "signature-errors", []string{"ERROR", "MISSING"})
+		}
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: literals: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+	}
 	for _, d := range defs {
-		d.comments = comments
+		d.comments, d.literals, d.broken = comments, literals, broken
 	}
 	e.typeRefs.Add(int64(typeRefs))
 	resolveTSParents(defs)
@@ -1361,6 +1371,8 @@ type tsDef struct {
 	sigStart    uint32
 	hasSigStart bool
 	comments    []tsengine.Node // the file's comments, by start byte
+	literals    []tsengine.Node // the file's literals by start byte, for a grammar-cut dialect
+	broken      []tsengine.Node // the file's ERROR and MISSING nodes, for a grammar-cut dialect
 	pkg         string          // @scope.package's answer (LB-F5), "" for the file default
 	qualName    string
 	callSet     map[string]struct{}
@@ -2096,8 +2108,30 @@ func tsSignature(src []byte, d *tsDef, maxChars int, whole bool) string {
 	if d.hasSigStart && d.sigStart < start {
 		start = d.sigStart
 	}
+	// A grammar-cut dialect's header ends at its first literal, and one the
+	// grammar could not read is not returned. An ERROR around the whole
+	// definition is the file's, not the header's.
+	for _, b := range d.broken {
+		if b.StartByte <= d.start && b.EndByte >= d.end && b.EndByte > b.StartByte {
+			continue
+		}
+		if b.StartByte <= end && b.EndByte >= start && (b.StartByte < end || b.EndByte == b.StartByte) {
+			return ""
+		}
+	}
+	suffix := ""
+	first, _ := slices.BinarySearchFunc(d.literals, start, func(c tsengine.Node, b uint32) int { return cmp.Compare(c.StartByte, b) })
+	if first < len(d.literals) && d.literals[first].StartByte < end {
+		end, suffix = d.literals[first].StartByte, "***"
+	}
 	header := signatureWithoutComments(src, d.comments, start, end)
 	sig := strings.Join(strings.Fields(string(header)), " ")
+	if suffix != "" {
+		if n := len(header); n > 0 && unicode.IsSpace(rune(header[n-1])) {
+			sig += " "
+		}
+		sig += suffix
+	}
 	if maxChars <= 0 {
 		maxChars = 200
 	}
@@ -2111,17 +2145,33 @@ func tsSignature(src []byte, d *tsDef, maxChars int, whole bool) string {
 // tsCommentTypes are the node names the grammars give a comment.
 var tsCommentTypes = []string{"comment", "line_comment", "block_comment", "multiline_comment", "documentation_comment"}
 
-// tsComments lists the tree's comment nodes by start byte. Each name has its
-// own query, since a grammar refuses a query for a node it does not have.
+// tsLiteralTypes are the node names a grammar gives a literal, for the
+// dialects whose Signature the grammar cuts: they have literals no quote opens
+// (heredocs, % literals, ?c). A Ruby heredoc_body can sit inside a header that
+// opened its heredoc on an earlier line.
+var tsLiteralTypes = map[string][]string{
+	"php": {"string", "encapsed_string", "heredoc", "nowdoc", "shell_command_expression"},
+	"ruby": {"string", "subshell", "regex", "heredoc_beginning", "heredoc_body", "character",
+		"string_array", "symbol_array", "delimited_symbol"},
+}
+
+// tsComments lists the tree's comment nodes by start byte.
 func tsComments(p *tsengine.Parser, tree *tsengine.Tree) ([]tsengine.Node, error) {
-	queries, ok := p.Cached("signature-comments").([]*tsengine.Query)
+	return tsNodes(p, tree, "signature-comments", tsCommentTypes)
+}
+
+// tsNodes lists the tree's nodes of the named types by start byte. Each name has
+// its own query, since a grammar refuses a query for a node it does not have.
+// key names the list in the parser's cache.
+func tsNodes(p *tsengine.Parser, tree *tsengine.Tree, key string, names []string) ([]tsengine.Node, error) {
+	queries, ok := p.Cached(key).([]*tsengine.Query)
 	if !ok {
-		for _, name := range tsCommentTypes {
-			if q, err := p.CompileQuery("(" + name + ") @comment"); err == nil {
+		for _, name := range names {
+			if q, err := p.CompileQuery("(" + name + ") @node"); err == nil {
 				queries = append(queries, q)
 			}
 		}
-		p.SetCached("signature-comments", queries)
+		p.SetCached(key, queries)
 	}
 	var out []tsengine.Node
 	for _, q := range queries {

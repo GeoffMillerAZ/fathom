@@ -31,7 +31,6 @@
       "package": "Broken",
       "line": 12,
       "end_line": 14,
-      "signature": "function broken(int $a,",
       "tier": "verified"
     },
     {

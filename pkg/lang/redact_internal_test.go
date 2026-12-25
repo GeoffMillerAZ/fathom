@@ -207,11 +207,9 @@ var withholdedCode = map[string]string{
 	"matlab":      "the transpose quote and command syntax make a quote ambiguous, not verified",
 	"objective-c": "not verified against the Objective-C reference yet",
 	"perl":        "q//, qq//, heredocs and regexes hold text with no quote",
-	"php":         "heredocs (<<<EOT) hold a string with no quote",
 	"powershell":  "here-strings and unquoted arguments hold text with no quote",
 	"r":           "raw strings (r\"(x)\") and backtick names, not verified",
 	"rego":        "not verified against the Rego reference yet",
-	"ruby":        "% literals, ?c characters and heredocs hold a string with no quote",
 	"scss":        "unquoted values hold text with no quote",
 	"solidity":    "hex\"x\" and unicode\"x\" literals, not verified against the Solidity reference yet",
 	"sql":         "dollar quoting ($$x$$) holds a string with no quote",
@@ -243,14 +241,18 @@ func TestEveryCodeDialectIsClassified(t *testing.T) {
 	for id := range code {
 		_, led := quoteLed[id]
 		_, withheld := withholdedCode[id]
+		_, grammar := grammarCut[id]
 		switch {
+		case grammar && (led || withheld):
+			t.Errorf("%s is on grammarCut and on another list", id)
+		case grammar:
 		case led && withheld:
 			t.Errorf("%s is on quoteLed and on withholdedCode", id)
 		case !led && !withheld:
 			t.Errorf("%s is a code dialect that is neither on quoteLed nor named withheld", id)
 		}
 	}
-	for name, list := range map[string]map[string]string{"quoteLed": quoteLed, "withholdedCode": withholdedCode} {
+	for name, list := range map[string]map[string]string{"quoteLed": quoteLed, "grammarCut": grammarCut, "withholdedCode": withholdedCode} {
 		for id, why := range list {
 			switch {
 			case !code[id]:

@@ -39,7 +39,7 @@
       "package": "Acme",
       "line": 11,
       "end_line": 11,
-      "signature": "ALT = 'b'",
+      "signature": "ALT = ***",
       "tier": "verified"
     },
     {
@@ -48,7 +48,7 @@
       "package": "Acme",
       "line": 11,
       "end_line": 11,
-      "signature": "KIND = 'box'",
+      "signature": "KIND = ***",
       "tier": "verified"
     },
     {
@@ -145,7 +145,7 @@
       "package": "Acme",
       "line": 32,
       "end_line": 32,
-      "signature": "case Hearts = 'H';",
+      "signature": "case Hearts = ***",
       "tier": "verified"
     },
     {
@@ -154,7 +154,7 @@
       "package": "Acme",
       "line": 33,
       "end_line": 33,
-      "signature": "case Spades = 'S';",
+      "signature": "case Spades = ***",
       "tier": "verified"
     },
     {

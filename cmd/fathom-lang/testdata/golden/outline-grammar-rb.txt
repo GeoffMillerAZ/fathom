@@ -1,4 +1,4 @@
 # point.rb dialect=ruby level=<level>
 1-5 class Point
-  2-4 method Point.shift
+  2-4 method Point.shift  def shift(by)
 # symbols=2 references=0 unresolved=0 facts=0 notes=0

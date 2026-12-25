@@ -1387,14 +1387,34 @@
       ]
     },
     {
-      "dialects": ["ruby", "php"],
+      "dialects": ["ruby"],
       "name": "signature",
-      "state": "unmeasured",
-      "reason": "Public signatures are withheld by the default reader's literal policy.",
+      "state": "proven",
+      "reason": "The signature is the method header up to its first literal. A singleton method on a local has no symbol and so no signature.",
+      "scope": "7822 of 7822 method signatures with a symbol in rack, thor and rubocop, against Ripper. 36 more methods have no symbol.",
       "evidence": [
         {
+          "path": "docs/bench/readings/library-platform/lp2-189-ruby-php-signatures.md"
+        },
+        {
           "path": "pkg/lang/literals_test.go",
-          "test": "TestUnclassifiedCodeDialectsWithholdTheirSignature"
+          "test": "TestRubyAndPHPSignaturesHoldNoLiteral"
+        }
+      ]
+    },
+    {
+      "dialects": ["php"],
+      "name": "signature",
+      "state": "proven",
+      "reason": "The signature is the method header up to its first literal.",
+      "scope": "3968 of 3968 method signatures in guzzle, monolog and symfony/console, against nikic/PHP-Parser.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-189-ruby-php-signatures.md"
+        },
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestRubyAndPHPSignaturesHoldNoLiteral"
         }
       ]
     },

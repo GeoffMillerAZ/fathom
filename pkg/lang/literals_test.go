@@ -1,15 +1,18 @@
 package lang_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"testing"
+	"unicode"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
@@ -579,13 +582,11 @@ func TestSignatureCutsAtTheFirstQuote(t *testing.T) {
 	}
 }
 
-// Ruby, PHP and Elixir are code dialects no quote leads (% literals, ?c, heredocs,
-// sigils), so their Signature is withheld: empty, whatever the source.
+// Elixir is a code dialect no quote leads (sigils, ?c) and no grammar cuts,
+// so its Signature is withheld: empty, whatever the source.
 func TestUnclassifiedCodeDialectsWithholdTheirSignature(t *testing.T) {
 	r := newReader(t)
 	for _, tc := range []struct{ path, src string }{
-		{"a.rb", "def f(a, b = 1)\nend\n"},
-		{"a.php", "<?php\nfunction f($a, $b = 1) {}\n"},
 		{"a.ex", "defmodule M do\n  def f(a, b \\\\ 1), do: a\nend\n"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
@@ -657,4 +658,134 @@ func TestQuoteLedDialectsCutEveryLiteralForm(t *testing.T) {
 			t.Errorf("%s is on quoteLed and the family test holds no literal form of it", id)
 		}
 	}
+}
+
+// rubyPHPForms is one method header per literal form of Ruby and PHP, each
+// holding the sentinel where %s is.
+var rubyPHPForms = []struct {
+	path, tmpl string
+	forms      []string
+}{
+	{"a.rb", "def f%d(a, b = %s)\n  a\nend\n", []string{
+		`"S"`, `'S'`, `"#{a}S"`, `"x" "S"`, "`S`", `/S/`, `%r{S}`, `?Q`, `%q(S)`, `%Q[S]`, `%(S)`,
+		`%x(S)`, `%w[S]`, `%i[S]`, `%W{S}`, `%I<S>`, `%s{S}`, `:"S"`, `{"S": 1}`,
+		"<<~T\n  S\nT\n", "<<-T\n  S\n  T\n", "<<T\nS\nT\n", "<<~'T'\n  S\nT\n", "<<~`T`\n  S\nT\n",
+	}},
+	{"a.php", "<?php\nclass C%d { function f($a, $b = %s) { return $a; } }\n", []string{
+		`'S'`, `"S"`, `"{$a}S"`, `b'S'`, "`S`", "<<<T\nS\nT\n", "<<<\"T\"\nS\nT\n", "<<<'T'\nS\nT\n", `['S' => 1]`,
+	}},
+}
+
+func TestRubyAndPHPSignaturesHoldNoLiteral(t *testing.T) {
+	r := newReader(t)
+	for _, tc := range rubyPHPForms {
+		for i, form := range tc.forms {
+			t.Run(fmt.Sprintf("%s/%d", tc.path, i), func(t *testing.T) {
+				// ?Q is a one-character literal: its sentinel is the character itself.
+				sentinel := "QZ" + fmt.Sprint(700+i)
+				lit := strings.ReplaceAll(form, "S", sentinel)
+				if form == "?Q" {
+					sentinel = "?Q"
+				}
+				src := fmt.Sprintf(strings.NewReplacer("%d", "%[1]d", "%s", "%[2]s").Replace(tc.tmpl), i, lit)
+				res := extract(t, r, tc.path, src)
+				found := false
+				for _, sym := range res.Symbols {
+					if strings.Contains(sym.Signature, sentinel) {
+						t.Errorf("%s returns the literal: %q", sym.Name, sym.Signature)
+					}
+					found = found || strings.HasSuffix(sym.Signature, "***")
+				}
+				if res.Skipped != "" || !found {
+					t.Fatalf("no cut signature for %q: %+v", src, res.Symbols)
+				}
+			})
+		}
+	}
+	for _, tc := range []struct{ path, src, name, want string }{
+		{"a.rb", "def f(a, b = 1) # \"c\n  a\nend\n", "f", "def f(a, b = 1)"},
+		{"a.rb", "def f(a = :sym, b = \"x\")\n  a\nend\n", "f", "def f(a = :sym, b = ***"},
+		{"a.rb", "def f; end\n", "f", "def f"},
+		{"a.rb", "def f(a); a; end\n", "f", "def f(a)"},
+		{"a.rb", "def f(a = 1, b = )\n  a\nend\n", "f", ""},
+		{"a.php", "<?php\nfunction f(int $a = 1): string { return 'x'; }\n", "f", "function f(int $a = 1): string"},
+		{"a.php", "<?php\n#[A('x')]\nfunction f() {}\n", "f", "#[A(***"},
+	} {
+		var got []string
+		for _, sym := range extract(t, r, tc.path, tc.src).Symbols {
+			if sym.Name == tc.name {
+				got = append(got, sym.Signature)
+			}
+		}
+		if len(got) != 1 || got[0] != tc.want {
+			t.Errorf("%q: signatures %q, want %q", tc.src, got, tc.want)
+		}
+	}
+}
+
+// TestRubyAndPHPSignaturesCorpus compares each method's Signature with the header a
+// native parser read (calibration/oracles/lang-library/lp2-189), Kotlin's too.
+func TestRubyAndPHPSignaturesCorpus(t *testing.T) {
+	truth, root := os.Getenv("FATHOM_SIG_TRUTH"), os.Getenv("FATHOM_SIG_ROOT")
+	if truth == "" || root == "" {
+		t.Skip("FATHOM_SIG_TRUTH and FATHOM_SIG_ROOT are not set")
+	}
+	raw, err := os.ReadFile(truth)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type method struct {
+		Path, Name, Header string
+		Line               int
+		Cut                bool
+	}
+	r := newReader(t)
+	read := map[string]lang.Result{}
+	var total, agree, missing int
+	for _, row := range bytes.Split(bytes.TrimSpace(raw), []byte("\n")) {
+		var m method
+		if err := json.Unmarshal(row, &m); err != nil {
+			t.Fatal(err)
+		}
+		res, ok := read[m.Path]
+		if !ok {
+			src, err := os.ReadFile(filepath.Join(root, m.Path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			res = extract(t, r, m.Path, string(src))
+			read[m.Path] = res
+		}
+		want := strings.Join(strings.Fields(m.Header), " ")
+		if m.Cut {
+			if strings.TrimRightFunc(m.Header, unicode.IsSpace) != m.Header {
+				want += " "
+			}
+			want += "***"
+		}
+		if r := []rune(want); len(r) > 200 {
+			want = strings.TrimRight(string(r[:199]), " ") + "…"
+		}
+		if i := strings.IndexAny(want, "\"'`"); i >= 0 {
+			want = want[:i] + "***"
+		}
+		total++
+		got, found := "", false
+		for _, s := range res.Symbols {
+			if s.Line == m.Line && (s.Name == m.Name || strings.HasSuffix(s.Name, "."+m.Name) || strings.HasSuffix(s.Name, "::"+m.Name)) {
+				got, found = s.Signature, true
+				break
+			}
+		}
+		switch {
+		case !found:
+			missing++
+		case got == want:
+			agree++
+		}
+		if got != want && os.Getenv("FATHOM_SIG_SHOW") != "" {
+			t.Logf("%s:%d %s found=%v\n got %q\nwant %q", m.Path, m.Line, m.Name, found, got, want)
+		}
+	}
+	t.Logf("methods %d agree %d share %.4f, without a symbol %d, files %d", total, agree, float64(agree)/float64(total), missing, len(read))
 }

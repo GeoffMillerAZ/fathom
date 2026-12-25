@@ -86,7 +86,7 @@
       "package": "App\\Models",
       "line": 31,
       "end_line": 31,
-      "signature": "KIND = 'base'",
+      "signature": "KIND = ***",
       "tier": "verified"
     },
     {
@@ -183,7 +183,7 @@
       "package": "App\\Models",
       "line": 70,
       "end_line": 70,
-      "signature": "case Hearts = 'H';",
+      "signature": "case Hearts = ***",
       "tier": "verified"
     },
     {
@@ -192,7 +192,7 @@
       "package": "App\\Models",
       "line": 71,
       "end_line": 71,
-      "signature": "case Spades = 'S';",
+      "signature": "case Spades = ***",
       "tier": "verified"
     },
     {
