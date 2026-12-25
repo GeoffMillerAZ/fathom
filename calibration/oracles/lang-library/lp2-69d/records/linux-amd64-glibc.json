@@ -1,0 +1,598 @@
+{
+ "archives": {
+  "fathom-lang-proof-0.0.0.tgz": "67e5dd8cebb0e6bb3e65b303473cc73557bce662100b3b5cd10752761ff6d37a",
+  "fathom-lang-proof-linux-x64-0.0.0.tgz": "a1406cfab8808a28e0c5c4c846f661df3e7f90680e5b8fcba80d1dfee23f58c3",
+  "fathom_lang-0.0.0-py3-none-manylinux2014_x86_64.musllinux_1_1_x86_64.whl": "95f2266861dd8eb7ee56830ce0bdff4a5563c448c59cfb00bb6aabb84af6f443"
+ },
+ "c_library": "glibc",
+ "commands": [
+  {
+   "args": [
+    "extract",
+    "-root",
+    "testdata/golden/src",
+    "main.tf",
+    "a.go",
+    "blob.bin",
+    "misc.yaml",
+    "fingerprint.py"
+   ],
+   "bare": {
+    "bytes": 8357,
+    "exit": 0,
+    "sha256": "849eeddb8cde9ae282e19cb681a1c00bc6032401b9e79d99fb2792f936623eab"
+   },
+   "npm": {
+    "bytes": 8357,
+    "exit": 0,
+    "sha256": "849eeddb8cde9ae282e19cb681a1c00bc6032401b9e79d99fb2792f936623eab"
+   },
+   "pip": {
+    "bytes": 8357,
+    "exit": 0,
+    "sha256": "849eeddb8cde9ae282e19cb681a1c00bc6032401b9e79d99fb2792f936623eab"
+   }
+  },
+  {
+   "args": [
+    "extract",
+    "-rows",
+    "-root",
+    "testdata/golden/src",
+    "main.tf",
+    "a.go",
+    "blob.bin",
+    "misc.yaml",
+    "fingerprint.py"
+   ],
+   "bare": {
+    "bytes": 5743,
+    "exit": 0,
+    "sha256": "f39dc95e0866f92a7d203c770338505f7a3a1c7896d1e9852567e663b201c8d8"
+   },
+   "npm": {
+    "bytes": 5743,
+    "exit": 0,
+    "sha256": "f39dc95e0866f92a7d203c770338505f7a3a1c7896d1e9852567e663b201c8d8"
+   },
+   "pip": {
+    "bytes": 5743,
+    "exit": 0,
+    "sha256": "f39dc95e0866f92a7d203c770338505f7a3a1c7896d1e9852567e663b201c8d8"
+   }
+  },
+  {
+   "args": [
+    "dialects"
+   ],
+   "bare": {
+    "bytes": 469066,
+    "exit": 0,
+    "sha256": "1438ef132176bba509d031f048dbec0d4396e6912058f9868c59c822b3357d46"
+   },
+   "npm": {
+    "bytes": 469066,
+    "exit": 0,
+    "sha256": "1438ef132176bba509d031f048dbec0d4396e6912058f9868c59c822b3357d46"
+   },
+   "pip": {
+    "bytes": 469066,
+    "exit": 0,
+    "sha256": "1438ef132176bba509d031f048dbec0d4396e6912058f9868c59c822b3357d46"
+   }
+  },
+  {
+   "args": [
+    "resources",
+    "-root",
+    "testdata/golden/src",
+    "main.tf",
+    "cfn.yaml",
+    "Pulumi.yaml",
+    "a.go"
+   ],
+   "bare": {
+    "bytes": 6990,
+    "exit": 1,
+    "sha256": "525f9ad26d808bde1128f44c077ecfd8e995b557435ce40223a83a9308d62648"
+   },
+   "npm": {
+    "bytes": 6990,
+    "exit": 1,
+    "sha256": "525f9ad26d808bde1128f44c077ecfd8e995b557435ce40223a83a9308d62648"
+   },
+   "pip": {
+    "bytes": 6990,
+    "exit": 1,
+    "sha256": "525f9ad26d808bde1128f44c077ecfd8e995b557435ce40223a83a9308d62648"
+   }
+  },
+  {
+   "args": [
+    "resources",
+    "-values",
+    "-root",
+    "testdata/golden/src",
+    "-module",
+    "mod",
+    "cfn.yaml",
+    "Pulumi.yaml"
+   ],
+   "bare": {
+    "bytes": 8664,
+    "exit": 0,
+    "sha256": "33fa9fefa9371d2f49dc8d6c25a826c432f8f396e2ee034c8b306de6ff13d31f"
+   },
+   "npm": {
+    "bytes": 8664,
+    "exit": 0,
+    "sha256": "33fa9fefa9371d2f49dc8d6c25a826c432f8f396e2ee034c8b306de6ff13d31f"
+   },
+   "pip": {
+    "bytes": 8664,
+    "exit": 0,
+    "sha256": "33fa9fefa9371d2f49dc8d6c25a826c432f8f396e2ee034c8b306de6ff13d31f"
+   }
+  },
+  {
+   "args": [
+    "outline",
+    "-root",
+    "testdata/golden/src",
+    "main.tf",
+    "a.go",
+    "blob.bin",
+    "misc.yaml",
+    "missing.go"
+   ],
+   "bare": {
+    "bytes": 520,
+    "exit": 1,
+    "sha256": "dfc38593f18d7ad024b1e8ce449e9cc4f4d89ef5ca44fe57c55cf879539f0100"
+   },
+   "npm": {
+    "bytes": 520,
+    "exit": 1,
+    "sha256": "dfc38593f18d7ad024b1e8ce449e9cc4f4d89ef5ca44fe57c55cf879539f0100"
+   },
+   "pip": {
+    "bytes": 520,
+    "exit": 1,
+    "sha256": "dfc38593f18d7ad024b1e8ce449e9cc4f4d89ef5ca44fe57c55cf879539f0100"
+   }
+  },
+  {
+   "args": [
+    "outline",
+    "-format",
+    "json",
+    "-root",
+    "testdata/golden/src",
+    "main.tf",
+    "a.go",
+    "blob.bin",
+    "misc.yaml",
+    "missing.go"
+   ],
+   "bare": {
+    "bytes": 3261,
+    "exit": 1,
+    "sha256": "63f0c9201ec70a5de7f7328a9a5143ce120feb10426eff25db379f8318979c61"
+   },
+   "npm": {
+    "bytes": 3261,
+    "exit": 1,
+    "sha256": "63f0c9201ec70a5de7f7328a9a5143ce120feb10426eff25db379f8318979c61"
+   },
+   "pip": {
+    "bytes": 3261,
+    "exit": 1,
+    "sha256": "63f0c9201ec70a5de7f7328a9a5143ce120feb10426eff25db379f8318979c61"
+   }
+  },
+  {
+   "args": [
+    "outline",
+    "-skeleton",
+    "-root",
+    "testdata/outline/src",
+    "doc.go"
+   ],
+   "bare": {
+    "bytes": 361,
+    "exit": 0,
+    "sha256": "ff14e65ce577803d8fd134f3d0327f21b0f0bc3e536ebc23d5f8fc31bad7538c"
+   },
+   "npm": {
+    "bytes": 361,
+    "exit": 0,
+    "sha256": "ff14e65ce577803d8fd134f3d0327f21b0f0bc3e536ebc23d5f8fc31bad7538c"
+   },
+   "pip": {
+    "bytes": 361,
+    "exit": 0,
+    "sha256": "ff14e65ce577803d8fd134f3d0327f21b0f0bc3e536ebc23d5f8fc31bad7538c"
+   }
+  },
+  {
+   "args": [
+    "outline",
+    "-skeleton",
+    "-root",
+    "../../pkg/lang/testdata/lx6",
+    "c/shapes.c"
+   ],
+   "bare": {
+    "bytes": 1722,
+    "exit": 0,
+    "sha256": "902c6e81c0057db5db0e113e331451f2643306c8a052cad5983a3a8523f48da0"
+   },
+   "npm": {
+    "bytes": 1722,
+    "exit": 0,
+    "sha256": "902c6e81c0057db5db0e113e331451f2643306c8a052cad5983a3a8523f48da0"
+   },
+   "pip": {
+    "bytes": 1722,
+    "exit": 0,
+    "sha256": "902c6e81c0057db5db0e113e331451f2643306c8a052cad5983a3a8523f48da0"
+   }
+  },
+  {
+   "args": [
+    "at",
+    "-root",
+    "testdata/golden/src",
+    "main.tf:2",
+    "main.tf:1-3",
+    "main.tf:4",
+    "a.go:3",
+    "a.go:4",
+    "main.tf:5",
+    "blob.bin:1",
+    "misc.yaml:1"
+   ],
+   "bare": {
+    "bytes": 5519,
+    "exit": 0,
+    "sha256": "c785fbae35477cc11c0d7a4474bfe97b1dec6cadc51f2421b1abc42126d37c4e"
+   },
+   "npm": {
+    "bytes": 5519,
+    "exit": 0,
+    "sha256": "c785fbae35477cc11c0d7a4474bfe97b1dec6cadc51f2421b1abc42126d37c4e"
+   },
+   "pip": {
+    "bytes": 5519,
+    "exit": 0,
+    "sha256": "c785fbae35477cc11c0d7a4474bfe97b1dec6cadc51f2421b1abc42126d37c4e"
+   }
+  },
+  {
+   "args": [
+    "links",
+    "-root",
+    "testdata/links",
+    "-family",
+    "docker-compose"
+   ],
+   "bare": {
+    "bytes": 1355,
+    "exit": 0,
+    "sha256": "5d6dcb163b878eea45edad3d9cd496145fd79fa5764f7c99005e711557b2006d"
+   },
+   "npm": {
+    "bytes": 1355,
+    "exit": 0,
+    "sha256": "5d6dcb163b878eea45edad3d9cd496145fd79fa5764f7c99005e711557b2006d"
+   },
+   "pip": {
+    "bytes": 1355,
+    "exit": 0,
+    "sha256": "5d6dcb163b878eea45edad3d9cd496145fd79fa5764f7c99005e711557b2006d"
+   }
+  },
+  {
+   "args": [
+    "version"
+   ],
+   "bare": {
+    "bytes": 35,
+    "exit": 0,
+    "sha256": "da9b1921da0ae94b45e6f4080a93a1497e5590bf6e0b4f6b7fbf0f093b7c3688"
+   },
+   "npm": {
+    "bytes": 35,
+    "exit": 0,
+    "sha256": "da9b1921da0ae94b45e6f4080a93a1497e5590bf6e0b4f6b7fbf0f093b7c3688"
+   },
+   "pip": {
+    "bytes": 35,
+    "exit": 0,
+    "sha256": "da9b1921da0ae94b45e6f4080a93a1497e5590bf6e0b4f6b7fbf0f093b7c3688"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "extract"
+   ],
+   "bare": {
+    "bytes": 19731,
+    "exit": 0,
+    "sha256": "a04119dad4ebf42d2b54ea4b84eb12fd91d9cf594f7e054bfc91ac61760b05a4"
+   },
+   "npm": {
+    "bytes": 19731,
+    "exit": 0,
+    "sha256": "a04119dad4ebf42d2b54ea4b84eb12fd91d9cf594f7e054bfc91ac61760b05a4"
+   },
+   "pip": {
+    "bytes": 19731,
+    "exit": 0,
+    "sha256": "a04119dad4ebf42d2b54ea4b84eb12fd91d9cf594f7e054bfc91ac61760b05a4"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "outline"
+   ],
+   "bare": {
+    "bytes": 5058,
+    "exit": 0,
+    "sha256": "be1a79e5790685cd20d14d43ae26141ec9b5496657991b3a5afcc81684f22b46"
+   },
+   "npm": {
+    "bytes": 5058,
+    "exit": 0,
+    "sha256": "be1a79e5790685cd20d14d43ae26141ec9b5496657991b3a5afcc81684f22b46"
+   },
+   "pip": {
+    "bytes": 5058,
+    "exit": 0,
+    "sha256": "be1a79e5790685cd20d14d43ae26141ec9b5496657991b3a5afcc81684f22b46"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "at"
+   ],
+   "bare": {
+    "bytes": 9239,
+    "exit": 0,
+    "sha256": "528fb4b4018e4f596bd4dff2151e0228fe7e1e0c627529f80464f44641fb1f9b"
+   },
+   "npm": {
+    "bytes": 9239,
+    "exit": 0,
+    "sha256": "528fb4b4018e4f596bd4dff2151e0228fe7e1e0c627529f80464f44641fb1f9b"
+   },
+   "pip": {
+    "bytes": 9239,
+    "exit": 0,
+    "sha256": "528fb4b4018e4f596bd4dff2151e0228fe7e1e0c627529f80464f44641fb1f9b"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "links"
+   ],
+   "bare": {
+    "bytes": 10135,
+    "exit": 0,
+    "sha256": "4c01a84bf3afdd666187e7e89c89d0d1e094a41fdf2d88aff818032c47369d06"
+   },
+   "npm": {
+    "bytes": 10135,
+    "exit": 0,
+    "sha256": "4c01a84bf3afdd666187e7e89c89d0d1e094a41fdf2d88aff818032c47369d06"
+   },
+   "pip": {
+    "bytes": 10135,
+    "exit": 0,
+    "sha256": "4c01a84bf3afdd666187e7e89c89d0d1e094a41fdf2d88aff818032c47369d06"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "needs"
+   ],
+   "bare": {
+    "bytes": 24103,
+    "exit": 0,
+    "sha256": "e48648305a6a39e4ff47c66950f683a52122dd5d8b241128d5bba3bee97ea7b1"
+   },
+   "npm": {
+    "bytes": 24103,
+    "exit": 0,
+    "sha256": "e48648305a6a39e4ff47c66950f683a52122dd5d8b241128d5bba3bee97ea7b1"
+   },
+   "pip": {
+    "bytes": 24103,
+    "exit": 0,
+    "sha256": "e48648305a6a39e4ff47c66950f683a52122dd5d8b241128d5bba3bee97ea7b1"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "window"
+   ],
+   "bare": {
+    "bytes": 5979,
+    "exit": 0,
+    "sha256": "a69a75d9512e1c7d6325067fa50dba231526ace85c42bf252f33d566b71c40f4"
+   },
+   "npm": {
+    "bytes": 5979,
+    "exit": 0,
+    "sha256": "a69a75d9512e1c7d6325067fa50dba231526ace85c42bf252f33d566b71c40f4"
+   },
+   "pip": {
+    "bytes": 5979,
+    "exit": 0,
+    "sha256": "a69a75d9512e1c7d6325067fa50dba231526ace85c42bf252f33d566b71c40f4"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "segment"
+   ],
+   "bare": {
+    "bytes": 2764,
+    "exit": 0,
+    "sha256": "d3fd4a8e97201b8c60583f7dcb04da5620cfb4e9fc376d37bc91731d60e1d1ba"
+   },
+   "npm": {
+    "bytes": 2764,
+    "exit": 0,
+    "sha256": "d3fd4a8e97201b8c60583f7dcb04da5620cfb4e9fc376d37bc91731d60e1d1ba"
+   },
+   "pip": {
+    "bytes": 2764,
+    "exit": 0,
+    "sha256": "d3fd4a8e97201b8c60583f7dcb04da5620cfb4e9fc376d37bc91731d60e1d1ba"
+   }
+  },
+  {
+   "args": [
+    "schema",
+    "check"
+   ],
+   "bare": {
+    "bytes": 3074,
+    "exit": 0,
+    "sha256": "6eefbf14bc9ffdad7cd4a5c4d16f8f6e21d56ecd88e4374dfc28501a6affc476"
+   },
+   "npm": {
+    "bytes": 3074,
+    "exit": 0,
+    "sha256": "6eefbf14bc9ffdad7cd4a5c4d16f8f6e21d56ecd88e4374dfc28501a6affc476"
+   },
+   "pip": {
+    "bytes": 3074,
+    "exit": 0,
+    "sha256": "6eefbf14bc9ffdad7cd4a5c4d16f8f6e21d56ecd88e4374dfc28501a6affc476"
+   }
+  },
+  {
+   "args": [
+    "check",
+    "-root",
+    "testdata/golden/src",
+    "a.go",
+    "missing.go"
+   ],
+   "bare": {
+    "bytes": 553,
+    "exit": 1,
+    "sha256": "0523d6c268dae57d7bbb1f8b8740d7bc123d0315282ff0f3e6b417ca41344f7c"
+   },
+   "npm": {
+    "bytes": 553,
+    "exit": 1,
+    "sha256": "0523d6c268dae57d7bbb1f8b8740d7bc123d0315282ff0f3e6b417ca41344f7c"
+   },
+   "pip": {
+    "bytes": 553,
+    "exit": 1,
+    "sha256": "0523d6c268dae57d7bbb1f8b8740d7bc123d0315282ff0f3e6b417ca41344f7c"
+   }
+  },
+  {
+   "args": [
+    "segment",
+    "-root",
+    "testdata/golden/src",
+    "a.go",
+    "main.tf"
+   ],
+   "bare": {
+    "bytes": 1626,
+    "exit": 0,
+    "sha256": "8c3939334306ddf29b798ee08dca896064a041a917b827d002eda060868b744a"
+   },
+   "npm": {
+    "bytes": 1626,
+    "exit": 0,
+    "sha256": "8c3939334306ddf29b798ee08dca896064a041a917b827d002eda060868b744a"
+   },
+   "pip": {
+    "bytes": 1626,
+    "exit": 0,
+    "sha256": "8c3939334306ddf29b798ee08dca896064a041a917b827d002eda060868b744a"
+   }
+  },
+  {
+   "args": [
+    "help"
+   ],
+   "bare": {
+    "bytes": 3894,
+    "exit": 0,
+    "sha256": "4dbb753ac3157ce791a529edd6f17d0d4c4c9102eb376cd4e269ca545b0ed3d2"
+   },
+   "npm": {
+    "bytes": 3894,
+    "exit": 0,
+    "sha256": "4dbb753ac3157ce791a529edd6f17d0d4c4c9102eb376cd4e269ca545b0ed3d2"
+   },
+   "pip": {
+    "bytes": 3894,
+    "exit": 0,
+    "sha256": "4dbb753ac3157ce791a529edd6f17d0d4c4c9102eb376cd4e269ca545b0ed3d2"
+   }
+  }
+ ],
+ "network_off": true,
+ "platform": "linux-amd64",
+ "refusals": [
+  {
+   "archive": "fathom_lang-0.0.0-py3-none-macosx_13_0_arm64.whl",
+   "exit": 1,
+   "tool": "pip",
+   "wrong_platform": true
+  },
+  {
+   "archive": "fathom_lang-0.0.0-py3-none-macosx_13_0_x86_64.whl",
+   "exit": 1,
+   "tool": "pip",
+   "wrong_platform": true
+  },
+  {
+   "archive": "fathom_lang-0.0.0-py3-none-manylinux2014_aarch64.musllinux_1_1_aarch64.whl",
+   "exit": 1,
+   "tool": "pip",
+   "wrong_platform": true
+  },
+  {
+   "archive": "fathom-lang-proof-darwin-arm64-0.0.0.tgz",
+   "exit": 1,
+   "tool": "npm",
+   "wrong_platform": true
+  },
+  {
+   "archive": "fathom-lang-proof-darwin-x64-0.0.0.tgz",
+   "exit": 1,
+   "tool": "npm",
+   "wrong_platform": true
+  },
+  {
+   "archive": "fathom-lang-proof-linux-arm64-0.0.0.tgz",
+   "exit": 1,
+   "tool": "npm",
+   "wrong_platform": true
+  }
+ ],
+ "versions": {
+  "node": "22.23.5",
+  "npm": "11.21.3",
+  "pip": "26.3.1",
+  "python": "3.12.3"
+ }
+}

@@ -1,10 +1,10 @@
-LP2-69d verdict: MISS
+LP2-69d verdict: PASS
 
 # LP2-69d: the wrappers read by the native tools
 
-The verdict is MISS because two platforms were not run: `linux-amd64-glibc` and `linux-amd64-musl`. This machine has no
-container host. The missing half is the workflow `.github/workflows/wrappers-reading.yml`, which a person starts. It has not run yet.
-Everything run here met the bar.
+Every clause of the bar holds on macOS arm64, Linux amd64 with glibc and Linux amd64 with musl. macOS was run on a local
+machine. Both Linux records come from the workflow `.github/workflows/wrappers-reading.yml`, GitHub Actions run
+51866156789 on commit `f9e6f3508` of main.
 
 Scripts, pins and records are in `calibration/oracles/lang-library/lp2-69d/`.
 
@@ -13,12 +13,19 @@ Scripts, pins and records are in `calibration/oracles/lang-library/lp2-69d/`.
 | Platform | Run | Commands equal to the bare binary | Foreign archives refused |
 |---|---|---|---|
 | macOS arm64 (`darwin-arm64`) | yes | 23 of 23 | pip 3 of 3, npm 3 of 3 |
-| Linux amd64 glibc (`linux-amd64-glibc`) | no | not measured | not measured |
-| Linux amd64 musl (`linux-amd64-musl`) | no | not measured | not measured |
+| Linux amd64 glibc (`linux-amd64-glibc`) | yes | 23 of 23 | pip 3 of 3, npm 3 of 3 |
+| Linux amd64 musl (`linux-amd64-musl`) | yes | 23 of 23 | pip 3 of 3, npm 3 of 3 |
 
-pip 26.3.1 installed the wheel with `--no-index` into a fresh virtual environment. npm 11.21.3 installed the main and the
-platform tarball with `--offline` and a fresh cache. The network was off under `sandbox-exec`. Python was 3.15.2 and Node
-24.21.0. Each command was compared on the bytes of standard output and the exit code, three ways: bare, pip and npm.
+On each platform pip 26.3.1 installed the wheel with `--no-index` into a fresh virtual environment. npm 11.21.3 installed
+the main and the platform tarball with `--offline` and a fresh cache. Every record states that the network was off.
+
+| Platform | Python | Node |
+|---|---|---|
+| `darwin-arm64` | 3.15.2 | 24.21.0 |
+| `linux-amd64-glibc` | 3.12.3 | 22.23.5 |
+| `linux-amd64-musl` | 3.14.11 | 24.24.0 |
+
+Each command was compared on the bytes of standard output and the exit code, three ways: bare, pip and npm.
 Standard error was not compared.
 
 The archives are proof builds of version 0.0.0. Their notices file is a placeholder, so they are not for distribution.

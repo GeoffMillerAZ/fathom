@@ -13,8 +13,8 @@ Outside build, gate and CI. The reading is `docs/bench/readings/library-platform
 
 ## Linux
 
-`.github/workflows/wrappers-reading.yml` runs only when a person starts it. Add its two artifacts,
-`linux-amd64-glibc.json` and `linux-amd64-musl.json`, to `records/`. Then rewrite the verdict in the reading.
+`.github/workflows/wrappers-reading.yml` runs only when a person starts it. The committed Linux records are its two artifacts
+from GitHub Actions run 51866156789 on commit `f9e6f3508`. After a new run, replace them and rewrite the reading.
 
 ## Run here
 
