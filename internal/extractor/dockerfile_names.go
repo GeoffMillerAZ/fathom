@@ -42,7 +42,7 @@ func dockerDeclaredNames(in DockerInstruction) ([]string, bool) {
 }
 
 // nameDockerVariables leaves one symbol for each name an ARG or ENV instruction declares, on the line its word
-// starts on. The grammar loses names after text it cannot read and past the first name of an ARG, so the
+// starts on, or on the instruction's lines for an ARG with one name. The grammar loses names after text it cannot read and past the first name of an ARG, so the
 // instruction scanner decides which there are. An ARG or ENV under ONBUILD declares nothing in this build. It
 // returns false where an instruction's names cannot be read. A failed scan leaves the symbols as the grammar read
 // them, and the fact reader marks that read incomplete.
@@ -73,9 +73,14 @@ func nameDockerVariables(service, path string, src []byte, nodes []core.SymbolNo
 			if index < len(starts) {
 				line = starts[index]
 			}
+			end := line
+			// An ARG with one name is its whole instruction. Several names have only their own lines.
+			if in.Name == "ARG" && len(names) == 1 {
+				line, end = in.Line, in.EndLine
+			}
 			out = append(out, core.SymbolNode{
 				Service: service, FilePath: path, Package: pkgFromPath(path), Name: name, Kind: kind,
-				Line: line, EndLine: line, Tier: core.TierVerified,
+				Line: line, EndLine: end, Tier: core.TierVerified,
 			})
 		}
 	}

@@ -1111,13 +1111,20 @@
     {
       "dialects": ["dockerfile"],
       "name": "span",
-      "reason": "The committed reading records agreement counts for eligible matched definitions with comparable ranges.",
+      "reason": "BuildKit's parser agrees on every graded stage and ARG instruction range. This replaces the range reading in lang/dockerfile.json.",
       "evidence": [
         {
-          "path": "docs/bench/readings/lang/dockerfile.json"
+          "path": "docs/bench/readings/library-platform/lp2-163-dockerfile-stages.json"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-163-dockerfile-stages.md"
+        },
+        {
+          "path": "internal/extractor/dockerfile_ranges_test.go",
+          "test": "TestDockerfileStageRangesAgreeWithBuildKit"
         }
       ],
-      "scope": "Committed range counts. The reading publishes no separate range grade or oracle tier.",
+      "scope": "Stage and ARG ranges of the graded files of six pinned public projects. ENV ranges are not graded.",
       "reading": "range_counts"
     },
     {

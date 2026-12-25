@@ -1,0 +1,3 @@
+{"path":"internal/extractor/testdata/lp2-163/one.Dockerfile","sha":"bcb0c7a05d3af952","stages":[[1,4]],"args":[],"body":[[0,1,1],[0,2,4]]}
+{"path":"internal/extractor/testdata/lp2-163/stages.Dockerfile","sha":"f17167c2a4b84125","stages":[[6,18],[22,22],[24,29]],"args":[[2,2],[3,4],[7,7]],"body":[[0,6,6],[0,7,7],[0,9,12],[0,14,14],[0,15,18],[1,22,22],[2,24,24],[2,25,29]]}
+{"path":"internal/extractor/testdata/lp2-163/tail.Dockerfile","sha":"341273410ea05361","stages":[[1,4],[5,7]],"args":[],"body":[[0,1,1],[0,2,4],[1,5,5],[1,6,7]]}

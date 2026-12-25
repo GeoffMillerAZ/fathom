@@ -208,7 +208,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		{"typescript", "deps", "partial", "", 250, 1224},
 		{"go", "deps", "partial", "", 749, 1046},
 		{"dockerfile", "deps", "partial", "", 0, 86},
-		{"dockerfile", "span", "proven", "", 124, 124},
+		{"dockerfile", "span", "proven", "", 1550, 1550},
 		{"terraform", "span", "proven", "", 3111, 3111},
 	} {
 		f := findCapability(t, dialectCapability(t, m, tc.id).Capabilities, tc.fact)

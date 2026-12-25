@@ -1,0 +1,9 @@
+{
+  "dialect": "dockerfile",
+  "measured_at": "2026-12-24",
+  "replaces": "docs/bench/readings/lang/dockerfile.json",
+  "counts": {
+    "range_ok": 1550,
+    "range_eligible": 1550
+  }
+}

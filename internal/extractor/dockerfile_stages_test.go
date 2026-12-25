@@ -54,9 +54,9 @@ func TestDockerfileOneStageForEachFrom(t *testing.T) {
 		{name: "argument named like the image", src: "ARG alpine=1\nFROM alpine\n", want: []string{"stage[0] 2-2"}},
 		{name: "continued FROM", src: "FROM \\\n  alpine AS a\n", want: []string{"a 1-2"}},
 		{name: "backtick escape", src: "# escape=`\nFROM alpine AS a\nRUN echo `\n  hi\nFROM a AS z\n",
-			want: []string{"a 2-2", "z 5-5"}, fromStage: "z>a"},
+			want: []string{"a 2-4", "z 5-5"}, fromStage: "z>a"},
 		{name: "shell RUN that starts with a bracket", src: "FROM alpine AS a\nRUN [ \"a\" ] || true\nFROM a AS b\n",
-			want: []string{"a 1-1", "b 3-3"}, fromStage: "b>a"},
+			want: []string{"a 1-2", "b 3-3"}, fromStage: "b>a"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := dockerDoor(t, tc.src)

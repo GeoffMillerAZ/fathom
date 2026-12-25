@@ -8,13 +8,34 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
 
-// nameDockerStages leaves one stage symbol for each FROM instruction, on the instruction's lines. The grammar
+// dockerStageEnd is the last line of the stage that starts at instructions[from]: the largest end line of an
+// instruction up to the next FROM, heredoc bodies and their terminators included. Comments and blank lines
+// after it are in no stage.
+func dockerStageEnd(instructions []DockerInstruction, from int) int {
+	end := instructions[from].EndLine
+	for i := from; i < len(instructions) && (i == from || instructions[i].Name != "FROM"); i++ {
+		end = max(end, instructions[i].EndLine)
+		for _, doc := range instructions[i].Heredocs {
+			end = max(end, doc.EndLine+1)
+		}
+	}
+	return end
+}
+
+// nameDockerStages leaves one stage symbol for each FROM instruction, from that line to the stage's last. The grammar
 // splits or loses stages that the instruction scanner reads whole, so the scanner decides how many there are. A
 // stage takes its alias, or the image it names where no other stage or declaration has that name, and stage[N]
 // otherwise. A scan that fails leaves the symbols as the grammar read them.
 func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode) []core.SymbolNode {
 	instructions, whole := dockerfileInstructions(src)
-	froms := slices.DeleteFunc(instructions, func(in DockerInstruction) bool { return in.Name != "FROM" })
+	var froms []DockerInstruction
+	var ends []int
+	for i, in := range instructions {
+		if in.Name == "FROM" {
+			froms = append(froms, in)
+			ends = append(ends, dockerStageEnd(instructions, i))
+		}
+	}
 	if !whole || len(froms) == 0 {
 		return nodes
 	}
@@ -58,7 +79,7 @@ func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode)
 			// A name by position belongs to no package, as the fact reader writes it.
 			name, node.Package = "stage["+strconv.Itoa(index)+"]", ""
 		}
-		node.Name, node.Line, node.EndLine = name, in.Line, in.EndLine
+		node.Name, node.Line, node.EndLine = name, in.Line, ends[index]
 		out = append(out, node)
 	}
 	// A base that is no earlier stage is an image, so its word must not resolve to a symbol that shares it.
