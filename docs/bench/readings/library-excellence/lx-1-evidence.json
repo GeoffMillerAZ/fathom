@@ -2882,6 +2882,22 @@
           "path": "docs/bench/readings/library-platform/lp2-164-kubernetes-ranges.md"
         }
       ]
+    },
+    {
+      "dialects": ["go-template"],
+      "name": "span",
+      "state": "proven",
+      "reason": "LP2-158 ends every define and block at its end action, and that text parses alone with text/template/parse as the same name.",
+      "scope": "Define and block symbols of three pinned Helm chart projects and hand-written files. A file the template parser refuses and the HTML symbols of an .html file are not graded.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-158-go-template-define-ends.md"
+        },
+        {
+          "path": "internal/extractor/gotemplate_end_test.go",
+          "test": "TestGoTemplateDefineEnds"
+        }
+      ]
     }
   ],
   "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],

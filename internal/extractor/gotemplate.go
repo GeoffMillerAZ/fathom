@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"text/template/parse"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
@@ -64,6 +66,81 @@ func goDefines(src []byte) []goDefine {
 	return out
 }
 
+// goTemplateDefineEnd maps the offset of each define and block action to the
+// offset after the end action that closes it. The parser keeps no end position.
+func goTemplateDefineEnd(src []byte) map[int]int {
+	ends := map[int]int{}
+	var open []int // offset of each open define or block, -1 for another opener
+	for at := 0; ; {
+		i := bytes.Index(src[at:], []byte("{{"))
+		if i < 0 {
+			return ends
+		}
+		start := at + i
+		word, next := goAction(src, start+2)
+		switch word {
+		case "define", "block":
+			open = append(open, start)
+		case "if", "range", "with":
+			open = append(open, -1)
+		case "end":
+			if n := len(open) - 1; n >= 0 {
+				if open[n] >= 0 {
+					ends[open[n]] = next
+				}
+				open = open[:n]
+			}
+		}
+		at = next
+	}
+}
+
+// goAction reads the action whose left delimiter ends at p. It returns the
+// action's first word and the offset after its right delimiter. A comment has
+// no word, and a brace inside a comment or a literal closes nothing.
+func goAction(src []byte, p int) (string, int) {
+	space := func(i int) bool { return i < len(src) && bytes.IndexByte([]byte(" \t\r\n"), src[i]) >= 0 }
+	if p < len(src) && src[p] == '-' && space(p+1) {
+		p += 2
+	}
+	word := ""
+	if bytes.HasPrefix(src[p:], []byte("/*")) {
+		n := bytes.Index(src[p+2:], []byte("*/"))
+		if n < 0 {
+			return "", len(src)
+		}
+		p += n + 4
+	} else {
+		for space(p) {
+			p++
+		}
+		q := p
+		for q < len(src) {
+			r, n := utf8.DecodeRune(src[q:])
+			if r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+				break
+			}
+			q += n
+		}
+		word = string(src[p:q])
+	}
+	for ; p < len(src); p++ {
+		switch quote := src[p]; quote {
+		case '"', '\'', '`':
+			for p++; p < len(src) && src[p] != quote; p++ {
+				if src[p] == '\\' && quote != '`' {
+					p++
+				}
+			}
+		case '}':
+			if p+1 < len(src) && src[p+1] == '}' {
+				return word, p + 2
+			}
+		}
+	}
+	return word, len(src)
+}
+
 func lineAt(src []byte, offset int) int {
 	return 1 + bytes.Count(src[:min(max(offset, 0), len(src))], []byte("\n"))
 }
@@ -99,7 +176,7 @@ func goTemplateCalls(n parse.Node, out []*parse.TemplateNode) []*parse.TemplateN
 func (x *GoTemplateExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
 	var res DocResult
 	calls := map[string][]string{}
-	lines := map[string]int{}
+	lines, endLines := map[string]int{}, map[string]int{}
 	tier := core.TierVerified
 	defines := goDefines(src)
 	trees, perr := goTemplateTrees(src)
@@ -116,6 +193,7 @@ func (x *GoTemplateExtractor) ExtractDoorDoc(service, relPath string, src []byte
 			names = append(names, name)
 		}
 		sort.Strings(names)
+		ends := goTemplateDefineEnd(src)
 		for _, name := range names {
 			tree, from := trees[name], name
 			if name == goTemplateRoot {
@@ -123,13 +201,16 @@ func (x *GoTemplateExtractor) ExtractDoorDoc(service, relPath string, src []byte
 			} else {
 				// The tree keeps its body's offset. Its action is the last one
 				// naming it before the body.
-				at := int(tree.Root.Pos)
+				at, end := int(tree.Root.Pos), 0
 				for _, d := range defines {
-					if d.name == name && d.start < int(tree.Root.Pos) {
-						at = d.start
+					if d.name == name && d.start < int(tree.Root.Pos) && ends[d.start] > 0 {
+						at, end = d.start, ends[d.start]
 					}
 				}
 				lines[name] = lineAt(src, at)
+				if end > 0 {
+					endLines[name] = lineAt(src, end-1)
+				}
 			}
 			for _, c := range goTemplateCalls(tree.Root, nil) {
 				if from == "" {
@@ -146,7 +227,7 @@ func (x *GoTemplateExtractor) ExtractDoorDoc(service, relPath string, src []byte
 		slices.Sort(to)
 		res.Nodes = append(res.Nodes, core.SymbolNode{
 			Service: service, Package: pkgFromPath(relPath), Name: name, Kind: core.KindGoTemplate,
-			FilePath: relPath, Line: line, Tier: tier, Calls: slices.Compact(to),
+			FilePath: relPath, Line: line, EndLine: endLines[name], Tier: tier, Calls: slices.Compact(to),
 		})
 	}
 	if x.html != nil && filepath.Ext(relPath) == ".html" {
