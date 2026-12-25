@@ -16,6 +16,7 @@ type DialectInfo struct {
 }
 
 var builtinDependencyKinds = map[string][]Kind{
+	"bash":       {KindImport},
 	"c":          {KindInclude},
 	"css":        {KindImport},
 	"cue":        {KindBuildInput, KindImport},

@@ -473,6 +473,11 @@
   },
   {
     "dialect": "bash",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "bash",
     "view": "occurrences",
     "row": "LX-55"
   },

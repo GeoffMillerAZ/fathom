@@ -17,6 +17,13 @@
   "skips": [],
   "readers": [
     {
+      "id": "bash",
+      "measured": true,
+      "kinds": [
+        "import"
+      ]
+    },
+    {
       "id": "c",
       "measured": false,
       "kinds": [

@@ -1888,6 +1888,42 @@
       ]
     },
     {
+      "dialects": ["bash"],
+      "name": "deps",
+      "state": "partial",
+      "reading": "complete_files",
+      "count_match": "(?m)^The `deps` evidence is (?P<complete>[0-9]+)/(?P<selected>[0-9]+) complete scripts\\.",
+      "scope": "Tracked .sh and .bash files of four public projects at pinned commits. Agreement with bash is proven on the seeded tree only.",
+      "reason": "Only a path under the script's own directory reads complete. A path through the working directory, a variable or eval leaves the file incomplete.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-150-shell-deps.md"
+        },
+        {
+          "path": "pkg/lang/deps/shell_test.go",
+          "test": "TestShellDepsAgreeWithBash"
+        }
+      ]
+    },
+    {
+      "dialects": ["bash"],
+      "name": "links",
+      "state": "partial",
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^\\| Whole link sites \\| (?P<resolved>[0-9]+) \\| (?P<sites>[0-9]+) \\| (?P<unknown>[0-9]+) \\| (?P<ungraded>[0-9]+) \\| (?P<disagreed>[0-9]+) \\|$",
+      "scope": "Source and run link sites of four public shell projects at pinned commits.",
+      "reason": "A resolved site is one the reader linked. No native tool graded these sites.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-150-shell-deps.md"
+        },
+        {
+          "path": "pkg/lang/deps/shell_test.go",
+          "test": "TestShellDepsAgreeWithBash"
+        }
+      ]
+    },
+    {
       "dialects": ["java"],
       "name": "deps",
       "state": "unmeasured",
@@ -2882,6 +2918,31 @@
       "dialect": "ansible",
       "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
       "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "closure",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+      "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+    },
+    {
+      "view": "cycles",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+      "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+    },
+    {
+      "view": "paths",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+      "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+    },
+    {
+      "view": "needs",
+      "dialect": "bash",
+      "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+      "reason": "The needs view reads no shell dependency. No reading measured it for this dialect.",
       "cap": "unmeasured"
     },
     {

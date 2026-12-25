@@ -177,6 +177,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readCUEDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
 		readCDependencies(ctx, repo, src, &f)
+	case "bash":
+		readShellDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "rust":
 		readRustDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	default:
@@ -296,6 +298,8 @@ func inferDialect(file, dialect string) string {
 	switch ext {
 	case ".go":
 		return "go"
+	case ".sh", ".bash":
+		return "bash"
 	case ".py":
 		return "python"
 	case ".java":

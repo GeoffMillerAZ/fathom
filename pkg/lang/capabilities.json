@@ -497,8 +497,24 @@
       },
       {
         "name": "deps",
-        "state": "unmeasured",
-        "reason": "There is no admitted standalone dependency reader for this dialect."
+        "state": "partial",
+        "reason": "Only a path under the script's own directory reads complete. A path through the working directory, a variable or eval leaves the file incomplete.",
+        "scope": "Tracked .sh and .bash files of four public projects at pinned commits. Agreement with bash is proven on the seeded tree only.",
+        "coverage": {
+          "measure": "complete_files",
+          "numerator": 289,
+          "denominator": 407,
+          "share": 0.7100737100737101
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-150-shell-deps.md"
+          },
+          {
+            "path": "pkg/lang/deps/shell_test.go",
+            "test": "TestShellDepsAgreeWithBash"
+          }
+        ]
       },
       {
         "name": "docspan",
@@ -517,8 +533,24 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "A resolved site is one the reader linked. No native tool graded these sites. Remaining link sites: 545 unknown, 204 ungraded, 0 disagreed.",
+        "scope": "Source and run link sites of four public shell projects at pinned commits.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 496,
+          "denominator": 1245,
+          "share": 0.39839357429718875
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-150-shell-deps.md"
+          },
+          {
+            "path": "pkg/lang/deps/shell_test.go",
+            "test": "TestShellDepsAgreeWithBash"
+          }
+        ]
       },
       {
         "name": "module",
@@ -5546,9 +5578,30 @@
     ],
     "bash": [
       {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+        "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+        "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+        "reason": "Fed by shell source arcs and links. Both read partial, so this view answers partial."
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",
+        "reason": "The needs view reads no shell dependency. No reading measured it for this dialect.",
         "cap": "unmeasured"
       }
     ],
