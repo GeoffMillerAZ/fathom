@@ -121,7 +121,7 @@ reports `not-applicable`. The parity gate uses the following applicability and c
 | `refline` | Dialects that emit references | LX-10 covers code call sites and explicitly tests reference lines or discloses a ceiling for the other applicable dialects. |
 | `unresolved` | All | LX-12 covers the census. LX-21 and LX-24 supply evidence for their dialects. |
 | `check` | All | LX-3. |
-| `docspan` | All | LX-6 for languages and LX-29 for tools. |
+| `docspan` | All, except tool documents without a binding tool | LX-6 for languages and LX-29 for tools. Tools without a binding tool read not-applicable, ruled 2026-12-24. Helm stays open because helm-docs binds a comment to a values key. |
 | `links` | Tools | LX-20 to LX-26 for their dialects and LX-30 for CloudFormation. Code cross-file relations are dependency edges. |
 | `deps` | Languages and Dockerfile build inputs. T12 and T22 fix the named tool dispositions. | LX-13 to LX-16 close the language gaps. Existing measured shares cover Python, JavaScript and TypeScript. Dockerfile remains detect-only until admission. Compose, GitHub Actions and Kustomize file loads belong to links and their deps cells read not-applicable. Kubernetes keeps T12-R4. Helm, Terraform and CloudFormation keep T12-R5 debt under LX-31. |
 | `resources` | Terraform, CloudFormation and Kubernetes | Resource-door readings for Terraform and CloudFormation. LX-32a covers Kubernetes YAML and LX-32b covers JSON manifests. The other dialects have no resource declarations with attributes read through the resource door. |
@@ -320,7 +320,7 @@ T18 applies this to every lane.
 | Row | What | V / E / R | Bar |
 |---|---|---|---|
 | LX-28 | Span grading for Docker Compose, Kubernetes, Helm, Kustomize, CloudFormation and GitHub Actions. Each tool lane grades its own dialect inside its existing work. | 4 / 2 / 2 | Compare symbol line ranges with the oracle's node ranges. Require 100 percent agreement or classify the residue. |
-| LX-29 | Tool doc spans for comment blocks bound to declarations. Schedule after wave C. | 3 / 2 / 1 | LX-6's doc-span bar. |
+| LX-29 | Tool doc spans for comment blocks bound to declarations. Schedule after wave C. Tools without a binding tool read not-applicable, ruled 2026-12-24. | 3 / 2 / 1 | LX-6's doc-span bar. |
 | LX-30 | CloudFormation links for nested stacks and applications, plus template-location inputs with a pin class | 3 / 2 / 2 | Read the links through the tree joiner, with explicit unknowns and template locations as input facts. |
 | LX-31 | Outstanding T12-R5 dependency evidence only | 4 / 3 / 2 | T22 stops the Compose, GitHub Actions and Kustomize pilot. LX-40c measures their shipped links. Remaining evidence is exact chart and render context for Helm, a selected module file set with override and shadow rules for Terraform, and LX-30 with a pinned local package loader for CloudFormation. |
 | LX-32a | Kubernetes YAML block-mapping resource occurrences and value classes through the resource door. Promoted from LX-R14. | 4 / 3 / 2 | One plain decoded root decision and an explicit unknown for flow-style roots. Report the JSON count and scope in the reading and matrix reason. Differentially verify incumbent .json outputs in both modes across the six pins, CloudFormation goldens and prior JSON controls. Verify unchanged six-pin YAML replay. Retain the conservative image oracle property, six empty fields for excluded references and Dockerfile byte parity. |

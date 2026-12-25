@@ -32,11 +32,6 @@
   },
   {
     "dialect": "cloudformation",
-    "capability": "docspan",
-    "row": "LX-29"
-  },
-  {
-    "dialect": "cloudformation",
     "capability": "inputs",
     "row": "LX-30"
   },
@@ -108,16 +103,6 @@
   },
   {
     "dialect": "docker-compose",
-    "capability": "docspan",
-    "row": "LX-29"
-  },
-  {
-    "dialect": "docker-compose",
-    "capability": "span",
-    "row": "LX-28"
-  },
-  {
-    "dialect": "docker-compose",
     "capability": "unit",
     "row": "LX-41"
   },
@@ -128,23 +113,8 @@
   },
   {
     "dialect": "dockerfile",
-    "capability": "docspan",
-    "row": "LX-29"
-  },
-  {
-    "dialect": "dockerfile",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "docspan",
-    "row": "LX-29"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "span",
-    "row": "LX-28"
   },
   {
     "dialect": "github-actions",
@@ -223,11 +193,6 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "docspan",
-    "row": "LX-29"
-  },
-  {
-    "dialect": "kubernetes",
     "capability": "inputs",
     "row": "LX-21"
   },
@@ -245,11 +210,6 @@
     "dialect": "kubernetes",
     "capability": "unresolved",
     "row": "LX-12"
-  },
-  {
-    "dialect": "kustomize",
-    "capability": "docspan",
-    "row": "LX-29"
   },
   {
     "dialect": "kustomize",
@@ -680,6 +640,11 @@
     "dialect": "python",
     "view": "needs",
     "row": "LX-67f"
+  },
+  {
+    "dialect": "rego",
+    "view": "occurrences",
+    "row": "LX-55"
   },
   {
     "dialect": "ruby",

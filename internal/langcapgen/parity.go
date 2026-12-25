@@ -46,6 +46,13 @@ var ringOneTools = map[string]string{
 
 var ringTwo = strings.Fields("ansible bash gitlab-ci jenkinsfile justfile kotlin makefile openapi php protobuf ruby sql swift taskfile")
 
+// Ruled 2026-12-24: the docspan cell of these tool documents may read
+// not-applicable, with this reason. Helm is not listed because helm-docs binds
+// a comment to a values key.
+const noDocBinder = "No native tool binds a documentation comment to an entry."
+
+var docBinderless = strings.Fields("ansible cloudformation docker-compose dockerfile github-actions gitlab-ci kubernetes kustomize")
+
 var planRow = regexp.MustCompile(`(?m)^- \[([ x-])\] (LX-[0-9]+[a-z]?) (.*?)\{id: (LX-[0-9]+[a-z]?)(?:,|\})`)
 var parityPair = regexp.MustCompile(`\[parity: ([a-z0-9-]+)/([a-z0-9-]+)\]`)
 
@@ -276,9 +283,11 @@ func checkRing(read readSource, matrix table, dialects []string, first bool, exp
 			}
 			key := pair{id, f.Name}
 			applicable, known, closer := f2(key)
+			exempt := f.Name == "docspan" && f.State == "not-applicable" &&
+				f.Reason == noDocBinder && slices.Contains(docBinderless, id)
 			if !first {
 				closer = closers[key]
-				if f.State == "not-applicable" {
+				if f.State == "not-applicable" && !exempt {
 					return fmt.Errorf("%s: ring 2 requires an applicable state", key)
 				}
 				applicable = true // Ring 2 has no approved applicability exclusions yet.
@@ -286,7 +295,7 @@ func checkRing(read readSource, matrix table, dialects []string, first bool, exp
 			switch {
 			case !known && !explicit[key]:
 				return fmt.Errorf("%s: missing explicit state for new fact", key)
-			case known && applicable && f.State == "not-applicable":
+			case known && applicable && f.State == "not-applicable" && !exempt:
 				return fmt.Errorf("%s: F2 requires an applicable state", key)
 			case known && !applicable && f.State != "not-applicable":
 				return fmt.Errorf("%s: F2 requires not-applicable", key)

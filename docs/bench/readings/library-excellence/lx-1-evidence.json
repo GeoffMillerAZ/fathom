@@ -2516,9 +2516,89 @@
           "path": "docs/bench/readings/library-excellence/lx-74a-markdown-sections.md"
         }
       ]
+    },
+    {
+      "dialects": [
+        "github-actions"
+      ],
+      "name": "span",
+      "state": "proven",
+      "reason": "Every graded symbol ends on the line libyaml gives.",
+      "scope": "Symbol starts matched and ends equal on every .yml and .yaml file of nine pinned public projects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-87-yaml-ends.md"
+        },
+        {
+          "path": "internal/extractor/yamlend_libyaml_test.go",
+          "test": "TestYAMLSymbolRangesAgreeWithLibyaml"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "docker-compose"
+      ],
+      "name": "span",
+      "state": "proven",
+      "reason": "Every graded symbol ends on the line libyaml gives.",
+      "scope": "Symbol starts matched and ends equal on every .yml and .yaml file of nine pinned public projects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-87-yaml-ends.md"
+        },
+        {
+          "path": "internal/extractor/yamlend_libyaml_test.go",
+          "test": "TestYAMLSymbolRangesAgreeWithLibyaml"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "rego"
+      ],
+      "name": "read",
+      "state": "proven",
+      "reason": "The default standalone reader dispatches and reads a sample of its own.",
+      "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "rego"
+      ],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/rego.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": [
+        "dockerfile",
+        "docker-compose",
+        "kubernetes",
+        "kustomize",
+        "github-actions",
+        "gitlab-ci",
+        "cloudformation",
+        "ansible"
+      ],
+      "name": "docspan",
+      "state": "not-applicable",
+      "reason": "No native tool binds a documentation comment to an entry."
     }
   ],
-  "optional_dialects": ["cmake", "cue", "markdown", "templ", "timoni"],
+  "optional_dialects": ["cmake", "cue", "markdown", "rego", "templ", "timoni"],
   "view_fallback": [
     {
       "view": "delta",
@@ -2854,6 +2934,13 @@
       "dialect": "python",
       "reading": "docs/bench/readings/library-platform/lp2-47b-python-occurrences.md",
       "reason": "All 1,314 native-readable files of three pinned subjects read with exactly the 135,893 name ranges of CPython tokenize (LP2-47b). The syntax-error skip is not complete, comment and string counts have no native grade, and .pyi stubs were not graded."
+    },
+    {
+      "view": "occurrences",
+      "dialect": "rego",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+      "cap": "unmeasured"
     },
     {
       "view": "occurrences",

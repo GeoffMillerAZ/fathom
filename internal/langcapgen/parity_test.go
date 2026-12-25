@@ -344,3 +344,26 @@ func TestWriteReleaseFixture(t *testing.T) {
 		}
 	}
 }
+
+func TestParityDocspanWithoutBinder(t *testing.T) {
+	inapplicable := func(name, reason string) rule {
+		return rule{fact: fact{Name: name, State: "not-applicable", Reason: reason}}
+	}
+	debt := []debtEntry{{Dialect: "c", Capability: "check", Row: "LX-3"}}
+	input := fixtureRegistry()
+	setFact(input, "github-actions", "docspan", inapplicable("docspan", noDocBinder))
+	if _, err := CheckParity(fixtureTree(t, input, debt)); err != nil {
+		t.Fatalf("docspan without a binder: %v", err)
+	}
+	for _, tc := range []struct{ id, name, reason string }{
+		{"github-actions", "check", noDocBinder},
+		{"github-actions", "span", noDocBinder},
+		{"github-actions", "docspan", "another reason"},
+		{"helm", "docspan", noDocBinder},
+		{"terraform", "docspan", noDocBinder},
+	} {
+		input := fixtureRegistry()
+		setFact(input, tc.id, tc.name, inapplicable(tc.name, tc.reason))
+		expectParityError(t, fixtureTree(t, input, debt), tc.id+"/"+tc.name+": F2 requires an applicable state")
+	}
+}

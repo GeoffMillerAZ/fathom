@@ -423,8 +423,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -807,8 +807,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -1482,8 +1482,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -1586,8 +1586,18 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Every graded symbol ends on the line libyaml gives.",
+        "scope": "Symbol starts matched and ends equal on every .yml and .yaml file of nine pinned public projects.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-87-yaml-ends.md"
+          },
+          {
+            "path": "internal/extractor/yamlend_libyaml_test.go",
+            "test": "TestYAMLSymbolRangesAgreeWithLibyaml"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -1639,8 +1649,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -1820,8 +1830,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -1924,8 +1934,18 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Every graded symbol ends on the line libyaml gives.",
+        "scope": "Symbol starts matched and ends equal on every .yml and .yaml file of nine pinned public projects.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-87-yaml-ends.md"
+          },
+          {
+            "path": "internal/extractor/yamlend_libyaml_test.go",
+            "test": "TestYAMLSymbolRangesAgreeWithLibyaml"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -1967,8 +1987,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -3079,8 +3099,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -3232,8 +3252,8 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "not-applicable",
+        "reason": "No native tool binds a documentation comment to an entry."
       },
       {
         "name": "fingerprint",
@@ -3957,6 +3977,98 @@
             "path": "pkg/lang/reader.go"
           }
         ]
+      }
+    ],
+    "rego": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "coverage": {
+          "measure": "range_agreement",
+          "numerator": 2290,
+          "denominator": 2290,
+          "share": 1,
+          "oracle_tier": "A"
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/lang/rego.json"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
     "ruby": [
@@ -5505,6 +5617,14 @@
         "view": "needs",
         "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
         "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+        "cap": "unmeasured"
+      }
+    ],
+    "rego": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
       }
     ],

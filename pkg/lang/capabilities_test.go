@@ -348,3 +348,45 @@ func TestCapabilitiesPythonOccurrencesProven(t *testing.T) {
 		t.Fatalf("python occurrences %+v", row.Views)
 	}
 }
+
+// LP2-161: the span cells of the tool dialects and Rego, and the docspan cells
+// of the tool documents.
+func TestCapabilitiesToolSpanCells(t *testing.T) {
+	m := newReader(t).CapabilityMatrix()
+	cell := func(id, name string) lang.FactCapability {
+		return findCapability(t, dialectCapability(t, m, id).Capabilities, name)
+	}
+	const yamlEnds = "docs/bench/readings/library-platform/lp2-87-yaml-ends.md"
+	for _, tc := range []struct {
+		id, reading string
+		n, d        int
+	}{
+		{"github-actions", yamlEnds, 0, 0},
+		{"docker-compose", yamlEnds, 0, 0},
+		{"rego", "docs/bench/readings/lang/rego.json", 2290, 2290},
+	} {
+		f := cell(tc.id, "span")
+		if f.State != "proven" || !slices.ContainsFunc(f.Evidence, func(c lang.CapabilityEvidence) bool { return c.Path == tc.reading }) {
+			t.Errorf("%s/span: state %q evidence %+v", tc.id, f.State, f.Evidence)
+		}
+		c := f.Coverage
+		if (tc.d == 0) != (c == nil) || (c != nil && (c.Numerator != tc.n || c.Denominator != tc.d)) {
+			t.Errorf("%s/span: coverage %+v", tc.id, c)
+		}
+	}
+	for _, id := range strings.Fields("dockerfile docker-compose kubernetes kustomize github-actions gitlab-ci cloudformation ansible") {
+		if f := cell(id, "docspan"); f.State != "not-applicable" {
+			t.Errorf("%s/docspan: state %q", id, f.State)
+		}
+	}
+	for _, id := range strings.Fields("kubernetes helm kustomize cloudformation gitlab-ci ansible") {
+		if f := cell(id, "span"); f.State != "unmeasured" {
+			t.Errorf("%s/span: state %q", id, f.State)
+		}
+	}
+	for _, id := range strings.Fields("helm terraform taskfile justfile protobuf") {
+		if f := cell(id, "docspan"); f.State == "not-applicable" {
+			t.Errorf("%s/docspan: state %q", id, f.State)
+		}
+	}
+}
