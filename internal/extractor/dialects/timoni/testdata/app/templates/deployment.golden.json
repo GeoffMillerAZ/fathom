@@ -25,6 +25,7 @@
       "package": "templates",
       "line": 7,
       "end_line": 15,
+      "signature": "#Deployment",
       "calls": [
         "#Config",
         "v1.#Deployment"
@@ -44,6 +45,7 @@
       "package": "templates",
       "line": 8,
       "end_line": 8,
+      "signature": "#config",
       "calls": [
         "#Config"
       ]
@@ -53,14 +55,16 @@
       "kind": "CUEField",
       "package": "templates",
       "line": 9,
-      "end_line": 9
+      "end_line": 9,
+      "signature": "apiVersion"
     },
     {
       "name": "#Deployment.kind",
       "kind": "CUEField",
       "package": "templates",
       "line": 10,
-      "end_line": 10
+      "end_line": 10,
+      "signature": "kind"
     },
     {
       "name": "#Deployment.metadata",
@@ -68,6 +72,7 @@
       "package": "templates",
       "line": 11,
       "end_line": 11,
+      "signature": "metadata",
       "calls": [
         "#Config.metadata",
         "svc::templates.#Deployment.#config"
@@ -79,6 +84,7 @@
       "package": "templates",
       "line": 12,
       "end_line": 14,
+      "signature": "spec",
       "calls": [
         "v1.#DeploymentSpec"
       ]
@@ -89,6 +95,7 @@
       "package": "templates",
       "line": 13,
       "end_line": 13,
+      "signature": "replicas",
       "calls": [
         "#Config.replicas",
         "svc::templates.#Deployment.#config"

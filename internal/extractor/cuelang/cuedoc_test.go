@@ -76,7 +76,13 @@ func cueGolden(rel string, res extractor.DocResult) cueGoldenFile {
 		g.Roots = []string{}
 	}
 	for _, n := range res.Nodes {
-		g.Symbols = append(g.Symbols, cueGoldenSymbol{Name: n.Name, Kind: string(n.Kind), Package: n.Package, Line: n.Line, EndLine: n.EndLine, Signature: n.Signature, Calls: n.Calls})
+		// label signatures are held by TestCUESignaturesAgreeWithParser, the
+		// golden keeps the others (a module path, a package clause)
+		sig := n.Signature
+		if label := strings.TrimRight(sig, "?!"); n.Name == label || strings.HasSuffix(n.Name, "."+label) {
+			sig = ""
+		}
+		g.Symbols = append(g.Symbols, cueGoldenSymbol{Name: n.Name, Kind: string(n.Kind), Package: n.Package, Line: n.Line, EndLine: n.EndLine, Signature: sig, Calls: n.Calls})
 	}
 	for _, c := range res.CrossFile {
 		g.CrossFile = append(g.CrossFile, cueGoldenCross{From: c.From, Edge: c.Edge, Raw: c.Raw, Target: c.Target, Strategy: c.Strategy, Line: c.Line})

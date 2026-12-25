@@ -33,6 +33,7 @@
       "package": "main",
       "line": 9,
       "end_line": 9,
+      "signature": "values",
       "calls": [
         "templates.#Config"
       ]
@@ -43,6 +44,7 @@
       "package": "main",
       "line": 11,
       "end_line": 30,
+      "signature": "timoni",
       "calls": [
         "svc::main.timoni.instance",
         "svc::main.timoni.instance.config",
@@ -63,7 +65,8 @@
       "kind": "CUEField",
       "package": "main",
       "line": 12,
-      "end_line": 12
+      "end_line": 12,
+      "signature": "apiVersion"
     },
     {
       "name": "timoni.instance",
@@ -71,6 +74,7 @@
       "package": "main",
       "line": 14,
       "end_line": 23,
+      "signature": "instance",
       "calls": [
         "templates.#Instance"
       ]
@@ -81,6 +85,7 @@
       "package": "main",
       "line": 15,
       "end_line": 15,
+      "signature": "config",
       "calls": [
         "svc::main.values"
       ]
@@ -90,42 +95,48 @@
       "kind": "CUEField",
       "package": "main",
       "line": 16,
-      "end_line": 22
+      "end_line": 22,
+      "signature": "config"
     },
     {
       "name": "timoni.instance.config.metadata",
       "kind": "CUEField",
       "package": "main",
       "line": 17,
-      "end_line": 20
+      "end_line": 20,
+      "signature": "metadata"
     },
     {
       "name": "timoni.instance.config.metadata.name",
       "kind": "CUEField",
       "package": "main",
       "line": 18,
-      "end_line": 18
+      "end_line": 18,
+      "signature": "name"
     },
     {
       "name": "timoni.instance.config.metadata.namespace",
       "kind": "CUEField",
       "package": "main",
       "line": 19,
-      "end_line": 19
+      "end_line": 19,
+      "signature": "namespace"
     },
     {
       "name": "timoni.instance.config.moduleVersion",
       "kind": "CUEField",
       "package": "main",
       "line": 21,
-      "end_line": 21
+      "end_line": 21,
+      "signature": "moduleVersion"
     },
     {
       "name": "timoni.apply",
       "kind": "CUEField",
       "package": "main",
       "line": 25,
-      "end_line": 25
+      "end_line": 25,
+      "signature": "apply"
     },
     {
       "name": "timoni.apply.app",
@@ -133,6 +144,7 @@
       "package": "main",
       "line": 25,
       "end_line": 25,
+      "signature": "app",
       "calls": [
         "svc::main.timoni.instance",
         "templates.#Instance.objects"
@@ -143,7 +155,8 @@
       "kind": "CUEField",
       "package": "main",
       "line": 28,
-      "end_line": 28
+      "end_line": 28,
+      "signature": "apply"
     },
     {
       "name": "timoni.apply.test",
@@ -151,6 +164,7 @@
       "package": "main",
       "line": 28,
       "end_line": 28,
+      "signature": "test",
       "calls": [
         "svc::main.timoni.instance",
         "templates.#Instance.tests"

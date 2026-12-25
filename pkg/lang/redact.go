@@ -15,6 +15,8 @@ package lang
 //     apostrophe, a digit separator, a quote in a regex) cuts too, and Rust's
 //     lifetimes and labels are the one exception. Over-masking is accepted.
 //     Prefix characters before the quote (r, b, u8, R, @, $, #, f) stay.
+//   - Signature, CUE field or definition (cue and timoni): kept only when it is the symbol's own label, the last
+//     part of its Name, with or without a ? or ! mark (labelSignature).
 //   - Signature, any other code dialect: withheld (empty).
 //   - Signature, any dialect that is no code: withheld (empty) unless the symbol's
 //     kind is on structuralKinds, the list of kinds whose Signature is structure
@@ -437,6 +439,20 @@ func credentialKey(key string) bool {
 	return extractor.CredentialKey(key)
 }
 
+// labelSignature is sig when it is the last part of name, with or without a ? or
+// ! mark, and empty otherwise: a CUE signature that is a value (a module path, a
+// package clause) is not the symbol's own label.
+func labelSignature(name, sig string) string {
+	label := sig
+	if strings.HasSuffix(label, "?") || strings.HasSuffix(label, "!") {
+		label = label[:len(label)-1]
+	}
+	if label == "" || strings.ContainsAny(label, `./ "`) || (name != label && !strings.HasSuffix(name, "."+label)) {
+		return ""
+	}
+	return sig
+}
+
 // withhold applies the door's literals rule to a finished Result in place.
 // dialectKind is the Kind ("language" or "tooling") of the dialect that read the
 // file, and "" when it is not known, which reads as a dialect that is no code.
@@ -458,6 +474,8 @@ func (res *Result) withhold(dialectKind string) {
 			keys[old] = s.Key
 		}
 		switch {
+		case s.Kind == "CUEField" || s.Kind == "CUEDefinition": // read under cue and timoni
+			s.Signature = labelSignature(s.Name, s.Signature)
 		case code && quoteLedDialect:
 			s.Signature = withholdURLUserinfo(cutAtQuote(s.Signature, rust, angle))
 		case code:

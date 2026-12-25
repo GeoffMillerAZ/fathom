@@ -25,6 +25,7 @@
       "package": "templates",
       "line": 7,
       "end_line": 12,
+      "signature": "#Service",
       "calls": [
         "#Config",
         "v1.#Service"
@@ -44,6 +45,7 @@
       "package": "templates",
       "line": 8,
       "end_line": 8,
+      "signature": "#config",
       "calls": [
         "#Config"
       ]
@@ -53,14 +55,16 @@
       "kind": "CUEField",
       "package": "templates",
       "line": 9,
-      "end_line": 9
+      "end_line": 9,
+      "signature": "apiVersion"
     },
     {
       "name": "#Service.kind",
       "kind": "CUEField",
       "package": "templates",
       "line": 10,
-      "end_line": 10
+      "end_line": 10,
+      "signature": "kind"
     },
     {
       "name": "#Service.metadata",
@@ -68,6 +72,7 @@
       "package": "templates",
       "line": 11,
       "end_line": 11,
+      "signature": "metadata",
       "calls": [
         "#Config.metadata",
         "svc::templates.#Service.#config"
@@ -79,6 +84,7 @@
       "package": "templates",
       "line": 14,
       "end_line": 18,
+      "signature": "#TestJob",
       "calls": [
         "#Config"
       ]
@@ -97,6 +103,7 @@
       "package": "templates",
       "line": 15,
       "end_line": 15,
+      "signature": "#config",
       "calls": [
         "#Config"
       ]
@@ -106,28 +113,32 @@
       "kind": "CUEField",
       "package": "templates",
       "line": 16,
-      "end_line": 16
+      "end_line": 16,
+      "signature": "apiVersion"
     },
     {
       "name": "#TestJob.kind",
       "kind": "CUEField",
       "package": "templates",
       "line": 17,
-      "end_line": 17
+      "end_line": 17,
+      "signature": "kind"
     },
     {
       "name": "#Selector",
       "kind": "CUEDefinition",
       "package": "templates",
       "line": 21,
-      "end_line": 23
+      "end_line": 23,
+      "signature": "#Selector"
     },
     {
       "name": "#Selector.app",
       "kind": "CUEField",
       "package": "templates",
       "line": 22,
-      "end_line": 22
+      "end_line": 22,
+      "signature": "app"
     }
   ],
   "cross_file": [

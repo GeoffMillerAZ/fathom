@@ -28,21 +28,24 @@
       "kind": "CUEField",
       "package": "main",
       "line": 3,
-      "end_line": 5
+      "end_line": 5,
+      "signature": "values"
     },
     {
       "name": "values.message",
       "kind": "CUEField",
       "package": "main",
       "line": 4,
-      "end_line": 4
+      "end_line": 4,
+      "signature": "message"
     },
     {
       "name": "timoni",
       "kind": "CUEField",
       "package": "main",
       "line": 7,
-      "end_line": 8
+      "end_line": 8,
+      "signature": "timoni"
     },
     {
       "name": "timoni/module",
@@ -56,7 +59,8 @@
       "kind": "CUEField",
       "package": "main",
       "line": 8,
-      "end_line": 8
+      "end_line": 8,
+      "signature": "apiVersion"
     }
   ],
   "cross_file": [],

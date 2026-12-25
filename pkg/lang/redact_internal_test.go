@@ -195,7 +195,7 @@ var withholdedCode = map[string]string{
 	"bash":        "heredocs, $'...' and unquoted words hold values with no quote",
 	"commonlisp":  "not verified: #\\a characters and |symbols| hold text with no quote",
 	"css":         "url(x) and unquoted values hold text with no quote",
-	"cue":         "not verified against the CUE specification yet",
+	"cue":         "not verified against the CUE specification yet: only the own label is kept",
 	"elixir":      "sigils (~S|x|) and ?\" character literals hold text with no quote",
 	"emacs-lisp":  "?a characters hold text with no quote",
 	"glsl":        "not verified against the GLSL specification yet",

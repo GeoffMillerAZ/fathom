@@ -9,7 +9,8 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 1,
-      "end_line": 30
+      "end_line": 30,
+      "signature": "bundle"
     },
     {
       "name": "timoni/bundle",
@@ -23,28 +24,32 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 2,
-      "end_line": 2
+      "end_line": 2,
+      "signature": "apiVersion"
     },
     {
       "name": "bundle.name",
       "kind": "CUEField",
       "package": "bundle",
       "line": 3,
-      "end_line": 3
+      "end_line": 3,
+      "signature": "name"
     },
     {
       "name": "bundle.instances",
       "kind": "CUEField",
       "package": "bundle",
       "line": 4,
-      "end_line": 29
+      "end_line": 29,
+      "signature": "instances"
     },
     {
       "name": "bundle.instances.web",
       "kind": "CUEField",
       "package": "bundle",
       "line": 5,
-      "end_line": 9
+      "end_line": 9,
+      "signature": "web"
     },
     {
       "name": "timoni/bundle/instance/web",
@@ -58,42 +63,48 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 6,
-      "end_line": 6
+      "end_line": 6,
+      "signature": "module"
     },
     {
       "name": "bundle.instances.web.module.url",
       "kind": "CUEField",
       "package": "bundle",
       "line": 6,
-      "end_line": 6
+      "end_line": 6,
+      "signature": "url"
     },
     {
       "name": "bundle.instances.web.namespace",
       "kind": "CUEField",
       "package": "bundle",
       "line": 7,
-      "end_line": 7
+      "end_line": 7,
+      "signature": "namespace"
     },
     {
       "name": "bundle.instances.web.values",
       "kind": "CUEField",
       "package": "bundle",
       "line": 8,
-      "end_line": 8
+      "end_line": 8,
+      "signature": "values"
     },
     {
       "name": "bundle.instances.web.values.message",
       "kind": "CUEField",
       "package": "bundle",
       "line": 8,
-      "end_line": 8
+      "end_line": 8,
+      "signature": "message"
     },
     {
       "name": "bundle.instances.cache",
       "kind": "CUEField",
       "package": "bundle",
       "line": 10,
-      "end_line": 16
+      "end_line": 16,
+      "signature": "cache"
     },
     {
       "name": "timoni/bundle/instance/cache",
@@ -107,28 +118,32 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 11,
-      "end_line": 14
+      "end_line": 14,
+      "signature": "module"
     },
     {
       "name": "bundle.instances.cache.module.url",
       "kind": "CUEField",
       "package": "bundle",
       "line": 12,
-      "end_line": 12
+      "end_line": 12,
+      "signature": "url"
     },
     {
       "name": "bundle.instances.cache.module.version",
       "kind": "CUEField",
       "package": "bundle",
       "line": 13,
-      "end_line": 13
+      "end_line": 13,
+      "signature": "version"
     },
     {
       "name": "bundle.instances.cache.namespace",
       "kind": "CUEField",
       "package": "bundle",
       "line": 15,
-      "end_line": 15
+      "end_line": 15,
+      "signature": "namespace"
     },
     {
       "name": "bundle.instances.shared.db",
@@ -149,28 +164,32 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 18,
-      "end_line": 18
+      "end_line": 18,
+      "signature": "module"
     },
     {
       "name": "bundle.instances.shared.db.module.url",
       "kind": "CUEField",
       "package": "bundle",
       "line": 18,
-      "end_line": 18
+      "end_line": 18,
+      "signature": "url"
     },
     {
       "name": "bundle.instances.shared.db.namespace",
       "kind": "CUEField",
       "package": "bundle",
       "line": 19,
-      "end_line": 19
+      "end_line": 19,
+      "signature": "namespace"
     },
     {
       "name": "bundle.instances.climb",
       "kind": "CUEField",
       "package": "bundle",
       "line": 21,
-      "end_line": 24
+      "end_line": 24,
+      "signature": "climb"
     },
     {
       "name": "timoni/bundle/instance/climb",
@@ -184,28 +203,32 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 22,
-      "end_line": 22
+      "end_line": 22,
+      "signature": "module"
     },
     {
       "name": "bundle.instances.climb.module.url",
       "kind": "CUEField",
       "package": "bundle",
       "line": 22,
-      "end_line": 22
+      "end_line": 22,
+      "signature": "url"
     },
     {
       "name": "bundle.instances.climb.namespace",
       "kind": "CUEField",
       "package": "bundle",
       "line": 23,
-      "end_line": 23
+      "end_line": 23,
+      "signature": "namespace"
     },
     {
       "name": "bundle.instances.dynamic",
       "kind": "CUEField",
       "package": "bundle",
       "line": 25,
-      "end_line": 28
+      "end_line": 28,
+      "signature": "dynamic"
     },
     {
       "name": "timoni/bundle/instance/dynamic",
@@ -219,7 +242,8 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 26,
-      "end_line": 26
+      "end_line": 26,
+      "signature": "module"
     },
     {
       "name": "bundle.instances.dynamic.module.url",
@@ -227,6 +251,7 @@
       "package": "bundle",
       "line": 26,
       "end_line": 26,
+      "signature": "url",
       "calls": [
         "svc::bundle._base"
       ]
@@ -236,14 +261,16 @@
       "kind": "CUEField",
       "package": "bundle",
       "line": 27,
-      "end_line": 27
+      "end_line": 27,
+      "signature": "namespace"
     },
     {
       "name": "_base",
       "kind": "CUEField",
       "package": "bundle",
       "line": 32,
-      "end_line": 32
+      "end_line": 32,
+      "signature": "_base"
     }
   ],
   "cross_file": [

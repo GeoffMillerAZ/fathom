@@ -7,6 +7,7 @@ import (
 	"cuelang.org/go/cue/ast"
 	cueerrors "cuelang.org/go/cue/errors"
 	"cuelang.org/go/cue/literal"
+	"cuelang.org/go/cue/token"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
 	"github.com/geoffmilleraz/fathom/internal/extractor"
@@ -329,7 +330,7 @@ func (w *cueWalk) declare(decls []ast.Decl, parent *cueDecl, depth int) {
 				cd.node = len(w.nodes)
 				w.nodes = append(w.nodes, core.SymbolNode{
 					Service: w.service, Package: w.pkg, Name: full, Kind: kind, FilePath: w.relPath,
-					Line: x.Pos().Line(), EndLine: x.End().Line(), Tier: core.TierVerified,
+					Line: x.Pos().Line(), EndLine: x.End().Line(), Signature: cueSignature(x), Tier: core.TierVerified,
 				})
 			}
 			w.decls = append(w.decls, cd)
@@ -356,6 +357,23 @@ func (w *cueWalk) declare(decls []ast.Decl, parent *cueDecl, depth int) {
 			w.off(func() { w.declareIn(x.Expr, parent, depth) })
 		}
 	}
+}
+
+// cueSignature is how a field is declared: its label's name and its ? or !
+// mark. It is empty for a label that is no identifier, and for a quoted one that
+// would read as a definition or a hidden field unquoted.
+func cueSignature(x *ast.Field) string {
+	name, _, err := ast.LabelName(x.Label)
+	if err != nil || !ast.IsValidIdent(name) {
+		return ""
+	}
+	if _, quoted := x.Label.(*ast.BasicLit); quoted && (name[0] == '#' || name[0] == '_') {
+		return ""
+	}
+	if x.Constraint == token.OPTION || x.Constraint == token.NOT {
+		return name + x.Constraint.String()
+	}
+	return name
 }
 
 func (w *cueWalk) comprehension(x *ast.Comprehension, parent *cueDecl, depth int) {
@@ -891,6 +909,8 @@ func (w *cueWalk) moduleSignature(f *ast.File) {
 		if name, _, err := ast.LabelName(field.Label); err != nil || name != "module" {
 			continue
 		}
+		// the strategy reads this signature as a module path, never a label
+		w.signModule(field, "")
 		lit, ok := field.Value.(*ast.BasicLit)
 		if !ok {
 			return
@@ -899,12 +919,16 @@ func (w *cueWalk) moduleSignature(f *ast.File) {
 		if err != nil || v == "" {
 			return
 		}
-		for i := range w.nodes {
-			if w.nodes[i].Name == "module" && w.nodes[i].Line == field.Pos().Line() {
-				w.nodes[i].Signature = v
-			}
-		}
+		w.signModule(field, v)
 		return
+	}
+}
+
+func (w *cueWalk) signModule(field *ast.Field, sig string) {
+	for i := range w.nodes {
+		if w.nodes[i].Name == "module" && w.nodes[i].Line == field.Pos().Line() {
+			w.nodes[i].Signature = sig
+		}
 	}
 }
 

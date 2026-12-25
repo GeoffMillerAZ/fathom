@@ -61,6 +61,8 @@ func TestCUEFingerprintDoor(t *testing.T) {
 		s.SignatureFingerprint = ""
 		s.BodyFingerprint = ""
 		s.FingerprintWithheld = ""
+		// the stored answer predates label signatures (TestSignatureIsTheLabel)
+		s.Signature = ""
 	}
 	want, err := os.ReadFile("testdata/fingerprint-before.json")
 	if err != nil {
