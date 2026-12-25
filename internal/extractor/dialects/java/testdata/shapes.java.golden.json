@@ -128,6 +128,15 @@
       "line": 40,
       "end_line": 42,
       "tier": "verified"
+    },
+    {
+      "name": "MyAnno.value",
+      "kind": "JavaMethod",
+      "package": "com.example.shapes",
+      "line": 41,
+      "end_line": 41,
+      "signature": "String value()",
+      "tier": "verified"
     }
   ],
   "imports": [

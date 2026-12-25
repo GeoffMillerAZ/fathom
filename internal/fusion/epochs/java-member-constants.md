@@ -1,0 +1,1 @@
+Java constants declared in an interface or annotation type are now `JavaField` symbols and annotation type elements are `JavaMethod` symbols. The bump re-extracts every file once. Only `.java` files gain rows.

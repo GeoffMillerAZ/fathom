@@ -29,6 +29,9 @@ const javaFingerprintQuery = `
 (constructor_declaration name: (identifier) @name body: (_) @body) @method
 (compact_constructor_declaration name: (identifier) @name body: (_) @body) @compact
 (field_declaration declarator: (variable_declarator) @declarator) @field
+(constant_declaration declarator: (variable_declarator) @declarator) @field
+(annotation_type_element_declaration name: (identifier) @name) @method
+(annotation_type_element_declaration value: (_) @body) @method
 (object_creation_expression (class_body) @body) @anonymous
 (enum_constant body: (class_body) @body) @anonymous
 (static_initializer (block) @body) @initializer

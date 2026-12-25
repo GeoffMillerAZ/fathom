@@ -23,6 +23,7 @@
     "annotation": { "source_kind": "JavaAnnotation", "canonical": "interface", "container": true },
     "method":     { "source_kind": "JavaMethod",     "canonical": "method",    "callable": true },
     "field":      { "source_kind": "JavaField",      "canonical": "field" },
+    "member_constant": { "source_kind": "JavaField",      "canonical": "field" },
     "import":     { "source_kind": "JavaImport",     "canonical": "import" }
   },
   "required_kinds": ["class", "interface", "enum", "record", "annotation", "method", "field"],

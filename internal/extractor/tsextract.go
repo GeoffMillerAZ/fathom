@@ -1286,6 +1286,7 @@ type tsDef struct {
 	signed     bool // a signature.kinds kind: signed like a callable (LB-F290)
 	titled     bool // the kind's titled (TQ-27): a quoted title, nested under an enclosing titled def of its kind
 	macro      bool // a @definition.macro: the preprocessor has no scope, so no @local.scope drops it
+	leaf       bool // a @definition.member_constant: never the parent of another definition
 	name       string
 	start, end uint32
 	line       int
@@ -1751,6 +1752,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		}
 		d := &tsDef{
 			macro:     defSuffix == "macro",
+			leaf:      defSuffix == "member_constant",
 			kind:      dk.Kind,
 			container: dk.Container,
 			callable:  dk.Callable,
@@ -2108,7 +2110,9 @@ func resolveTSParents(defs []*tsDef) {
 		if len(stack) > 0 {
 			d.parent = stack[len(stack)-1]
 		}
-		stack = append(stack, idx)
+		if !d.leaf {
+			stack = append(stack, idx)
+		}
 	}
 }
 

@@ -2975,17 +2975,20 @@
       {
         "name": "docspan",
         "state": "partial",
-        "reason": "Run 3 of the frozen LX-6 pools (reader c9ac5ba08; the run 2 and run 3 corrections touch c, cpp and csharp only, and this dialect reads as in run 1 at 2f14645cc): 18451/18500 would-bind symbols read their label, with 0 wrong bindings, 0 inconclusive and 49 shortfalls over 3 subjects. Every shortfall is a missing symbol: the reader emits no symbol for interface constants and annotation type elements. Truth: JavaParser through the frozen F15-R4 filter, adjudicated by a cold critic in every run. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (37): 0 native parser rejections, 2 outside dialect dispatch, 35 compared with a mismatch.",
+        "reason": "LP2-186 reran the Java part of the frozen LX-6 pools: every would-bind symbol reads its label, 18500/18500, with 0 wrong bindings, 0 shortfalls and 0 inconclusive over 3 subjects. The cell stays partial only because 2 generated files, with no positive, are outside dialect dispatch. Truth: JavaParser through the frozen F15-R4 filter. The coverage figure is the file unit (a file matches when every in-scope declaration in it reads its label); symbol counts are stated here. Files without exact agreement (2): 0 native parser rejections, 2 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "The frozen LX-6 java population (guava, maven and retrofit at their pinned commits: 4563 files, 92172 in-scope declarations, 18500 would-bind; 2 generated files skipped, with no positive) and the committed java fixture, which binds exactly.",
         "coverage": {
           "measure": "record_agreement_files",
-          "numerator": 4526,
+          "numerator": 4561,
           "denominator": 4563,
-          "share": 0.9918912995836072
+          "share": 0.9995616918693842
         },
         "evidence": [
           {
             "path": "docs/bench/readings/library-excellence/lx-6-docspan-window.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-186-java-member-constants.md"
           },
           {
             "path": "pkg/lang/lx6_docspan_ts_test.go",

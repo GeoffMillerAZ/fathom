@@ -59,6 +59,18 @@
   declarator: (variable_declarator
     name: (identifier) @name)) @definition.field
 
+; A constant declared in an interface or an annotation type body is its own
+; node type (constant_declaration), a field in all but name.
+(constant_declaration
+  declarator: (variable_declarator
+    name: (identifier) @name)) @definition.member_constant
+
+; An annotation type element reads as a method. @body starts at "default",
+; so the default value never enters the signature.
+(annotation_type_element_declaration
+  name: (identifier) @name
+  "default"? @body) @definition.method
+
 ; --- imports ----------------------------------------------------------
 ; A plain definition listing, matching the incumbent (KindJavaImport, one
 ; symbol per import statement, static and wildcard included — see

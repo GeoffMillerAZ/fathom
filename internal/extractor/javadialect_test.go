@@ -88,3 +88,63 @@ func TestJavaDialectConstructorCalls(t *testing.T) {
 		}
 	}
 }
+
+// TestJavaMemberConstantsAreSymbols (LP2-186): a constant declared in an
+// interface and an element of an annotation type are symbols. A constant is
+// named bare, as a class field is.
+func TestJavaMemberConstantsAreSymbols(t *testing.T) {
+	e, err := NewTSExtractor("java")
+	if err != nil {
+		t.Fatalf("NewTSExtractor(java): %v", err)
+	}
+	defer e.Close()
+	src := `package p;
+interface I {
+    int K = 1;
+    String A = "a",
+        B = "b";
+    Object R = new Object() {
+        public String toString() { return null; }
+    };
+}
+class Outer {
+    @interface Mark {
+        int size()
+            default 5;
+        String[] names() default {};
+        String LIMIT = "x";
+    }
+}
+`
+	nodes, err := e.Extract("svc", "src/M.java", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type sym struct {
+		kind      string
+		line, end int
+		signature string
+	}
+	got := map[string]sym{}
+	for _, n := range nodes {
+		if _, dup := got[n.Name]; dup {
+			t.Errorf("%s: two symbols", n.Name)
+		}
+		got[n.Name] = sym{string(n.Kind), n.Line, n.EndLine, n.Signature}
+	}
+	for name, want := range map[string]sym{
+		"K": {"JavaField", 3, 3, ""},
+		"A": {"JavaField", 4, 5, ""},
+		"B": {"JavaField", 5, 5, ""},
+		"R": {"JavaField", 6, 8, ""},
+		// A method in a constant's initializer keeps the owner it had.
+		"I.toString":       {"JavaMethod", 7, 7, "public String toString()"},
+		"Outer.Mark.size":  {"JavaMethod", 12, 13, "int size()"},
+		"Outer.Mark.names": {"JavaMethod", 14, 14, "String[] names()"},
+		"LIMIT":            {"JavaField", 15, 15, ""},
+	} {
+		if got[name] != want {
+			t.Errorf("%s = %+v, want %+v", name, got[name], want)
+		}
+	}
+}
