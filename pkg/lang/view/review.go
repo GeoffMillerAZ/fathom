@@ -631,7 +631,9 @@ func Review(in ReviewInput) ReviewDoc {
 	})
 	slices.SortStableFunc(doc.Resources, func(a, b ReviewResRow) int { return cmp.Compare(a.Path, b.Path) })
 	slices.SortFunc(doc.Symbols.Files, func(a, b ReviewSymbolFile) int { return cmp.Compare(a.Path, b.Path) })
-	slices.SortFunc(doc.Symbols.Unknown, func(a, b ReviewUnknownFile) int { return cmp.Compare(a.Path, b.Path) })
+	slices.SortFunc(doc.Symbols.Unknown, func(a, b ReviewUnknownFile) int {
+		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
+	})
 	for _, reason := range slices.Sorted(maps.Keys(st.residual)) {
 		n := st.residual[reason]
 		doc.Symbols.Residual = append(doc.Symbols.Residual, ReviewResidual{Reason: reason, Before: n[0], After: n[1]})
@@ -684,7 +686,7 @@ func reviewsDeltaDialect(dialect string) bool {
 	case "go", "python", "cue", "javascript", "bash", "markdown":
 		return true
 	default:
-		return false
+		return reviewsBlockDialect(dialect)
 	}
 }
 
@@ -727,6 +729,10 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 	case !reviewsDeltaDialect(dialect) || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewDialectUnmeasured})
+	case reviewsBlockDialect(dialect):
+		st.covered = false
+		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewAbsenceUnmeasured})
+		st.reviewBlockEntries(path, reviewSnapshot(oldRead), reviewSnapshot(newRead))
 	default:
 		// Outside Go an entry is a change delta found. That nothing else
 		// changed is not measured: an import or an assignment can add a name
