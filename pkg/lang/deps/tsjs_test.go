@@ -65,18 +65,13 @@ func TestTSJSDependencyForms(t *testing.T) {
 				t.Fatalf("imports: %+v", got)
 			}
 			var lines []int
-			var grammarGap bool
 			for _, unknown := range got.Unknowns {
-				if tc.dialect == "typescript" && unknown.Code == deps.UnknownParseError && unknown.Line == 7 {
-					grammarGap = true // The pinned grammar recovers the source of export type *.
-					continue
-				}
 				if unknown.Code != deps.UnknownDynamicImport || unknown.Raw != "***" {
 					t.Fatalf("unexpected unknown: %+v", unknown)
 				}
 				lines = append(lines, unknown.Line)
 			}
-			if !slices.Equal(lines, tc.dynamicLines) || tc.dialect == "typescript" && !grammarGap {
+			if !slices.Equal(lines, tc.dynamicLines) {
 				t.Fatalf("computed import lines: %v", lines)
 			}
 		})
@@ -515,5 +510,18 @@ func TestTSJSDotSegmentsThroughPathsAliasProbeFileFirst(t *testing.T) {
 	got := readTSJSFixture(t, repo, "main.ts", "typescript", "import { x } from \"@up\";\nimport { y } from \"@dot\";", deps.TrustUnmeasured("typescript"))
 	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"src.ts", "src.ts"}) {
 		t.Fatalf("a paths substitution ending in /. or /.. probes the file first, got %v: %+v", targets, got)
+	}
+}
+
+func TestTSJSModernTypeScript(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{"tsconfig.json": &fstest.MapFile{Data: []byte(`{"compilerOptions":{"module":"commonjs"}}`)}, "a.ts": &fstest.MapFile{}, "b.ts": &fstest.MapFile{}}
+	src := "export type * from './a'\nexport type * as B from './b'\ninterface E<out T> {}\n"
+	got := readTSJSFixture(t, repo, "m.ts", "", src, deps.TrustUnmeasured("typescript"))
+	if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, []string{"a.ts", "b.ts"}) {
+		t.Fatalf("imports: %+v", got)
+	}
+	for _, unknown := range got.Unknowns {
+		t.Errorf("unexpected unknown: %+v", unknown)
 	}
 }

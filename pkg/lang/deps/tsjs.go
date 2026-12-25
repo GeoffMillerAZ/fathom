@@ -252,8 +252,43 @@ func (g *tsjsRead) syntax(src []byte) (tsjsSyntax, bool) {
 		g.unknown(UnknownReadLimit, "", 0, DecideToolchain)
 		return tsjsSyntax{}, false
 	}
+	// A file that does not parse as written is read from its repaired copy
+	// when that has fewer faults (LP2-241). Text is still cut from src.
+	var blanked [][2]int
+	if raw := tsjsFaults(ms); raw > 0 && grammar == "typescript" {
+		if repair, ok := extractor.RepairTypeScript(src); ok {
+			next, err := parser.Parse(repair.Text)
+			if err != nil {
+				l.Discard()
+				g.unknown(UnknownReadLimit, "", 0, DecideToolchain)
+				return tsjsSyntax{}, false
+			}
+			again, err := q.Run(next)
+			next.Close()
+			if err != nil {
+				l.Discard()
+				g.unknown(UnknownReadLimit, "", 0, DecideToolchain)
+				return tsjsSyntax{}, false
+			}
+			if tsjsFaults(again) < raw {
+				ms, blanked = again, repair.Blanked
+			}
+		}
+	}
 	l.Release()
-	return g.requests(src, ms), true
+	return g.requests(src, ms, blanked), true
+}
+
+// tsjsFaults counts the grammar faults among matches.
+func tsjsFaults(matches []tsengine.Match) (n int) {
+	for _, match := range matches {
+		for _, c := range match.Captures {
+			if c.Name == "error" {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 type tsjsCall struct {
@@ -262,7 +297,7 @@ type tsjsCall struct {
 	line          int
 }
 
-func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
+func (g *tsjsRead) requests(src []byte, matches []tsengine.Match, blanked [][2]int) tsjsSyntax {
 	var syntax tsjsSyntax
 	loaders := make(map[uint32]tsengine.Node)
 	used := make(map[uint32]bool)
@@ -273,7 +308,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 	followers := make(map[uint32]tsjsDocFollower)
 	shadowed := false
 	var typeContexts, typeStatements []tsjsSite
-	statics := make(map[int]uint32) // request index to operand start
+	statics := make(map[int]tsjsSite) // request index to its statement start and operand start
 	for _, match := range matches {
 		var kind string
 		var node, args, operand, loader, index, doc tsengine.Node
@@ -307,7 +342,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			before := len(syntax.requests)
 			g.addRequest(&syntax, src, operand, node.Line(), mode, existing)
 			if len(syntax.requests) > before {
-				statics[before] = operand.StartByte
+				statics[before] = tsjsSite{node.StartByte, operand.StartByte}
 			}
 			if kind == "static" && operand.EndByte < node.EndByte {
 				tail := strings.TrimSpace(string(src[operand.EndByte:node.EndByte]))
@@ -380,9 +415,13 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match) tsjsSyntax {
 			followers[doc.StartByte] = tsjsDocFollower{node, kind}
 		}
 	}
-	for i, operand := range statics {
+	for i, at := range statics {
+		statement, operand := at.start, at.end
 		syntax.requests[i].typeOnly = slices.ContainsFunc(typeStatements, func(s tsjsSite) bool {
 			return s.start <= operand && operand < s.end
+		}) || slices.ContainsFunc(blanked, func(b [2]int) bool {
+			// The "type" of "export type *" is not in the repaired tree.
+			return string(src[b[0]:b[1]]) == "type" && int(statement) < b[0] && b[1] <= int(operand)
 		})
 	}
 	g.jsdocComments(&syntax, src, comments, followers)

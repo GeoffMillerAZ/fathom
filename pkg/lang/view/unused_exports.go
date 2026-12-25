@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
@@ -909,10 +910,9 @@ func readTSModuleSyntax(js *jsFile, n *pyNode, out *esModule) *pyNode {
 	return nil
 }
 
-// tsUnparsed are forms the grammar rejects. The first group of each is blanked for a second parse,
+// tsUnparsed are forms the grammar rejects that the extractor's repair leaves. The first group of each is blanked for a second parse,
 // which keeps every position.
 var tsUnparsed = []*regexp.Regexp{
-	regexp.MustCompile(`\bexport\s+(type)\s+\*`),
 	regexp.MustCompile(`\b(export)\s+import\s+[\w$]+\s*=\s*require\b`),
 	regexp.MustCompile(`\bexport\s+default\s+(abstract)\s+class\b`),
 	regexp.MustCompile(`\bimport\(\s*['"][^'"\n]*['"]\s*\)(?:\.[\w$]+)*(<(?:[^<>;]|<(?:[^<>;]|<[^<>;]*>)*>)*>)`),
@@ -930,6 +930,9 @@ func parseModule(ctx context.Context, ext string, src []byte) (*pyNode, bool, er
 		return root, broken, err
 	}
 	blanked := slices.Clone(src)
+	if repair, ok := extractor.RepairTypeScript(src); ok {
+		blanked = repair.Text
+	}
 	for _, form := range tsUnparsed {
 		for _, at := range form.FindAllSubmatchIndex(src, -1) {
 			for i := at[2]; i < at[3]; i++ {

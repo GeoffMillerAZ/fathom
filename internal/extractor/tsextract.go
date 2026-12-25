@@ -364,7 +364,7 @@ func compileDialectRulesFS(fsys fs.FS, d Dialect) (*tsDialectRules, error) {
 	// Set here and not by a manifest preprocess name: it repairs the pinned
 	// grammar, and the tsx variant takes it too.
 	if d.ID == "typescript" {
-		r.preprocess = tsSeparateCallSignatures
+		r.preprocess = tsRepairTexts
 		r.preprocessLenient, r.preprocessSameLength, r.keepWrittenSyntax = true, true, true
 	}
 	if d.Queries.Injections != "" {
@@ -1019,8 +1019,14 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	var java *javaFacts
 	var csharp *csharpFingerprintFile
 	// Java reads its own tokens from src as written; the swapped tree of its
-	// same-length rewrite gives the same ranges.
-	if out.wantsFingerprints() && (!swapped || rules.id == "java") {
+	// same-length rewrite gives the same ranges. So does the tree of a repaired
+	// TypeScript file (LP2-241), whose blanked words are read back as tokens.
+	var repair TSRepair
+	repaired := false
+	if swapped && rules.id == "typescript" && out != nil {
+		repair, repaired = RepairTypeScript(written)
+	}
+	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java") {
 		switch {
 		case rules.id == "csharp":
 			csharp = readCSharpFingerprints(p, tree, src, guardCount)
@@ -1030,6 +1036,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
 			typescript = readTypeScriptFingerprints(p, tree, relPath, src, guardCount)
+			typescript.addBlanked(repair.Blanked)
 		case rules.id == "javascript":
 			javascript = readJavaScriptFingerprints(p, tree, relPath, src, guardCount)
 		case rules.id == "rust":
@@ -1039,7 +1046,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	var visibility *visibilityFacts
-	if out.wantsVisibility() && !swapped {
+	if out.wantsVisibility() && (!swapped || repaired) {
 		visibility = readVisibilityFacts(p, tree, rules.id, src)
 	}
 	if script || rules.id == "python" {

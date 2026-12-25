@@ -384,6 +384,21 @@ func (f *tsFingerprintFile) readTokens() {
 	}
 }
 
+// addBlanked reads the words a repair blanked back into the token stream, so
+// adding or removing one changes the fingerprint.
+func (f *tsFingerprintFile) addBlanked(spans [][2]int) {
+	if f == nil || len(spans) == 0 {
+		return
+	}
+	for _, at := range spans {
+		f.outer.tokens = append(f.outer.tokens, tsFingerprintLexeme{
+			tsFingerprintSpan: tsFingerprintSpan{uint32(at[0]), uint32(at[1])},
+			value:             goToken{kind: "blanked", text: strings.Join(strings.Fields(string(f.src[at[0]:at[1]])), " ")},
+		})
+	}
+	slices.SortStableFunc(f.outer.tokens, func(a, b tsFingerprintLexeme) int { return cmp.Compare(a.start, b.start) })
+}
+
 func (s *tsFingerprintStream) readBridgingComments(src []byte) {
 	var previous *tsFingerprintLexeme
 	for i := range s.tokens {

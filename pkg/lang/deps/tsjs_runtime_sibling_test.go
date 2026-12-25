@@ -142,3 +142,19 @@ func TestTSJSTypeOnlyFromSyntax(t *testing.T) {
 		}
 	}
 }
+
+// "export type *" loads nothing, so no JavaScript file joins the declaration.
+func TestTSJSExportTypeStarIsTypeOnly(t *testing.T) {
+	deps.TSJSUseCandidateAdmissionForTest(t)
+	repo := fstest.MapFS{
+		"lib/a.js": {}, "lib/a.d.ts": {}, "lib/b.js": {}, "lib/b.d.ts": {},
+		"tsconfig.json": {Data: []byte(`{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"}}`)},
+	}
+	src := "export type * from './lib/a.js';\nexport type * as B from './lib/b.js';\ninterface E<out T> {}\n"
+	got := readTSJSFixture(t, repo, "main.ts", "", src, deps.TrustUnmeasured("typescript"))
+	targets := tsjsTargets(got, deps.KindImport)
+	slices.Sort(targets)
+	if want := []string{"lib/a.d.ts", "lib/b.d.ts"}; !slices.Equal(targets, want) {
+		t.Fatalf("imports %q, want %q: %+v", targets, want, got)
+	}
+}
