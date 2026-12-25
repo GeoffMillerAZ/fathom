@@ -442,8 +442,8 @@ FUNCTIONS
 
 func AddReviewJavaTests(ctx context.Context, doc *ReviewDoc, in ReviewInput)
     AddReviewJavaTests adds to the tests section what the change in did to the
-    JUnit tests, and an unknown for each changed test file of a language that
-    has no test reader.
+    JUnit and C# tests, and an unknown for each changed test file of a language
+    that has no test reader.
 
 func AddReviewPythonTests(ctx context.Context, doc *ReviewDoc, in ReviewInput, unchanged []TestSource)
     AddReviewPythonTests adds to doc's test section what the change in did to
@@ -2797,6 +2797,11 @@ type TestConservation struct {
     Each reader names the language it reads. Positions are in the new tree,
     except Removed, which is in the old. The lists are complete only when
     Unknown is empty.
+
+func ReadCSharpTests(ctx context.Context, sources []TestSource) TestConservation
+    ReadCSharpTests is ReadTestConservation for the xUnit, NUnit and MSTest
+    tests of .cs files. A test is a method with a test attribute, named by its
+    classes and method.
 
 func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation
     ReadJavaTests is ReadTestConservation for the JUnit 4 and 5 tests of .java

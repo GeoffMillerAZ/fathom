@@ -17,6 +17,13 @@ const TestsLanguageUnread = "language-unread"
 // paths. Tests of one path pair by name and body, then by name. A file that
 // does not parse, a JUnit 3 class and a TestNG file read unknown.
 func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation {
+	return readMethodTests(ctx, sources, ".java", extractor.ScanJavaTests)
+}
+
+// readMethodTests is test conservation over the files of one suffix, whose
+// tests scan names by their classes and method.
+func readMethodTests(ctx context.Context, sources []TestSource, suffix string,
+	scan func(context.Context, []byte) ([]extractor.JavaTest, string)) TestConservation {
 	out := TestConservation{Removed: []TestPosition{}, Renamed: []TestMove{}, Skipped: []TestPosition{},
 		Weakened: []TestAssertions{}, Unknown: []ReviewSectionUnknown{}}
 	sources = slices.Clone(sources)
@@ -28,7 +35,7 @@ func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation {
 			return nil
 		}
 		if unread == "" {
-			tests, reason := extractor.ScanJavaTests(ctx, src)
+			tests, reason := scan(ctx, src)
 			if reason == "" {
 				if tests == nil {
 					tests = []extractor.JavaTest{}
@@ -45,7 +52,7 @@ func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation {
 	}
 	olds, news := make([][]extractor.JavaTest, len(sources)), make([][]extractor.JavaTest, len(sources))
 	for i, s := range sources {
-		if strings.HasSuffix(s.Path, ".java") {
+		if strings.HasSuffix(s.Path, suffix) {
 			olds[i] = read(s.Path, "old", s.Old, s.OldUnread)
 			news[i] = read(s.Path, "new", s.New, s.NewUnread)
 			continue
@@ -116,11 +123,11 @@ func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation {
 }
 
 // unreadTestNames are the test files that pathRole knows by directory only.
-var unreadTestNames = regexp.MustCompile(`Tests?\.(cs|kt)$`)
+var unreadTestNames = regexp.MustCompile(`Tests?\.kt$`)
 
 // unreadTestFile reports a test file of a code language no test reader reads.
 func unreadTestFile(name string) bool {
-	if !slices.Contains([]string{".cs", ".kt", ".rb", ".php", ".swift", ".rs"}, path.Ext(name)) {
+	if !slices.Contains([]string{".kt", ".rb", ".php", ".swift", ".rs"}, path.Ext(name)) {
 		return false
 	}
 	dirs := strings.Split(name, "/")
@@ -129,16 +136,18 @@ func unreadTestFile(name string) bool {
 }
 
 // AddReviewJavaTests adds to the tests section what the change in did to the
-// JUnit tests, and an unknown for each changed test file of a language that has
+// JUnit and C# tests, and an unknown for each changed test file of a language that has
 // no test reader.
 func AddReviewJavaTests(ctx context.Context, doc *ReviewDoc, in ReviewInput) {
-	java := ReadJavaTests(ctx, reviewPythonSources(in))
 	out := &doc.Tests
-	out.Removed = append(out.Removed, java.Removed...)
-	out.Renamed = append(out.Renamed, java.Renamed...)
-	out.Skipped = append(out.Skipped, java.Skipped...)
-	out.Weakened = append(out.Weakened, java.Weakened...)
-	out.Unknown = append(out.Unknown, java.Unknown...)
+	sources := reviewPythonSources(in)
+	for _, read := range []TestConservation{ReadJavaTests(ctx, sources), ReadCSharpTests(ctx, sources)} {
+		out.Removed = append(out.Removed, read.Removed...)
+		out.Renamed = append(out.Renamed, read.Renamed...)
+		out.Skipped = append(out.Skipped, read.Skipped...)
+		out.Weakened = append(out.Weakened, read.Weakened...)
+		out.Unknown = append(out.Unknown, read.Unknown...)
+	}
 	unread := func(name, side string) {
 		if unreadTestFile(name) {
 			out.Unknown = append(out.Unknown, ReviewSectionUnknown{Path: name, Side: side, Reason: TestsLanguageUnread})
