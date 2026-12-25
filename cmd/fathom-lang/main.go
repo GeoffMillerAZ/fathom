@@ -273,6 +273,7 @@ absence meaning, and a digest. -check FILE (provisional) validates a stored fact
 fathom-lang facts (provisional) composes the source views into one JSON policy input and names unavailable sections.
 Its coverage (provisional) says per resource file whether a missing resource may be stated.
 Its declared_versions lists each written language or tool version with its position, or a gap with a reason.
+Each written version has a support: proven, version-unmeasured, no-table or unknown.
 Its suppressions lists each inline checker suppression by tool, rule and position. Reason text is never printed.
 fathom-lang sbom (provisional) exports observed inventory inputs and directly imported
 packages as CycloneDX 1.6 with source lines and coverage.

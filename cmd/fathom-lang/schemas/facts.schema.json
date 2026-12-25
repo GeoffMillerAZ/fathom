@@ -142,6 +142,15 @@
         "reason": {
           "type": "string",
           "minLength": 1
+        },
+        "support": {
+          "type": "string",
+          "enum": [
+            "proven",
+            "version-unmeasured",
+            "no-table",
+            "unknown"
+          ]
         }
       },
       "required": [

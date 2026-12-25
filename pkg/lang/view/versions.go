@@ -9,9 +9,11 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/pelletier/go-toml/v2/unstable"
@@ -31,7 +33,9 @@ type VersionFile struct {
 
 // DeclaredVersion is one written version declaration, or a gap. A gap has a
 // Reason and no Constraint. Line, StartByte and EndByte locate the written
-// value and are zero when the gap has no position.
+// value and are zero when the gap has no position. Support is set with a
+// Constraint and says whether the reader is proven on that language version:
+// proven, version-unmeasured, no-table or unknown.
 type DeclaredVersion struct {
 	Dialects   []string `json:"dialects"`
 	Path       string   `json:"path,omitempty"`
@@ -41,6 +45,7 @@ type DeclaredVersion struct {
 	StartByte  int      `json:"start_byte,omitempty"`
 	EndByte    int      `json:"end_byte,omitempty"`
 	Reason     string   `json:"reason,omitempty"`
+	Support    string   `json:"support,omitempty"`
 }
 
 const (
@@ -152,6 +157,14 @@ func (r *versionRead) add(key, value string, shape *regexp.Regexp, start, end in
 // gap reads as one gap. When a file of unknown dialect was not read, every
 // dialect with no row reads incomplete-tree, present or not. Nothing is inferred from the syntax a file uses.
 func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion {
+	tables, err := lang.LoadCohorts()
+	if err != nil {
+		tables = nil // Support reads unknown.
+	}
+	return readDeclaredVersions(files, tables)
+}
+
+func readDeclaredVersions(files []VersionFile, tables map[string][]lang.Cohort) []DeclaredVersion {
 	out := []DeclaredVersion{}
 	present := map[string]bool{}
 	incomplete := false
@@ -198,11 +211,96 @@ func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion {
 		}
 		out = append(out, DeclaredVersion{Dialects: dialects, Reason: reason})
 	}
+	for i := range out {
+		if out[i].Constraint != "" {
+			out[i].Support = cohortSupport(tables, out[i])
+		}
+	}
 	slices.SortFunc(out, func(a, b DeclaredVersion) int {
 		return cmp.Or(cmp.Compare(a.Dialects[0], b.Dialects[0]), cmp.Compare(a.Path, b.Path),
 			cmp.Compare(a.StartByte, b.StartByte), cmp.Compare(a.Key, b.Key), cmp.Compare(a.Reason, b.Reason))
 	})
 	return out
+}
+
+// plainVersion is a written version that can be compared with a cohort range.
+var plainVersion = regexp.MustCompile(`^(>=|\^|~>)?\s*([0-9]+(?:\.[0-9]+){0,2})$`)
+
+// languageKeys are the keys whose value is a release of the row's first
+// dialect. Other keys version a runtime, an SDK, a framework or a provider.
+var languageKeys = []string{"go", "requires-python", "classifier", "python-version", "tool.poetry.dependencies.python",
+	"typescript", "maven.compiler.release", "languageVersion", "sourceCompatibility", "jvmToolchain",
+	"required_version", "syntax", "version", "LangVersion"}
+
+// cohortSupport says whether the cohort table of the row's first dialect
+// proves the written version. An operator makes it a lower bound, proven only
+// when every range from there up is proven. A value with fewer parts than the
+// table names every release under it. Nil tables were not read.
+func cohortSupport(tables map[string][]lang.Cohort, row DeclaredVersion) string {
+	const unknown, unmeasured = "unknown", "version-unmeasured"
+	if tables == nil {
+		return unknown
+	}
+	dialect := row.Dialects[0]
+	cohorts := tables[dialect]
+	if len(cohorts) == 0 {
+		return "no-table"
+	}
+	m := plainVersion.FindStringSubmatch(row.Constraint)
+	if m == nil || !slices.Contains(languageKeys, row.Key) {
+		return unknown
+	}
+	written := m[2]
+	if old, ok := strings.CutPrefix(written, "1."); ok && dialect == "java" {
+		written = old // Java 1.8 is Java 8.
+	}
+	want, parts, ok := releaseNumbers(written)
+	if !ok {
+		return unknown
+	}
+	found := false
+	for _, c := range cohorts {
+		from, _, okFrom := releaseNumbers(c.From)
+		to, n, okTo := releaseNumbers(c.To)
+		if !okFrom || !okTo {
+			return unknown
+		}
+		k := min(parts, n)
+		if m[1] != "" {
+			if slices.Compare(want[:n], to[:n]) > 0 {
+				continue
+			}
+		} else if slices.Compare(from[:k], want[:k]) > 0 || slices.Compare(want[:k], to[:k]) > 0 {
+			continue
+		}
+		// The first range met must hold the lowest release that is named.
+		if c.State != lang.CohortProven || !found && slices.Compare(from[:n], want[:n]) > 0 {
+			return unmeasured
+		}
+		found = true
+	}
+	if !found {
+		return unmeasured
+	}
+	return "proven"
+}
+
+// releaseNumbers splits a release of up to three dotted numbers, pads it with
+// zeros and counts the parts written.
+func releaseNumbers(s string) ([3]int, int, bool) {
+	var out [3]int
+	parts := strings.Split(s, ".")
+	if len(parts) > len(out) {
+		return out, 0, false
+	}
+	for i, part := range parts {
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			return out, 0, false
+		}
+		out[i] = n
+	}
+	return out, len(parts), true
 }
 
 // tooNested bounds bracket depth before a recursive parser sees the bytes.

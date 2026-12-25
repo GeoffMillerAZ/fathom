@@ -894,10 +894,13 @@ type DeclaredVersion struct {
 	StartByte  int      `json:"start_byte,omitempty"`
 	EndByte    int      `json:"end_byte,omitempty"`
 	Reason     string   `json:"reason,omitempty"`
+	Support    string   `json:"support,omitempty"`
 }
     DeclaredVersion is one written version declaration, or a gap. A gap has a
     Reason and no Constraint. Line, StartByte and EndByte locate the written
-    value and are zero when the gap has no position.
+    value and are zero when the gap has no position. Support is set with a
+    Constraint and says whether the reader is proven on that language version:
+    proven, version-unmeasured, no-table or unknown.
 
 func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion
     ReadDeclaredVersions returns every version the files declare, for the

@@ -1964,6 +1964,7 @@ export interface Facts_DeclaredVersion {
   "path"?: string;
   "reason"?: string;
   "start_byte"?: number;
+  "support"?: "proven" | "version-unmeasured" | "no-table" | "unknown";
 }
 
 export interface Facts_Dependency {

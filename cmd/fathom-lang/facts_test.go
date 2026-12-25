@@ -279,6 +279,7 @@ func TestFactsDeclaredVersions(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "go.mod", "module x\n\ngo 1.22\n")
 	write(t, root, ".python-version", "3.12\n")
+	write(t, root, "a.csproj", "<Project><PropertyGroup><LangVersion>12</LangVersion></PropertyGroup></Project>")
 	write(t, root, "main.tf", "locals {}\n")
 	write(t, root, ".terraform.lock.hcl", "provider \"registry.example/a/b\" {\n  version = \"1.2.0\"\n}\n")
 	wire, stderr, code := runCmd(t, "facts", "-root", root)
@@ -294,12 +295,18 @@ func TestFactsDeclaredVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := []string{}
+	support := map[string]string{}
 	for _, row := range report.DeclaredVersions {
+		support[row.Path] = row.Support
 		got = append(got, row.Path+" "+row.Constraint+row.Reason)
 	}
-	want := []string{"go.mod 1.22", ".python-version 3.12", " undeclared", ".terraform.lock.hcl 1.2.0"}
+	want := []string{"a.csproj 12", "go.mod 1.22", ".python-version 3.12", " undeclared", ".terraform.lock.hcl 1.2.0"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("declared versions %q, want %q", got, want)
+	}
+	// The embedded tables answer: C# 12 has a proven range and Go has none.
+	if support["a.csproj"] != "proven" || support["go.mod"] != "version-unmeasured" {
+		t.Fatalf("support %q", support)
 	}
 }
 

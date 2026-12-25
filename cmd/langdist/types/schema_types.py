@@ -1967,6 +1967,7 @@ Facts_DeclaredVersion = TypedDict("Facts_DeclaredVersion", {
     "path": NotRequired[str],
     "reason": NotRequired[str],
     "start_byte": NotRequired[int],
+    "support": NotRequired[Literal["proven", "version-unmeasured", "no-table", "unknown"]],
 })
 
 Facts_Dependency = TypedDict("Facts_Dependency", {
