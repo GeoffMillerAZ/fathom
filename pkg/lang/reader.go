@@ -407,7 +407,7 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	if res.Dialect == "bash" {
 		res.fillShellFileUses(f.Src)
 	}
-	res.withhold(r.dialectKind(res.Dialect))
+	res.withhold(r.dialectKind(res.Dialect), f.Path)
 	if _, isMarkdown := ex.Extractor.(*extractor.MarkdownExtractor); isMarkdown {
 		res.fillMarkdownLinks(path, f.Src)
 	}

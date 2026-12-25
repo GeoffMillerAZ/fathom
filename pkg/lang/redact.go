@@ -8,8 +8,11 @@ package lang
 //     each of whose string and char literal forms opens with a quote character:
 //     the Signature is kept up to its first quote character (', " or a backtick)
 //     and everything from the quote on reads ***. A dialect on angleLed (javascript
-//     and typescript, which read JSX, and scala, which reads XML literals) is cut
-//     at its first < as well, since JSX text and XML open with < and no quote.
+//     and typescript, which read JSX, and scala, which reads XML literals) may
+//     be cut at a < as well, since JSX text and XML open with < and no quote.
+//     Scala is cut at its first <. javascript and typescript follow the file's
+//     extension (cutScript): no < cuts a .ts, .mts or .cts file, and in the
+//     others a < cuts where an expression can start.
 //     Regex and comment bodies are not literal forms of this rule and stay. There is no pairing, no closer search and no
 //     grammar of any dialect: a quote that opens no literal (a comment's
 //     apostrophe, a digit separator, a quote in a regex) cuts too, and Rust's
@@ -35,9 +38,11 @@ package lang
 // rule does not name are returned as written.
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor"
 )
@@ -211,6 +216,78 @@ var angleLed = map[string]string{
 	"javascript": "JSX (React JSX specification): element child text opens after the > of a tag, and the element opens with <",
 	"typescript": "TypeScript reads JSX in .tsx: element child text opens after the > of a tag, and the element opens with <",
 	"scala":      "Scala spec 10 (XML expressions): an XML literal opens with <, in Scala 2.13 and still in Scala 3",
+}
+
+// cutScript is the cut of a javascript or typescript Signature. A .ts, .mts or
+// .cts file holds no JSX, so only a quote cuts it. Elsewhere, an unknown
+// extension included, the text is also cut at the first < where an expression
+// can start. After a name, ) or ] a < opens type parameters or arguments.
+func cutScript(sig, path string) string {
+	sig = cutAtQuote(sig, false, false)
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".ts", ".mts", ".cts":
+		return sig
+	}
+	for i := 0; i < len(sig); i++ {
+		if sig[i] == '<' && expressionStarts(sig[:i]) {
+			return sig[:i] + redacted
+		}
+	}
+	return sig
+}
+
+// expressionStarts reports whether an expression, and so JSX, can start after
+// before. What it cannot tell reads true, so a function type after : is cut.
+func expressionStarts(before string) bool {
+	before = strings.TrimRight(before, " ")
+	switch {
+	case strings.HasSuffix(before, "]"):
+		return false
+	case strings.HasSuffix(before, ")"):
+		return closesCondition(before)
+	}
+	word := lastWord(before)
+	return word == "" || expressionKeywords[word]
+}
+
+// expressionKeywords are the words an expression can follow.
+var expressionKeywords = map[string]bool{
+	"await": true, "case": true, "default": true, "delete": true, "do": true,
+	"else": true, "in": true, "instanceof": true, "new": true, "of": true,
+	"return": true, "throw": true, "typeof": true, "void": true, "yield": true,
+}
+
+// lastWord is the identifier, keyword or number that ends s, empty for none.
+func lastWord(s string) string {
+	start := strings.LastIndexFunc(s, func(r rune) bool {
+		return r != '_' && r != '$' && !unicode.In(r, unicode.Letter, unicode.Digit, unicode.Mark)
+	})
+	if start < 0 {
+		return s
+	}
+	_, size := utf8.DecodeRuneInString(s[start:])
+	return s[start+size:]
+}
+
+// closesCondition reports whether the ) that ends s closes the head of an if,
+// for, while or with, after which a statement starts.
+func closesCondition(s string) bool {
+	depth := 0
+	for i := len(s) - 1; i >= 0; i-- {
+		switch s[i] {
+		case ')':
+			depth++
+		case '(':
+			if depth--; depth == 0 {
+				switch lastWord(strings.TrimRight(s[:i], " ")) {
+				case "if", "for", "while", "with", "await":
+					return true
+				}
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // maskQuoted replaces what is between the quotes of every quoted literal in s
@@ -472,7 +549,9 @@ func shellSignature(kind, name string) string {
 // withhold applies the door's literals rule to a finished Result in place.
 // dialectKind is the Kind ("language" or "tooling") of the dialect that read the
 // file, and "" when it is not known, which reads as a dialect that is no code.
-func (res *Result) withhold(dialectKind string) {
+// path is the file's, whose extension says whether it can hold JSX. With no
+// path the file is taken to hold it.
+func (res *Result) withhold(dialectKind, path string) {
 	code := dialectKind == "language"
 	_, quoteLedDialect := quoteLed[res.Dialect]
 	rust := res.Dialect == "rust"
@@ -492,6 +571,8 @@ func (res *Result) withhold(dialectKind string) {
 		switch {
 		case s.Kind == "CUEField" || s.Kind == "CUEDefinition": // read under cue and timoni
 			s.Signature = labelSignature(s.Name, s.Signature)
+		case code && (res.Dialect == "javascript" || res.Dialect == "typescript"):
+			s.Signature = withholdURLUserinfo(cutScript(s.Signature, path))
 		case code && quoteLedDialect:
 			s.Signature = withholdURLUserinfo(cutAtQuote(s.Signature, rust, angle))
 		case code:

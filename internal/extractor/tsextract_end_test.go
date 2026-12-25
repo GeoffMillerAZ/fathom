@@ -47,7 +47,7 @@ func TestSplitTSMatches_EndCaptureExtendsDefinition(t *testing.T) {
 		if got := tsEndLine(src, d); got != 3 {
 			t.Errorf("EndLine = %d, want 3", got)
 		}
-		if got := tsSignature(src, d, 200); got != "void f()" {
+		if got := tsSignature(src, d, 200, false); got != "void f()" {
 			t.Errorf("Signature = %q, want %q", got, "void f()")
 		}
 	})

@@ -1050,7 +1050,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			Calls:    d.calls,
 		}
 		if d.callable || d.signed {
-			n.Signature = tsSignature(src, d, rules.sigMax)
+			n.Signature = tsSignature(src, d, rules.sigMax, d.declared)
 		}
 		nodes = append(nodes, n)
 		if locations {
@@ -1318,6 +1318,9 @@ type tsDef struct {
 	parent    int    // index into the defs slice, -1 if none
 	bodyStart uint32 // start of the @body capture, when hasBody
 	hasBody   bool
+	// declared marks a @declared match: a declaration without a body whose
+	// signature runs to its end.
+	declared bool
 	// sigStart is where the signature starts when it does not start at the
 	// node: the first @signature.lead of the chain ending here (TQ-27).
 	sigStart    uint32
@@ -1700,7 +1703,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		var nameNode, defNode, bodyNode, endNode, fromNode *tsengine.Node
 		var defSuffix string
 		var spanEnd uint32
-		fileSpan := false
+		fileSpan, declared := false, false
 		for i := range m.Captures {
 			c := &m.Captures[i]
 			switch {
@@ -1715,6 +1718,8 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			case c.Name == "body":
 				n := c.Node
 				bodyNode = &n
+			case c.Name == "declared":
+				declared = true
 			case c.Name == "span.file":
 				fileSpan = true
 			case c.Name == "span.file-end":
@@ -1794,6 +1799,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			pattern:   m.PatternIndex,
 			parts:     parts,
 			nameStart: nameNode.StartByte,
+			declared:  declared,
 		}
 		// @end: a grammar that puts a callable's body in a sibling of its
 		// signature (tree-sitter-dart) has no node spanning both, so the match
@@ -2037,14 +2043,15 @@ func signatureWithoutComments(src []byte, comments []tsengine.Node, start, end u
 
 // tsSignature is a callable's signature (LB-F3, design §3.3): the
 // definition's source from its start (or its first @signature.lead,
-// tsSignatureLeads) to the start of its @body capture, or to the end of its
-// first line when the query captured no body; whitespace runs collapsed to
+// tsSignatureLeads) to the start of its @body capture. With no body captured it
+// runs to the definition's end when whole is set, else to the end of its first
+// line. Whitespace runs collapsed to
 // one space, trimmed, and capped at maxChars runes with a trailing "…".
-func tsSignature(src []byte, d *tsDef, maxChars int) string {
+func tsSignature(src []byte, d *tsDef, maxChars int, whole bool) string {
 	end := d.end
 	if d.hasBody {
 		end = d.bodyStart
-	} else if nl := bytes.IndexByte(src[d.start:d.end], '\n'); nl >= 0 {
+	} else if nl := bytes.IndexByte(src[d.start:d.end], '\n'); nl >= 0 && !whole {
 		end = d.start + uint32(nl)
 	}
 	if end <= d.start || int(end) > len(src) {

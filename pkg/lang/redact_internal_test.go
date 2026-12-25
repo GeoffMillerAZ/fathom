@@ -134,7 +134,7 @@ func TestStructuralSignaturesMaskTheirLiterals(t *testing.T) {
 	for kind := range structuralKinds {
 		res.Symbols = append(res.Symbols, Symbol{Name: "N" + kind, Package: "p", Kind: kind, Signature: "header(base, mixin(\"" + s + "\"), tok='" + s + "', t=`" + s + "`)"})
 	}
-	res.withhold("tooling")
+	res.withhold("tooling", "")
 	if len(res.Symbols) != len(structuralKinds) {
 		t.Fatalf("%d symbols, want %d", len(res.Symbols), len(structuralKinds))
 	}
@@ -296,7 +296,7 @@ func TestQuoteLedDialectsCutTheirFormsDirectly(t *testing.T) {
 			lit := strings.ReplaceAll(form, "S", "QZ"+string(rune('0'+i%10)))
 			for _, sig := range []string{"f(a = " + lit + ", b)", "@A(" + lit + ") f()", "f(a /* it's */, b = " + lit + ")", lit} {
 				res := Result{Dialect: id, Symbols: []Symbol{{Name: "f", Package: "p", Kind: "Function", Signature: sig}}}
-				res.withhold("language")
+				res.withhold("language", "a.py")
 				if got := res.Symbols[0].Signature; strings.Contains(got, "QZ") || !strings.HasSuffix(got, redacted) {
 					t.Errorf("%s %q: read %q", id, sig, got)
 				}
@@ -309,7 +309,7 @@ func TestQuoteLedDialectsCutTheirFormsDirectly(t *testing.T) {
 // as it is anywhere, and the cut then reads *** from the quote on.
 func TestQuoteLedSignatureDropsURLUserinfo(t *testing.T) {
 	res := Result{Dialect: "python", Symbols: []Symbol{{Name: "f", Package: "p", Kind: "Function", Signature: `def f(u=https://user:SENTINEL9f3a@h.example/x, s="y")`}}}
-	res.withhold("language")
+	res.withhold("language", "a.py")
 	if got, want := res.Symbols[0].Signature, `def f(u=https://h.example/x, s=***`; got != want {
 		t.Errorf("Signature %q, want %q", got, want)
 	}
