@@ -8,6 +8,14 @@ MISS. The family lands as experimental and every resolved link is `candidate`.
 Coverage and the share covered only by an unknown meet the bar. The share of
 claimed pairs that change the render does not, under either reading.
 
+## Ruled 2026-12-24
+
+The row closes on the two coverage clauses: 1.000 of native pairs claimed or
+unknown, against at least 0.95, and 0.046 covered only by an unknown, against at
+most 0.20. The render clause moved to LP2-135. Its miss stands as recorded here.
+A link means that the template writes this read, not that a change renders
+differently. Every link stays `candidate`.
+
 ## Question
 
 Does `fathom-lang links -family helm-values` agree with `helm template` when one
@@ -70,8 +78,9 @@ it. Before that change the reader claimed two more pairs, both on ingress-nginx.
 
 `TestHelmValuesLinksAgreeWithRender` runs the reader and grades what it claims
 now against what `helm template` rendered. On a hand-written chart it fails on
-any extra or missed pair. On the pinned charts it holds the measured values as
-regression floors. They are not the bar. It fetches those charts, or reads them
+any extra or missed pair. On the pinned charts it asserts the two coverage bars
+and the sample rules. It holds the share of claimed pairs that change the render
+only as a regression floor for LP2-135. It fetches those charts, or reads them
 from `FATHOM_LP46E_CORPUS`, and skips that part with `-short` or when the fetch
 fails.
 

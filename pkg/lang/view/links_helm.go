@@ -40,9 +40,10 @@ func helmTemplate(name string) bool {
 // files that declare a key get a row, because the parent's value wins only
 // where the render is given no other one.
 //
-// The family is experimental. A read that a condition turns off changes no
-// render, and the source does not say which one is off. A declared key is
-// therefore a candidate, never linked.
+// The family is experimental. A link means that the template writes this read,
+// not that a change to the key renders differently. A condition can turn the
+// read off, and guards are not evaluated (LP2-135). A declared key is therefore
+// a candidate, never linked.
 func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	parsed := map[string]map[string]*parse.Tree{}
 	defines := map[string]map[string][]*parse.Tree{} // by chart
