@@ -40,13 +40,16 @@ func yamlScalarRange(src []byte, n *yaml.Node) (core.SourceRange, string) {
 }
 
 // yamlRanger holds what one file's ranges share: the UTF-8 verdict, the
-// byte offset of each line under the YAML break rule, and the LF index the
-// SourceRange coordinates come from. A reader builds one per file.
+// byte offset of each line under the YAML break rule, the column marks of its
+// long lines, and the LF index the SourceRange coordinates come from. A reader
+// builds one per file.
 type yamlRanger struct {
 	src    []byte
 	valid  bool
 	starts []int
 	index  core.SourceIndex
+	marks  map[int][]int // by line, made by columnMarks on first use
+	steps  int           // characters walked to find columns, for the growth test
 }
 
 func newYAMLRanger(src []byte) *yamlRanger {
@@ -95,8 +98,14 @@ func (r *yamlRanger) offset(line, col int) (int, bool) {
 	if line < 1 || line > len(r.starts) || col < 1 {
 		return 0, false
 	}
-	i := r.starts[line-1]
-	for c := 1; c < col; c++ {
+	i, c := r.starts[line-1], 1
+	if col > yamlMarkStride {
+		marks := r.columnMarks(line)
+		k := min((col-1)/yamlMarkStride, len(marks)-1)
+		i, c = marks[k], k*yamlMarkStride+1
+	}
+	for ; c < col; c++ {
+		r.steps++
 		if i >= len(r.src) || yamlBreak(r.src, i) > 0 {
 			return 0, false
 		}
@@ -104,6 +113,35 @@ func (r *yamlRanger) offset(line, col int) (int, bool) {
 		i += size
 	}
 	return i, true
+}
+
+// yamlMarkStride is the number of characters between two column marks.
+const yamlMarkStride = 256
+
+// columnMarks returns the byte offsets of characters 1, 257, 513 and on of a
+// line, so that offset walks fewer than yamlMarkStride characters from one. It
+// reads the line once, on the first column past the stride.
+func (r *yamlRanger) columnMarks(line int) []int {
+	if marks, ok := r.marks[line]; ok {
+		return marks
+	}
+	var marks []int
+	for i, n := r.starts[line-1], 0; ; n++ {
+		if n%yamlMarkStride == 0 {
+			marks = append(marks, i)
+		}
+		if i >= len(r.src) || yamlBreak(r.src, i) > 0 {
+			break
+		}
+		r.steps++
+		_, size := utf8.DecodeRune(r.src[i:])
+		i += size
+	}
+	if r.marks == nil {
+		r.marks = map[int][]int{}
+	}
+	r.marks[line] = marks
+	return marks
 }
 
 func (r *yamlRanger) scalar(n *yaml.Node) (core.SourceRange, string) {
