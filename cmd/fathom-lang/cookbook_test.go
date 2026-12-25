@@ -765,6 +765,11 @@ exit "$rc"
 				t.Errorf("delta-cue: %s", out)
 			}
 		}},
+		"delta-cue-folders": {0, "delta-cue", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"new_file": "new/a.cue"`) || !strings.Contains(out, `"class": "breaking"`) {
+				t.Errorf("delta-cue-folders: %s", out)
+			}
+		}},
 		"gitlab-pipeline": {0, "", "text", func(t *testing.T, out, _ string) {
 			var d gitlabReport
 			if err := json.Unmarshal([]byte(out), &d); err != nil || d.GitLabPipeline == nil {

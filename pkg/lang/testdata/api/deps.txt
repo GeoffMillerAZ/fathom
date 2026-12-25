@@ -156,6 +156,11 @@ var ErrNeedsInput = errors.New("needs: invalid input")
 
 FUNCTIONS
 
+func CUEImports(ctx context.Context, repo fs.FS, name string, src []byte) (map[string][]string, []string)
+    CUEImports reads what one CUE file of repo imports: the files each
+    import path reaches, and the paths that are not resolved. It is what
+    cue.DiffSchemaPackages follows imports with. Provisional.
+
 func LockfileFormat(name string) string
     LockfileFormat is "npm" or "cargo" for the path of a lockfile DiffLockfiles
     reads, and empty for any other path.

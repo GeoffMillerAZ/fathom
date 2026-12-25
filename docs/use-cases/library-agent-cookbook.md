@@ -1307,7 +1307,21 @@ old=$(mktemp) && printf '#X: {a: int}\n' > "$old"
 printf '#X: {a: int, b: int}\n' | fathom-lang delta -schema -path schema.cue "$old" -
 ```
 
-Everything else reads `unknown` with a `reason`: `no_counterexample`, `incomplete_value`, `read_limit`, `unproven-construct` (the definition uses something the proof does not read, such as a call, a comprehension, a pattern constraint or a cycle) or `outside_definition` (a top-level declaration outside the exported definitions differs, or an embedding or comprehension may declare a definition that one side does not write as a field). A file with a `syntax_error` or an import that cannot be loaded (`load_failed`) makes `state` unknown and exits 1. Only builtin imports are loaded. The counterexample holds values and is never printed. The output validates against `fathom-lang schema delta-cue`.
+Everything else reads `unknown` with a `reason`: `no_counterexample`, `incomplete_value`, `read_limit`, `unproven-construct` (the definition uses something the proof does not read, such as a call, a comprehension, a pattern constraint or a cycle) or `outside_definition` (a top-level declaration outside the exported definitions differs, or an embedding or comprehension may declare a definition that one side does not write as a field). A file with a `syntax_error` or an import that cannot be loaded (`load_failed`) makes `state` unknown and exits 1. For two files, only builtin imports are loaded. The counterexample holds values and is never printed. The output validates against `fathom-lang schema delta-cue`.
+
+## Did a change to a CUE package of several files break a definition?
+
+Give `delta -schema` (provisional) two folders below `-root`. The files of one package in each folder are read as one instance, with the files of the folders above it up to the module root. Imports inside the module are read from the tree, and nothing is read from the network. Each definition names its `old_file` and `new_file`. One folder beside one file is a usage error.
+
+```sh recipe=delta-cue-folders
+root=$(mktemp -d) && mkdir "$root/old" "$root/new"
+printf 'package s\n#X: {a: int}\n' > "$root/old/a.cue"
+printf 'package s\n#X: {a: int}\n' > "$root/new/a.cue"
+printf 'package s\n#X: {b: int}\n' > "$root/new/b.cue"
+fathom-lang delta -schema -root "$root" old new
+```
+
+A file that could not be read is listed in `unread` with its side and reason: `syntax_error`, `read_limit`, `load_failed` (an import outside the tree, or an entry that is not a regular file), `build_tag` or `package_choice` (two packages in the folder). A definition that could be touched by it reads `unknown`. A file that does not parse can declare any name, so then every definition of its package does.
 
 ## Maintained
 

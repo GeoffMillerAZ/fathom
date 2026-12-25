@@ -29,20 +29,31 @@ func Option() lang.Option
 
 TYPES
 
+type ImportReader func(ctx context.Context, repo fs.FS, name string, src []byte) (targets map[string][]string, unresolved []string)
+    ImportReader says which files each import path of one file reaches,
+    and which paths are not resolved. deps.CUEImports is one. It is passed in
+    because this package cannot import pkg/lang/deps without a cycle.
+
 type SchemaChange = cuelang.SchemaChange
     SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
-    two CUE schema files.
+    two CUE schema files or folders.
 
 type SchemaDiff = cuelang.SchemaDiff
     SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
-    two CUE schema files.
+    two CUE schema files or folders.
 
 func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff
     DiffSchema says for each exported definition of before whether data it
     accepted is still accepted by after. A break carries a counterexample.
     An unchanged definition is safe. Anything else is unknown with its reason.
 
+func DiffSchemaPackages(ctx context.Context, before, after fs.FS, beforeDir, afterDir string, imports ImportReader) SchemaDiff
+    DiffSchemaPackages is DiffSchema over the package written in two folders,
+    each a slash path in its repository. Imports inside the module are read
+    from the same repository through imports, and are unknown when it is nil.
+    Nothing is read from the network.
+
 type SchemaUnread = cuelang.SchemaUnread
     SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of
-    two CUE schema files.
+    two CUE schema files or folders.
 

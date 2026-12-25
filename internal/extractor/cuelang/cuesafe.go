@@ -84,6 +84,9 @@ func (r *proofReader) opaque(e ast.Expr) *proofShape {
 // definition is the value of the one declaration of an exported definition.
 func (r *proofReader) definition(name string) *proofShape {
 	decls := r.side.defs[name]
+	if r.side.merge && len(decls) > 1 {
+		decls = mergeStructs(decls)
+	}
 	if len(decls) != 1 || r.path[name] {
 		return &proofShape{kind: shapeOpaque}
 	}
@@ -97,6 +100,24 @@ func (r *proofReader) definition(name string) *proofShape {
 	r.path[name] = true
 	defer delete(r.path, name)
 	return r.read(f.Value)
+}
+
+// mergeStructs reads plain closed structs written for one definition as the one struct cue unifies them to.
+// Anything else is returned as it is.
+func mergeStructs(decls []ast.Decl) []ast.Decl {
+	merged := &ast.StructLit{}
+	for _, d := range decls {
+		f, ok := d.(*ast.Field)
+		if !ok || f.Constraint != token.ILLEGAL || f.Alias != nil {
+			return decls
+		}
+		body, ok := f.Value.(*ast.StructLit)
+		if !ok || slices.ContainsFunc(body.Elts, func(e ast.Decl) bool { _, open := e.(*ast.Ellipsis); return open }) {
+			return decls
+		}
+		merged.Elts = append(merged.Elts, body.Elts...)
+	}
+	return []ast.Decl{&ast.Field{Label: decls[0].(*ast.Field).Label, Value: merged}}
 }
 
 func (r *proofReader) read(e ast.Expr) *proofShape {

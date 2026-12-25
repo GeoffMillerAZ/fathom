@@ -81,3 +81,33 @@ func TestDeltaSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestDeltaSchemaFolders(t *testing.T) {
+	root := t.TempDir()
+	for name, src := range map[string]string{
+		"old/a.cue": "package s\n#X: {a: int}\n",
+		"new/a.cue": "package s\n#X: {a: int}\n",
+		"new/b.cue": "package s\n#X: {b: \"secret\"}\n#Y: int\n",
+	} {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	valid := validator(t, "delta-cue")
+	out, stderr, code := runCmd(t, "delta", "-schema", "-root", root, "old", "new")
+	if code != 0 || valid([]byte(out)) != nil || !strings.Contains(out, `"old_file": "old/a.cue"`) || !strings.Contains(out, `"new_file": "new/a.cue"`) {
+		t.Fatalf("exit %d: %s %v\n%s", code, stderr, valid([]byte(out)), out)
+	}
+	if strings.Contains(out, "secret") || strings.Contains(out, root) {
+		t.Errorf("output carries a value or the root: %s", out)
+	}
+	if again, _, _ := runCmd(t, "delta", "-schema", "-root", root, "old", "new"); again != out {
+		t.Errorf("rerun differs:\n%s", again)
+	}
+	if _, _, code := runCmd(t, "delta", "-schema", "-root", root, "old", "new/a.cue"); code != 2 {
+		t.Errorf("a folder and a file: exit %d", code)
+	}
+}

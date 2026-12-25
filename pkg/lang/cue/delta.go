@@ -6,7 +6,7 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/extractor/cuelang"
 )
 
-// SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of two CUE schema files.
+// SchemaDiff, SchemaUnread and SchemaChange are the provisional comparison of two CUE schema files or folders.
 type (
 	SchemaDiff   = cuelang.SchemaDiff
 	SchemaUnread = cuelang.SchemaUnread

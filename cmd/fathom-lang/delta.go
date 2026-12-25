@@ -22,6 +22,7 @@ type deltaInput struct {
 	Stdin   []byte
 	Schema  bool
 	Params  bool
+	Folders bool // -schema over two CUE folders
 }
 
 type deltaReport struct {
@@ -44,7 +45,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	fs := flag.NewFlagSet("delta", flag.ContinueOnError)
 	root := fs.String("root", ".", "directory the paths are relative to")
 	logical := fs.String("path", "", "logical path for stdin")
-	schema := fs.Bool("schema", false, "compare two GraphQL schema documents, or two CUE files")
+	schema := fs.Bool("schema", false, "compare two GraphQL schema documents, two CUE files or two CUE folders")
 	parameters := fs.Bool("parameters", false, "also compare the parameters of Python, JavaScript and TypeScript functions")
 	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
 	if err := fs.Parse(args); err != nil {
@@ -80,6 +81,11 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 			return fmt.Errorf("reading stdin: %w", err)
 		}
 	}
+	if *schema {
+		if input.Folders, err = schemaFolders(rootAbs, input); err != nil {
+			return err
+		}
+	}
 	_, shown, _ := resolvePath(rootAbs, input.Logical)
 	payload, err := json.Marshal(input)
 	if err != nil {
@@ -95,7 +101,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 				report := deltaReport{SchemaVersion: schemaVersion, Error: reason,
 					DeltaDoc: view.DeltaDoc{Path: path, Partial: true, Entries: []view.DeltaDocEntry{}, Residuals: []view.DeltaDocResidual{}}}
 				result := &deltaChildResult{Report: report}
-				if input.Schema && isCUEDelta(input) {
+				if input.Schema && (input.Folders || isCUEDelta(input)) {
 					result.CUE = &cueDeltaReport{SchemaVersion: schemaVersion, Path: path, Error: reason,
 						SchemaDiff: cue.SchemaDiff{State: cue.SchemaUnknown}}
 				} else if input.Schema {
@@ -159,6 +165,10 @@ func runDeltaChild(ctx context.Context, root string, memory uint64, in io.Reader
 				return entry[*deltaChildResult]{}, errors.New("invalid delta request")
 			}
 			_, shown, classified := resolvePath(root, input.Logical)
+			if input.Folders {
+				return entry[*deltaChildResult]{Path: shown,
+					Result: &deltaChildResult{CUE: readCUEFolderDelta(ctx, root, shown, input)}}, ctx.Err()
+			}
 			if input.Schema && isCUEDelta(input) {
 				return entry[*deltaChildResult]{Path: shown,
 					Result: &deltaChildResult{CUE: readCUEDelta(ctx, root, shown, input)}}, ctx.Err()

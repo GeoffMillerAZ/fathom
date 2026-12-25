@@ -53,6 +53,30 @@ type cueFile struct {
 
 func init() { admissions["cue"] = measured }
 
+// CUEImports reads what one CUE file of repo imports: the files each import path reaches, and the paths that are
+// not resolved. It is what cue.DiffSchemaPackages follows imports with. Provisional.
+func CUEImports(ctx context.Context, repo fs.FS, name string, src []byte) (map[string][]string, []string) {
+	r, err := New()
+	if err != nil {
+		return nil, nil
+	}
+	read, err := r.ReadFile(ctx, repo, Input{Path: name, Dialect: "cue"}, src)
+	if err != nil {
+		return nil, nil
+	}
+	targets := map[string][]string{}
+	var unresolved []string
+	for _, row := range Rows(read) {
+		switch {
+		case row.Kind == RowEdge && row.Edge.Kind == KindImport:
+			targets[row.Edge.Raw] = append(targets[row.Edge.Raw], row.Edge.To)
+		case row.Kind == RowUnknown && row.Unknown.Raw != "":
+			unresolved = append(unresolved, row.Unknown.Raw)
+		}
+	}
+	return targets, unresolved
+}
+
 // cueBody blanks the comment lines that open a file, keeping line numbers. The
 // Reader skips a file marked generated, and a generated package is still built.
 func cueBody(src []byte) []byte {

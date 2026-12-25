@@ -27,9 +27,10 @@ type SchemaDiff struct {
 	Changes []SchemaChange `json:"changes"`
 }
 
-// SchemaUnread is one file that was not read: before or after, and why.
+// SchemaUnread is one file that was not read: before or after, and why. File is set for a file of a folder.
 type SchemaUnread struct {
 	Side   string `json:"side"`
+	File   string `json:"file,omitempty"`
 	Reason string `json:"reason"`
 }
 
@@ -41,7 +42,9 @@ type SchemaChange struct {
 	Class   string `json:"class"`
 	Type    string `json:"type,omitempty"`
 	Field   string `json:"field,omitempty"`
+	OldFile string `json:"old_file,omitempty"` // set for folders only
 	OldLine int    `json:"old_line,omitempty"`
+	NewFile string `json:"new_file,omitempty"`
 	NewLine int    `json:"new_line,omitempty"`
 	Reason  string `json:"reason,omitempty"`
 	Witness []byte `json:"-"`
@@ -68,6 +71,14 @@ type deltaSide struct {
 	decls map[string][]ast.Decl // every other named top-level declaration, imports included
 	loose []ast.Decl            // embeddings, comprehensions, patterns: they can touch any definition
 	free  map[*ast.Ident]bool   // identifiers the file does not resolve
+
+	// Set for a package of several files only.
+	imports     map[*ast.ImportSpec]*deltaSide // imports of other folders
+	files       []*ast.File
+	file        map[ast.Decl]string
+	unreadNames map[string]bool // names an unread file declares
+	unreadAll   bool            // an unread file could declare any name
+	merge       bool            // a definition may be written as several structs
 }
 
 // DiffSchema says for each exported definition of before whether data it accepted is still accepted by after.
@@ -85,7 +96,10 @@ func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff {
 	if len(unread) > 0 {
 		return SchemaDiff{State: SchemaUnknown, Unread: unread}
 	}
-	old, new := sides[0], sides[1]
+	return compareSides(ctx, cc, sides[0], sides[1])
+}
+
+func compareSides(ctx context.Context, cc *cue.Context, old, new deltaSide) SchemaDiff {
 	changes := []SchemaChange{}
 	names := slices.Sorted(maps.Keys(old.defs))
 	for name := range new.defs {
@@ -93,13 +107,25 @@ func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff {
 			names = append(names, name)
 		}
 	}
+	for _, unread := range []map[string]bool{old.unreadNames, new.unreadNames} {
+		for name := range unread {
+			if strings.HasPrefix(name, "#") {
+				names = append(names, name)
+			}
+		}
+	}
 	slices.Sort(names)
+	names = slices.Compact(names)
 	for _, name := range names {
 		if ctx.Err() != nil {
 			return SchemaDiff{State: SchemaUnknown}
 		}
-		c := SchemaChange{Type: name, OldLine: declLine(old.defs[name]), NewLine: declLine(new.defs[name])}
+		c := SchemaChange{Type: name, OldLine: declLine(old.defs[name]), NewLine: declLine(new.defs[name]),
+			OldFile: old.declFile(name), NewFile: new.declFile(name)}
+		hidden := old.unreadAll || new.unreadAll || old.unreadNames[name] || new.unreadNames[name]
 		switch {
+		case hidden && (old.defs[name] == nil || new.defs[name] == nil):
+			c.Kind, c.Class, c.Reason = "DEFINITION_UNKNOWN", SchemaUnknown, "incomplete_value"
 		// An embedding or comprehension may declare the name the other side writes as a field.
 		case new.defs[name] == nil && len(new.loose) > 0, old.defs[name] == nil && len(old.loose) > 0:
 			c.Kind, c.Class, c.Reason = "DEFINITION_UNKNOWN", SchemaUnknown, "outside_definition"
@@ -113,11 +139,11 @@ func DiffSchema(ctx context.Context, before, after []byte) SchemaDiff {
 		changes = append(changes, c)
 		for _, path := range c.defaults {
 			changes = append(changes, SchemaChange{Kind: "default-changed", Class: "safe", Type: name, Field: path,
-				OldLine: c.OldLine, NewLine: c.NewLine})
+				OldFile: c.OldFile, OldLine: c.OldLine, NewFile: c.NewFile, NewLine: c.NewLine})
 		}
 		changes[len(changes)-1-len(c.defaults)].defaults = nil
 	}
-	if outsideSyntax(old) != outsideSyntax(new) {
+	if !old.unreadAll && !new.unreadAll && outsideSyntax(old) != outsideSyntax(new) {
 		changes = append(changes, SchemaChange{Kind: "TOP_LEVEL_CHANGED", Class: SchemaUnknown, Reason: "outside_definition"})
 	}
 	return SchemaDiff{State: SchemaCompared, Changes: changes}
@@ -154,33 +180,45 @@ func readDeltaSide(cc *cue.Context, src []byte) (deltaSide, string) {
 		side.free[id] = true
 	}
 	for _, d := range f.Decls {
-		switch x := d.(type) {
-		case *ast.Package, *ast.ImportDecl, *ast.CommentGroup, *ast.Attribute:
-		case *ast.Field:
-			label := x.Label
-			if a, ok := label.(*ast.Alias); ok {
-				label, _ = a.Expr.(ast.Label)
-			}
-			name, _, err := ast.LabelName(label)
-			id, isIdent := label.(*ast.Ident)
-			switch {
-			case err != nil:
-				side.loose = append(side.loose, d)
-			case isIdent && strings.HasPrefix(id.Name, "#"):
-				side.defs[name] = append(side.defs[name], d)
-			default:
-				side.decls[name] = append(side.decls[name], d)
-			}
-		case *ast.LetClause:
-			side.decls[x.Ident.Name] = append(side.decls[x.Ident.Name], d)
-		case *ast.Alias:
-			side.decls[x.Ident.Name] = append(side.decls[x.Ident.Name], d)
-		default:
-			side.loose = append(side.loose, d)
-		}
+		side.add(d)
 	}
 	side.value = cc.CompileBytes(src)
 	return side, ""
+}
+
+// add files one top-level declaration under the name it declares.
+func (s *deltaSide) add(d ast.Decl) {
+	switch x := d.(type) {
+	case *ast.Package, *ast.ImportDecl, *ast.CommentGroup, *ast.Attribute:
+	case *ast.Field:
+		label := x.Label
+		if a, ok := label.(*ast.Alias); ok {
+			label, _ = a.Expr.(ast.Label)
+		}
+		name, _, err := ast.LabelName(label)
+		id, isIdent := label.(*ast.Ident)
+		switch {
+		case err != nil:
+			s.loose = append(s.loose, d)
+		case isIdent && strings.HasPrefix(id.Name, "#"):
+			s.defs[name] = append(s.defs[name], d)
+		default:
+			s.decls[name] = append(s.decls[name], d)
+		}
+	case *ast.LetClause:
+		s.decls[x.Ident.Name] = append(s.decls[x.Ident.Name], d)
+	case *ast.Alias:
+		s.decls[x.Ident.Name] = append(s.decls[x.Ident.Name], d)
+	default:
+		s.loose = append(s.loose, d)
+	}
+}
+
+func (s deltaSide) declFile(name string) string {
+	if len(s.defs[name]) == 0 {
+		return ""
+	}
+	return s.file[s.defs[name][0]]
 }
 
 func declLine(decls []ast.Decl) int {
@@ -216,28 +254,101 @@ func outsideSyntax(s deltaSide) string {
 	return strings.Join(parts, "") + declSyntax(s.loose)
 }
 
-// closure is the definition and every declaration it references by name. unread says that one of them names
-// something the file does not declare.
+// closure is the definition and every declaration it references by name, across imported folders. unread says
+// that one of them names something that was not read.
 func (s deltaSide) closure(name string) (decls []ast.Decl, unread bool) {
-	seen := map[string]bool{name: true}
-	queue := append(slices.Clone(s.defs[name]), s.loose...)
-	for i := 0; i < len(queue); i++ {
-		ast.Walk(queue[i], func(n ast.Node) bool {
-			id, ok := n.(*ast.Ident)
-			if !ok {
-				return true
+	w := &deltaWalk{seen: map[deltaName]bool{}}
+	w.name(&s, name)
+	w.all(&s, s.loose)
+	return w.run()
+}
+
+// reachesUnread says that d, or a declaration it references, names something that was not read.
+func (s *deltaSide) reachesUnread(d ast.Decl) bool {
+	w := &deltaWalk{seen: map[deltaName]bool{}}
+	w.all(s, []ast.Decl{d})
+	_, unread := w.run()
+	return unread
+}
+
+type deltaName struct {
+	side *deltaSide
+	name string
+}
+
+type deltaWalk struct {
+	sides  []*deltaSide // the side each queued declaration is read in
+	queue  []ast.Decl
+	seen   map[deltaName]bool
+	unread bool
+}
+
+func (w *deltaWalk) all(s *deltaSide, decls []ast.Decl) {
+	for _, d := range decls {
+		w.sides, w.queue = append(w.sides, s), append(w.queue, d)
+	}
+}
+
+// name queues what declares name in s, and says whether anything does.
+func (w *deltaWalk) name(s *deltaSide, name string) bool {
+	w.unread = w.unread || s.unreadAll || s.unreadNames[name]
+	next := append(slices.Clone(s.defs[name]), s.decls[name]...)
+	if key := (deltaName{s, name}); len(next) > 0 && !w.seen[key] {
+		w.seen[key] = true
+		w.all(s, next)
+	}
+	return len(next) > 0
+}
+
+// member queues one name of an imported package, or all of it.
+func (w *deltaWalk) member(s *deltaSide, name string) {
+	w.unread = w.unread || s.unreadAll
+	if key := (deltaName{side: s}); !w.seen[key] {
+		w.seen[key] = true
+		w.all(s, s.loose)
+	}
+	if name != "" {
+		w.unread = !w.name(s, name) && len(s.loose) == 0 || w.unread
+		return
+	}
+	w.unread = w.unread || len(s.unreadNames) > 0
+	for _, names := range []map[string][]ast.Decl{s.defs, s.decls} {
+		for _, n := range slices.Sorted(maps.Keys(names)) {
+			w.name(s, n)
+		}
+	}
+}
+
+func (w *deltaWalk) run() ([]ast.Decl, bool) {
+	for i := 0; i < len(w.queue); i++ {
+		s := w.sides[i]
+		imported := func(e ast.Expr) *deltaSide {
+			if id, ok := e.(*ast.Ident); ok {
+				if spec, ok := id.Node.(*ast.ImportSpec); ok {
+					return s.imports[spec]
+				}
 			}
-			next := append(slices.Clone(s.defs[id.Name]), s.decls[id.Name]...)
-			if len(next) == 0 {
-				unread = unread || s.free[id] && !predeclared(id.Name)
-			} else if !seen[id.Name] {
-				seen[id.Name] = true
-				queue = append(queue, next...)
+			return nil
+		}
+		ast.Walk(w.queue[i], func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.SelectorExpr:
+				if from := imported(x.X); from != nil {
+					name, _, _ := ast.LabelName(x.Sel)
+					w.member(from, name)
+					return false
+				}
+			case *ast.Ident:
+				if from := imported(x); from != nil {
+					w.member(from, "")
+				} else if !w.name(s, x.Name) {
+					w.unread = w.unread || s.free[x] && !predeclared(x.Name)
+				}
 			}
 			return true
 		}, nil)
 	}
-	return queue, unread
+	return w.queue, w.unread
 }
 
 func predeclared(name string) bool {

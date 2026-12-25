@@ -1069,14 +1069,17 @@ export interface DeltaCue_SchemaChange {
   "class": "breaking" | "safe" | "unknown";
   "field"?: string;
   "kind": string;
+  "new_file"?: string;
   "new_line"?: number;
+  "old_file"?: string;
   "old_line"?: number;
   "reason"?: "no_counterexample" | "incomplete_value" | "read_limit" | "outside_definition" | "unproven-construct";
   "type"?: string;
 }
 
 export interface DeltaCue_SchemaUnread {
-  "reason": "syntax_error" | "load_failed" | "read_limit";
+  "file"?: string;
+  "reason": "syntax_error" | "load_failed" | "read_limit" | "package_choice" | "build_tag";
   "side": "before" | "after";
 }
 

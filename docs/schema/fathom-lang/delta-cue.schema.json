@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/delta-cue.schema.json",
-  "title": "fathom-lang delta -schema document for CUE files (provisional)",
+  "title": "fathom-lang delta -schema document for CUE files and folders (provisional)",
   "type": "object",
   "properties": {
     "schema_version": {
@@ -59,11 +59,17 @@
             "after"
           ]
         },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
         "reason": {
           "enum": [
             "syntax_error",
             "load_failed",
-            "read_limit"
+            "read_limit",
+            "package_choice",
+            "build_tag"
           ]
         }
       },
@@ -93,6 +99,14 @@
         },
         "field": {
           "type": "string"
+        },
+        "old_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "new_file": {
+          "type": "string",
+          "minLength": 1
         },
         "old_line": {
           "type": "integer",

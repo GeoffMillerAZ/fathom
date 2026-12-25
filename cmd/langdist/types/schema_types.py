@@ -1072,14 +1072,17 @@ DeltaCue_SchemaChange = TypedDict("DeltaCue_SchemaChange", {
     "class": Literal["breaking", "safe", "unknown"],
     "field": NotRequired[str],
     "kind": str,
+    "new_file": NotRequired[str],
     "new_line": NotRequired[int],
+    "old_file": NotRequired[str],
     "old_line": NotRequired[int],
     "reason": NotRequired[Literal["no_counterexample", "incomplete_value", "read_limit", "outside_definition", "unproven-construct"]],
     "type": NotRequired[str],
 })
 
 DeltaCue_SchemaUnread = TypedDict("DeltaCue_SchemaUnread", {
-    "reason": Literal["syntax_error", "load_failed", "read_limit"],
+    "file": NotRequired[str],
+    "reason": Literal["syntax_error", "load_failed", "read_limit", "package_choice", "build_tag"],
     "side": Literal["before", "after"],
 })
 

@@ -64,7 +64,7 @@ The `hazards` section of `fathom-lang review` (provisional) names widened workfl
 
 `fathom-lang extract -git DIR -rev REV` and `fathom-lang treedelta -git DIR A B` (provisional) read revisions from the object store of a repository with no git binary and no daemon. They have no MCP tool.
 
-`fathom-lang delta -schema OLD NEW` (provisional) compares two GraphQL schema documents or two CUE files. It has no MCP tool.
+`fathom-lang delta -schema OLD NEW` (provisional) compares two GraphQL schema documents, two CUE files or two CUE folders. It has no MCP tool.
 
 `fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line or that a file imports a target with yes, no or unknown. It has no MCP tool.
 `fathom-lang splice` (experimental) merges the base, ours and theirs of one Go file by symbol. It prints the merged bytes, or exits 1 with a reason. It has no MCP tool.
