@@ -745,6 +745,7 @@ exit "$rc"
 				}
 			}
 		}},
+		"links-brief":   {0, "links-brief", "json", nil},
 		"links":         {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
 		"link-operands": {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
 		"inventory":     {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},

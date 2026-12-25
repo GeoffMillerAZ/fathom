@@ -62,7 +62,7 @@ func TestHelpNamesEveryVerb(t *testing.T) {
 
 func TestHelpVerbHoldsSynopsisAndParagraph(t *testing.T) {
 	got := verbHelp("occurrences")
-	for _, want := range []string{"  fathom-lang occurrences [-root DIR] -of PATH#NAME\n", "\nfathom-lang occurrences (provisional)", "With -of PATH#NAME"} {
+	for _, want := range []string{"  fathom-lang occurrences [-root DIR] [-brief] -of PATH#NAME\n", "\nfathom-lang occurrences (provisional)", "With -of PATH#NAME"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("lacks %q in:\n%s", want, got)
 		}
