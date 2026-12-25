@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -55,6 +56,8 @@ func TestCUEEmbedDeps(t *testing.T) {
 		outside     = deps.UnknownOutsideTree
 		missing     = deps.UnknownMissingConfig
 	)
+	// CUE 0.16 refuses these forms: two equal attributes on a field, and an attribute in a struct that is no field's.
+	since17 := []string{"two", "declaration", "nested places"}
 	cases := []struct {
 		name, src string
 		want      []string
@@ -130,15 +133,21 @@ func TestCUEEmbedDeps(t *testing.T) {
 		}
 	}
 	cue, _ := exec.LookPath("cue")
+	before17 := false
 	if cue != "" {
 		version, _ := exec.Command(cue, "version").Output()
 		first, _, _ := strings.Cut(string(version), "\n")
 		t.Log("oracle:", first)
+		before17 = regexp.MustCompile(`\bv0\.(?:[0-9]|1[0-6])\.`).MatchString(first)
 	}
 	for _, c := range cases {
 		repo := maps.Clone(base)
 		repo["p/e.cue"] = file(c.src)
 		check(c.name, repo, c.src, c.want, c.code)
+		if before17 && slices.Contains(since17, c.name) {
+			t.Logf("%s: needs cue v0.17, not compared", c.name)
+			continue
+		}
 		if cue != "" && c.code == "" {
 			if native := cueEmbedNative(t, cue, repo); !slices.Equal(native, c.want) {
 				t.Errorf("%s: cue reads %v, want %v", c.name, native, c.want)

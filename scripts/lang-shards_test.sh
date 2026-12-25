@@ -96,6 +96,26 @@ for pkg in cmd/fathom cmd/fathom-lang; do
   [ ! -s "$RAN" ] || fail "a shard started with another package's weights"
 done
 
+# Two parts of cmd/fathom-lang together run every test once, and each runs some.
+export FATHOM_TEST_SHARDS_WEIGHTS="$scratch/fathom-lang.tsv"
+: >"$scratch/parts.ran"
+for k in 1 2; do
+  : >"$RAN"
+  FATHOM_TEST_SHARDS_PART="$k/2" bash "$scripts/test-shards.sh" cmd/fathom-lang >"$scratch/part.out" 2>&1 ||
+    fail "part $k/2 failed: $(cat "$scratch/part.out")"
+  [ -s "$RAN" ] || fail "part $k/2 ran no test"
+  cat "$RAN" >>"$scratch/parts.ran"
+done
+sort "$scratch/parts.ran" | cmp -s "$scratch/want" - || fail "the two parts did not run every listed test exactly once"
+: >"$RAN"
+for bad in 3/2 0/2 1/0 1 x/2 1/; do
+  if FATHOM_TEST_SHARDS_PART="$bad" bash "$scripts/test-shards.sh" cmd/fathom-lang >"$scratch/part.out" 2>&1; then fail "part $bad was accepted"; fi
+done
+if FATHOM_TEST_SHARDS_WEIGHTS="$scratch/fathom.tsv" FATHOM_TEST_SHARDS_PART=1/2 bash "$scripts/test-shards.sh" cmd/fathom >"$scratch/part.out" 2>&1; then
+  fail "a part of cmd/fathom was accepted"
+fi
+[ ! -s "$RAN" ] || fail "a refused part started a shard"
+
 for writer in FATHOM_LX40_NATIVE FATHOM_LX41_OUT FATHOM_LX42_OUT FATHOM_LX42_F205_OUT \
   FATHOM_LX43_OUT FATHOM_LX43_REVISIONS FATHOM_LX43B_OUT; do
   if env "$writer=" bash "$scripts/test-shards.sh" cmd/fathom-lang >"$scratch/writer.out" 2>&1; then
@@ -208,7 +228,8 @@ check_interrupt() {
         exec "bash", $runner, $pkg or die "exec: $!";
     }
     my @shards;
-    for (1 .. 250) {
+    # A minute: in json mode the runner first builds test2json, slow on a fresh runner.
+    for (1 .. 3000) {
         open my $f, "<", $record or die "open signal record: $!";
         @shards = map { / (\d+)$/ ? $1 : () } <$f>;
         last if @shards == 4;
@@ -218,7 +239,7 @@ check_interrupt() {
     my ($runner_status, $live);
     if ($ready) {
         kill "INT", $pid;
-        for (1 .. 100) {
+        for (1 .. 1500) {
             if (!defined($runner_status) && waitpid($pid, WNOHANG) == $pid) {
                 $runner_status = $? >> 8;
             }

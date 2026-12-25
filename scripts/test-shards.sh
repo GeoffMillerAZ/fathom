@@ -26,6 +26,8 @@
 # HOME, state dir, call log and daemon URL; the Go caches stay shared).
 #
 # Env: FATHOM_TEST_SHARDS (standalone cmd/fathom only, default 4);
+# FATHOM_TEST_SHARDS_PART=K/N (cmd/fathom-lang only: plan 4 x N shards, check them
+# all, run every Nth from the Kth, so N machines run each test once);
 # FATHOM_TEST_SHARDS_WEIGHTS (default the selected package's weights file);
 # FATHOM_TEST_SHARDS_TIMEOUT (per shard, default 10m0s);
 # FATHOM_TEST_SHARDS_BIN (a prebuilt test binary that skips the build);
@@ -142,6 +144,15 @@ if [ "$PKG_DIR" = cmd/fathom ]; then
   n="${FATHOM_TEST_SHARDS:-4}"
 fi
 case "$n" in '' | *[!0-9]* | 0) die "FATHOM_TEST_SHARDS must be a positive integer, got '$n'" ;; esac
+part="${FATHOM_TEST_SHARDS_PART:-}" part_k=1 part_n=1
+if [ -n "$part" ]; then
+  [ "$PKG_DIR" = cmd/fathom-lang ] || die "FATHOM_TEST_SHARDS_PART splits cmd/fathom-lang only"
+  part_k="${part%%/*}" part_n="${part#*/}"
+  case "$part" in */*) ;; *) die "FATHOM_TEST_SHARDS_PART must be K/N, got '$part'" ;; esac
+  case "$part_k:$part_n" in *[!0-9:]* | :* | *: | 0:* | *:0) die "FATHOM_TEST_SHARDS_PART must be K/N, got '$part'" ;; esac
+  [ "$part_k" -le "$part_n" ] || die "FATHOM_TEST_SHARDS_PART must be K/N with K at most N, got '$part'"
+  n=$((4 * part_n))
+fi
 weights_file="${FATHOM_TEST_SHARDS_WEIGHTS:-$DEFAULT_WEIGHTS}"
 timeout="${FATHOM_TEST_SHARDS_TIMEOUT:-10m0s}"
 [ -r "$weights_file" ] || die "cannot read weights for $import: $weights_file"
@@ -235,6 +246,14 @@ if ! cmp -s "${scratch}/selected.sorted" "${scratch}/list.sorted"; then
   echo "test-shards: the shards together select other than the test list — a test dropped or run twice (< listed, > selected):" >&2
   diff "${scratch}/list.sorted" "${scratch}/selected.sorted" >&2 || true
   exit 1
+fi
+if [ -n "$part" ]; then
+  mine=""
+  for i in $shards; do
+    [ $(((i - 1) % part_n)) -ne $((part_k - 1)) ] || mine="$mine $i"
+  done
+  shards="$mine"
+  echo "test-shards: part $part: shards$shards of $n, the other parts run the rest"
 fi
 t_listed=$(now)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # test-pkgs_test.sh — scripts/test-pkgs.sh, the package list of `task test`
-# and its TEST_PART split (HK-9). Proves: `parts` names none, shards, lang-shards and every
+# and its TEST_PART split (HK-9). Proves: `parts` names none, shards, every cmd/fathom-lang part and every
 # pkgs:K; a fixture list splits deterministically (whatever order it arrives
 # in) into parts that are disjoint and whose union is the list, by the
 # measured seconds, a package missing from the weights weighing the median;
@@ -29,7 +29,8 @@ export LC_ALL=C
 
 # 1. The parts CI must cover, one per line.
 parts="$(bash "$PKGS" parts)" || fail "parts failed"
-want="$(printf '%s\n' none shards lang-shards)"
+want="$(printf '%s\n' none shards lang-shards:1 lang-shards:2)"
+[ "$(bash "$PKGS" lang-count)" = 2 ] || fail "lang-count must print 2"
 n="$(bash "$PKGS" count)" || fail "count failed"
 case "$n" in '' | *[!0-9]* | 0) fail "count printed '$n', want a positive integer" ;; esac
 k=1
@@ -81,6 +82,7 @@ if bash "$PKGS" part "${scratch}/list1" "$weights" 2 0 >/dev/null 2>&1; then fai
 export TEST_PKGS_LIST="${scratch}/list1" TEST_PKGS_WEIGHTS="$weights" TEST_PKGS_PARTS=2
 [ "$(bash "$PKGS" select '')" = "$(cat "${scratch}/list1")" ] || fail "select '' must print the whole formula, in its order"
 [ -z "$(bash "$PKGS" select lang-shards)" ] || fail "select lang-shards must print nothing"
+[ -z "$(bash "$PKGS" select lang-shards:2)" ] || fail "select lang-shards:2 must print nothing"
 printf '%s\n' "$module/cmd/fathom-lang" "$module/cmd/fathom-lang/sub" >"${scratch}/filter"
 [ "$(TEST_PKGS_LIST="${scratch}/filter" bash "$PKGS" select '')" = "$module/cmd/fathom-lang/sub" ] ||
   fail "the formula must exclude only cmd/fathom-lang and preserve its subpackage"
@@ -88,7 +90,7 @@ printf '%s\n' "$module/cmd/fathom-lang" "$module/cmd/fathom-lang/sub" >"${scratc
 [ -z "$(bash "$PKGS" select none)" ] || fail "select none must print nothing"
 [ "$(bash "$PKGS" select pkgs:1)" = "$(cat "${scratch}/p1.1")" ] || fail "select pkgs:1 is not part 1"
 [ "$(bash "$PKGS" select pkgs:2)" = "$(cat "${scratch}/p1.2")" ] || fail "select pkgs:2 is not part 2"
-for bad in pkgs:3 pkgs:0 pkgs: pkgs:x all shard; do
+for bad in pkgs:3 pkgs:0 pkgs: pkgs:x lang-shards:0 lang-shards:3 lang-shards: lang-shards:x all shard; do
   if bash "$PKGS" select "$bad" >/dev/null 2>&1; then fail "select '$bad' must be refused"; fi
 done
 unset TEST_PKGS_LIST TEST_PKGS_WEIGHTS TEST_PKGS_PARTS
@@ -162,7 +164,7 @@ cat >"$repo/scripts/test-shards.sh" <<'STUB'
 #!/usr/bin/env bash
 pkg="$1"
 printf '%s start\n' "$pkg" >>"$SHARD_TRACE"
-printf '%s %s\n' "$pkg" "${FATHOM_TEST_SHARDS:-unset}" >>"$SHARD_COUNTS"
+printf '%s %s\n' "$pkg" "${FATHOM_TEST_SHARDS:-unset}${FATHOM_TEST_SHARDS_PART:+ part $FATHOM_TEST_SHARDS_PART}" >>"$SHARD_COUNTS"
 sleep 0.1
 rc=0
 FATHOM_SHARD_BUILD="$pkg" bash scripts/fathom-go.sh test -race -c "./$pkg" || rc=$?
@@ -236,6 +238,14 @@ done
 [ "$(cat "$SHARD_TRACE")" = "$(printf '%s\n' 'cmd/fathom-lang start' 'cmd/fathom-lang end')" ] ||
   fail "lang-shards ran the wrong package"
 [ ! -s "$VET_TRACE" ] || fail "the vet lines must stay with shards alone"
+cp "$SHARD_COUNTS" "${scratch}/counts.kept"
+: >"$SHARD_COUNTS"
+: >"$SHARD_TRACE"
+(cd "$repo" && task test TEST_PART=lang-shards:2 >"${scratch}/lang-half.out" 2>&1) ||
+  fail "task test TEST_PART=lang-shards:2 failed: $(cat "${scratch}/lang-half.out")"
+[ "$(cat "$SHARD_COUNTS")" = 'cmd/fathom-lang 4 part 2/2' ] || fail "lang-shards:2 must run part 2/2 of cmd/fathom-lang alone: $(cat "$SHARD_COUNTS")"
+[ ! -s "$VET_TRACE" ] || fail "the vet lines must stay with shards alone"
+cp "${scratch}/counts.kept" "$SHARD_COUNTS"
 (cd "$repo" && FATHOM_TEST_SHARDS=6 task test TEST_PART=shards >"${scratch}/fathom-part.out" 2>&1) ||
   fail "task test TEST_PART=shards failed: $(cat "${scratch}/fathom-part.out")"
 [ "$(cat "$SHARD_COUNTS")" = "$(printf '%s\n' 'cmd/fathom-lang 4' 'cmd/fathom 4')" ] ||

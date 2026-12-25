@@ -818,7 +818,8 @@ package and their shard number.
 
 `task test` reads `TEST_PART` for Linux CI. Unset runs the full test step.
 `none` skips it, `shards` runs the tagged vet lines and `cmd/fathom` shards,
-`lang-shards` runs only the `cmd/fathom-lang` shards, and `pkgs:K` runs part K
+`lang-shards` runs only the `cmd/fathom-lang` shards, `lang-shards:K` runs part K of them (CI
+plans eight shards over two jobs), and `pkgs:K` runs part K
 of the remaining packages.
 `scripts/test-pkgs.sh` holds the package formula and splits it by the measured seconds in
 `scripts/test-pkgs.weights.tsv` (refreshed from a green CI run's `ok` lines, as its header says;

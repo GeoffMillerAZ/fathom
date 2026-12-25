@@ -3,7 +3,7 @@
 # (go test -json Elapsed), read by scripts/test-shards.sh to balance its shards; a test
 # missing here weighs the median. Refresh with `task test:weights`.
 TestAbandonedAnswersEndTheChild	0
-TestAgentCookbook	26.32
+TestAgentCookbook	47.27
 TestAnnotateFlaggedFileAnswersUnknown	4.72
 TestAtExitCodes	0.02
 TestAtFlaggedFileAnswersUnknown	0.22
@@ -12,6 +12,7 @@ TestAtPrintsNoSourceText	0.02
 TestAtRangeAndLineForms	0.04
 TestAtReadsEachPathOnce	0.02
 TestAtUsageMarksProvisional	0
+TestBisectGitHistoriesEqualDirectories	36.04
 TestBoundariesCanceledRead	0
 TestBoundariesCommand	0.01
 TestBoundariesDiscoveryKeepsGovernedNonASCIINames	1.06
@@ -25,7 +26,8 @@ TestCapabilitiesDispatchHelpAndMisuse	0
 TestCatalogImportCloudFormationZip	0.01
 TestCatalogImportExportThenContract	0.04
 TestCatalogImportMisuse	0
-TestCheckAndExtractNameTheSameFile	36.42
+TestCheckAndExtractNameTheSameFile	12.11
+TestCheckCUEAgreesWithParser	22.13
 TestCheckDiagnosticsAndStrictExit	2.48
 TestCheckJSONCUnterminatedBlockComment	1.23
 TestCheckJSONGolden	1.24
@@ -33,12 +35,13 @@ TestCheckKeepsUncappedGoDiagnosticCount	1.2
 TestCheckMeasuredPartialFindingsStayAdvisory	1.95
 TestCheckNeedsTreeContext	5.03
 TestCheckRecyclesTheChildWhenTheSecondReadIsAbandoned	1.38
+TestCheckRustGradedAgainstRustc	10.73
 TestCheckSIGINTKeepsCompletedRows	0.21
 TestCheckSecondReadOperationalIsNotATreeVerdict	4.12
-TestCheckUnmeasuredRingOneSyntax	15.4
+TestCheckUnmeasuredRingOneSyntax	16.09
 TestCheckUnobservedAndCapped	2.12
 TestCheckWaitingForLaterSyntaxPopulation	2
-TestCheckWithheldGrammarIsAdvisory	9.22
+TestCheckWithheldGrammarIsAdvisory	12.17
 TestClosureConfiguredGoScope	0.05
 TestClosureDOTStatesDepsKinds	0
 TestClosureDepsKindsDefaultIsLoadArcs	0.01
@@ -49,7 +52,7 @@ TestClosureDepthFrontierDirectoryPreventsCompleteCLI	0
 TestClosureDepthFrontierUnknownPreventsCompleteCLI	0
 TestClosureExpandsUnconditionalGoPackages	0.04
 TestClosureHonoursGoKindCompleteness	0.01
-TestClosureLinksFeeder	4.22
+TestClosureLinksFeeder	12.11
 TestClosureNativeAgreement	0
 TestClosureOrderEdges	2.1
 TestClosureOverRequiredJSONStopsNoImportClosure	0.03
@@ -58,7 +61,7 @@ TestClosureShowsGoRuntimeImportInJSONAndDOT	0
 TestClosureSkippedSymlinkStopsReverse	0
 TestClosureStopsAtDirectory	0.01
 TestClosureThroughUnknownIsIncompleteCLI	0.01
-TestCommentInSignatureOtherDialects	16.49
+TestCommentInSignatureOtherDialects	8.94
 TestCommentInSignatureStaysOutOfWindowAndSkeleton	6.37
 TestConfiguredGoClosureDirectories	0.03
 TestConfiguredGoClosureFileSeeds	0.04
@@ -110,14 +113,18 @@ TestDepsWithoutRowsUnchanged	0
 TestDialectsPrintsJSON	0.22
 TestDispatchVerbsReader	0
 TestDocTextsMatchBehavior	0
+TestDossierChecksPathsInByteOrder	11.73
+TestDossierIsTheSameElsewhereAndChangesWithAFile	21.72
+TestDossierSectionsAreTheVerbsOutput	12.28
 TestEmptyDialectSymbolsGetNoUnmodelledStop	0
 TestExecutedLogControls	0
 TestExistingResolutionExportsEncoding	0
 TestExtractAbsolutePathsAndPerFileErrors	1.29
 TestExtractPrintsJSON	2.41
+TestExtractResultCache	11.76
 TestExtractSiblings	3.68
 TestExtractWithoutRowsIsNested	2.01
-TestFactsComposesTheSourceViews	19.21
+TestFactsComposesTheSourceViews	15.37
 TestFactsEmptyTreeAndUsage	0.07
 TestFactsGuideExamplesMatchProofFixtures	0
 TestFactsKeepsDependenciesWhenOneTreePathIsRefused	1.92
@@ -177,6 +184,8 @@ TestGraphVerbsOutsideTreeScalarEqualsCommitOne	0.01
 TestGraphVerbsReportTreeComplete	0.01
 TestGraphVerbsSchemas	2.23
 TestGraphVerbsTreeLimitsDisclosed	0
+TestInProcessEqualsSupervised	124.24
+TestInProcessParserBomb	106.14
 TestInstallPathsCarryFathomLang	0
 TestInventoryCommandDisclosesIncompleteTree	0.9
 TestInventoryCommandKeepsDeclaredConstraints	2.57
@@ -186,6 +195,7 @@ TestInventoryKeepsMultilineAndMergedInputFacts	2.61
 TestInventoryProviderWithoutSourceUsesImpliedAddress	1.38
 TestInventoryRefusesUnwrittenAndLocalInputs	3.79
 TestInventorySchemaRequiresSourceAndConstraint	0.04
+TestKeysCatalogCoversEveryEmittedKey	203.72
 TestKubernetesLinksJSONGolden	0.24
 TestKubernetesResourcesJSONGolden	1.08
 TestKustomizeLinksJSONGolden	0.21
@@ -245,6 +255,8 @@ TestNeedsCommandWritten	5.59
 TestNeedsExposureCommand	3.39
 TestNeedsExposureWithheld	1.2
 TestNeedsKilledWidenIsIncomplete	0.1
+TestNoLocalPathInAnyVerb	45.56
+TestNoLocalPathNamesTheFile	10.35
 TestOutlineEqualsViewOutlineOfExtract	2.47
 TestOutlineJSONGolden	1.28
 TestOutlineMaxNodesFlag	1.19
@@ -257,11 +269,13 @@ TestOutlineSkeletonRejectsJSON	0
 TestOutlineSkeletonTreeSitterGolden	3.55
 TestOutlineTextGolden	2.41
 TestOutlineUsageMarksProvisional	0
+TestOverlayAnswersEqualMaterializedTree	17.55
 TestPackFlagReadsASamplePackEndToEnd	3.99
 TestPackFlagRefusesABadPackWhole	0.9
 TestParseDepsKindsTrimsAndDedups	0
 TestParseFlagsAnywhereDashDash	0
 TestParseSize	0
+TestParserBomb	57.54
 TestPathFiltersCommand	0
 TestPathFiltersCoverageMapSchema	0.02
 TestPathFiltersDependencyTargets	0.01
@@ -275,6 +289,7 @@ TestPathFiltersUnreadableInventory	0
 TestPathsAndCyclesDepsKinds	0.01
 TestPathsDuplicateKeyAndIsolatedJobCLI	0.37
 TestPathsEndpointUnknownPreventsCompleteCLI	0
+TestRecipeGraphEqualsClosureSQLite	19.04
 TestResourcesAbandonedAnswersEndTheChild	0
 TestResourcesCarryReadEvidence	1.07
 TestResourcesCarryReadEvidenceOutsideRoot	6.6
@@ -286,8 +301,8 @@ TestResourcesSupervisedOutputEqualsInProcess	3.3
 TestResourcesValuesAreOptIn	2.18
 TestReviewActionPinToNamedRefIsUnknown	0.17
 TestReviewAloneKeepsTheVerdict	0.42
-TestReviewB2ConstructedMoves	6.88
-TestReviewB7LabelledFixtures	14.78
+TestReviewB2ConstructedMoves	9.02
+TestReviewB7LabelledFixtures	18.71
 TestReviewB9CatchesWrongSections	0.27
 TestReviewBinaryEmptyChangeMatchesPrintedSchema	1.16
 TestReviewBinaryOldSideIsNotAbsent	0.18
@@ -308,7 +323,7 @@ TestReviewMovesGroupsModeAndSymlinks	1.88
 TestReviewSectionsEqualSourceViews	0.95
 TestReviewSupervisedLimits	2.74
 TestReviewSyntaxDeadlineStopsE3Alone	2.12
-TestReviewSyntaxFixtures	19.37
+TestReviewSyntaxFixtures	16.5
 TestReviewSyntaxGoVerdictIsTheGoParser	2.81
 TestReviewSyntaxReadsAreBound	1.07
 TestReviewTerraformAttributeClassChange	0.17
@@ -359,10 +374,12 @@ TestSchemaSubcommandGoldensAndPublishedCopies	0.06
 TestSchemaSubcommandMisuse	0
 TestSchemasAcceptGoldens	3.56
 TestSchemasCoverEveryJSONTag	0.01
+TestSeededSecretsAcrossVerbs	258.47
 TestSkeletonKeepsDocChunkHeading	2.5
 TestStalledAcquisitionsEndAtCleanup	0.14
 TestSupervisedChildHonorsSIGINTWithoutParentOwner	0.16
 TestSupervisedFaultCostsOneFileAndTheBatchContinues	6.54
+TestSupervisedLibraryParserBomb	23.04
 TestSupervisedOutputEqualsInProcess	3.78
 TestSupervisedPassesTheSiblingList	2.44
 TestSupervisedRestartsAfterEveryFault	1.55
@@ -388,6 +405,7 @@ TestTreePathRowsRoundTrip	0.22
 TestTreeReadListsAnAbandonedFileWithItsReason	0.13
 TestTreeReadingIsR2sOnRandomReads	0.92
 TestTreeRefusesUnexplainedRead	0
+TestTreeVerbsNameTheLimit	12.97
 TestUnmodelledResolvedReferenceStopsReverse	0
 TestUnmodelledSymbolsAreNotStoppersInReverseOrCycles	4.22
 TestUnmodelledUnresolvedReferenceStopsReverse	0

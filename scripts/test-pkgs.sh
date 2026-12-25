@@ -9,11 +9,13 @@
 #
 #   bash scripts/test-pkgs.sh select PART   the packages TEST_PART=PART runs, one
 #                                           per line: '' (unset) the whole formula
-#                                           in go list's order; shards, lang-shards and none
-#                                           nothing; pkgs:K part K, sorted
+#                                           in go list's order; shards, lang-shards, lang-shards:K and
+#                                           none nothing; pkgs:K part K, sorted
 #   bash scripts/test-pkgs.sh parts         the TEST_PART values CI must run, each
-#                                           once: none, shards, lang-shards, pkgs:1 .. pkgs:N
+#                                           once: none, shards, lang-shards:1 .. lang-shards:M,
+#                                           pkgs:1 .. pkgs:N
 #   bash scripts/test-pkgs.sh count         N, the number of package parts
+#   bash scripts/test-pkgs.sh lang-count    M, the number of cmd/fathom-lang parts
 #   bash scripts/test-pkgs.sh part LIST WEIGHTS N K
 #                                           part K of N of the import paths in
 #                                           LIST, sorted
@@ -39,6 +41,7 @@ export LC_ALL=C
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
 PARTS=2
+LANG_PARTS=2
 DEFAULT_WEIGHTS="${SCRIPT_DIR}/test-pkgs.weights.tsv"
 
 die() {
@@ -87,6 +90,11 @@ select_part() {
   case "$p" in
     '') formula ;;
     shards | lang-shards | none) ;;
+    lang-shards:*)
+      k="${p#lang-shards:}"
+      case "$k" in '' | *[!0-9]* | 0) die "TEST_PART '$p': K must be in 1..$LANG_PARTS" ;; esac
+      [ "$k" -le "$LANG_PARTS" ] || die "TEST_PART '$p': K must be in 1..$LANG_PARTS"
+      ;;
     pkgs:*)
       k="${p#pkgs:}"
       case "$k" in '' | *[!0-9]* | 0) die "TEST_PART '$p': K must be in 1..$n" ;; esac
@@ -102,7 +110,7 @@ select_part() {
       }
       rm -f "$tmp"
       ;;
-    *) die "TEST_PART must be unset, none, shards, lang-shards or pkgs:1..$n, got '$p'" ;;
+    *) die "TEST_PART must be unset, none, shards, lang-shards, lang-shards:1..$LANG_PARTS or pkgs:1..$n, got '$p'" ;;
   esac
 }
 
@@ -152,7 +160,11 @@ case "${1:-}" in
     n="$(parts_n)"
     echo none
     echo shards
-    echo lang-shards
+    k=1
+    while [ "$k" -le "$LANG_PARTS" ]; do
+      echo "lang-shards:$k"
+      k=$((k + 1))
+    done
     k=1
     while [ "$k" -le "$n" ]; do
       echo "pkgs:$k"
@@ -160,6 +172,7 @@ case "${1:-}" in
     done
     ;;
   count) parts_n ;;
+  lang-count) echo "$LANG_PARTS" ;;
   part)
     [ "$#" -eq 5 ] || die "usage: test-pkgs.sh part LIST WEIGHTS N K"
     part "$2" "$3" "$4" "$5"
@@ -169,5 +182,5 @@ case "${1:-}" in
     shift
     weights "$@"
     ;;
-  *) die "usage: test-pkgs.sh select PART | parts | count | part LIST WEIGHTS N K | weights RUN OUT LOG..." ;;
+  *) die "usage: test-pkgs.sh select PART | parts | count | lang-count | part LIST WEIGHTS N K | weights RUN OUT LOG..." ;;
 esac

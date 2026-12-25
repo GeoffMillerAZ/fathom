@@ -11,8 +11,8 @@
 # HK-9: the gate runs as parallel jobs, and runs exactly what one
 # `task validate:unleased` runs. `steps` runs validate:unleased with
 # TEST_PART=none (every dependency step, not the test step); `test` runs the
-# test step in four parts, TEST_PART=shards (the vet line and the
-# cmd/fathom shards), TEST_PART=lang-shards (cmd/fathom-lang shards), and
+# test step in five parts, TEST_PART=shards (the vet line and the
+# cmd/fathom shards), lang-shards:1 and :2 (cmd/fathom-lang shards), and
 # pkgs:1 and pkgs:2 (the other packages, split by measured seconds in
 # scripts/test-pkgs.sh). scripts/ci-jobs_test.sh fails
 # unless these jobs cover each part of scripts/test-pkgs.sh `parts` exactly
@@ -32,6 +32,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # a batch checked on Linux before it reaches main
 
 permissions:
   contents: read
@@ -129,7 +130,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [shards, lang-shards, 'pkgs:1', 'pkgs:2']
+        part: [shards, 'lang-shards:1', 'lang-shards:2', 'pkgs:1', 'pkgs:2']
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

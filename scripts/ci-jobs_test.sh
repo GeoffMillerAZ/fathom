@@ -2,7 +2,7 @@
 # ci-jobs_test.sh — the Linux workflow runs the whole gate, each part once
 # (HK-9). `task test` reads TEST_PART, and scripts/test-pkgs.sh `parts`
 # names the values that together are the whole step: none (validate:unleased's
-# other steps), shards, lang-shards, pkgs:1 .. pkgs:N. This test reads
+# other steps), shards, lang-shards:1 .. lang-shards:M, pkgs:1 .. pkgs:N. This test reads
 # .github/workflows/ci.yml and fails unless its jobs cover every one of them
 # exactly once: a `run: task validate:unleased` with no TEST_PART covers them
 # all, a `run:` line's `TEST_PART=X` covers X, and a matrix `part: [...]`
@@ -230,7 +230,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [shards, lang-shards, 'pkgs:1', 'pkgs:2']
+        part: [shards, 'lang-shards:1', 'lang-shards:2', 'pkgs:1', 'pkgs:2']
     steps:
       - name: Install the pinned gate tools
         run: true
@@ -262,7 +262,12 @@ jobs:
 YML
 # The fixture's matrix must match the real part count.
 n="$(bash "${SCRIPT_DIR}/test-pkgs.sh" count)"
-items="shards, lang-shards"
+items="shards"
+k=1
+while [ "$k" -le "$(bash "${SCRIPT_DIR}/test-pkgs.sh" lang-count)" ]; do
+  items="${items}, 'lang-shards:${k}'"
+  k=$((k + 1))
+done
 k=1
 while [ "$k" -le "$n" ]; do
   items="${items}, 'pkgs:${k}'"
@@ -285,8 +290,8 @@ mutate() {
 }
 mutate 'a part missing' "s/, 'pkgs:${n}'\\]/]/"
 mutate 'a part twice' 's/part: \[shards, /part: [shards, shards, /'
-mutate 'lang-shards missing' 's/, lang-shards, /, /'
-mutate 'lang-shards twice' 's/, lang-shards, /, lang-shards, lang-shards, /'
+mutate 'a lang-shards part missing' 's/, .lang-shards:1.//'
+mutate 'a lang-shards part twice' 's/, (.lang-shards:1.)/, $1, $1/'
 mutate 'none missing' 's/ TEST_PART=none//; s/task validate:unleased/task validate:unleased TEST_PART=shards/'
 mutate 'the whole gate beside the parts' 's/task validate:unleased TEST_PART=none/task validate:unleased/'
 mutate 'validate not needing test' 's/needs: \[steps, test\]/needs: [steps]/'

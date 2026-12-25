@@ -185,7 +185,8 @@ tasks:
     # parallel jobs (.github/workflows/ci.yml): unset (every local gate) runs
     # all of it as above; `none` runs nothing (the CI job that runs
     # validate:unleased's other steps); `shards` the vet line and the
-    # cmd/fathom shards; `lang-shards` the cmd/fathom-lang shards; `pkgs:K`
+    # cmd/fathom shards; `lang-shards` the cmd/fathom-lang shards, or
+    # part K of them with `lang-shards:K`; `pkgs:K`
     # part K of the packages. The package formula
     # and its split live in scripts/test-pkgs.sh (`parts` lists the values CI
     # must run, each once; scripts/ci-jobs_test.sh holds the workflow to it).
@@ -210,7 +211,7 @@ tasks:
         shardout=$(mktemp workspace/tmp/test-shards-out.XXXXXX)
         shards=""
         case "$part" in
-          '' | shards | lang-shards)
+          '' | shards | lang-shards | lang-shards:*)
             FATHOM_TEST_SHARDS_JSON_DIR=$({{.GATE_TIME}} dir)
             export FATHOM_TEST_SHARDS_JSON_DIR
             (
@@ -219,7 +220,8 @@ tasks:
               if [ -z "$part" ] || [ "$part" = shards ]; then
                 bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh cmd/fathom || shard_rc=1
               fi
-              if [ -z "$part" ] || [ "$part" = lang-shards ]; then
+              case "$part" in lang-shards:*) FATHOM_TEST_SHARDS_PART="${part#lang-shards:}/$(bash scripts/test-pkgs.sh lang-count)"; export FATHOM_TEST_SHARDS_PART ;; esac
+              if [ -z "$part" ] || [ "${part%%:*}" = lang-shards ]; then
                 bash scripts/scratch-home.sh bash scripts/temp-path-canary.sh bash scripts/test-shards.sh cmd/fathom-lang || shard_rc=1
               fi
               exit "$shard_rc"
