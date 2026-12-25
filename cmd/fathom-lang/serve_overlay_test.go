@@ -69,7 +69,7 @@ func TestOverlayAnswersEqualMaterializedTree(t *testing.T) {
 			{"-in-process", "pkg/b.go:3"},
 		},
 	}
-	refusedOverOverlay := []string{"closure"}
+	refusedOverOverlay := []string{"boundaries", "closure", "deps", "extract", "mentions"}
 
 	described := serveSession(t, root, map[string]any{"method": "describe"})[0]
 	for _, m := range described.Result.Methods {
@@ -134,9 +134,9 @@ func TestOverlayAnswersEqualMaterializedTree(t *testing.T) {
 					t.Errorf("%v: exit %d output %s\nwant exit %d output %s", c, got.Result.Exit, got.Result.Output, code, wanted)
 				}
 			}
-			for _, got := range answers[len(labels):] {
+			for i, got := range answers[len(labels):] {
 				if got.Error == nil || got.Error.Data.Reason != "overlay-unsupported" {
-					t.Errorf("closure over an overlay: %+v", got)
+					t.Errorf("%s over an overlay: %+v", refusedOverOverlay[i], got)
 				}
 			}
 		})

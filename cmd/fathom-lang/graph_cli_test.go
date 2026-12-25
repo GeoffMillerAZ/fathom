@@ -547,13 +547,10 @@ func TestGraphSymbolSeedNeedsOrderKind(t *testing.T) {
 	}
 }
 
-func TestGraphSymbolSeedUnknownKeyIsUnread(t *testing.T) {
-	out, _, code := runGraph(t, "closure", "-root", graphRoot, "-kinds", "order", ".github/workflows/ci.yml#ci.nope")
-	if code != 1 {
-		t.Errorf("exit %d, want 1", code)
-	}
-	if d := decodeGraph(t, out); d.Complete {
-		t.Error("a symbol that is not in the file must not read complete")
+func TestGraphSymbolSeedUnknownKeyIsRefused(t *testing.T) {
+	out, errText, code := runGraph(t, "closure", "-root", graphRoot, "-kinds", "order", ".github/workflows/ci.yml#ci.nope")
+	if code != 2 || len(out) != 0 || !strings.Contains(errText, `no symbol "ci.nope" in .github/workflows/ci.yml`) {
+		t.Errorf("exit %d, output %q, error %q, want exit 2 and the unknown key named", code, out, errText)
 	}
 }
 
