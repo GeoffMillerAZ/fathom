@@ -104,7 +104,7 @@ func TestK8sContainerFactsAllThreePodPathsInitContainersDistinct(t *testing.T) {
 			images[fmt.Sprintf("%d %s %s", n.Line, n.Name, n.Signature)] = true
 		}
 	}
-	for _, want := range []string{"101 acme/wait:1 wait", "101 acme/report:3 report", "38 acme/migrate:1 migrate", "4 acme/web:1 web"} {
+	for _, want := range []string{"113 acme/wait:1 wait", "116 acme/report:3 report", "50 acme/migrate:1 migrate", "11 acme/web:1 web"} {
 		if !images[want] {
 			t.Errorf("K8sContainer %q missing; got %v", want, images)
 		}
@@ -154,9 +154,9 @@ spec:
 	}
 	want := []string{
 		"1 K8sWorkload Deployment/etcd apps/v1",
-		"1 K8sContainer acme/etcd:2 member",
 		"9 K8sFact Deployment/etcd#replicas 3",
 		"14 K8sFact Deployment/etcd#containers member",
+		"15 K8sContainer acme/etcd:2 member",
 		"20 K8sFact Deployment/etcd#containers.member.resources.limits.memory 2Gi",
 	}
 	if !reflect.DeepEqual(got, want) {

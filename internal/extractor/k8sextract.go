@@ -156,8 +156,10 @@ func (*K8sExtractor) extractReport(service, relPath string, chunks []k8sChunk, o
 		}
 
 		// Absolute line number of the document-mapping node in the original file.
-		docLine := chunk.lineStart + rawNode.Line - 1
-
+		ranger := newYAMLRanger([]byte(chunk.text))
+		offset := chunk.lineStart - 1
+		docLine := offset + rawNode.Content[0].Line
+		docEnd := k8sEndLine(ranger, rawNode.Content[0], 1, offset)
 		// Decode into our typed struct. yaml.v3 refuses a mapping that
 		// repeats a key, which kubectl and Kubernetes' own decode accept, the
 		// last value winning: the same fields are then read from the node
@@ -198,6 +200,7 @@ func (*K8sExtractor) extractReport(service, relPath string, chunks []k8sChunk, o
 				Kind:      core.KindK8sWorkload,
 				FilePath:  relPath,
 				Line:      docLine,
+				EndLine:   docEnd,
 				Signature: doc.APIVersion,
 				Tier:      core.TierVerified,
 				ToolKind:  docToolKind,
@@ -219,26 +222,15 @@ func (*K8sExtractor) extractReport(service, relPath string, chunks []k8sChunk, o
 			}
 		}
 
-		// Collect containers from all three pod paths.
-		var containers []k8sContainer
-		containers = append(containers, doc.Spec.Containers...)
-		containers = append(containers, doc.Spec.InitContainers...)
-		containers = append(containers, doc.Spec.Template.Spec.Containers...)
-		containers = append(containers, doc.Spec.Template.Spec.InitContainers...)
-		containers = append(containers, doc.Spec.JobTemplate.Spec.Template.Spec.Containers...)
-		containers = append(containers, doc.Spec.JobTemplate.Spec.Template.Spec.InitContainers...)
-
-		for _, c := range containers {
-			if c.Image == "" {
-				continue
-			}
+		for _, c := range k8sContainerEntries(rawNode.Content[0]) {
 			nodes = append(nodes, core.SymbolNode{
 				Service:   service,
 				Package:   pkg,
 				Name:      c.Image,
 				Kind:      core.KindK8sContainer,
 				FilePath:  relPath,
-				Line:      docLine,
+				Line:      offset + c.node.Line,
+				EndLine:   k8sEndLine(ranger, c.node, c.column, offset),
 				Signature: c.Name,
 				Tier:      core.TierVerified,
 				ToolKind:  docToolKind,
@@ -258,6 +250,7 @@ func (*K8sExtractor) extractReport(service, relPath string, chunks []k8sChunk, o
 				Kind:      KindTelemetryIdentity,
 				FilePath:  relPath,
 				Line:      chunk.lineStart + id.line - 1,
+				EndLine:   chunk.lineStart + id.line - 1,
 				Signature: id.scheme + "=" + id.name,
 				Tier:      core.TierVerified,
 				ToolKind:  docToolKind,

@@ -1,0 +1,48 @@
+# leading comment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      initContainers:
+        -
+          name: setup
+          image: registry.example.invalid/setup:1
+      containers:
+        - name: app
+          image: registry.example.invalid/app:1
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: web
+          args:
+            - "one
+              two"
+        - name: side
+          image: registry.example.invalid/side:1
+          command: [sh, -c,
+            run]
+          # trailing comment of the list
+# trailing comment
+...
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: job
+spec:
+  containers:
+    - {name: run,
+       image: "registry.example.invalid/run:1"}
+    - name: last
+      image: registry.example.invalid/last:1
+      args:
+        - |
+          echo one
+
+          echo two
+
+# trailing comment
+
+...

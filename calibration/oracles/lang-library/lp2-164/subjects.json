@@ -1,0 +1,6 @@
+[
+  {"subject": "rook-rook", "repository": "rook/rook", "revision": "0625b6429ccc5efe05985582f8c1a210c67cfe71"},
+  {"subject": "kubeflow-manifests", "repository": "kubeflow/manifests", "revision": "7a9c3c97d3f8f3d1f86cb0a7247c47a458fd7a89"},
+  {"subject": "azure-azure-service-operator", "repository": "Azure/azure-service-operator", "revision": "918f8b15d610f1aaf3836280fe0989c5656cae37"},
+  {"subject": "istio-istio", "repository": "istio/istio", "revision": "126dc3f6c101b12ab9abf9c2111a4cdfadcd83dc"}
+]

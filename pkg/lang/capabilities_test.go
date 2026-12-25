@@ -382,7 +382,7 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 			t.Errorf("%s/docspan: state %q", id, f.State)
 		}
 	}
-	for _, id := range strings.Fields("kubernetes helm cloudformation gitlab-ci ansible") {
+	for _, id := range strings.Fields("helm cloudformation gitlab-ci ansible") {
 		if f := cell(id, "span"); f.State != "unmeasured" {
 			t.Errorf("%s/span: state %q", id, f.State)
 		}

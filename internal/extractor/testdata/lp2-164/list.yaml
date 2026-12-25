@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: first
+    data:
+      script: >-
+        a
+        b
+  # comment between entries
+
+  - apiVersion: v1
+    kind: Service
+    metadata: {name: second}
+    spec:
+      clusterIP:
+        None
+# trailing comment

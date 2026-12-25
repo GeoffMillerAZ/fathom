@@ -198,11 +198,6 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "span",
-    "row": "LX-28"
-  },
-  {
-    "dialect": "kubernetes",
     "capability": "unit",
     "row": "LX-41"
   },

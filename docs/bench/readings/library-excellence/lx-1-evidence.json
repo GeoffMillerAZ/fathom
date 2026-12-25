@@ -2812,6 +2812,22 @@
           "path": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md"
         }
       ]
+    },
+    {
+      "dialects": ["kubernetes"],
+      "name": "span",
+      "state": "proven",
+      "reason": "Every resource and container starts and ends on the lines libyaml gives.",
+      "scope": "Resources and containers of the four pinned projects of LP2-164. Files libyaml refuses and symbols of embedded documents are not graded.",
+      "evidence": [
+        {
+          "path": "internal/extractor/k8s_range_libyaml_test.go",
+          "test": "TestKubernetesRangesAgreeWithLibyaml"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-164-kubernetes-ranges.md"
+        }
+      ]
     }
   ],
   "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],

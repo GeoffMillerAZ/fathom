@@ -32,7 +32,7 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 		offset := chunk.lineStart - 1
 		if root != nil && name == "" && k8sLiteral(kind) && strings.HasSuffix(kind, "List") &&
 			len(k8sYSeq(k8sYGet(root, "items"))) != 0 {
-			for _, line := range readK8sList(&out, root, service, relPath, offset) {
+			for _, line := range readK8sList(&out, newYAMLRanger([]byte(chunk.text)), root, service, relPath, offset) {
 				incomplete = append(incomplete, fmt.Sprintf("unkeyed list item at line %d", line))
 			}
 			return true
@@ -94,7 +94,7 @@ func (k *K8sExtractor) ExtractDoorDocWithEmbeddedDiagnostic(service, relPath str
 // kubectl unwraps Kubernetes List items. The standalone door only admits
 // items whose own source supplies their kind and version, and returns the
 // line of each item it could not key, disclosed as unsupported-source-shape.
-func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offset int) []int {
+func readK8sList(out *DocResult, ranger *yamlRanger, root *yaml.Node, service, relPath string, offset int) []int {
 	var skipped []int
 	for _, item := range k8sYSeq(k8sYGet(root, "items")) {
 		document, ok := k8sDocFromNode(item)
@@ -111,6 +111,7 @@ func readK8sList(out *DocResult, root *yaml.Node, service, relPath string, offse
 		out.Nodes = append(out.Nodes, core.SymbolNode{
 			Service: service, Package: pkgFromPath(relPath), Name: owner,
 			Kind: core.KindK8sWorkload, FilePath: relPath, Line: item.Line + offset,
+			EndLine:   k8sEndLine(ranger, item, item.Column, offset),
 			Signature: document.APIVersion, Tier: core.TierVerified, ToolKind: k8sDocToolKind(document.APIVersion),
 		})
 	}
