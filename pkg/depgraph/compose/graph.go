@@ -483,6 +483,10 @@ func (b *Graph) addLinks(links []view.Link) {
 			continue
 		}
 		from := b.addFile(l.From.Path)
+		// An in-page id can hide no file arc.
+		if l.Family == "html" && l.Edge != "asset" {
+			continue
+		}
 		switch {
 		case l.Status == "linked" && l.To != nil:
 			b.arc(from, b.fileRef(l.To.Path), "links", l.Line, l.Family+"/"+l.Edge)

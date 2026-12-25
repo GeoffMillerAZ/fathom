@@ -423,9 +423,9 @@ func LinkFamilies() []string
 func NeedsSource(name string) bool
     NeedsSource reports whether Links reads the bytes of the file at name,
     so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
-    .gitignore, .gitmodules, Go templates, Go files and each file that may hold
-    a Kubernetes List do. Without the bytes, the selector of a Service inside a
-    List has no row.
+    .gitignore, .gitmodules, Go templates, Go files, HTML pages and each file
+    that may hold a Kubernetes List do. Without the bytes, the selector of a
+    Service inside a List has no row.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,

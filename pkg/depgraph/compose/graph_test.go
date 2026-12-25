@@ -256,6 +256,19 @@ func TestGraphAdapterLinksProjectToFiles(t *testing.T) {
 	}
 }
 
+func TestGraphAdapterHTMLInPageLinksDoNotStop(t *testing.T) {
+	b := newGraph()
+	b.addLinks([]view.Link{
+		{Family: "html", Edge: "labels", From: view.LinkEnd{Path: "a.html"}, Line: 1, Status: "missing"},
+		{Family: "html", Edge: "anchor", From: view.LinkEnd{Path: "a.html"}, To: &view.LinkEnd{Path: "a.html"}, Line: 2, Status: "linked"},
+		{Family: "html", Edge: "asset", From: view.LinkEnd{Path: "a.html"}, Line: 3, Status: "unknown", Reason: "root-relative"},
+	})
+	n, _ := nodeByID(b.graph(), "f:a.html")
+	if len(n.Stops) != 1 || n.Stops[0].Line != 3 || len(b.graph().Arcs) != 0 {
+		t.Errorf("stops %+v arcs %+v", n.Stops, b.graph().Arcs)
+	}
+}
+
 func TestGraphAdapterCapabilityStops(t *testing.T) {
 	matrix := lang.CapabilityMatrix{Dialects: []lang.DialectCapabilities{
 		{ID: "github-actions", Capabilities: []lang.FactCapability{{Name: "links", State: "partial"}, {Name: "unresolved", State: "unmeasured"}}},

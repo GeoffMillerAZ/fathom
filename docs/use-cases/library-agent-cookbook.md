@@ -335,6 +335,8 @@ Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and k
 
 **Anchors.** A Markdown link with a fragment, `#section` or `other.md#section`, also gives an `anchor` link whose `to` or `target` has the fragment as `key`. It reads `missing` (`anchor-not-in-file`) only when a `.md` or `.markdown` target was read whole and has neither a heading with that GitHub slug nor that HTML `id` or `<a name>`. It is `unknown` for another file type (`not-markdown`), a line anchor (`line-anchor`), a file that was not read, and a miss under a site generator (`site-route`).
 
+**HTML.** `links -family html` reads one page at a time. `for`, `aria-labelledby`, `aria-describedby`, `aria-controls` and `href="#x"` link to an id of the page, with edge `labels`, `describes`, `controls` or `anchor`, or read `missing`. A repeated id is a `duplicate-id` link. A local `href` or `src` is an `asset` link. A root-relative path, a `base` element, a template action and a URL built at run time are `unknown`. An absent id is `unknown` with `script-may-add-id` when the page runs a script.
+
 **Gate.** `links -broken` lists only the missing references and counts the undecided ones under `undecided`. It exits 1 when it lists one, 3 when it lists none but some file was not read, and 0 only when every file was read and nothing is missing. A symlink does not count as unread. `-base OLD` lists only what the change broke, and `-sarif` prints SARIF 2.1.0 for code review.
 
 ## Which external inputs are unpinned

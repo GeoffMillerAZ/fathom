@@ -73,6 +73,9 @@ func linksSARIF(links []view.Link, unread []linksSkip) []export.Result {
 		if l.Target.Key != "" && l.Edge == "anchor" {
 			message = fmt.Sprintf("%s: %s has no anchor %s", l.Edge, l.Target.Path, l.Target.Key)
 		}
+		if l.Family == "html" && l.Target.Key != "" {
+			message = fmt.Sprintf("%s: %s has no id %s", l.Edge, l.Target.Path, l.Target.Key)
+		}
 		if l.Family == "go-template" {
 			message = fmt.Sprintf("%s: no template named %s is defined", l.Edge, l.Target.Key)
 		}

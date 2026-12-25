@@ -135,7 +135,7 @@ func TestSuperviseClosure(t *testing.T) {
 		t.Error("pkg/lang reaches pkg/lang/supervise: the plain Reader must start no process")
 	}
 	for _, p := range pkgs {
-		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && p.ImportPath != door+"/pathrules" && !p.Standard && !inDoor[p.ImportPath] {
+		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && p.ImportPath != door+"/pathrules" && !p.Standard && !inDoor[p.ImportPath] && !viewMarkup[p.ImportPath] {
 			t.Errorf("pkg/lang/supervise reaches %s, which pkg/lang does not", p.ImportPath)
 		}
 	}
@@ -207,6 +207,9 @@ func TestLangdistClosure(t *testing.T) {
 	}
 }
 
+// viewMarkup is what pkg/lang/view links beyond pkg/lang for LP2-117: the HTML tokenizer of markup.go.
+var viewMarkup = map[string]bool{"golang.org/x/net/html": true, "golang.org/x/net/html/atom": true}
+
 // HLP-1 (CH-D5, ESCALATE-26 Q1): the door's budget is pkg/lang's and does not grow. pkg/lang/view holds the
 // forbidden set out, and its closure is pkg/lang's closure plus view itself and nothing else, so a consumer of
 // view links one package more than a pkg/lang-only consumer, and LP2-72a adds the standard-library-only
@@ -229,12 +232,12 @@ func TestViewClosure(t *testing.T) {
 	const pathrules = "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 	inDoor[pathrules] = true
 	for _, p := range viewPkgs {
-		if p.ImportPath != self && !inDoor[p.ImportPath] {
+		if p.ImportPath != self && !inDoor[p.ImportPath] && !viewMarkup[p.ImportPath] {
 			t.Errorf("pkg/lang/view reaches %s, which pkg/lang does not: the door's package budget would grow", p.ImportPath)
 		}
 	}
-	if len(viewPkgs) != len(inDoor)+1 {
-		t.Errorf("pkg/lang/view links %d packages, want pkg/lang's and coverage's %d plus itself", len(viewPkgs), len(inDoor))
+	if len(viewPkgs) != len(inDoor)+len(viewMarkup)+1 {
+		t.Errorf("pkg/lang/view links %d packages, want pkg/lang's and coverage's %d, the tokenizer's %d and itself", len(viewPkgs), len(inDoor), len(viewMarkup))
 	}
 	cmd := exec.Command("go", "list", "-e", "-f", "{{join .Imports \"\\n\"}}", "./view")
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
@@ -255,7 +258,9 @@ func TestViewClosure(t *testing.T) {
 			"github.com/pelletier/go-toml/v2", "github.com/pelletier/go-toml/v2/unstable", "golang.org/x/mod/modfile", "gopkg.in/yaml.v3",
 			// pkg/lang already links it. Instruction files are parsed as CommonMark, and
 			// mentions.go reads code spans with it.
-			"github.com/yuin/goldmark", "github.com/yuin/goldmark/ast", "github.com/yuin/goldmark/text":
+			"github.com/yuin/goldmark", "github.com/yuin/goldmark/ast", "github.com/yuin/goldmark/text",
+			// LP2-117: markup.go reads HTML pages with the tokenizer.
+			"golang.org/x/net/html":
 			continue
 		}
 		if strings.Contains(strings.SplitN(imp, "/", 2)[0], ".") {

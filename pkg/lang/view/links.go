@@ -113,6 +113,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: "github-actions", join: githubActionsLinks},
 	{family: goTemplateFamily, joinTree: goTemplateLinks},
 	{family: helmValuesFamily, joinTree: helmValuesLinks},
+	{family: htmlFamily, joinTree: htmlPageLinks},
 	{family: "kubernetes", join: kubernetesLinks},
 	{family: "kustomize", join: kustomizeLinks},
 	{family: makefileFamily, joinTree: makefileLinks},
