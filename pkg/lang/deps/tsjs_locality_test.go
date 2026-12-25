@@ -101,7 +101,8 @@ func TestTSRepositoryInventoryRefusal(t *testing.T) {
 	for _, tc := range []struct{ name, blocked, manifest string }{
 		{"unreadable directory", "packages", `{}`},
 		{"unreadable manifest", "packages/member/package.json", `{}`},
-		{"malformed manifest", "", `{`},
+		{"malformed manifest naming it", "", `{"name":"@invented/absent",`},
+		{"malformed manifest with an escape", "", `{"name":"\u0040invented/absent",`},
 		{"invalid name", "", `{"name":42}`},
 		{"duplicate identity", "", `{"name":"@invented/absent","name":"@invented/other"}`},
 	} {
@@ -115,6 +116,27 @@ func TestTSRepositoryInventoryRefusal(t *testing.T) {
 			got, err := (&deps.Reader{}).ReadFile(t.Context(), view, deps.Input{Path: "main.ts"}, src)
 			if err != nil || got.Complete || len(tsjsTargets(got, deps.KindImport)) != 0 || len(got.Unknowns) == 0 {
 				t.Fatalf("inventory refusal: %+v, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestTSRepositoryInventoryTolerated(t *testing.T) {
+	for _, tc := range []struct{ name, manifest string }{
+		{"malformed manifest without the name", `{"name":"@invented/other",`},
+		// The escape makes an untrimmed manifest refuse, so this needs the trim.
+		{"byte order mark", "\ufeff{\"name\":\"@invented/other\",\"description\":\"a\\nb\"}"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("import '@invented/absent';")
+			tree := fstest.MapFS{
+				"main.ts":                      {Data: src},
+				"package.json":                 {Data: []byte(`{"dependencies":{"@invented/absent":"1.2.3"}}`)},
+				"packages/member/package.json": {Data: []byte(tc.manifest)},
+			}
+			got, err := (&deps.Reader{}).ReadFile(t.Context(), tree, deps.Input{Path: "main.ts"}, src)
+			if err != nil || !got.Complete || len(tsjsTargets(got, deps.KindImport)) != 1 {
+				t.Fatalf("tolerated manifest: %+v, %v", got, err)
 			}
 		})
 	}

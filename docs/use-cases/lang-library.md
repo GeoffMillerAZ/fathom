@@ -392,7 +392,8 @@ of `deny`. It forbids reaching a target through any chain of imports. The comman
 then reads the whole tree. `chains` holds one shortest chain for each violating
 file, with the file and line of every step. A file with no chain is clean only when
 every file on its walk is vouched. Otherwise it is listed in `undecided` and the
-files that stopped the walk are in `unverified`. An `except` entry applies to the
+files that stopped the walk are in `unverified`. A read whose only unknowns are
+unpinned external packages is vouched for this walk. An `except` entry applies to the
 pair of start and target. A chain ends at an external or runtime name. A tree over
 the graph read limits answers `unverified`. Version 1 files read as before. Go
 callers use `boundaries.EvaluateReachable` and supply the dependency records.

@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/helpers/helpers.core.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/helpers/helpers.math.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/helpers/helpers.canvas.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/core/core.defaults.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/core/core.element.ts"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "src/**"
+   ],
+   "deny_reachable": [
+    "src/core/core.scale.js"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

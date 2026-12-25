@@ -1,0 +1,65 @@
+{
+ "schema_version": 2,
+ "rules": [
+  {
+   "id": "reach-1",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/utils.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-2",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/core/AxiosError.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-3",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/core/AxiosHeaders.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-4",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/cancel/CanceledError.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-5",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/platform/index.js"
+   ],
+   "reason": "Calibration layering."
+  },
+  {
+   "id": "reach-6",
+   "from": [
+    "lib/**"
+   ],
+   "deny_reachable": [
+    "lib/helpers/buildURL.js"
+   ],
+   "reason": "Calibration layering."
+  }
+ ]
+}

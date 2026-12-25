@@ -55,7 +55,7 @@ type reachNode struct {
 // reachNodes merges the records of each path. A second record never raises
 // what the first one vouched.
 func reachNodes(tree ImportTree) (map[string]*reachNode, bool) {
-	checked, unknownScope := checkedFiles(tree.Files)
+	checked, unknownScope := checkedFiles(vouchUnpinned(tree.Files))
 	// checkedFiles drops implied edges. A chain runs them, so keep them.
 	implied := map[string][]Step{}
 	for _, file := range tree.Files {
@@ -93,6 +93,21 @@ func reachNodes(tree ImportTree) (map[string]*reachNode, bool) {
 	return nodes, unknownScope
 }
 
+// vouchUnpinned returns a copy of files in which a read whose only unknowns are
+// unpinned external packages is complete. Such a name is proven outside the
+// tree, so it cannot hide a chain.
+func vouchUnpinned(files []deps.FileDeps) []deps.FileDeps {
+	out := slices.Clone(files)
+	for i, f := range out {
+		if !f.Complete && len(f.Unknowns) > 0 && !slices.ContainsFunc(f.Unknowns, func(u deps.Unknown) bool {
+			return u.Code != deps.UnknownExternalUnpinned
+		}) {
+			out[i].Complete, out[i].Unknowns = true, nil
+		}
+	}
+	return out
+}
+
 // vouchedData reports a data file whose reader certifies that it imports
 // nothing without calling the whole read complete.
 func vouchedData(file deps.FileDeps) bool {
@@ -110,7 +125,8 @@ func compareSteps(a, b Step) int {
 // rule ID. A governed file violates a rule when a chain of one or more imports
 // leads to a denied target other than the file itself. An except entry applies to the pair of start and
 // target, not to the steps between. A file with no chain is clean only when
-// every file on its walk is vouched. Otherwise it is listed in Undecided and
+// every file on its walk is vouched. A read whose only unknowns are unpinned
+// external packages is vouched. Otherwise it is listed in Undecided and
 // the files that stopped the walk are in Unverified. External and runtime
 // targets end a chain, because their packages are not read. Provisional.
 func EvaluateReachable(rules Rules, tree ImportTree) []Result {

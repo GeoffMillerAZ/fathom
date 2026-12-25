@@ -151,3 +151,30 @@ func TestEvaluateReachableDirectories(t *testing.T) {
 		t.Fatalf("unexpanded: %+v", got)
 	}
 }
+
+func TestEvaluateReachableUnpinned(t *testing.T) {
+	gapped := func(name string, codes []deps.UnknownCode, targets ...string) deps.FileDeps {
+		f := reachFile(name, false, targets...)
+		for _, code := range codes {
+			f.Unknowns = append(f.Unknowns, deps.Unknown{Code: code, Line: 1})
+		}
+		return f
+	}
+	unpinned := []deps.UnknownCode{deps.UnknownExternalUnpinned}
+	files := []deps.FileDeps{
+		gapped("ui/clean.ts", unpinned, "npm:left"),
+		gapped("ui/dynamic.ts", []deps.UnknownCode{deps.UnknownExternalUnpinned, deps.UnknownDynamicImport}),
+		gapped("ui/chain.ts", unpinned, "db/conn.ts"),
+		reachFile("db/conn.ts", true),
+	}
+	got := EvaluateReachable(reachRules(t, reachDB), ImportTree{Files: files})
+	if len(got) != 1 || len(got[0].Chains) != 1 || got[0].Chains[0].File != "ui/chain.ts" {
+		t.Fatalf("got %+v", got)
+	}
+	if want := []string{"ui/dynamic.ts"}; !reflect.DeepEqual(got[0].Undecided, want) {
+		t.Errorf("undecided = %v", got[0].Undecided)
+	}
+	if files[0].Complete || len(files[0].Unknowns) != 1 {
+		t.Errorf("caller's records changed: %+v", files[0])
+	}
+}

@@ -4,5 +4,9 @@
  "dependencyCruiserIntegrity": "sha512-lZMYHa2KCOL5HH6meS+MDiyhfjQmx2eDh3zx//QEjkiAEwbmS4lu0gfklRuHy1vUXMR2/IqfaZ+6FFuGC5gU6Q==",
  "typescript": "6.0.3",
  "typescriptIntegrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
- "subjects": "../../deps-tsjs/pins.json"
+ "subjects": "../../deps-tsjs/pins.json",
+ "addedSubjects": [
+  {"name": "Chart.js", "url": "https://github.com/chartjs/Chart.js.git", "commit": "75ccd56ecb4f19b4ae28acec85cab66aa189c4d5", "scope": "src/"},
+  {"name": "axios", "url": "https://github.com/axios/axios.git", "commit": "c044b62edc4eca49a19928a12cd480d706054e9f", "scope": "lib/"}
+ ]
 }

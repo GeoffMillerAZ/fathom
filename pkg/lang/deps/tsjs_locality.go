@@ -15,7 +15,9 @@ type tsjsPackageInventory struct {
 	ready     bool
 	names     map[string]bool
 	manifests []string
-	code      UnknownCode
+	// broken holds the bytes of manifests that are not valid JSON.
+	broken [][]byte
+	code   UnknownCode
 }
 
 func (g *tsjsRead) provePackageAbsent(pkg string) UnknownCode {
@@ -43,6 +45,12 @@ func (g *tsjsRead) provePackageAbsent(pkg string) UnknownCode {
 		// Finding a package identity does not establish a supported target.
 		// Alias, self-export and visible package resolution already ran.
 		return UnknownUnresolvedAlias
+	}
+	for _, data := range inventory.broken {
+		// A broken manifest could declare pkg, plainly or through an escape.
+		if bytes.Contains(data, []byte(pkg)) || bytes.IndexByte(data, '\\') >= 0 {
+			return UnknownParseError
+		}
 	}
 	return ""
 }
@@ -96,8 +104,10 @@ func (i *tsjsPackageInventory) load(ctx context.Context, repo repositoryFS) Unkn
 				if bytesRead > maxInventoryBytes || len(i.manifests) > maxPackageEntries {
 					return UnknownReadLimit
 				}
+				data = bytes.TrimPrefix(data, []byte("\ufeff"))
 				if !json.Valid(data) {
-					return UnknownParseError
+					i.broken = append(i.broken, data)
+					continue
 				}
 				properties, ok := tsjsObject(data)
 				if !ok {
