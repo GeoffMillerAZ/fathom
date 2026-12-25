@@ -647,11 +647,6 @@
     "row": "LX-67f"
   },
   {
-    "dialect": "rust",
-    "view": "occurrences",
-    "row": "LX-55"
-  },
-  {
     "dialect": "sql",
     "view": "occurrences",
     "row": "LX-55"

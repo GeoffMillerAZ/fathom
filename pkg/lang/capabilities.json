@@ -6486,9 +6486,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-157-rust-occurrences.md",
+        "reason": "Every name range matched the proc-macro2 lexer on 1316 of 1316 files of four pinned crates (LP2-157)."
       },
       {
         "view": "pathrefs",

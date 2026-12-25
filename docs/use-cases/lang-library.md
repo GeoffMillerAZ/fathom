@@ -504,12 +504,17 @@ fathom-lang occurrences -root ./source-tree handler
 fathom-lang schema occurrences
 ```
 
-The lexical view reads Go, Python, Java, TypeScript, JavaScript and bash. It emits a JSON Lines file row for each path with a
+The lexical view reads Go, Python, Rust, Java, TypeScript, JavaScript and bash. It emits a JSON Lines file row for each path with a
 matching identifier, comment or string. Every identifier range points
 into the authored bytes. Byte offsets start at zero. Lines and UTF-8 byte
 columns start at one. An exclusive end marks the first byte after the token.
 Comments and strings have separate counts of the written spelling.
 A string escape contributes only the bytes written in the source.
+
+Rust files are `.rs`. A keyword and a lifetime are never identifiers. A name
+inside a macro call or a `macro_rules` body is an identifier. `r#type` is
+reported for `type`, and its range covers `r#`. A file that does not lex is
+skipped as `syntax-error`.
 
 Python files are `.py` and `.pyi`. A reserved keyword is never an
 identifier, and a soft keyword such as `match` is. A name inside an f-string
