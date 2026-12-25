@@ -1,0 +1,83 @@
+{
+    "components": {
+        "schemas": {
+            "modified": {
+                "Alias": {
+                    "properties": {
+                        "added": [
+                            "id",
+                            "note"
+                        ]
+                    },
+                    "required": {
+                        "added": [
+                            "id"
+                        ]
+                    }
+                },
+                "Gift": {
+                    "allOf": {
+                        "added": [
+                            {
+                                "component": "Order",
+                                "index": 0
+                            }
+                        ]
+                    },
+                    "properties": {
+                        "added": [
+                            "from"
+                        ]
+                    },
+                    "type": {
+                        "deleted": [
+                            "object"
+                        ]
+                    }
+                },
+                "Order": {
+                    "properties": {
+                        "added": [
+                            "id",
+                            "note"
+                        ]
+                    },
+                    "required": {
+                        "added": [
+                            "id"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "info": {
+        "title": {
+            "from": "t",
+            "to": "shop"
+        }
+    },
+    "paths": {
+        "modified": {
+            "/orders": {
+                "operations": {
+                    "added": [
+                        "GET",
+                        "POST"
+                    ]
+                }
+            }
+        }
+    },
+    "webhooks": {
+        "modified": {
+            "paid": {
+                "operations": {
+                    "added": [
+                        "POST"
+                    ]
+                }
+            }
+        }
+    }
+}

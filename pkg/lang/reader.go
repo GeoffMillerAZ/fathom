@@ -740,10 +740,15 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 			Range: u.Range, RangeWithheld: u.RangeWithheld})
 		seed.unresolved = append(seed.unresolved, origin{node: -1, name: u.From})
 	}
+	declared := idlSymbols(res.Symbols, d.Facts)
 	for _, f := range d.Facts {
-		res.Facts = append(res.Facts, Fact{Entity: from(f.Entity), Key: f.Key, Value: f.Value, Line: f.Line,
+		name, entity := f.Entity, from(f.Entity)
+		if s, ok := declared[name]; ok {
+			name, entity = s.Name, s.Key
+		}
+		res.Facts = append(res.Facts, Fact{Entity: entity, Key: f.Key, Value: f.Value, Line: f.Line,
 			Range: f.Range, RangeWithheld: f.RangeWithheld})
-		seed.facts = append(seed.facts, origin{node: -1, name: f.Entity})
+		seed.facts = append(seed.facts, origin{node: -1, name: name})
 	}
 	return seed
 }

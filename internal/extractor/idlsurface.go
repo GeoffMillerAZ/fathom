@@ -101,6 +101,13 @@ func protoSurface(res *DocResult, scope string, elements []proto.Visitee, unsure
 			if e.IsExtend {
 				// The fields belong to a type that may be in another file.
 				addIDL(res, e.Name, idlUnread, "extension", e.Position.Line)
+				// A group there declares a message in this scope.
+				for _, member := range e.Elements {
+					if g, ok := member.(*proto.Group); ok {
+						declare(qualify(g.Name), g.Elements, g.Position.Line)
+						protoSurface(res, qualify(g.Name), g.Elements, unsure)
+					}
+				}
 				continue
 			}
 			declare(qualify(e.Name), e.Elements, e.Position.Line)
@@ -157,6 +164,25 @@ func openAPIGet(n *docNode, key string) *docNode {
 	return out
 }
 
+// openAPIEntries calls f for every entry of the map of entries owner declares.
+// A reference or any other shape is unread on owner, never an entry. A $ref
+// whose value is not a string is an entry of that name.
+func openAPIEntries(res *DocResult, owner string, n *docNode, f func(key string, value *docNode)) {
+	switch {
+	case n == nil || n.kind == docNull:
+	case n.kind != docMap:
+		addIDL(res, owner, idlUnread, "form", n.line)
+	default:
+		openAPIEach(n, func(key string, value *docNode) {
+			if key == "$ref" && value.kind == docScalar {
+				addIDL(res, owner, idlUnread, "reference", value.line)
+				return
+			}
+			f(key, value)
+		})
+	}
+}
+
 // openAPIHasProperties reports whether a mapping under n declares properties.
 func openAPIHasProperties(n *docNode, seen map[*docNode]bool) bool {
 	if n == nil || seen[n] {
@@ -183,7 +209,7 @@ func openAPISurface(res *DocResult, root *docNode) {
 		}
 	}
 	for _, section := range []string{"paths", "webhooks"} {
-		openAPIEach(openAPIGet(root, section), func(route string, item *docNode) {
+		openAPIEntries(res, section, openAPIGet(root, section), func(route string, item *docNode) {
 			if openAPIGet(item, "$ref") != nil {
 				addIDL(res, route, idlUnread, "reference", item.line)
 			}
@@ -193,6 +219,11 @@ func openAPISurface(res *DocResult, root *docNode) {
 					name := strings.ToUpper(method) + " " + route
 					addIDL(res, name, idlOperation, "declared", operation.line)
 					inline(name, operation)
+					if callbacks := openAPIGet(operation, "callbacks"); callbacks != nil {
+						addIDL(res, name, idlUnread, "nested", callbacks.line)
+					}
+				case method == "query" || method == "additionalOperations":
+					addIDL(res, route, idlUnread, "form", operation.line)
 				case method == "parameters":
 					inline(route, operation)
 				}
@@ -200,9 +231,16 @@ func openAPISurface(res *DocResult, root *docNode) {
 		})
 	}
 	components := openAPIGet(root, "components")
-	for _, schemas := range []*docNode{openAPIGet(components, "schemas"), openAPIGet(root, "definitions")} {
-		openAPIEach(schemas, func(name string, schema *docNode) {
-			openAPISchema(res, name, schema)
+	if ref := openAPIGet(components, "$ref"); ref != nil {
+		addIDL(res, "components", idlUnread, "reference", ref.line)
+	}
+	schema := func(name string, n *docNode) { openAPISchema(res, name, n) }
+	openAPIEntries(res, "components.schemas", openAPIGet(components, "schemas"), schema)
+	openAPIEntries(res, "definitions", openAPIGet(root, "definitions"), schema)
+	// Operations declared under a named callback or path item are not listed.
+	for _, section := range []string{"callbacks", "pathItems"} {
+		openAPIEntries(res, "components."+section, openAPIGet(components, section), func(name string, n *docNode) {
+			addIDL(res, name, idlUnread, "nested", n.line)
 		})
 	}
 	for _, section := range []string{"parameters", "responses", "requestBodies", "headers"} {
@@ -250,7 +288,7 @@ func openAPISchema(res *DocResult, name string, schema *docNode) {
 			addIDL(res, name, idlUnread, "nested", child.line)
 		}
 	}
-	openAPIEach(openAPIGet(schema, "properties"), func(field string, property *docNode) {
+	openAPIEntries(res, name, openAPIGet(schema, "properties"), func(field string, property *docNode) {
 		presence := idlOptional
 		switch {
 		case required[field]:

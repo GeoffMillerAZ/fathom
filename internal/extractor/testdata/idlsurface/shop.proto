@@ -1,0 +1,32 @@
+syntax = "proto2";
+package shop;
+
+message Order {
+  required string id = 1;
+  optional int32 count = 2;
+  repeated Line lines = 3;
+  map<string, Line> by_sku = 4;
+  oneof pay {
+    string card = 5;
+  }
+  message Line {
+    optional string sku = 1;
+  }
+  enum State {
+    OPEN = 0;
+  }
+  optional group Note = 6 {
+    required string text = 7;
+  }
+  extensions 100 to 199;
+}
+
+extend Order {
+  optional group Gift = 100 {
+    optional string from = 101;
+  }
+}
+
+service Orders {
+  rpc Get(Order) returns (Order);
+}

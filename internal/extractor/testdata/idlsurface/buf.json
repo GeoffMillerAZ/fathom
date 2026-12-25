@@ -1,0 +1,163 @@
+{
+ "extension": [
+  {
+   "extendee": ".shop.Order",
+   "jsonName": "gift",
+   "label": "LABEL_OPTIONAL",
+   "name": "gift",
+   "number": 100,
+   "type": "TYPE_GROUP",
+   "typeName": ".shop.Gift"
+  }
+ ],
+ "messageType": [
+  {
+   "enumType": [
+    {
+     "name": "State",
+     "value": [
+      {
+       "name": "OPEN",
+       "number": 0
+      }
+     ]
+    }
+   ],
+   "extensionRange": [
+    {
+     "end": 200,
+     "start": 100
+    }
+   ],
+   "field": [
+    {
+     "jsonName": "id",
+     "label": "LABEL_REQUIRED",
+     "name": "id",
+     "number": 1,
+     "type": "TYPE_STRING"
+    },
+    {
+     "jsonName": "count",
+     "label": "LABEL_OPTIONAL",
+     "name": "count",
+     "number": 2,
+     "type": "TYPE_INT32"
+    },
+    {
+     "jsonName": "lines",
+     "label": "LABEL_REPEATED",
+     "name": "lines",
+     "number": 3,
+     "type": "TYPE_MESSAGE",
+     "typeName": ".shop.Order.Line"
+    },
+    {
+     "jsonName": "bySku",
+     "label": "LABEL_REPEATED",
+     "name": "by_sku",
+     "number": 4,
+     "type": "TYPE_MESSAGE",
+     "typeName": ".shop.Order.BySkuEntry"
+    },
+    {
+     "jsonName": "card",
+     "label": "LABEL_OPTIONAL",
+     "name": "card",
+     "number": 5,
+     "oneofIndex": 0,
+     "type": "TYPE_STRING"
+    },
+    {
+     "jsonName": "note",
+     "label": "LABEL_OPTIONAL",
+     "name": "note",
+     "number": 6,
+     "type": "TYPE_GROUP",
+     "typeName": ".shop.Order.Note"
+    }
+   ],
+   "name": "Order",
+   "nestedType": [
+    {
+     "field": [
+      {
+       "jsonName": "key",
+       "label": "LABEL_OPTIONAL",
+       "name": "key",
+       "number": 1,
+       "type": "TYPE_STRING"
+      },
+      {
+       "jsonName": "value",
+       "label": "LABEL_OPTIONAL",
+       "name": "value",
+       "number": 2,
+       "type": "TYPE_MESSAGE",
+       "typeName": ".shop.Order.Line"
+      }
+     ],
+     "name": "BySkuEntry",
+     "options": {
+      "mapEntry": true
+     }
+    },
+    {
+     "field": [
+      {
+       "jsonName": "sku",
+       "label": "LABEL_OPTIONAL",
+       "name": "sku",
+       "number": 1,
+       "type": "TYPE_STRING"
+      }
+     ],
+     "name": "Line"
+    },
+    {
+     "field": [
+      {
+       "jsonName": "text",
+       "label": "LABEL_REQUIRED",
+       "name": "text",
+       "number": 7,
+       "type": "TYPE_STRING"
+      }
+     ],
+     "name": "Note"
+    }
+   ],
+   "oneofDecl": [
+    {
+     "name": "pay"
+    }
+   ]
+  },
+  {
+   "field": [
+    {
+     "jsonName": "from",
+     "label": "LABEL_OPTIONAL",
+     "name": "from",
+     "number": 101,
+     "type": "TYPE_STRING"
+    }
+   ],
+   "name": "Gift"
+  }
+ ],
+ "name": "shop.proto",
+ "package": "shop",
+ "service": [
+  {
+   "method": [
+    {
+     "inputType": ".shop.Order",
+     "name": "Get",
+     "outputType": ".shop.Order"
+    }
+   ],
+   "name": "Orders"
+  }
+ ]
+}
