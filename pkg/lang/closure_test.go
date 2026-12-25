@@ -310,7 +310,9 @@ func TestChangeClosure(t *testing.T) {
 		// LP2-63c reads assignment targets; pkg/lang already links the parser.
 		module + "internal/extractor/tsengine",
 		// LP2-134: the task walk skips the folders git ignores.
-		module + "pkg/lang/pathrules"}
+		module + "pkg/lang/pathrules",
+		// LP2-58b reads the names of LP2-47b and LP2-47c; view already links them.
+		module + "internal/extractor"}
 	pkgs := goListDeps(t, "./change", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {

@@ -85,6 +85,8 @@ type packDecl struct {
 	line, endLine      int
 	start, header, end int
 	bodyStart          int
+	parent             *packDecl // the class of a script method
+	isDefault          bool
 }
 
 type packFile struct {
@@ -94,6 +96,7 @@ type packFile struct {
 	fset           *token.FileSet
 	imports        []*ast.ImportSpec
 	decls          []*packDecl
+	script         *packScript // nil for Go
 }
 
 // packRef is one name a declaration writes. qualifier is the name before the
@@ -115,16 +118,20 @@ type packer struct {
 	addrs  map[*packFile]map[string]string
 	out    PackPlanResult
 	taken  map[string][][2]int
+	// scriptTried is the Python, TypeScript and JavaScript files parsed or
+	// refused.
+	scriptTried map[string]bool
 }
 
-// PlanPack lists the spans of Go source worth reading before a change at the
+// PlanPack lists the spans of Go and Python source worth reading before a change at the
 // anchors, under budget bytes. The order is fixed: the declarations that hold
 // the anchors, then the headers of the declarations in the same package or in
 // imported in-tree packages whose names they write, then those declarations'
 // bodies, then the headers of the declarations that name an anchored one. A
 // span is taken whole or listed in Omitted. The first of bounds, if given,
 // replaces lang.DefaultTreeBounds for the tree read; a zero Deadline sets
-// none beyond ctx. Provisional.
+// none beyond ctx. A TypeScript or JavaScript anchor is unheld with reason
+// unmeasured. Provisional.
 func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int, bounds ...lang.TreeBounds) (PackPlanResult, error) {
 	read := lang.DefaultTreeBounds()
 	if len(bounds) > 0 {
@@ -151,7 +158,8 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 		ctx: ctx, fsys: repo.FS(), tree: tree, reader: reader,
 		files: map[string]*packFile{}, unread: map[string]string{}, goDirs: map[string][]string{},
 		edges: map[string][]deps.Edge{}, addrs: map[*packFile]map[string]string{}, taken: map[string][][2]int{},
-		out: PackPlanResult{Budget: budget, Spans: []PackSpan{}, Omitted: []PackSpan{}, Unheld: []PackGap{}},
+		scriptTried: map[string]bool{},
+		out:         PackPlanResult{Budget: budget, Spans: []PackSpan{}, Omitted: []PackSpan{}, Unheld: []PackGap{}},
 	}
 	for _, name := range tree.Inventory {
 		if strings.HasSuffix(name, ".go") {
@@ -166,16 +174,38 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 	for _, d := range held {
 		p.take(d, PackAnchorStep, d.start, d.end, false)
 	}
-	named := p.named(held)
+	var goHeld []*packDecl
+	for _, d := range held {
+		if d.file.script == nil {
+			goHeld = append(goHeld, d)
+		}
+	}
+	named := append(p.named(goHeld), p.packScriptCandidates(held)...)
+	// A method needs its class header too.
+	headed := map[*packDecl]bool{}
+	head := func(d *packDecl) {
+		if !headed[d] {
+			headed[d] = true
+			p.take(d, PackHeaderStep, d.start, d.header, true)
+		}
+	}
+	for _, d := range held {
+		if d.parent != nil {
+			head(d.parent)
+		}
+	}
 	for _, d := range named {
-		p.take(d, PackHeaderStep, d.start, d.header, true)
+		if d.parent != nil {
+			head(d.parent)
+		}
+		head(d)
 	}
 	for _, d := range named {
 		if d.bodyStart < d.end {
 			p.take(d, PackBodyStep, d.bodyStart, d.end, true)
 		}
 	}
-	for _, d := range p.referrers(held) {
+	for _, d := range append(p.referrers(goHeld), p.scriptReferrers(held)...) {
 		p.take(d, PackReferrerStep, d.start, d.header, true)
 	}
 	if err := ctx.Err(); err != nil {
@@ -192,28 +222,27 @@ func (p *packer) load(name string) *packFile {
 		return f
 	}
 	p.files[name] = nil
-	info, err := fs.Lstat(p.fsys, name)
-	if err != nil || !info.Mode().IsRegular() {
-		p.unread[name] = "unreadable"
+	f := p.loadSource(name)
+	if f == nil {
 		return nil
 	}
-	if info.Size() > lang.DefaultMaxFileBytes {
-		p.unread[name] = "file-too-large"
-		return nil
+	if python, ok := scriptExt(name); ok {
+		p.scriptTried[name] = true
+		if reason := p.loadScript(f, python); reason != "" {
+			p.unread[name] = reason
+			return nil
+		}
+		p.files[name] = f
+		return f
 	}
-	src, err := fs.ReadFile(p.fsys, name)
-	if err != nil {
-		p.unread[name] = "unreadable"
-		return nil
-	}
+	src := f.src
 	fset := token.NewFileSet()
 	parsed, err := parser.ParseFile(fset, name, src, parser.ParseComments)
 	if err != nil {
 		p.unread[name] = packSyntax
 		return nil
 	}
-	f := &packFile{path: name, dir: path.Dir(name), pkg: parsed.Name.Name, src: src,
-		index: lang.NewSourceIndex(src), fset: fset, imports: parsed.Imports}
+	f.pkg, f.fset, f.imports = parsed.Name.Name, fset, parsed.Imports
 	for _, decl := range parsed.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
@@ -349,11 +378,16 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		gap := func(reason string) {
 			p.out.Unheld = append(p.out.Unheld, PackGap{Path: a.Path, Line: a.Line, Reason: reason})
 		}
-		if !strings.HasSuffix(a.Path, ".go") {
+		python, script := scriptExt(a.Path)
+		if !script && !strings.HasSuffix(a.Path, ".go") {
 			gap(packNotGo)
 			continue
 		}
-		if !slices.Contains(p.goDirs[path.Dir(a.Path)], a.Path) {
+		if script && !python && !packAdmitsScript {
+			gap(packUnmeasured)
+			continue
+		}
+		if !p.listed(a.Path) {
 			gap(packNotInTree)
 			continue
 		}
@@ -364,7 +398,7 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		}
 		found := false
 		for _, d := range f.decls {
-			if d.line <= a.EndLine && d.endLine >= a.Line {
+			if d.line <= a.EndLine && d.endLine >= a.Line && !f.onlyMembers(d, a) {
 				found = true
 				if old, ok := rank[d]; !ok {
 					rank[d] = a.Rank
@@ -382,6 +416,19 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		return cmp.Or(cmp.Compare(rank[a], rank[b]), cmp.Compare(a.file.path, b.file.path), cmp.Compare(a.start, b.start))
 	})
 	return out
+}
+
+// onlyMembers reports that every line the anchor has in the class d is in one
+// of its methods, which then hold the anchor.
+func (f *packFile) onlyMembers(d *packDecl, a PackAnchor) bool {
+	for line := max(a.Line, d.line); line <= min(a.EndLine, d.endLine); line++ {
+		if !slices.ContainsFunc(f.decls, func(m *packDecl) bool {
+			return m.parent == d && m.line <= line && m.endLine >= line
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 // imports maps the names a file gives its in-tree imports to their
@@ -714,6 +761,7 @@ func (p *packer) finish(held []*packDecl) {
 			}
 		}
 	}
+	p.out.Stops = append(p.out.Stops, p.scriptStops(held)...)
 	order := func(a, b PackGap) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason))
 	}
