@@ -556,13 +556,13 @@ func (r *treeStream) Read(buf []byte) (int, error) {
 // finds its target by name has no path to place, so when any folder was skipped
 // its miss takes that reason too. Provisional.
 func TreeLinks(files []FileResult) []Link {
+	skipped := func(f FileResult) bool { return f.Err == lang.SkipFolder }
+	if !slices.ContainsFunc(files, skipped) {
+		return Links(files)
+	}
 	// The reasons are compared before the gate on missing targets, which can
 	// give the same reason to a link with and without the folders.
 	links := joinLinks(files)
-	skipped := func(f FileResult) bool { return f.Err == lang.SkipFolder }
-	if !slices.ContainsFunc(files, skipped) {
-		return finishLinks(links, files)
-	}
 	// A link that reads the same with the folders forgotten is unknown for
 	// some other reason.
 	without := joinLinks(slices.DeleteFunc(slices.Clone(files), skipped))

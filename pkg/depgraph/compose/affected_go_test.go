@@ -20,7 +20,7 @@ func affectedGoSeeds(t *testing.T, root string, seeds ...string) AffectedGo {
 		t.Fatal(err)
 	}
 	defer repo.Close()
-	got, err := AffectedGoPackages(context.Background(), repo, seeds, nil, defaultLimits())
+	got, err := AffectedGoBuild(context.Background(), repo, "", seeds, nil, defaultLimits())
 	if err != nil {
 		t.Fatal(err)
 	}

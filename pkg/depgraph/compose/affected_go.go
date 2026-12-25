@@ -44,7 +44,7 @@ type AffectedGo struct {
 	Skipped      []view.TreeSkip
 }
 
-// AffectedGoPackages answers what changing files reaches, over the written
+// AffectedGoBuild answers what changing files reaches, over the written
 // imports that ReverseGoPackages reads and the go:embed patterns. Provisional.
 // Each changed entry is the path of a .go file that the go command builds, or
 // of a file that a pattern matches. A path that is not in the tree is taken as
@@ -55,14 +55,9 @@ type AffectedGo struct {
 // whose tests alone are reached, and each matched file that is not a .go file.
 // A stop written in a Go file widens to its folder and what reaches it, or to
 // the tests of its folder when the file is a test. Any other stop widens to
-// every folder. Only Entries, Files and Bytes of limits apply, and a zero Files
-// is no file limit.
-func AffectedGoPackages(ctx context.Context, repo *os.Root, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error) {
-	return AffectedGoBuild(ctx, repo, "", changed, roles, limits)
-}
-
-// AffectedGoBuild is AffectedGoPackages over the files of one build, such as
-// linux/amd64/cgo0, or of every build when goConfig is empty. Provisional.
+// every folder. goConfig names the one build whose files are read, such as
+// linux/amd64/cgo0, and every build when it is empty. Only Entries, Files and
+// Bytes of limits apply, and a zero Files is no file limit.
 func AffectedGoBuild(ctx context.Context, repo *os.Root, goConfig string, changed []string, roles []view.FileRole, limits Limits) (AffectedGo, error) {
 	build, err := newGoBuild(ctx, goConfig)
 	if err != nil {

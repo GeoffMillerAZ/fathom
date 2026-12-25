@@ -136,7 +136,7 @@ func TestAffectedEmbeddedSeed(t *testing.T) {
 		check(seed)
 	}
 	for _, seed := range []string{"a/other.txt", "a/dir/.hidden", "a/dir/nested/z", "a/gone.txt"} {
-		if _, err := AffectedGoPackages(context.Background(), repo, []string{seed}, nil, defaultLimits()); err == nil {
+		if _, err := AffectedGoBuild(context.Background(), repo, "", []string{seed}, nil, defaultLimits()); err == nil {
 			t.Errorf("%s: a file no pattern matches was taken", seed)
 		}
 	}
