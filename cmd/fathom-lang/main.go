@@ -461,8 +461,10 @@ imported as that region's catalog. Nothing is downloaded.
 catalog diff (provisional) compares two imported versions of one provider and prints
 {"schema_version":1,"diff":{...}}. A and B are catalog files, and may be the same one. With no
 @VERSION the highest version is read. Each attribute row lists its changes: added, removed,
-newly_required, required_unknown, newly_deprecated, sensitivity_changed, replacement_changed
-and replacement_unknown. A replacement the catalog does not state is unknown, never in place.
+newly_required, required_unknown, newly_deprecated, no_longer_deprecated, block_changed,
+type_changed, settability_changed, sensitivity_changed, write_only_changed, nesting_changed,
+min_items_changed, max_items_changed, replacement_changed and replacement_unknown. A replacement
+the catalog does not state is unknown, never in place.
 Added and removed types are listed once. A type that could not be read is listed under unread.
 The provider's own configuration is not compared.`
 

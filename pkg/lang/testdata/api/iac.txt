@@ -51,6 +51,14 @@ const (
 	ChangeSensitivity        = "sensitivity_changed"
 	ChangeReplacement        = "replacement_changed"
 	ChangeReplacementUnknown = "replacement_unknown"
+	ChangeBlock              = "block_changed"
+	ChangeType               = "type_changed"
+	ChangeSettability        = "settability_changed"
+	ChangeNoLongerDeprecated = "no_longer_deprecated"
+	ChangeWriteOnly          = "write_only_changed"
+	ChangeNesting            = "nesting_changed"
+	ChangeMinItems           = "min_items_changed"
+	ChangeMaxItems           = "max_items_changed"
 )
     The changes an CatalogAttributeChange lists, in the order it lists them.
 
@@ -61,6 +69,9 @@ const (
 	GapNotRegular     = "not-regular"
 	GapDuplicateName  = "duplicate-name"
 	GapMalformedBlock = "malformed-block"
+	// GapTofuShadows is a comparison's gap, never a read's: OpenTofu loads a .tofu file where Terraform loads the .tf
+	// file of the same name.
+	GapTofuShadows = "tofu-shadows-tf"
 )
     Why a module interface is partial.
 
@@ -336,6 +347,8 @@ type ContractAttr struct {
 	Replacement *Replacement `json:"replacement"`
 	// JSONPath is where in the type's schema blob the entry was read, dot-joined, so a reader can check it.
 	JSONPath string `json:"json_path"`
+
+	// Has unexported fields.
 }
     ContractAttr is one attribute or nested block of a type's contract.
 

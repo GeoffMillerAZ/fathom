@@ -19,7 +19,104 @@ const (
 	ChangeSensitivity        = "sensitivity_changed"
 	ChangeReplacement        = "replacement_changed"
 	ChangeReplacementUnknown = "replacement_unknown"
+	ChangeBlock              = "block_changed"
+	ChangeType               = "type_changed"
+	ChangeSettability        = "settability_changed"
+	ChangeNoLongerDeprecated = "no_longer_deprecated"
+	ChangeWriteOnly          = "write_only_changed"
+	ChangeNesting            = "nesting_changed"
+	ChangeMinItems           = "min_items_changed"
+	ChangeMaxItems           = "max_items_changed"
 )
+
+// catalogFieldRule says what a difference in one ContractAttr field, named by its JSON tag or else its Go name, is
+// reported as.
+type catalogFieldRule struct {
+	field string
+	// added is true for a rule that also reads an attribute only the newer side holds, where a is nil.
+	added bool
+	// change is nil for a field that is not part of the contract, or that pairs the two sides.
+	change func(a, b *ContractAttr, r *CatalogAttributeChange) string
+}
+
+// catalogFieldRules holds a rule for every field of ContractAttr, in the order a row lists its changes.
+var catalogFieldRules = []catalogFieldRule{
+	// path pairs the sides: a path on one side only reads added or removed.
+	{field: "path"},
+	// json_path is where the entry was read.
+	{field: "json_path"},
+	{field: "block", change: differs(ChangeBlock, func(a *ContractAttr) any { return a.Block })},
+	{field: "type", change: differs(ChangeType, func(a *ContractAttr) any { return a.Type })},
+	{field: "required", added: true, change: requiredChange},
+	{field: "optional", change: settability(func(a *ContractAttr) bool { return a.Optional })},
+	{field: "computed", change: settability(func(a *ContractAttr) bool { return a.Computed })},
+	{field: "deprecated", added: true, change: func(a, b *ContractAttr, _ *CatalogAttributeChange) string {
+		switch was := a != nil && a.Deprecated; {
+		case b.Deprecated && !was:
+			return ChangeNewlyDeprecated
+		case was && !b.Deprecated:
+			return ChangeNoLongerDeprecated
+		}
+		return ""
+	}},
+	{field: "sensitive", change: differs(ChangeSensitivity, func(a *ContractAttr) any { return a.Sensitive })},
+	{field: "write_only", change: differs(ChangeWriteOnly, func(a *ContractAttr) any { return a.WriteOnly })},
+	{field: "nesting", change: differs(ChangeNesting, func(a *ContractAttr) any { return a.nesting })},
+	{field: "min_items", change: func(a, b *ContractAttr, _ *CatalogAttributeChange) string {
+		// A minimum that goes from none to one is exactly newly_required.
+		if a.MinItems == b.MinItems || a.MinItems == 0 && b.MinItems == 1 {
+			return ""
+		}
+		return ChangeMinItems
+	}},
+	{field: "max_items", change: differs(ChangeMaxItems, func(a *ContractAttr) any { return a.MaxItems })},
+	{field: "replacement", change: func(_, _ *ContractAttr, r *CatalogAttributeChange) string {
+		switch {
+		case r.ReplacementFrom == "unknown" || r.ReplacementTo == "unknown":
+			return ChangeReplacementUnknown
+		case r.ReplacementFrom != r.ReplacementTo:
+			return ChangeReplacement
+		}
+		return ""
+	}},
+}
+
+func differs(change string, of func(*ContractAttr) any) func(a, b *ContractAttr, r *CatalogAttributeChange) string {
+	return func(a, b *ContractAttr, _ *CatalogAttributeChange) string {
+		if of(a) != of(b) {
+			return change
+		}
+		return ""
+	}
+}
+
+// requiredChange reports settability_changed only for what newly_required and required_unknown do not already say. A
+// block's requiredness is read from its min_items.
+func requiredChange(a, b *ContractAttr, _ *CatalogAttributeChange) string {
+	was, is := "no", requiredness(b)
+	if a != nil {
+		was = requiredness(a)
+	}
+	switch {
+	case was == "no" && is == "yes":
+		return ChangeNewlyRequired
+	case was != "yes" && (was == "unknown" || is == "unknown"):
+		return ChangeRequiredUnknown
+	case a != nil && !b.Block && a.Required != b.Required:
+		return ChangeSettability
+	}
+	return ""
+}
+
+func settability(of func(*ContractAttr) bool) func(a, b *ContractAttr, r *CatalogAttributeChange) string {
+	return func(a, b *ContractAttr, r *CatalogAttributeChange) string {
+		if b.Block || of(a) == of(b) || slices.Contains(r.Changes, ChangeNewlyRequired) ||
+			slices.Contains(r.Changes, ChangeRequiredUnknown) || slices.Contains(r.Changes, ChangeSettability) {
+			return ""
+		}
+		return ChangeSettability
+	}
+}
 
 // DiffSide names one side of a CatalogDiff.
 type DiffSide struct {
@@ -189,30 +286,13 @@ func catalogAttributeChange(a, b *ContractAttr, factsA, factsB string) CatalogAt
 	if a == nil {
 		r.Changes = append(r.Changes, ChangeAdded)
 	}
-	was, is := "no", requiredness(b)
-	if a != nil {
-		was = requiredness(a)
-	}
-	switch {
-	case was == "no" && is == "yes":
-		r.Changes = append(r.Changes, ChangeNewlyRequired)
-	case was != "yes" && (was == "unknown" || is == "unknown"):
-		r.Changes = append(r.Changes, ChangeRequiredUnknown)
-	}
-	if b.Deprecated && (a == nil || !a.Deprecated) {
-		r.Changes = append(r.Changes, ChangeNewlyDeprecated)
-	}
-	if a == nil {
-		return r
-	}
-	if a.Sensitive != b.Sensitive {
-		r.Changes = append(r.Changes, ChangeSensitivity)
-	}
-	switch {
-	case r.ReplacementFrom == "unknown" || r.ReplacementTo == "unknown":
-		r.Changes = append(r.Changes, ChangeReplacementUnknown)
-	case r.ReplacementFrom != r.ReplacementTo:
-		r.Changes = append(r.Changes, ChangeReplacement)
+	for _, rule := range catalogFieldRules {
+		if rule.change == nil || a == nil && !rule.added {
+			continue
+		}
+		if c := rule.change(a, b, &r); c != "" {
+			r.Changes = append(r.Changes, c)
+		}
 	}
 	return r
 }

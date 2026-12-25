@@ -169,7 +169,11 @@ func agreeWithExports(t *testing.T, p diffPair) *iac.CatalogDiff {
 	return diff
 }
 
-type flags struct{ required, deprecated, sensitive bool }
+type flags struct {
+	required, deprecated, sensitive, optional, computed, writeOnly bool
+	typ, nesting                                                   string
+	min, max                                                       float64
+}
 
 // exportDiff reads the two exports with plain maps and lists what changed between them.
 func exportDiff(t *testing.T, fileA, fileB string) []string {
@@ -192,7 +196,16 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 		attrs = func(out map[string]flags, prefix string, as map[string]any) {
 			for name, v := range as {
 				a := obj(v)
-				out[prefix+name] = flags{set(a, "required"), set(a, "deprecated"), set(a, "sensitive")}
+				f := flags{required: set(a, "required"), deprecated: set(a, "deprecated"), sensitive: set(a, "sensitive"),
+					optional: set(a, "optional"), computed: set(a, "computed"), writeOnly: set(a, "write_only")}
+				if ty, err := json.Marshal(a["type"]); err == nil {
+					f.typ = string(ty)
+				}
+				if n := obj(a["nested_type"]); n != nil {
+					f.typ = "nested_type"
+					f.nesting, _ = n["nesting_mode"].(string)
+				}
+				out[prefix+name] = f
 				if n := obj(a["nested_type"]); n != nil {
 					sep := "."
 					if n["nesting_mode"] == "list" || n["nesting_mode"] == "set" {
@@ -208,7 +221,10 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 			for name, v := range obj(b["block_types"]) {
 				bt := obj(v)
 				minItems, _ := bt["min_items"].(float64)
-				out[prefix+name+"[*]"] = flags{required: minItems > 0, deprecated: set(obj(bt["block"]), "deprecated")}
+				maxItems, _ := bt["max_items"].(float64)
+				mode, _ := bt["nesting_mode"].(string)
+				out[prefix+name+"[*]"] = flags{required: minItems > 0, deprecated: set(obj(bt["block"]), "deprecated"),
+					nesting: mode, min: minItems, max: maxItems}
 				block(out, prefix+name+"[*].", obj(bt["block"]))
 			}
 		}
@@ -245,6 +261,23 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 			}
 			if g.sensitive != f.sensitive {
 				out = append(out, typ+" "+path+" sensitivity_changed")
+			}
+			// A block states no type, and its requiredness is its minimum.
+			block := strings.HasSuffix(path, "[*]") && g.typ == ""
+			unstated := !block && (!g.optional && !g.computed && !g.required || !f.optional && !f.computed && !f.required)
+			for word, differs := range map[string]bool{
+				"no_longer_deprecated": f.deprecated && !g.deprecated,
+				"type_changed":         g.typ != f.typ,
+				"settability_changed": !block && !unstated && !(g.required && !f.required) &&
+					(g.required != f.required || g.optional != f.optional || g.computed != f.computed),
+				"write_only_changed": g.writeOnly != f.writeOnly,
+				"nesting_changed":    g.nesting != f.nesting,
+				"min_items_changed":  g.min != f.min && !(f.min == 0 && g.min == 1),
+				"max_items_changed":  g.max != f.max,
+			} {
+				if differs {
+					out = append(out, typ+" "+path+" "+word)
+				}
 			}
 		}
 		for path, g := range after {

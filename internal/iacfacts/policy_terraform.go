@@ -75,17 +75,18 @@ func readTerraformPolicies(filePath string, src []byte) (*PolicySet, error) {
 				r.documents[blk.Labels[1]] = true
 			}
 		}
-		r.body(pf.body, "", "")
+		r.body(pf.body, "", "", false)
 	}
 	finishPolicies(set)
 	return set, nil
 }
 
-// body walks the blocks of a file. address names the outermost block, at the nested blocks under it.
-func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
+// body walks the blocks of a file. address names the outermost block, at the nested blocks under it. conditional says
+// that an enclosing block may be written no times or many.
+func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string, conditional bool) {
 	for _, a := range sortedAttrs(b) {
 		r.resource = address
-		r.expression(a.Expr, at+a.Name, false)
+		r.expression(a.Expr, at+a.Name, conditional)
 		// An ECR lifecycle policy holds expiry rules and no IAM statement.
 		if strings.HasPrefix(address, "aws_") && !strings.HasPrefix(address, "aws_ecr_lifecycle_policy.") && tfPolicyAttribute(address, at+a.Name) {
 			r.referenced(a.Expr, at+a.Name)
@@ -93,7 +94,7 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 	}
 	for _, blk := range b.Blocks {
 		if address != "" {
-			r.body(blk.Body, address, at+strings.Join(append([]string{blk.Type}, blk.Labels...), ".")+".")
+			r.body(blk.Body, address, at+strings.Join(append([]string{blk.Type}, blk.Labels...), ".")+".", conditional || blk.Type == "dynamic")
 			continue
 		}
 		name := strings.Join(append([]string{blk.Type}, blk.Labels...), ".")
@@ -104,7 +105,7 @@ func (r *tfPolicyReader) body(b *hclsyntax.Body, address, at string) {
 			r.resource, r.property = name, "statement"
 			r.dataSource(blk)
 		}
-		r.body(blk.Body, name, "")
+		r.body(blk.Body, name, "", tfRepeated(blk.Body))
 	}
 }
 
@@ -412,7 +413,7 @@ func (r *tfPolicyReader) dataSource(blk *hclsyntax.Block) {
 		}
 	}
 	// A repeated block writes no document, one or many, and its statements may read the repetition.
-	repeated := blk.Body.Attributes["count"] != nil || blk.Body.Attributes["for_each"] != nil
+	repeated := tfRepeated(blk.Body)
 	for _, s := range blk.Body.Blocks {
 		switch {
 		case s.Type == "statement":
@@ -428,6 +429,19 @@ func (r *tfPolicyReader) dataSource(blk *hclsyntax.Block) {
 			r.unread("statement", "dynamic-block", s.Range())
 		}
 	}
+}
+
+// tfRepeated says that a block may be written no times or many: it has for_each, or a count that is not the literal 1.
+func tfRepeated(b *hclsyntax.Body) bool {
+	if b.Attributes["for_each"] != nil {
+		return true
+	}
+	count := b.Attributes["count"]
+	if count == nil {
+		return false
+	}
+	l, ok := count.Expr.(*hclsyntax.LiteralValueExpr)
+	return !ok || !l.Val.RawEquals(cty.NumberIntVal(1))
 }
 
 // literal converts an argument of the data source, which writes a policy variable as &{name}.

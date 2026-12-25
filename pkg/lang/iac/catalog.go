@@ -128,6 +128,8 @@ type ContractAttr struct {
 	Replacement *Replacement `json:"replacement"`
 	// JSONPath is where in the type's schema blob the entry was read, dot-joined, so a reader can check it.
 	JSONPath string `json:"json_path"`
+	// nesting is the schema's nesting_mode of a nested block or nested attribute, kept for DiffCatalog.
+	nesting string
 }
 
 // Contract is what a catalog states about one type at one version. Every fact cites the catalog, the version and
@@ -294,7 +296,7 @@ func walkBlock(out *[]ContractAttr, b *blockJSON, prefix, jpath string) {
 	for name, bt := range b.BlockTypes {
 		p := join(prefix, name) + "[*]"
 		j := jpath + ".block_types." + name
-		ent := ContractAttr{Path: p, Block: true, MinItems: bt.MinItems, MaxItems: bt.MaxItems, JSONPath: j}
+		ent := ContractAttr{Path: p, Block: true, nesting: bt.NestingMode, MinItems: bt.MinItems, MaxItems: bt.MaxItems, JSONPath: j}
 		if bt.Block != nil {
 			ent.Deprecated = bt.Block.Deprecated
 		}
@@ -314,7 +316,7 @@ func walkAttr(out *[]ContractAttr, a attrJSON, path, jpath string) {
 	}
 	switch {
 	case a.NestedType != nil:
-		ent.Type = "nested_type"
+		ent.Type, ent.nesting = "nested_type", a.NestedType.NestingMode
 	case len(a.Type) > 0:
 		var s string
 		if json.Unmarshal(a.Type, &s) == nil {

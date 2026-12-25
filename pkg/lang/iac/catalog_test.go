@@ -200,7 +200,10 @@ func TestContractFacts(t *testing.T) {
 	for path, w := range want {
 		g := attrByPath(t, ct, path)
 		w.Path, w.JSONPath = path, g.JSONPath
-		if !reflect.DeepEqual(g, w) {
+		// The JSON holds the exported fields, which are the contract: what a comparison keeps is not.
+		gj, _ := json.Marshal(g)
+		wj, _ := json.Marshal(w)
+		if string(gj) != string(wj) {
 			t.Errorf("%s = %+v, want %+v", path, g, w)
 		}
 		if !strings.HasPrefix(g.JSONPath, "block.") {

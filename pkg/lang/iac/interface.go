@@ -37,6 +37,9 @@ const (
 	GapNotRegular     = "not-regular"
 	GapDuplicateName  = "duplicate-name"
 	GapMalformedBlock = "malformed-block"
+	// GapTofuShadows is a comparison's gap, never a read's: OpenTofu loads a .tofu file where Terraform loads the .tf
+	// file of the same name.
+	GapTofuShadows = "tofu-shadows-tf"
 )
 
 // ModuleInput is one variable block. No default value is held, only whether there is none.
@@ -76,6 +79,9 @@ type ModuleInterface struct {
 	Partial []InterfaceGap `json:"partial"`
 	// needs holds what the module asks of a caller's providers and of Terraform itself, for DiffModuleInterface.
 	needs map[needKey]need
+	// tf and tofu hold the names, without their suffix, of the directory's .tf and .tofu files.
+	tf, tofu map[string]bool
+	dir      string
 }
 
 // ErrNoModule is returned for a directory that holds no Terraform or OpenTofu configuration file.
@@ -164,7 +170,15 @@ func readInterface(fsys fs.FS, dir string) (*ModuleInterface, error) {
 	if len(names) > iacfacts.MaxModuleFiles {
 		return nil, fmt.Errorf("%w: %s: %d files, over %d", ErrLimit, dir, len(names), iacfacts.MaxModuleFiles)
 	}
-	got := &ModuleInterface{Inputs: []ModuleInput{}, Outputs: []ModuleOutput{}, Partial: []InterfaceGap{}, needs: map[needKey]need{}}
+	got := &ModuleInterface{Inputs: []ModuleInput{}, Outputs: []ModuleOutput{}, Partial: []InterfaceGap{}, needs: map[needKey]need{}, dir: dir, tf: map[string]bool{}, tofu: map[string]bool{}}
+	for _, e := range entries {
+		if stem, ok := strings.CutSuffix(e.Name(), ".tf"); ok {
+			got.tf[stem] = true
+		}
+		if stem, ok := strings.CutSuffix(e.Name(), ".tofu"); ok && slices.Contains(names, e.Name()) {
+			got.tofu[stem] = true
+		}
+	}
 	seen := map[string]bool{}
 	total := 0
 	for _, n := range names {

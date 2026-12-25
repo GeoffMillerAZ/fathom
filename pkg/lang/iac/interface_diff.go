@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -87,6 +89,25 @@ func shapeOf(src []byte, b *hclsyntax.Block) inputShape {
 	}
 }
 
+// shadowGaps names the files where Terraform and OpenTofu load different configuration: a .tofu file and the .tf
+// file of the same name it shadows, or a .tofu file that took the place of a .tf file of the older version.
+func (m *ModuleInterface) shadowGaps(older *ModuleInterface) []InterfaceGap {
+	out := []InterfaceGap{}
+	for _, stem := range slices.Sorted(maps.Keys(m.tofu)) {
+		files := []string{}
+		switch {
+		case m.tf[stem]:
+			files = []string{stem + ".tf", stem + ".tofu"}
+		case older != nil && older.tf[stem]:
+			files = []string{stem + ".tofu"}
+		}
+		for _, n := range files {
+			out = append(out, InterfaceGap{Path: path.Join(m.dir, n), Reason: GapTofuShadows})
+		}
+	}
+	return out
+}
+
 // DiffModuleInterface says whether the change from base to head breaks a caller of base. It compares the variable
 // and output blocks, provider blocks by name, configuration_aliases, required_providers and required_version. A nil interface reads unknown.
 func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff {
@@ -97,6 +118,8 @@ func DiffModuleInterface(base, head *ModuleInterface) *InterfaceDiff {
 	}
 	d.BasePartial = append(d.BasePartial, base.Partial...)
 	d.Partial = append(d.Partial, head.Partial...)
+	d.BasePartial = append(d.BasePartial, base.shadowGaps(nil)...)
+	d.Partial = append(d.Partial, head.shadowGaps(base)...)
 	diffInputs(d, base.Inputs, head.Inputs)
 	diffOutputs(d, base.Outputs, head.Outputs)
 	diffNeeds(d, base.needs, head.needs)
