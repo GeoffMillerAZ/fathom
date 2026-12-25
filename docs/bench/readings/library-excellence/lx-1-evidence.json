@@ -183,6 +183,24 @@
       ]
     },
     {
+      "dialects": ["gitlab-ci"],
+      "name": "links",
+      "state": "partial",
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^The `resolved_link_sites` evidence is (?P<resolved>[0-9,]+)/(?P<sites>[0-9,]+) \\((?P<unknown>[0-9,]+) unknown, (?P<ungraded>[0-9,]+) ungraded, (?P<disagreed>[0-9,]+) disagreed\\)\\.",
+      "scope": "Link sites of the root CI files of 16 pinned public GitLab projects. Only the 6 complete pipelines are graded.",
+      "reason": "A resolved site is one GitLab's Extendable and Tags::Resolver agree on. Include expansion is graded against the script's own reading of GitLab.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-uplift/gitlab-ci-links.md"
+        },
+        {
+          "path": "pkg/lang/iac/gitlabci_test.go",
+          "test": "TestGitLabJobLinks"
+        }
+      ]
+    },
+    {
       "dialects": [
         "gitlab-ci"
       ],
@@ -2983,8 +3001,11 @@
   ],
   "view_evidence": [
     {"view": "pathrefs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Pathrefs has no CUE reading.", "cap": "unmeasured"},
+    {"view": "closure", "dialect": "gitlab-ci", "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md", "reason": "The reading grades link sites. No reading covers the closure view here.", "cap": "unmeasured"},
     {"view": "closure", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
+    {"view": "cycles", "dialect": "gitlab-ci", "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md", "reason": "The reading grades link sites. No reading covers the cycles view here.", "cap": "unmeasured"},
     {"view": "cycles", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
+    {"view": "paths", "dialect": "gitlab-ci", "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md", "reason": "The reading grades link sites. No reading covers the paths view here.", "cap": "unmeasured"},
     {"view": "paths", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
     {"view": "needs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Needs has no CUE reading.", "cap": "unmeasured"},
     {"view": "delta", "dialect": "bash", "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md", "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."},
@@ -3223,9 +3244,8 @@
     {
       "view": "occurrences",
       "dialect": "java",
-      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-47d-java-occurrences.md",
+      "reason": "LP2-47d: 1,176 of 1,176 read files of three projects had exactly the JavaParser identifier ranges. The rules were fitted on these projects and no held-out repository was graded."
     },
     {
       "view": "occurrences",

@@ -518,6 +518,21 @@
   },
   {
     "dialect": "gitlab-ci",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "gitlab-ci",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "gitlab-ci",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "gitlab-ci",
     "view": "occurrences",
     "row": "LX-55"
   },
@@ -540,11 +555,6 @@
     "dialect": "java",
     "view": "review",
     "row": "LX-43"
-  },
-  {
-    "dialect": "java",
-    "view": "occurrences",
-    "row": "LX-55"
   },
   {
     "dialect": "rust",

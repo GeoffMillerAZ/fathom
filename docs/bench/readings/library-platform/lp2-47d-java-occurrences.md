@@ -25,7 +25,7 @@ string match counts have no native grade.
 The rules were fitted on these subjects. No held-out repository was graded.
 Forms the subjects do not hold are not proven.
 
-The capability table does not record this reading.
+LP2-185 records this reading in the capability table.
 
 ## Reproduce
 

@@ -2226,8 +2226,24 @@
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "A resolved site is one GitLab's Extendable and Tags::Resolver agree on. Include expansion is graded against the script's own reading of GitLab. Remaining link sites: 106 unknown, 4932 ungraded, 0 disagreed.",
+        "scope": "Link sites of the root CI files of 16 pinned public GitLab projects. Only the 6 complete pipelines are graded.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 558,
+          "denominator": 5596,
+          "share": 0.09971408148677627
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-uplift/gitlab-ci-links.md"
+          },
+          {
+            "path": "pkg/lang/iac/gitlabci_test.go",
+            "test": "TestGitLabJobLinks"
+          }
+        ]
       },
       {
         "name": "module",
@@ -6016,6 +6032,24 @@
     ],
     "gitlab-ci": [
       {
+        "view": "closure",
+        "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md",
+        "reason": "The reading grades link sites. No reading covers the closure view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "cycles",
+        "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md",
+        "reason": "The reading grades link sites. No reading covers the cycles view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "paths",
+        "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md",
+        "reason": "The reading grades link sites. No reading covers the paths view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
@@ -6132,9 +6166,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-47d-java-occurrences.md",
+        "reason": "LP2-47d: 1,176 of 1,176 read files of three projects had exactly the JavaParser identifier ranges. The rules were fitted on these projects and no held-out repository was graded."
       }
     ],
     "javascript": [
