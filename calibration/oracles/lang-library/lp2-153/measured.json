@@ -1,0 +1,51 @@
+[
+ {
+  "project": "oh-my-bash",
+  "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+  "commit": "94c2977eda06f230aafa9628fcd869123f01896b",
+  "counts": {
+   "cut_files_read_whole": 180,
+   "cut_functions": 1208,
+   "cut_right": 1208,
+   "files": 235,
+   "files_bash_rejects": 1,
+   "seeded_files_read_whole": 180,
+   "seeded_functions": 1208,
+   "seeded_right": 1208
+  },
+  "misses": []
+ },
+ {
+  "project": "bash-it",
+  "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+  "commit": "45c1e76bb259d74c30c0168bf29b8e8801b3e2b9",
+  "counts": {
+   "cut_files_read_whole": 195,
+   "cut_functions": 984,
+   "cut_right": 984,
+   "files": 348,
+   "seeded_files_read_whole": 195,
+   "seeded_functions": 984,
+   "seeded_right": 984
+  },
+  "misses": []
+ },
+ {
+  "project": "ble.sh",
+  "judge": "GNU bash, version 5.3.20(1)-release (aarch64-apple-darwin27.0.0)",
+  "commit": "152942758f567e51fd17bdc7b3783d27b3c476aa",
+  "counts": {
+   "cut_files_not_read_whole": 1,
+   "cut_files_read_whole": 113,
+   "cut_functions": 3270,
+   "cut_right": 3270,
+   "files": 149,
+   "files_starts_unmatched": 2,
+   "seeded_files_not_read_whole": 1,
+   "seeded_files_read_whole": 113,
+   "seeded_functions": 3270,
+   "seeded_right": 3270
+  },
+  "misses": []
+ }
+]

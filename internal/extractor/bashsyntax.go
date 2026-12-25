@@ -45,6 +45,8 @@ type bashParser struct {
 	// funcs are the function definitions read, by start byte: a rewound read
 	// records the same definition again.
 	funcs map[int]bashDefinition
+	// comments are the start bytes of the comments read.
+	comments map[int]bool
 }
 
 // bashDefinition is the byte offsets of one function definition.
@@ -58,7 +60,7 @@ func bashSyntaxVerdict(src []byte) (SyntaxReport, string) {
 }
 
 func newBashParser(src []byte) *bashParser {
-	return &bashParser{src: src, work: bashMaxWork*len(src) + 1024, funcs: map[int]bashDefinition{}}
+	return &bashParser{src: src, work: bashMaxWork*len(src) + 1024, funcs: map[int]bashDefinition{}, comments: map[int]bool{}}
 }
 
 func (p *bashParser) script() (report SyntaxReport, unknown string) {
@@ -127,6 +129,7 @@ func (p *bashParser) blanks() {
 		case p.continuation():
 			p.pos += 2
 		case p.at(0) == '#':
+			p.comments[p.pos] = true
 			for p.pos < len(p.src) && p.src[p.pos] != '\n' {
 				p.pos++
 			}

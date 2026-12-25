@@ -532,8 +532,18 @@
       },
       {
         "name": "docspan",
-        "state": "unmeasured",
-        "reason": "The public symbol carries no bound documentation span."
+        "state": "proven",
+        "reason": "Seeded blocks read exact on three shell projects with 0 wrong bindings.",
+        "scope": "The full comment lines right above a shell function. Seeded blocks on oh-my-bash, bash-it and ble.sh at pinned commits, judged with bash 5.3: 5462 of 5462 functions in files read whole report exactly their block, and 0 bindings are wrong. A function with code before it on its line, and every function of a script the command reader does not prove, binds nothing.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-153-shell-docspan.md"
+          },
+          {
+            "path": "internal/extractor/docspans_bash_test.go",
+            "test": "TestShellDocSpans"
+          }
+        ]
       },
       {
         "name": "fingerprint",

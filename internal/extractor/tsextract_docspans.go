@@ -37,6 +37,8 @@ import (
 //   - R6 one run binds one definition, the first by lead line, lead column,
 //     name line, name column, then name.
 //
+// Bash has its own comment lines and lead (bindBashDocs).
+//
 // Python binds its docstring instead: the string that is the first statement
 // of a module, class or def body. A module symbol the engine mints for
 // javascript, typescript or cpp, and every definition of an injected range,
@@ -83,6 +85,7 @@ var tsDocRules = map[string]*tsDocRule{
 	"typescript": {form: docFormJavadoc, query: tsDocJSQuery + `(ambient_declaration (_) @doc.of) @doc.lead`},
 	"rust":       {form: docFormSlashOrStar, query: `(attribute_item) @doc.prefix (line_comment) @doc.comment (block_comment) @doc.comment`},
 	"python":     {query: tsDocPythonQuery},
+	"bash":       bashDocRule,
 }
 
 const tsDocCSharpQuery = `
@@ -100,8 +103,8 @@ const tsDocPythonQuery = `
 (expression_statement (parenthesized_expression (concatenated_string (string) @doc.part) @doc.string)) @doc.stmt
 `
 
-// tsDocSpanDialect reports whether the dialect has a doc-span rule: the eight
-// tree-sitter dialects of LX-6 Phase 2. Go binds in pkg/lang (Phase 1).
+// tsDocSpanDialect reports whether the dialect has a doc-span rule: the tree-sitter
+// dialects of LX-6 Phase 2 and bash. Go binds in pkg/lang (Phase 1).
 func tsDocSpanDialect(id string) bool { return tsDocRules[id] != nil }
 
 // docFormAny is c and cpp: every comment is a doc form.
@@ -149,6 +152,10 @@ func readTSDocSpans(p *tsengine.Parser, tree *tsengine.Tree, rules *tsDialectRul
 		}
 	}
 	text := newDocText(src)
+	if rules.id == "bash" {
+		bindBashDocs(spans, defs, src, text)
+		return spans, nil
+	}
 	if rule.form == nil {
 		bindPythonDocstrings(spans, defs, matches, src, text, rules)
 		return spans, nil
