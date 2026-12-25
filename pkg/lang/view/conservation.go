@@ -374,9 +374,10 @@ type TestAssertions struct {
 	After  int `json:"after"`
 }
 
-// TestConservation is what a change did to the Go tests of the _test.go paths
-// given. Positions are in the new tree, except Removed, which is in the old.
-// The lists are complete only when Unknown is empty.
+// TestConservation is what a change did to the tests of the paths given. Each
+// reader names the language it reads. Positions are in the new tree, except
+// Removed, which is in the old. The lists are complete only when Unknown is
+// empty.
 type TestConservation struct {
 	Removed  []TestPosition         `json:"removed"`
 	Renamed  []TestMove             `json:"renamed"`

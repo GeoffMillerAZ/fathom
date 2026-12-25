@@ -378,8 +378,17 @@ const SPDXListVersion = "3.29.0"
 const SkipUnmeasuredDialect = "unmeasured-dialect"
     SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
 
+const TestsLanguageUnread = "language-unread"
+    TestsLanguageUnread is a changed test file of a language with no test
+    reader.
+
 
 FUNCTIONS
+
+func AddReviewJavaTests(ctx context.Context, doc *ReviewDoc, in ReviewInput)
+    AddReviewJavaTests adds to the tests section what the change in did to the
+    JUnit tests, and an unknown for each changed test file of a language that
+    has no test reader.
 
 func AddReviewPythonTests(ctx context.Context, doc *ReviewDoc, in ReviewInput, unchanged []TestSource)
     AddReviewPythonTests adds to doc's test section what the change in did to
@@ -2483,9 +2492,15 @@ type TestConservation struct {
 	Weakened []TestAssertions       `json:"weakened"`
 	Unknown  []ReviewSectionUnknown `json:"unknown"`
 }
-    TestConservation is what a change did to the Go tests of the _test.go paths
-    given. Positions are in the new tree, except Removed, which is in the old.
-    The lists are complete only when Unknown is empty.
+    TestConservation is what a change did to the tests of the paths given.
+    Each reader names the language it reads. Positions are in the new tree,
+    except Removed, which is in the old. The lists are complete only when
+    Unknown is empty.
+
+func ReadJavaTests(ctx context.Context, sources []TestSource) TestConservation
+    ReadJavaTests is ReadTestConservation for the JUnit 4 and 5 tests of .java
+    paths. Tests of one path pair by name and body, then by name. A file that
+    does not parse, a JUnit 3 class and a TestNG file read unknown.
 
 func ReadTestConservation(sources []TestSource) TestConservation
     ReadTestConservation compares the Go tests of the old and new side of each

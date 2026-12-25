@@ -111,6 +111,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	if err == nil {
 		view.AddReviewPythonTests(ctx, &doc, in2, testContext)
 		view.AddReviewScriptTests(ctx, &doc, in2, testContext)
+		view.AddReviewJavaTests(ctx, &doc, in2)
 	}
 	var semver []change.SurfaceChange
 	if err == nil && !*sarif {
@@ -346,6 +347,7 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 	doc := view.Review(in)
 	view.AddReviewPythonTests(ctx, &doc, in, testContext)
 	view.AddReviewScriptTests(ctx, &doc, in, testContext)
+	view.AddReviewJavaTests(ctx, &doc, in)
 	return doc, nil
 }
 

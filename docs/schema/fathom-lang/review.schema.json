@@ -85,7 +85,7 @@
     },
     "Tests": {
       "type": "object",
-      "description": "Test conservation over the Go _test.go paths, the Python test files and the TypeScript and JavaScript test files of the change. A TypeScript or JavaScript test has an empty name, because its title is source text. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
+      "description": "Test conservation over the Go _test.go paths, the Python test files, the TypeScript and JavaScript test files and the .java files of the change. A Java test is a method with a JUnit 4 or 5 test annotation, named by its classes and method. A changed C#, Kotlin, Ruby, PHP, Swift or Rust test file reads language-unread. A TypeScript or JavaScript test has an empty name, because its title is source text. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
       "properties": {
         "removed": { "type": "array", "items": { "$ref": "#/$defs/TestPosition" } },
         "renamed": { "type": "array", "items": {
