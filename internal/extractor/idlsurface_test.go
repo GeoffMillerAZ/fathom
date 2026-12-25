@@ -3,12 +3,18 @@ package extractor
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
+// idlLines leaves out the declared field types. TestIDLFieldTypeChangeIsReported
+// holds those.
 func idlLines(facts []DocFact) []string {
 	out := []string{}
 	for _, f := range facts {
+		if strings.HasPrefix(f.Key, idlFieldType) {
+			continue
+		}
 		out = append(out, fmt.Sprintf("%d %s %s %s", f.Line, f.Entity, f.Key, f.Value))
 	}
 	return out

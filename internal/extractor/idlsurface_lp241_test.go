@@ -3,6 +3,7 @@ package extractor
 import (
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,6 +19,9 @@ func openAPILines(t *testing.T, src string) []string {
 	}
 	lines := []string{}
 	for _, f := range got.Facts {
+		if strings.HasPrefix(f.Key, idlFieldType) {
+			continue
+		}
 		lines = append(lines, f.Entity+" "+f.Key+" "+f.Value)
 	}
 	slices.Sort(lines)
