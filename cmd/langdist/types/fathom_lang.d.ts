@@ -3833,7 +3833,8 @@ export interface UnusedExports_candidates_item {
   "name": string;
   "path": string;
   "range": UnusedExports_SourceRange;
-  "reasons": ("package-entry" | "dynamic-import" | "test-only" | "unread-importer" | "none-found")[];
+  "reasons": ("package-entry" | "dynamic-import" | "test-only" | "unread-importer" | "none-found" | "last-export")[];
+  "used_in_file": boolean;
 }
 
 export interface UnusedExports_unknown_item {

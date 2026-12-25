@@ -25,7 +25,7 @@ type unusedExportsReport struct {
 }
 
 // cmdUnusedExports lists the exports of JavaScript and TypeScript modules that no file of the tree imports.
-// It exits 1 when a script file was not read or parsed.
+// It exits 1 when a script file was not read or parsed, also when the rest of the tree reads.
 func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("unused-exports", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
@@ -53,17 +53,14 @@ func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io
 	if err := writeJSON(out, unusedExportsReport{SchemaVersion: schemaVersion, UnusedExportsResult: got}); err != nil {
 		return err
 	}
-	if got.Status == "unknown" {
-		var skips []view.TreeSkip
-		for _, gap := range got.Unknown {
-			// A tree with no module was read in full.
-			if gap.Reason != "commonjs" && gap.Reason != "no-javascript-module" && gap.Reason != "star-target" {
-				skips = append(skips, view.TreeSkip{Path: gap.Path, Reason: gap.Reason})
-			}
+	var skips []view.TreeSkip
+	for _, gap := range got.Unknown {
+		// These three were read in full.
+		if gap.Reason != "commonjs" && gap.Reason != "no-javascript-module" && gap.Reason != "star-target" {
+			skips = append(skips, view.TreeSkip{Path: gap.Path, Reason: gap.Reason})
 		}
-		return treeReadExit(ctx, skips, "unused-exports tree read incomplete; see unknown"+stoppedBy(ctx, skips))
 	}
-	return nil
+	return treeReadExit(ctx, skips, "unused-exports tree read incomplete; see unknown"+stoppedBy(ctx, skips))
 }
 
 // moduleResolver resolves specifiers with the dependency reader.

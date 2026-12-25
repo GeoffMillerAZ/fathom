@@ -104,7 +104,7 @@ func TestUnusedExportsUsesAndReasons(t *testing.T) {
 		}, []string{}},
 		"unused default re-export": {map[string]string{
 			"a.js": `export default 1;`, "h.js": `export { /* c */ default } from "./a.js";`,
-		}, []string{"a.js default none-found", "h.js default none-found"}},
+		}, []string{"a.js default last-export", "h.js default last-export"}},
 		"cycle": {map[string]string{
 			"a.js": `export * from "./b.js";`, "b.js": `export * from "./a.js"; export const z = 1;`,
 			"c.js": `import { nothing } from "./a.js";`,
@@ -112,23 +112,23 @@ func TestUnusedExportsUsesAndReasons(t *testing.T) {
 		"package entry": {map[string]string{
 			"package.json": `{"exports":{".":"./index.js"}}`,
 			"index.js":     `export { x } from "./a.js";`, "a.js": `export const x = 1;`,
-		}, []string{"a.js x package-entry", "index.js x package-entry"}},
+		}, []string{"a.js x last-export,package-entry", "index.js x last-export,package-entry"}},
 		"test only and dynamic": {map[string]string{
 			"a.js": `export const x = 1;`, "a.test.js": `import { x } from "./a.js";`,
 			"b.js": `import(name);`,
-		}, []string{"a.js x dynamic-import,test-only"}},
+		}, []string{"a.js x dynamic-import,last-export,test-only"}},
 		"unread importer": {map[string]string{
 			"a.js": `export const { x, y: [z] } = o;`, "i.html": `<p>`,
-		}, []string{"a.js x unread-importer", "a.js z unread-importer"}},
+		}, []string{"a.js x last-export", "a.js z last-export"}},
 		"htm page": {map[string]string{
 			"a.js": `export const x = 1;`, "index.htm": `<p>`,
-		}, []string{"a.js x unread-importer"}},
+		}, []string{"a.js x last-export"}},
 		"root absolute import": {map[string]string{
 			"a.js": `export const x = 1;`, "b.js": `import { x } from "/js/a.js";`,
-		}, []string{"a.js x unread-importer"}},
+		}, []string{"a.js x last-export,unread-importer"}},
 		"unresolved re-export": {map[string]string{
 			"a.js": `export const x = 1;`, "b.js": `export * from "/js/a.js";`,
-		}, []string{"a.js x unread-importer"}},
+		}, []string{"a.js x last-export,unread-importer"}},
 		"vendored": {map[string]string{
 			"vendor/v.js": `export { x } from "../a.js"; export const own = 1;`, "a.js": `export const x = 1;`,
 		}, []string{}},
@@ -145,7 +145,7 @@ func TestUnusedExportsUnknown(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	got = unusedExports(t, map[string]string{"a.js": `export const x = 1;`, "bad.js": `export const = ;`})
-	if got.Status != "unknown" || len(got.Candidates) != 0 ||
+	if got.Status != "read" || !slices.Equal(candidateKeys(got), []string{"a.js x last-export"}) ||
 		!slices.Equal(got.Unknown, []view.UnusedExportsGap{{Path: "bad.js", Reason: "parse-error"}}) {
 		t.Fatalf("%+v", got)
 	}
@@ -161,7 +161,7 @@ func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
 		"f.d.ts": "export declare const f: number\n",
 		"g.html": "<p></p>\n",
 	})
-	want := []string{"a.ts dead unread-importer", "c.tsx c unread-importer", "d.mts d unread-importer", "e.cts e unread-importer"}
+	want := []string{"a.ts dead none-found", "c.tsx c last-export", "d.mts d none-found", "e.cts e none-found"}
 	if only.Status != "read" || !slices.Equal(candidateKeys(only), want) || len(only.Unknown) != 0 {
 		t.Fatalf("TypeScript only: %+v", only)
 	}
@@ -169,7 +169,7 @@ func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
 		"a.js": "export const dead = 1;\n",
 		"b.ts": "export const b = 1\n",
 	})
-	if mixed.Status != "read" || !slices.Equal(candidateKeys(mixed), []string{"a.js dead none-found", "b.ts b none-found"}) {
+	if mixed.Status != "read" || !slices.Equal(candidateKeys(mixed), []string{"a.js dead last-export", "b.ts b last-export"}) {
 		t.Fatalf("mixed: %+v", mixed)
 	}
 	declared := unusedExports(t, map[string]string{
@@ -242,30 +242,30 @@ func TestUnusedTypeScriptExportsReasons(t *testing.T) {
 	}{
 		"declaration file with an import": {map[string]string{
 			"a.ts": `export const x = 1;`, "env.d.ts": `import type { y } from "y";`,
-		}, []string{"a.ts x unread-importer"}},
+		}, []string{"a.ts x last-export"}},
 		"declaration file without": {map[string]string{
 			"a.ts": `export const x = 1;`, "env.d.ts": `export declare const y: number;`,
-		}, []string{"a.ts x none-found"}},
+		}, []string{"a.ts x last-export"}},
 		"manifest names a built file": {map[string]string{
 			"p/package.json": `{"types":"./dist/index.d.ts"}`, "p/src/a.ts": `export const x = 1;`,
 			"q/package.json": `{"main":"./a.ts"}`, "q/a.ts": `export const y = 1;`, "q/b.ts": `export const z = 1;`,
-		}, []string{"p/src/a.ts x package-entry", "q/a.ts y package-entry", "q/b.ts z none-found"}},
+		}, []string{"p/src/a.ts x last-export,package-entry", "q/a.ts y last-export,package-entry", "q/b.ts z last-export"}},
 		"export assignment": {map[string]string{
 			"a.ts": `const x = 1; export = x;`, "b.ts": `export const y = 1;`,
-		}, []string{"b.ts y none-found"}},
+		}, []string{"b.ts y last-export"}},
 		"star target with no use": {map[string]string{
 			"a.ts": `export type A = 1;`, "i.ts": `export * from "./a";`,
 		}, []string{}},
 		"abstract default class": {map[string]string{
 			"a.ts": `export default abstract class {}`,
-		}, []string{"a.ts default none-found"}},
+		}, []string{"a.ts default last-export"}},
 	} {
 		if got := candidateKeys(unusedExports(t, c.files)); !slices.Equal(got, c.want) {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
 	}
 	broken := unusedExports(t, map[string]string{"a.ts": `export const x = 1;`, "b.ts": `export interface = ;`})
-	if broken.Status != "unknown" || len(broken.Candidates) != 0 {
+	if broken.Status != "read" || !slices.Equal(candidateKeys(broken), []string{"a.ts x last-export,unread-importer"}) {
 		t.Fatalf("syntax error: %s %v", broken.Status, broken.Candidates)
 	}
 }

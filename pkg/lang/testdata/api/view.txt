@@ -381,6 +381,7 @@ const (
 	UnusedTestOnly       = "test-only"
 	UnusedUnreadImporter = "unread-importer"
 	UnusedNoneFound      = "none-found"
+	UnusedLastExport     = "last-export"
 )
     Reasons a candidate could still be used.
 
@@ -2913,6 +2914,9 @@ type UnusedExport struct {
 	Name    string           `json:"name"`
 	Range   lang.SourceRange `json:"range"`
 	Reasons []string         `json:"reasons"`
+	// UsedInFile says the file uses the name outside its declaration. False means the declaration
+	// itself is dead. A re-export and a default expression declare nothing and read true.
+	UsedInFile bool `json:"used_in_file"`
 }
     UnusedExport is one exported name no read file imports. It is a candidate
     and never a verdict.
@@ -2930,10 +2934,10 @@ type UnusedExportsResult struct {
 	FilesRead  int                `json:"files_read"`
 }
     UnusedExportsResult lists candidates in path and position order. Status is
-    "unknown" when a script file was not read or parsed, or when no module was
-    read and the tree holds TypeScript. Then there are no candidates. Unknown
-    names what was not read, the CommonJS modules and the star targets that are
-    not listed.
+    "unknown" when a bound or a directory stopped the read, or when no module
+    was read. Then there are no candidates. Unknown names what was not read,
+    the CommonJS modules and the star targets that are not listed. A file that
+    was not read gives UnusedUnreadImporter to the exports it may import.
 
 func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolve ModuleResolver) (UnusedExportsResult, error)
     ReadUnusedExports lists the names the ES modules of a tree export and no

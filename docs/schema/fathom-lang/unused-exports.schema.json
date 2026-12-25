@@ -30,6 +30,10 @@
           "range": {
             "$ref": "#/$defs/SourceRange"
           },
+          "used_in_file": {
+            "type": "boolean",
+            "description": "The file uses the name outside its declaration. False means the declaration itself is dead. A re-export and a default expression declare nothing here and read true."
+          },
           "reasons": {
             "type": "array",
             "minItems": 1,
@@ -39,7 +43,8 @@
                 "dynamic-import",
                 "test-only",
                 "unread-importer",
-                "none-found"
+                "none-found",
+                "last-export"
               ]
             }
           }
@@ -48,7 +53,8 @@
           "path",
           "name",
           "range",
-          "reasons"
+          "reasons",
+          "used_in_file"
         ],
         "additionalProperties": false
       }

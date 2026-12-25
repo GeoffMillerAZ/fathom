@@ -3836,7 +3836,8 @@ UnusedExports_candidates_item = TypedDict("UnusedExports_candidates_item", {
     "name": str,
     "path": str,
     "range": "UnusedExports_SourceRange",
-    "reasons": List[Literal["package-entry", "dynamic-import", "test-only", "unread-importer", "none-found"]],
+    "reasons": List[Literal["package-entry", "dynamic-import", "test-only", "unread-importer", "none-found", "last-export"]],
+    "used_in_file": bool,
 })
 
 UnusedExports_unknown_item = TypedDict("UnusedExports_unknown_item", {

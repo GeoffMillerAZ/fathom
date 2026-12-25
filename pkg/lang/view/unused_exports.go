@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
@@ -23,6 +22,7 @@ const (
 	UnusedTestOnly       = "test-only"
 	UnusedUnreadImporter = "unread-importer"
 	UnusedNoneFound      = "none-found"
+	UnusedLastExport     = "last-export"
 )
 
 // UnusedExport is one exported name no read file imports. It is a candidate and never a verdict.
@@ -31,6 +31,9 @@ type UnusedExport struct {
 	Name    string           `json:"name"`
 	Range   lang.SourceRange `json:"range"`
 	Reasons []string         `json:"reasons"`
+	// UsedInFile says the file uses the name outside its declaration. False means the declaration
+	// itself is dead. A re-export and a default expression declare nothing and read true.
+	UsedInFile bool `json:"used_in_file"`
 }
 
 // UnusedExportsGap names a file whose names read unknown.
@@ -39,10 +42,10 @@ type UnusedExportsGap struct {
 	Reason string `json:"reason"`
 }
 
-// UnusedExportsResult lists candidates in path and position order. Status is "unknown" when a script
-// file was not read or parsed, or when no module was read and the tree holds TypeScript. Then there
-// are no candidates. Unknown names what was not read, the CommonJS modules and the star targets that
-// are not listed.
+// UnusedExportsResult lists candidates in path and position order. Status is "unknown" when a bound
+// or a directory stopped the read, or when no module was read. Then there are no candidates. Unknown
+// names what was not read, the CommonJS modules and the star targets that are not listed. A file
+// that was not read gives UnusedUnreadImporter to the exports it may import.
 type UnusedExportsResult struct {
 	Status     string             `json:"status"`
 	Candidates []UnusedExport     `json:"candidates"`
@@ -55,6 +58,9 @@ type UnusedExportsResult struct {
 type esExport struct {
 	as, name, from string
 	start, end     int
+	// local is the name the file binds. used says the export declares nothing here.
+	local string
+	used  bool
 }
 
 type esUse struct {
@@ -68,8 +74,11 @@ type esModule struct {
 	commonJS, dynamic bool
 	// imports says the file names another module. global says it puts every export in a global name.
 	imports, global bool
-	src             []byte
-	targets         map[string]string
+	// stays says the file is a module without its exports.
+	stays   bool
+	refs    map[string]bool
+	src     []byte
+	targets map[string]string
 }
 
 type esRead struct {
@@ -104,6 +113,9 @@ func unreadImporter(name string) bool {
 	return false
 }
 
+// treeBoundReasons stop more than one file, so the whole answer reads unknown.
+var treeBoundReasons = []string{"inventory-limit", "file-limit", "byte-limit", "time-limit", "invalid-limits", lang.SkipBusy}
+
 // gapNoModule says the tree holds no module, so no export was looked at.
 const gapNoModule = "no-javascript-module"
 
@@ -118,16 +130,9 @@ type ModuleResolver func(ctx context.Context, files []string) (map[string]map[st
 // A nil resolve follows relative specifiers only.
 func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolve ModuleResolver) (UnusedExportsResult, error) {
 	out := UnusedExportsResult{Status: "read", Candidates: []UnusedExport{}, Unknown: []UnusedExportsGap{}}
-	var mu sync.Mutex
-	unread := false
 	scanned := scanTree(ctx, fsys, opts, func(name string) string {
 		if scriptModuleExt(name) || path.Base(name) == "package.json" {
 			return ""
-		}
-		if unreadImporter(name) {
-			mu.Lock()
-			defer mu.Unlock()
-			unread = true
 		}
 		return "not-script"
 	}, func() (treeReader[esRead], func(), error) {
@@ -143,32 +148,65 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 	gap := func(name, reason string) {
 		out.Unknown = append(out.Unknown, UnusedExportsGap{Path: name, Reason: reason})
 	}
-	for _, skip := range scanned.skipped {
-		switch {
-		case skip.Reason == "not-script" || skip.Reason == "vcs-metadata" || skip.Reason == lang.SkipFolder:
-		case skip.Subtree || skip.Path == "." || scriptModuleExt(skip.Path) || path.Base(skip.Path) == "package.json":
-			out.Status = "unknown"
-			gap(skip.Path, skip.Reason)
-		}
-	}
 	modules := map[string]*esModule{}
 	manifests := map[string][]byte{}
-	var inputs []string
+	var inputs, configs []string
+	var unreadFiles []unreadFile
+	// unread says a file that was not read may import every file.
+	unread := false
+	limit := opts.limits().MaxFileBytes
+	// keep holds the bytes of an unread file.
+	keep := func(name string, src []byte) {
+		unread = unread || computedImport(src)
+		unreadFiles = append(unreadFiles, unreadFile{dir: path.Dir(name), src: src})
+	}
+	// missed takes one file the tree read did not give.
+	missed := func(name, reason string) {
+		switch base := path.Base(name); {
+		case base == "package.json":
+			// Its package's entries are not known, as with a manifest that does not decode.
+			manifests[path.Dir(name)] = nil
+		case scriptModuleExt(name) || unreadImporter(name):
+			src, ok := []byte(nil), false
+			if reason == "parse-error" || reason == "not-script" {
+				src, ok = readBounded(fsys, name, limit)
+			}
+			if ok {
+				keep(name, src)
+			}
+			unread = unread || !ok
+		}
+	}
 	tree := map[string]bool{}
 	for _, skip := range scanned.skipped {
 		tree[skip.Path] = true
+		switch {
+		case skip.Reason == "vcs-metadata" || skip.Reason == lang.SkipFolder:
+		case skip.Subtree || skip.Path == "." || slices.Contains(treeBoundReasons, skip.Reason):
+			out.Status = "unknown"
+			gap(skip.Path, skip.Reason)
+		case skip.Reason == "not-script":
+			if tsConfigName(skip.Path) {
+				configs = append(configs, skip.Path)
+			}
+			missed(skip.Path, skip.Reason)
+		case scriptModuleExt(skip.Path) || path.Base(skip.Path) == "package.json":
+			gap(skip.Path, skip.Reason)
+			missed(skip.Path, skip.Reason)
+		default:
+			missed(skip.Path, skip.Reason)
+		}
 	}
 	for _, file := range scanned.files {
 		tree[file.path] = true
 		switch {
-		case file.reason == "not-script" || file.reason == "vcs-metadata" || file.reason == lang.SkipFolder:
 		case file.reason != "" || file.result == nil:
-			out.Status = "unknown"
-			gap(file.path, cmp.Or(file.reason, "unreadable"))
 		case file.result.module == nil:
 			manifests[path.Dir(file.path)] = file.result.manifest
 		case file.result.declaration:
-			unread = unread || file.result.module.imports
+			if file.result.module.imports {
+				keep(file.path, file.result.module.src)
+			}
 		default:
 			modules[file.path] = file.result.module
 			inputs = append(inputs, file.path)
@@ -189,8 +227,7 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			roles[row.Path] = row.Role
 		}
 		for _, skip := range classified.Skipped {
-			switch skip.Reason {
-			case "inventory-limit", "file-limit", "byte-limit", "time-limit":
+			if slices.Contains(treeBoundReasons, skip.Reason) {
 				out.Status = "unknown"
 				gap(skip.Path, skip.Reason)
 			}
@@ -218,6 +255,32 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 				if modules[from] != nil && modules[to] != nil {
 					modules[from].targets[spec] = to
 				}
+			}
+		}
+	}
+
+	// A configuration that was not read leaves its aliases unknown, which matters once a file is unread.
+	packages := readPackageNames(manifests)
+	aliases, configsRead := configAliases(fsys, configs, packages.names, limit)
+	var alsoNamed []string // the further modules of a specifier that more than one alias matches
+	for from, module := range modules {
+		specs := slices.Clone(module.stars)
+		for _, use := range module.uses {
+			specs = append(specs, use.from)
+		}
+		for _, export := range module.exports {
+			specs = append(specs, export.from)
+		}
+		for _, spec := range specs {
+			if _, ok := module.targets[spec]; ok || spec == "" || strings.HasPrefix(spec, ".") {
+				continue
+			}
+			switch targets, covered := aliased(modules, aliases, from, spec); {
+			case len(targets) > 0:
+				module.targets[spec] = targets[0]
+				alsoNamed = append(alsoNamed, targets[1:]...)
+			case covered:
+				keep(from, []byte(spec))
 			}
 		}
 	}
@@ -256,8 +319,21 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			graph.all(name, true, "")
 		}
 	}
+	for _, name := range alsoNamed {
+		graph.all(name, true, "")
+	}
 	for _, name := range packageEntries(manifests, modules, tree) {
 		graph.all(name, true, UnusedPackageEntry)
+	}
+	if len(unreadFiles) > 0 && !unread {
+		if !configsRead {
+			unread = true
+		} else {
+			texts := specifierTexts(modules, tree, packages, append(aliases, packages.aliases...))
+			for _, name := range importedBy(unreadFiles, texts) {
+				graph.all(name, true, UnusedUnreadImporter)
+			}
+		}
 	}
 
 	for name, module := range modules {
@@ -278,6 +354,14 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			}
 			continue
 		}
+		// Without its imports and exports a file is a global script. A file whose exports all have no
+		// use, or that has one export, can become one.
+		names, marked := map[string]bool{}, false
+		for _, export := range module.exports {
+			names[export.as] = true
+			marked = marked || len(graph.marks[esKey{name, export.as}]) > 0
+		}
+		last := !module.stays && (len(names) == 1 || !marked)
 		// Declarations that merge are one export.
 		listed := map[string]bool{}
 		for _, export := range module.exports {
@@ -296,15 +380,22 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			if dynamic {
 				reasons = append(reasons, UnusedDynamicImport)
 			}
-			if unread {
+			if unread && !marks[UnusedUnreadImporter] {
 				reasons = append(reasons, UnusedUnreadImporter)
+			}
+			if last {
+				reasons = append(reasons, UnusedLastExport)
 			}
 			if len(reasons) == 0 {
 				reasons = []string{UnusedNoneFound}
 			}
 			slices.Sort(reasons)
 			at, _ := index.Range(export.start, export.end)
-			out.Candidates = append(out.Candidates, UnusedExport{Path: name, Name: export.as, Range: at, Reasons: reasons})
+			// A local that another used export names stays used.
+			used := export.used || module.refs[export.local] || slices.ContainsFunc(module.exports, func(other esExport) bool {
+				return export.local != "" && other.local == export.local && other.as != export.as && graph.marks[esKey{name, other.as}][""]
+			})
+			out.Candidates = append(out.Candidates, UnusedExport{Path: name, Name: export.as, Range: at, Reasons: reasons, UsedInFile: used})
 		}
 	}
 	slices.SortFunc(out.Candidates, func(a, b UnusedExport) int {
@@ -552,6 +643,11 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 	}
 	out := &esModule{src: file.Src, targets: map[string]string{}, commonJS: path.Ext(file.Path) == ".cjs"}
 	js := &jsFile{source: file.Src}
+	out.refs = localUses(js, root)
+	switch path.Ext(file.Path) {
+	case ".mjs", ".mts", ".cts":
+		out.stays = true
+	}
 	namespaces := map[string]string{} // local name to specifier
 	moduleName := func(n *pyNode) string {
 		if n.kind != "string" {
@@ -561,8 +657,11 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 	}
 	var collect func(*pyNode)
 	collect = func(n *pyNode) {
+		if n.kind == "meta_property" && strings.HasPrefix(js.text(n), "import") {
+			out.stays = true
+		}
 		if n.kind == "import_statement" {
-			out.imports = true
+			out.imports, out.stays = true, true
 			var from string
 			for _, kid := range n.kids {
 				if kid.kind == "string" {
@@ -640,7 +739,19 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 		decorated := len(n.kids) > 0 && n.kids[0].kind == "decorator"
 		if exportDefault.Match(text) || decorated && exportKeyword.Match(text) {
 			at := n.start + max(0, bytes.Index(text, []byte("default")))
-			out.exports = append(out.exports, esExport{as: "default", start: at, end: at + len("default")})
+			made := esExport{as: "default", start: at, end: at + len("default"), used: true}
+			for _, kid := range n.kids {
+				switch kid.kind {
+				case "decorator":
+				case "function_declaration", "generator_function_declaration", "function_expression", "function_signature",
+					"class_declaration", "abstract_class_declaration", "class", "interface_declaration":
+					made.used = false
+					if id := declaredName(kid); id != nil {
+						made.local = js.text(id)
+					}
+				}
+			}
+			out.exports = append(out.exports, made)
 			return
 		}
 		var from string
@@ -651,30 +762,38 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 		}
 		star := from != ""
 		out.imports = out.imports || star
-		add := func(node *pyNode, as, name string) {
-			out.exports = append(out.exports, esExport{as: as, name: name, from: from, start: node.start, end: node.end})
+		add := func(node *pyNode, as, name, local string) {
+			if from != "" {
+				local = ""
+			}
+			out.exports = append(out.exports, esExport{as: as, name: name, from: from, start: node.start, end: node.end, local: local, used: from != ""})
 		}
+		clause := false
 		for _, kid := range n.kids {
 			switch kid.kind {
 			case "export_clause":
-				star = false
+				star, clause = false, true
 				for _, spec := range kid.kids {
 					name, as := specifier(file.Src, spec)
-					add(&pyNode{start: as.start, end: as.end}, as.text, name.text)
+					add(&pyNode{start: as.start, end: as.end}, as.text, name.text, name.text)
 				}
 			case "namespace_export":
 				star = false
 				if len(kid.kids) > 0 {
-					add(kid.kids[0], moduleName(kid.kids[0]), "")
+					add(kid.kids[0], moduleName(kid.kids[0]), "", "")
 				}
 			case "string", "decorator":
 			default:
-				bindings(kid, func(id *pyNode) { add(id, js.text(id), "") })
+				bindings(kid, func(id *pyNode) { add(id, js.text(id), "", js.text(id)) })
 			}
 		}
 		if star {
 			out.stars = append(out.stars, from)
 		}
+		// export * stays, and so does export {}.
+		out.stays = out.stays || star || clause && !slices.ContainsFunc(n.kids, func(kid *pyNode) bool {
+			return kid.kind == "export_clause" && len(kid.kids) > 0
+		})
 	}
 
 	var walk func(n, parent *pyNode)
@@ -687,6 +806,7 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 			if parent != nil && parent.kind == "program" && !tsExportForm.Match(file.Src[n.start:n.end]) {
 				export(n)
 			}
+			out.stays = out.stays || tsExportForm.Match(file.Src[n.start:n.end])
 			readTSModuleSyntax(js, n, out)
 		case "module":
 			readTSModuleSyntax(js, n, out)

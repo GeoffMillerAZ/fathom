@@ -23,6 +23,13 @@ func TestUnusedExports(t *testing.T) {
 	if again, _, _ := runCmd(t, "unused-exports", "-root", root); again != out {
 		t.Fatal("a second run differs")
 	}
+	if !strings.Contains(out, `"used_in_file":false`) && !strings.Contains(out, `"used_in_file": false`) {
+		t.Fatal(out)
+	}
+	part := writeTree(t, map[string]string{"a.js": "export const a = 1;\n", "bad.js": "export const = ;\n"})
+	if got, _, code := runCmd(t, "unused-exports", "-root", part); code != 1 || !strings.Contains(got, `"a"`) {
+		t.Fatalf("exit %d: %s", code, got)
+	}
 	broken := writeTree(t, map[string]string{"bad.js": "export const = ;\n"})
 	out, _, code = runCmd(t, "unused-exports", "-root", broken)
 	if code != 1 {
