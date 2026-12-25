@@ -77,8 +77,8 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 		g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideConfigFile, DecideToolchain)
 		return
 	}
-	if strings.HasPrefix(raw, "node:") && validExternal(raw) {
-		g.edge(KindImport, raw, raw, ResolvedExternal, "", r.line)
+	if nodeRuntimeTarget(raw) {
+		g.edge(KindImport, raw, raw, ResolvedRuntime, "", r.line)
 		return
 	}
 	if !validPath(raw) {
@@ -109,7 +109,7 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 	// In a Node context these names can bind the runtime independently of
 	// an npm package by the same name. A manifest pin cannot pin the runtime.
 	if g.config.resolution != "bundler" && tsjsBareNodeBuiltins[raw] {
-		g.edge(KindImport, raw, "node:"+raw, ResolvedExternal, "", r.line)
+		g.edge(KindImport, raw, "node:"+raw, ResolvedRuntime, "", r.line)
 		return
 	}
 	g.external(r, pkg, sub, require)

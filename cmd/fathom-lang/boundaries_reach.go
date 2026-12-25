@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
@@ -21,7 +20,7 @@ func evaluateReachableRules(ctx context.Context, rules boundaries.Rules, root, t
 	if err != nil {
 		return nil, err
 	}
-	tree := boundaries.ImportTree{Files: slices.Clone(loaded.tree.Deps), Members: loaded.tree.GoPackageMembers}
+	tree := boundaries.ImportTree{Files: boundaryEvidence(loaded.tree.Deps), Members: loaded.tree.GoPackageMembers}
 	read := make(map[string]bool, len(tree.Files))
 	for _, file := range tree.Files {
 		read[file.Path] = true

@@ -78,6 +78,24 @@ sample: #Batch & {
 			unknowns: []
 		},
 		{
+			path:     "main.js"
+			dialect:  "javascript"
+			measured: true
+			trusted:  false
+			complete: true
+			edges: [{from: "main.js", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "", line: 1, provenance: "builtin"}]
+			unknowns: []
+		},
+		{
+			path:     "main.ts"
+			dialect:  "typescript"
+			measured: true
+			trusted:  false
+			complete: true
+			edges: [{from: "main.ts", kind: "import", raw: "", to: "node:test/reporters", resolution: "runtime", version: "", line: 1, provenance: "declared"}]
+			unknowns: []
+		},
+		{
 			path:     "src/lib.rs"
 			dialect:  "rust"
 			measured: true

@@ -231,6 +231,9 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 // END generated Go runtime targets
 
 // BEGIN generated Rust runtime targets
+// Any node: name. That namespace never names a tree file.
+#NodeRuntime: #External & =~"^node:"
+
 #RustRuntime: "rust:alloc" |
 	"rust:core" |
 	"rust:proc_macro" |
@@ -296,7 +299,7 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 		}
 	}
 	if resolution == "runtime" {
-		to:         #GoRuntime | #RustRuntime
+		to:         #GoRuntime | #RustRuntime | #NodeRuntime
 		version:    ""
 		provenance: "builtin" | "declared" | "extension"
 		if provenance == "extension" {
@@ -332,8 +335,8 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 		}
 	}
 
-	// A runtime edge names the file's own dialect's pinned inventory, and
-	// only Go and Rust have one.
+	// A runtime edge names the file's own dialect's runtime. Go and Rust have a
+	// pinned inventory. JavaScript and TypeScript take any node: name.
 	if dialect == "go" {
 		edges: [...{
 			resolution: #Resolution
@@ -352,7 +355,16 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 			...
 		}]
 	}
-	if dialect != "go" && dialect != "rust" {
+	if dialect == "javascript" || dialect == "typescript" {
+		edges: [...{
+			resolution: #Resolution
+			if resolution == "runtime" {
+				to: #NodeRuntime
+			}
+			...
+		}]
+	}
+	if dialect != "go" && dialect != "rust" && dialect != "javascript" && dialect != "typescript" {
 		edges: [...{resolution: !="runtime", ...}]
 	}
 	if measured {

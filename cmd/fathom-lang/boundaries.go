@@ -103,7 +103,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	for _, name := range unsafe {
 		files = append(files, deps.FileDeps{Path: name})
 	}
-	results := boundaries.EvaluateBoundaries(rules, files)
+	results := boundaries.EvaluateBoundaries(rules, boundaryEvidence(files))
 	if rules.Reachable() {
 		reached, err := evaluateReachableRules(ctx, rules, *root, *trust, flags.Args())
 		if err != nil {
@@ -232,4 +232,23 @@ func writeBoundaryFindings(out io.Writer, result boundaries.Result, unread int) 
 		return err
 	}
 	return nil
+}
+
+// boundaryEvidence hands a Node runtime arc to the boundary rules as an
+// external one. The rules take runtime arcs from Go only, and would drop it.
+func boundaryEvidence(files []deps.FileDeps) []deps.FileDeps {
+	out := slices.Clone(files)
+	for i := range out {
+		if out[i].Dialect != "javascript" && out[i].Dialect != "typescript" {
+			continue
+		}
+		out[i].Edges = slices.Clone(out[i].Edges)
+		for j, edge := range out[i].Edges {
+			if edge.Resolution == deps.ResolvedRuntime && strings.HasPrefix(edge.To, "node:") &&
+				(edge.Provenance == deps.ProvenanceBuiltin || edge.Provenance == deps.ProvenanceDeclared) {
+				out[i].Edges[j].Resolution = deps.ResolvedExternal
+			}
+		}
+	}
+	return out
 }

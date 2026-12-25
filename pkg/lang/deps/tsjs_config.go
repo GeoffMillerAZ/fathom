@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -156,7 +157,7 @@ func (g *tsjsRead) parseConfig(dir, file string, data []byte) {
 		case "noresolve", "importhelpers":
 			c.unprovable = c.unprovable || string(value) == "true"
 		case "types":
-			c.unprovable = c.unprovable || string(value) != "[]" && string(value) != "null"
+			c.unprovable = c.unprovable || !tsjsPackageTypes(value)
 		}
 	}
 	if len(cfg.Extends) != 0 || len(cfg.References) != 0 && string(cfg.References) != "[]" ||
@@ -167,6 +168,19 @@ func (g *tsjsRead) parseConfig(dir, file string, data []byte) {
 		g.unknown(UnknownUnsupportedConstruct, file, 0, DecideToolchain, DecideConfigFile)
 	}
 	g.config = c
+}
+
+// A types entry that names a package adds declarations and loads nothing. An
+// entry written as a path, or a value that is no list of names, stays unread.
+func tsjsPackageTypes(value []byte) bool {
+	var names []*string
+	if json.Unmarshal(value, &names) != nil {
+		return false
+	}
+	return !slices.ContainsFunc(names, func(name *string) bool {
+		return name == nil || *name == "" || strings.HasPrefix(*name, ".") ||
+			strings.HasPrefix(*name, "/") || strings.Contains(*name, `\`)
+	})
 }
 
 // Remove JSONC comments and optional trailing commas outside quoted strings.

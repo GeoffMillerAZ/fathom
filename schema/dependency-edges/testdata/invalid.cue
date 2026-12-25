@@ -45,6 +45,15 @@ package dependencyedges
 // export: [{from: {ecosystem: "repo", name: "../main.go"}, to: {ecosystem: "repo", name: "input.txt"}}]
 // export: [{from: {ecosystem: "repo", name: "main.go"}, to: {ecosystem: "repo", name: "input.txt", version: "1"}}]
 
+// A Node runtime arc is a node: name in a JavaScript or TypeScript file.
+// case: {schema_version: 1, files: [{path: "main.js", dialect: "javascript", measured: true, trusted: false, complete: true, edges: [{from: "main.js", kind: "import", raw: "", to: "npm:fs", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.ts", dialect: "typescript", measured: true, trusted: false, complete: true, edges: [{from: "main.ts", kind: "import", raw: "", to: "go:fmt", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.js", dialect: "javascript", measured: true, trusted: false, complete: true, edges: [{from: "main.js", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "24", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.js", dialect: "javascript", measured: true, trusted: false, complete: true, edges: [{from: "main.js", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "", line: 1, provenance: "pack"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.ts", dialect: "typescript", measured: true, trusted: false, complete: true, edges: [{from: "main.ts", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "", line: 1, provenance: "extension"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "m.py", dialect: "python", measured: true, trusted: false, complete: true, edges: [{from: "m.py", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+// case: {schema_version: 1, files: [{path: "main.go", dialect: "go", measured: true, trusted: false, complete: true, edges: [{from: "main.go", kind: "import", raw: "", to: "node:fs", resolution: "runtime", version: "", line: 1, provenance: "builtin"}], unknowns: []}]}
+
 // An archive attested by a resolver needs file-level disclosure.
 // case: {schema_version:1, files:[{path:"app.go", dialect:"go", measured:false, trusted:true, complete:true, edges:[{from:"app.go", kind:"import", raw:"lib.test/m/p", to:"go:lib.test/m+lib.test/m/p", resolution:"external", version:"v1.0.0", line:1, provenance:"extension"}], unknowns:[]}]}
 // A disclosure does not admit a package outside the Go archive grammar.
