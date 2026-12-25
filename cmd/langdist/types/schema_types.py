@@ -2549,7 +2549,7 @@ Links_Endpoint = TypedDict("Links_Endpoint", {
     "path": str,
 })
 
-# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined","property-not-defined","name-not-declared","port-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
+# Narrowed: oneOf {"properties":{"provider":false,"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"provider"},"target":false,"to":{"type":"null"}},"required":["status","provider"]} | {"properties":{"checks":false,"provider":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"provider":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"provider":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined","property-not-defined","name-not-declared","port-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
 Links_Link = TypedDict("Links_Link", {
     "checks": NotRequired[List["Links_Check"]],
     "edge": str,
@@ -2559,9 +2559,10 @@ Links_Link = TypedDict("Links_Link", {
     "line": int,
     "off_by_default": NotRequired[Literal[True]],
     "operands": NotRequired[List["Links_Operand"]],
+    "provider": NotRequired[str],
     "range": NotRequired["Links_Range"],
     "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route", "not-markdown", "line-anchor", "anchor-not-in-file", "template-set-not-read", "template-not-defined", "receiver-not-traced", "computed-name", "computed-pattern", "computed-file-system", "working-directory-not-known", "pattern-matches-directory", "bad-pattern", "property-not-defined", "fallback", "computed-property", "outside-sheet", "unread-style-source", "escaped-name", "too-many-definitions", "template-action", "utility-or-unknown", "external-script", "name-not-declared", "optional-dependency", "too-many-matches", "skipped-folder", "port-not-declared", "package-name", "built-output", "pattern-matches-nothing"]],
-    "status": Literal["linked", "candidate", "unmatched", "unknown", "missing"],
+    "status": Literal["linked", "candidate", "unmatched", "unknown", "missing", "provider"],
     "strategy": str,
     "target": NotRequired["Links_Endpoint"],
     "to": Union["Links_Endpoint", None],

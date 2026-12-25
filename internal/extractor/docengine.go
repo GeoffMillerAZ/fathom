@@ -1439,13 +1439,17 @@ const (
 	// stepDescendWhere is `..{key=value}`: every map at any depth (the node
 	// itself included) whose entry key is the scalar value.
 	stepDescendWhere
+	// stepKeepWhere is `{key=value}` and stepKeepWithout `{!key}`: both keep
+	// or drop the map at hand and descend into nothing.
+	stepKeepWhere
+	stepKeepWithout
 )
 
 type docStep struct {
 	kind  docStepKind
 	key   string
 	index int
-	want  string // stepDescendWhere's value
+	want  string // the value of stepDescendWhere and stepKeepWhere
 }
 
 // docPath is a compiled selector: `$` (the context node) followed by
@@ -1544,6 +1548,28 @@ func parseDocPath(s string) (docPath, error) {
 			}
 			p.steps = append(p.steps, docStep{kind: stepDescendWhere, key: k, want: want})
 			s = s[end+1:]
+		case s[0] == '{':
+			// `{key=value}` keeps a map whose entry key is that scalar, and
+			// `{!key}` a map that has no entry key.
+			end := strings.IndexByte(s, '}')
+			if end < 0 {
+				return docPath{}, fmt.Errorf("selector: unclosed `{` at %q", s)
+			}
+			st := docStep{kind: stepKeepWithout}
+			if k, without := strings.CutPrefix(s[1:end], "!"); without {
+				st.key = k
+			} else {
+				st.kind = stepKeepWhere
+				st.key, st.want, _ = strings.Cut(k, "=")
+				if st.want == "" {
+					return docPath{}, fmt.Errorf("selector: `{key=value}` needs a value at %q", s)
+				}
+			}
+			if st.key == "" {
+				return docPath{}, fmt.Errorf("selector: `{` needs a key at %q", s)
+			}
+			p.steps = append(p.steps, st)
+			s = s[end+1:]
 		case strings.HasPrefix(s, ".."):
 			k := docKeyPrefix(s[2:])
 			if k == "" {
@@ -1610,6 +1636,14 @@ func (p docPath) evalKeep(ctx *docNode, ctxKey string, keepNull bool) []docMatch
 				}
 			case stepDescend:
 				next = descend(next, n, m.path, m.ipath, st.key)
+			case stepKeepWhere:
+				if v := n.get(st.key); v != nil && v.kind == docScalar && v.scalar == st.want {
+					next = append(next, m)
+				}
+			case stepKeepWithout:
+				if n != nil && n.kind == docMap && n.get(st.key) == nil {
+					next = append(next, m)
+				}
 			case stepDescendWhere:
 				next = descendWhere(next, n, m.key, m.path, m.ipath, st.key, st.want)
 			}

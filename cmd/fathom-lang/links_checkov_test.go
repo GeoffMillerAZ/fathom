@@ -12,6 +12,7 @@ func TestCheckovLinksJSONGolden(t *testing.T) {
 		"checks/graph_checks/one.yaml":  check("ONE", "[aws_s3_bucket]"),
 		"checks/graph_checks/none.yaml": check("NONE", "[aws_vpc]"),
 		"checks/graph_checks/all.yaml":  check("ALL", "all"),
+		"checks/graph_checks/prov.yaml": check("PROVIDER", "[provider.aws]"),
 	})
 	out, errw, code := runCmd(t, "links", "-root", root, "-family", "checkov-resource")
 	if code != 0 || errw != "" {

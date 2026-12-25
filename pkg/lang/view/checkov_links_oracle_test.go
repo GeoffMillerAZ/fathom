@@ -71,7 +71,11 @@ func TestCheckovLinksAgreeWithCheckovRuns(t *testing.T) {
 			return err
 		}
 		result, err := reader.Extract(context.Background(), lang.File{Path: p, Src: src})
-		files = append(files, FileResult{Path: p, Result: result})
+		file := FileResult{Path: p, Result: result}
+		if NeedsSource(p) {
+			file.Src = src
+		}
+		files = append(files, file)
 		return err
 	})
 	if err != nil {
@@ -161,7 +165,7 @@ func TestCheckovLinksAgreeWithCheckovRuns(t *testing.T) {
 	}
 	// The regression floor, not the bar. The bar allows 0.10 unknown and the
 	// reading lp2-68a-checkov-match.md records that it was missed.
-	const floorRead, floorChecks = 343, 401
+	const floorRead, floorChecks = 361, 401
 	if read := len(checks) - len(unknown); read*floorChecks < floorRead*len(checks) {
 		t.Errorf("%d of %d checks are read, under the regression floor of %d of %d", read, len(checks), floorRead, floorChecks)
 	}

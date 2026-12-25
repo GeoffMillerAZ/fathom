@@ -33,7 +33,8 @@
         "to": { "anyOf": [{ "$ref": "#/$defs/Endpoint" }, { "type": "null" }] },
         "strategy": { "type": "string", "minLength": 1 },
         "line": { "type": "integer", "minimum": 0 },
-        "status": { "enum": ["linked", "candidate", "unmatched", "unknown", "missing"] },
+        "status": { "enum": ["linked", "candidate", "unmatched", "unknown", "missing", "provider"] },
+        "provider": { "type": "string", "minLength": 1, "description": "The provider whose provider blocks the check of a checkov-resource link examines. Present only for a provider link." },
         "target": { "$ref": "#/$defs/Endpoint", "description": "The path a missing link looked for. It was read and holds nothing there. For an anchor edge the file was read and has no anchor named key. For a go-template call or execute, path is the calling file and key is the template name its templates do not define. For a go-template load, path is the pattern that matched nothing. For a css-var use, path is the using file and key is the property name. For a target-port or backend-port edge, path is the referring file and key is the port name that no reached object declares. For a terraform references edge, path is the module directory (the child module for a module-output strategy) and key is the address that no file there declares. Present only for a missing link." },
         "off_by_default": { "const": true, "description": "Set on a helm-values link whose read the chart's default values turn off. Absent where the read is on or no condition was decided." },
         "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route", "not-markdown", "line-anchor", "anchor-not-in-file", "template-set-not-read", "template-not-defined", "receiver-not-traced", "computed-name", "computed-pattern", "computed-file-system", "working-directory-not-known", "pattern-matches-directory", "bad-pattern", "property-not-defined", "fallback", "computed-property", "outside-sheet", "unread-style-source", "escaped-name", "too-many-definitions", "template-action", "utility-or-unknown", "external-script", "name-not-declared", "optional-dependency", "too-many-matches", "skipped-folder", "port-not-declared", "package-name", "built-output", "pattern-matches-nothing"] },
@@ -51,18 +52,21 @@
       "additionalProperties": false,
       "oneOf": [
         {
-          "required": ["status"], "properties": { "status": { "enum": ["linked", "candidate"] }, "to": { "$ref": "#/$defs/Endpoint" }, "reason": false, "target": false }
+          "required": ["status"], "properties": { "status": { "enum": ["linked", "candidate"] }, "provider": false, "to": { "$ref": "#/$defs/Endpoint" }, "reason": false, "target": false }
         },
         {
-          "required": ["status"], "properties": { "status": { "const": "unmatched" }, "to": { "type": "null" }, "reason": false, "checks": false, "target": false }
+          "required": ["status", "provider"], "properties": { "status": { "const": "provider" }, "to": { "type": "null" }, "reason": false, "checks": false, "target": false }
+        },
+        {
+          "required": ["status"], "properties": { "status": { "const": "unmatched" }, "provider": false, "to": { "type": "null" }, "reason": false, "checks": false, "target": false }
         },
         {
           "required": ["status", "reason"],
-          "properties": { "status": { "const": "unknown" }, "to": { "type": "null" }, "checks": false, "target": false }
+          "properties": { "status": { "const": "unknown" }, "provider": false, "to": { "type": "null" }, "checks": false, "target": false }
         },
         {
           "required": ["status", "reason", "target"],
-          "properties": { "status": { "const": "missing" }, "reason": { "enum": ["target-not-in-tree", "anchor-not-in-file", "template-not-defined", "property-not-defined", "name-not-declared", "port-not-declared"] }, "to": { "type": "null" }, "checks": false }
+          "properties": { "status": { "const": "missing" }, "provider": false, "reason": { "enum": ["target-not-in-tree", "anchor-not-in-file", "template-not-defined", "property-not-defined", "name-not-declared", "port-not-declared"] }, "to": { "type": "null" }, "checks": false }
         }
       ]
     },

@@ -38,7 +38,7 @@ func checkovRows(links []Link) []string {
 			to = l.To.Key
 		}
 		_, id, _ := strings.Cut(l.From.Key, ".")
-		rows = append(rows, strings.TrimSpace(id+" "+l.Status+" "+l.Reason+" "+to))
+		rows = append(rows, strings.TrimSpace(id+" "+l.Status+" "+l.Reason+" "+l.Provider+to))
 	}
 	slices.Sort(rows)
 	return rows
@@ -110,13 +110,13 @@ func TestCheckovResourceLinks(t *testing.T) {
 		"NONE unmatched",
 		"PREFIX linked  main.aws_s3_bucket.a",
 		"PREFIX linked  main.aws_s3_bucket_policy.p",
-		"PROVIDER unknown not-read",
-		"RESOURCE unknown not-read",
+		"PROVIDER provider  aws",
+		"RESOURCE provider  aws",
 		"STAR linked  main.aws_s3_bucket.a",
 		"STAR linked  main.aws_s3_bucket_policy.p",
 		"YAML linked  main.aws_s3_bucket.a",
 		"YDATA linked  main.data.aws_s3_bucket.d",
-		"YOR unknown or-condition",
+		"YOR linked  main.aws_s3_bucket.a",
 		"YPREFIX unmatched",
 		"unknown no-check-read",
 	}
@@ -138,6 +138,97 @@ func TestCheckovResourceLinksWithAnUnreadFile(t *testing.T) {
 		"EXACT unknown unreadable",
 		"NONE unknown unreadable",
 		"unknown unreadable",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+func checkovGraph(id, definition string) string {
+	return "metadata:\n  id: " + id + "\ndefinition:\n" + definition
+}
+
+// One fixture per rule of the second reading, and the trap beside the or rule.
+func TestCheckovResourceLinksRules(t *testing.T) {
+	const connection = `  and:
+    - cond_type: filter
+      attribute: resource_type
+      operator: within
+      value: [aws_s3_bucket]
+    - cond_type: connection
+      resource_types: [aws_s3_bucket]
+      connected_resource_types: [aws_s3_bucket_policy]
+      operator: exists
+    - or:
+        - cond_type: attribute
+          resource_types: [aws_s3_bucket_policy]
+          attribute: policy
+          operator: exists
+`
+	got := checkovRows(Links(checkovRead(t, map[string]string{
+		"main.tf":                             checkovTF,
+		"checks/graph_checks/connection.yaml": checkovGraph("CONNECTED", connection),
+		"checks/graph_checks/absent.yaml":     checkovGraph("NOTEXISTS", strings.Replace(connection, "operator: exists\n    - or", "operator: not_exists\n    - or", 1)),
+		"checks/graph_checks/union.yaml": checkovGraph("UNION", `  or:
+    - cond_type: attribute
+      resource_types: [aws_s3_bucket]
+      attribute: tags
+      operator: exists
+    - cond_type: attribute
+      resource_types: [aws_s3_bucket_policy]
+      attribute: policy
+      operator: exists
+`),
+		"checks/graph_checks/trap.yaml": checkovGraph("TRAP", `  cond_type: or
+  resource_types: [aws_s3_bucket]
+  value:
+    - cond_type: attribute
+      attribute: tags
+      operator: exists
+`),
+		"checks/graph_checks/bare.yaml": checkovGraph("BARE", `  or:
+    - cond_type: attribute
+      resource_types: [aws_s3_bucket]
+      attribute: tags
+      operator: exists
+    - attribute: policy
+      operator: exists
+`),
+		"checks/graph_checks/nested.yaml": checkovGraph("NESTED", `  or:
+    - cond_type: attribute
+      resource_types: [aws_s3_bucket]
+      attribute: tags
+      operator: exists
+    - and:
+        - attribute: policy
+          operator: exists
+`),
+		"checks/graph_checks/value.yaml": checkovGraph("VALUED", `  cond_type: or
+  value:
+    - cond_type: attribute
+      resource_types: [aws_s3_bucket]
+      attribute: tags
+      operator: exists
+    - attribute: policy
+      operator: exists
+`),
+		"checks/graph_checks/provider.yaml": checkovGraph("PROVIDERS", `  cond_type: attribute
+  resource_types: [provider.google, provider.aws]
+  attribute: region
+  operator: exists
+`),
+	})))
+	want := []string{
+		"BARE unknown or-condition",
+		"CONNECTED linked  main.aws_s3_bucket.a",
+		"NESTED unknown or-condition",
+		"NOTEXISTS unknown connection-condition",
+		"PROVIDERS provider  aws",
+		"PROVIDERS provider  google",
+		"TRAP unknown or-condition",
+		"UNION linked  main.aws_s3_bucket.a",
+		"UNION linked  main.aws_s3_bucket_policy.p",
+		"VALUED unknown or-condition",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got:\n%s", strings.Join(got, "\n"))

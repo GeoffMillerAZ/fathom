@@ -43,6 +43,9 @@ type Link struct {
 	Status   string      `json:"status"`
 	Reason   string      `json:"reason,omitempty"`
 	Checks   []LinkCheck `json:"checks,omitempty"`
+	// Provider is the provider whose blocks a provider link's check examines.
+	// Such a link has a nil To.
+	Provider string `json:"provider,omitempty"`
 	// Operands are the written local path operands the link's target was
 	// computed from (LX-55b), in the order the reader combines them, each
 	// with its authored byte range or the reason it is withheld. Nil when
@@ -211,6 +214,7 @@ func compareLinks(a, b Link) int {
 		cmp.Compare(a.Edge, b.Edge), cmp.Compare(a.Strategy, b.Strategy),
 		cmp.Compare(a.Status, b.Status), cmp.Compare(a.Reason, b.Reason),
 		cmp.Compare(at.Path, bt.Path), cmp.Compare(at.Key, bt.Key), cmp.Compare(am.Path, bm.Path),
+		cmp.Compare(a.Provider, b.Provider),
 		slices.CompareFunc(a.Checks, b.Checks, compareLinkChecks),
 		compareFirstOperand(a.Operands, b.Operands), compareStart(a.Range, b.Range),
 	)

@@ -22,6 +22,8 @@ The fixtures are written for the dialect, not copied from a project.
 - **A YAML graph check** (`CheckovGraphCheck`, canonical `policy`): a mapping with `metadata` and `definition`,
   named for `metadata.id`, signed by `metadata.name`; every `resource_types` value anywhere in the definition
   (a list or one string, inside `and`/`or`/`not` and connection blocks) is a reference, in the entity's calls.
+  The definition also gives three marks for `links`: the literal list of a `resource_type` `within` filter that is
+  a direct child of the top `and`, the operator of each connection, and an attribute or `or` leaf with no types.
 
 ## Ownership: a path layout, not content
 

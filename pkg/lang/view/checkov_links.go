@@ -12,6 +12,9 @@ import (
 
 const checkovResourceFamily = "checkov-resource"
 
+// checkovProviderName is the shape a string must have to be printed.
+var checkovProviderName = regexp.MustCompile(`^[a-z*][a-z0-9_*-]*$`)
+
 var checkovCategory = regexp.MustCompile(`\bBase(Resource|Data|Provider|Module)\w*Check\b`)
 
 type checkovBlock struct {
@@ -116,6 +119,22 @@ func checkovPythonCategory(filePath, signature string) string {
 	return ""
 }
 
+// checkovProviders is the types of a check that examines provider blocks
+// only: those a Python provider check names, or those of a graph check whose
+// every type starts with provider.
+func checkovProviders(graph bool, category string, refs []lang.Reference) []lang.Reference {
+	if !graph && category == "provider" {
+		return refs
+	}
+	other := func(ref lang.Reference) bool {
+		return !strings.HasPrefix(strings.ToLower(cmp.Or(ref.Raw, ref.To)), "provider.")
+	}
+	if graph && !slices.ContainsFunc(refs, other) {
+		return refs
+	}
+	return nil
+}
+
 func checkovCheckLinks(file FileResult, check lang.Symbol, duplicate bool, blocks []checkovBlock, unreadBlocks bool, out []Link) []Link {
 	graph := check.Kind == "CheckovGraphCheck"
 	edge, category := "resource_type", ""
@@ -128,14 +147,15 @@ func checkovCheckLinks(file FileResult, check lang.Symbol, duplicate bool, block
 	switch {
 	case unreadableLinkFile(file):
 		return unknown("unreadable")
-	case category == "provider" || category == "module":
+	case category == "module":
 		return unknown("not-read")
 	case graph && duplicate:
 		// Checkov loads only the first graph check of an id.
 		return unknown("duplicate-id")
 	}
-	var refs []lang.Reference
+	var refs, filtered []lang.Reference
 	conditions := map[string]bool{}
+	untyped, negatedConnection := false, false
 	for _, ref := range file.Result.References {
 		if ref.From != check.Key {
 			continue
@@ -145,12 +165,46 @@ func checkovCheckLinks(file FileResult, check lang.Symbol, duplicate bool, block
 			refs = append(refs, ref)
 		case "condition":
 			conditions[cmp.Or(ref.Raw, ref.To)] = true
+		case "filter_type":
+			filtered = append(filtered, ref)
+		case "untyped_leaf":
+			untyped = true
+		case "connection_operator":
+			negatedConnection = negatedConnection || cmp.Or(ref.Raw, ref.To) != "exists"
 		}
 	}
-	for _, c := range []string{"connection", "or", "not"} {
-		if conditions[c] {
-			return unknown(c + "-condition")
+	if !graph && len(refs) == 0 {
+		refs = checkovNamedTypes(file.Src, check)
+	}
+	// A provider check examines a provider block, so it has no pair with a
+	// resource or data block.
+	if providers := checkovProviders(graph, category, refs); len(providers) > 0 {
+		var links []Link
+		for _, ref := range providers {
+			link := checkovLink(file.Path, check.Key, ref.Line, "provider", "")
+			link.Provider = strings.TrimPrefix(cmp.Or(ref.Raw, ref.To), "provider.")
+			if !checkovProviderName.MatchString(link.Provider) {
+				return unknown("computed-types")
+			}
+			links = append(links, link)
 		}
+		return append(out, links...)
+	}
+	// The filter of a top-level and says which blocks connections that must
+	// exist are checked from, so its list is the types of the check.
+	connected := conditions["connection"] && len(filtered) > 0 && !negatedConnection && !conditions["not"]
+	// An or of attribute leaves that each name types examines their union.
+	union := conditions["or"] && !untyped && len(refs) > 0 &&
+		!conditions["connection"] && !conditions["filter"] && !conditions["not"] && !conditions["resource"]
+	switch {
+	case connected:
+		refs = filtered
+	case conditions["connection"]:
+		return unknown("connection-condition")
+	case conditions["or"] && !union:
+		return unknown("or-condition")
+	case conditions["not"]:
+		return unknown("not-condition")
 	}
 	if len(refs) == 0 {
 		return unknown("computed-types")
@@ -172,7 +226,7 @@ func checkovCheckLinks(file FileResult, check lang.Symbol, duplicate bool, block
 	}
 	// The values of a filter are not read and could be fewer than the types.
 	status := "linked"
-	if conditions["filter"] {
+	if conditions["filter"] && !connected {
 		status = "candidate"
 	}
 	matched := false

@@ -32,6 +32,50 @@
   },
   {
    "from": "CheckovGraphCheck",
+   "select": "$.definition.and[*]{cond_type=filter}{attribute=resource_type}{operator=within}.value[*]",
+   "value": "$",
+   "pattern": "^([a-z][a-z0-9_.]*)$",
+   "to_kind": "policy",
+   "edge": "filter_type"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition..{cond_type=connection}.operator",
+   "value": "$",
+   "pattern": "^([a-z_]+)$",
+   "to_kind": "policy",
+   "edge": "connection_operator"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition..{cond_type=attribute}{!resource_types}",
+   "value": "fmt:untyped",
+   "to_kind": "policy",
+   "edge": "untyped_leaf"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition..or[*]{!cond_type}{!and}{!or}{!not}",
+   "value": "fmt:untyped",
+   "to_kind": "policy",
+   "edge": "untyped_leaf"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition..and[*]{!cond_type}{!and}{!or}{!not}",
+   "value": "fmt:untyped",
+   "to_kind": "policy",
+   "edge": "untyped_leaf"
+  },
+  {
+   "from": "CheckovGraphCheck",
+   "select": "$.definition..value[*]{!cond_type}{!and}{!or}{!not}",
+   "value": "fmt:untyped",
+   "to_kind": "policy",
+   "edge": "untyped_leaf"
+  },
+  {
+   "from": "CheckovGraphCheck",
    "select": "$.definition",
    "value": "$",
    "pattern": "^(connection|filter|or|not|resource|exists)$",

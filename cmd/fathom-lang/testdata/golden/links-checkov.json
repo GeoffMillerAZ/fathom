@@ -40,8 +40,21 @@
       "strategy": "resource-type",
       "line": 5,
       "status": "linked"
+    },
+    {
+      "family": "checkov-resource",
+      "edge": "examines",
+      "from": {
+        "path": "checks/graph_checks/prov.yaml",
+        "key": "prov.PROVIDER"
+      },
+      "to": null,
+      "strategy": "resource-type",
+      "line": 5,
+      "status": "provider",
+      "provider": "aws"
     }
   ],
-  "files_read": 4,
+  "files_read": 5,
   "skipped": []
 }

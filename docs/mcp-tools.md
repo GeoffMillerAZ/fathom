@@ -81,6 +81,8 @@ The same three views (provisional) name the table that holds a line of any `.tom
 `fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line that a file imports a target or that a line writes a name (`-occurs`, Go and Python only) with yes, no or unknown. With `-claims FILE` it joins claims with `all`, `any`, `not` and `forall` over the files of a named set, and names the leaves that decided the answer. In Go, call `claim.EvaluateClaimSet`. It has no MCP tool.
 
 `fathom-lang callkeys -table crypto` (provisional) lists the cryptography calls of Go and Python code with the algorithm and key size where they are written. It has no MCP tool.
+`fathom-lang links -family checkov-resource` (experimental) joins each custom Checkov check to the Terraform blocks it examines. A check whose types match no block reads `unmatched`. A check of provider blocks reads `provider`, names the provider and has no `to`. It has no MCP tool.
+
 `fathom-lang splice` (experimental) merges the base, ours and theirs of one Go or Python file by symbol. It prints the merged bytes, or exits 1 with a reason. It has no MCP tool.
 
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.

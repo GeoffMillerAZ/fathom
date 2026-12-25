@@ -5,3 +5,5 @@ sparkgeo	sparkgeo/github-actions	dd3c176fc4ce234db8b5cc852f7edcf45991701d	MIT
 awscc	quixoticmonk/checkov-awscc-custom-checks	2eef92f43ab04f2644ee7a56e42bae5a76151dcf	MIT
 ephemeral	quixoticmonk/checkov-ephemerality-custom-checks	965686f86b7817d3ec6c007c41203c3eee230b6c	MIT
 soc2	elliotechne/SOC2	26c96f4bc80c3aa1e7b6df7d3577778afaf0d95a	MIT
+johan	jalcalaroot/johan-cloud-policies	ed51f463f65efe8a567b746213c872d49ef2b0a3	MIT
+bizid	bizidwassim-design/policy-as-code-starter	ca1b2f5fb4a0b2d3735bc2666e8ba4ef0b69576b	MIT

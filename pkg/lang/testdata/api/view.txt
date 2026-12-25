@@ -502,9 +502,9 @@ func NeedsSource(name string) bool
     so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
     .gitignore, .gitmodules, tsconfig*.json, workflows, action files,
     Go templates, Go files, HTML pages, CSS files, scripts, SVG files,
-    package.json, pyproject.toml, go.mod, .tf files and each file that may hold
-    a Kubernetes List do. Without the bytes, the selector of a Service inside a
-    List has no row.
+    package.json, pyproject.toml, go.mod, .tf files, Python files and each file
+    that may hold a Kubernetes List do. Without the bytes, the selector of a
+    Service inside a List has no row.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,
@@ -1606,6 +1606,9 @@ type Link struct {
 	Status   string      `json:"status"`
 	Reason   string      `json:"reason,omitempty"`
 	Checks   []LinkCheck `json:"checks,omitempty"`
+	// Provider is the provider whose blocks a provider link's check examines.
+	// Such a link has a nil To.
+	Provider string `json:"provider,omitempty"`
 	// Operands are the written local path operands the link's target was
 	// computed from (LX-55b), in the order the reader combines them, each
 	// with its authored byte range or the reason it is withheld. Nil when
