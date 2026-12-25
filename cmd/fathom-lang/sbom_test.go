@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -381,14 +384,11 @@ func TestSBOMWithholdsCredentialShapeAtPathSegment(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			write(t, root, "main.tf", "module \"fixture\" {\n  source = \""+tc.reference+"\"\n}\n")
-			inventory, _, code := runCmd(t, "inventory", "-root", root)
-			if code != 0 || !strings.Contains(inventory, tc.reference) {
+			inventory := runUnredacted(t, cmdInventory, root)
+			if !strings.Contains(inventory, tc.reference) {
 				t.Fatal("the synthetic credential shape did not reach the SBOM boundary")
 			}
-			wire, stderr, code := runCmd(t, "sbom", "-root", root)
-			if code != 0 {
-				t.Fatalf("sbom exit %d: %s", code, stderr)
-			}
+			wire := runUnredacted(t, cmdSBOM, root)
 			if strings.Contains(wire, token) {
 				t.Fatal("SBOM wire contained the full synthetic token")
 			}
@@ -412,14 +412,11 @@ func TestSBOMWithholdsAWSShapeAndKeepsOrdinaryLocator(t *testing.T) {
 	write(t, root, "main.tf",
 		"module \"sensitive\" {\n  source = \""+sensitive+"\"\n}\n"+
 			"module \"ordinary\" {\n  source = \""+ordinary+"\"\n}\n")
-	inventory, _, code := runCmd(t, "inventory", "-root", root)
-	if code != 0 || !strings.Contains(inventory, sensitive) || !strings.Contains(inventory, ordinary) {
+	inventory := runUnredacted(t, cmdInventory, root)
+	if !strings.Contains(inventory, sensitive) || !strings.Contains(inventory, ordinary) {
 		t.Fatal("both controls must reach the SBOM boundary")
 	}
-	wire, stderr, code := runCmd(t, "sbom", "-root", root)
-	if code != 0 {
-		t.Fatalf("sbom exit %d: %s", code, stderr)
-	}
+	wire := runUnredacted(t, cmdSBOM, root)
 	if strings.Contains(wire, token) {
 		t.Fatal("SBOM wire contained the synthetic credential")
 	}
@@ -440,6 +437,17 @@ func TestSBOMWithholdsAWSShapeAndKeepsOrdinaryLocator(t *testing.T) {
 	if len(withheld) != 1 || withheld[0].Value != expected || doc.Compositions[0].Aggregate != "incomplete" {
 		t.Fatalf("missing per-occurrence withholding evidence: %v", withheld)
 	}
+}
+
+// runUnredacted calls a command past the redaction of run's output, so a value
+// reaches the test as the command itself wrote it.
+func runUnredacted(t *testing.T, cmd func(context.Context, []string, io.Writer) error, root string) string {
+	t.Helper()
+	var out bytes.Buffer
+	if err := cmd(context.Background(), []string{"-root", root}, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
 }
 
 func TestSBOMWithholdsCredentialShapedProviderEntity(t *testing.T) {

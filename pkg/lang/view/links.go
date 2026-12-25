@@ -133,6 +133,11 @@ func LinkFamilies() []string {
 // Links joins the results from one tree without reading files. It does not
 // mutate the input. Output order is independent of the order of files.
 func Links(files []FileResult) []Link {
+	return finishLinks(joinLinks(files), files)
+}
+
+// joinLinks is Links before the gate on missing targets.
+func joinLinks(files []FileResult) []Link {
 	byPath := make(map[string][]FileResult, len(files))
 	for _, file := range files {
 		byPath[file.Path] = append(byPath[file.Path], file)
@@ -141,6 +146,11 @@ func Links(files []FileResult) []Link {
 	for _, joiner := range linkJoiners {
 		out = joiner.appendLinks(files, byPath, out)
 	}
+	slices.SortFunc(out, compareLinks)
+	return out
+}
+
+func finishLinks(out []Link, files []FileResult) []Link {
 	out = GateMissingLinks(out, files)
 	for i := range out {
 		slices.SortFunc(out[i].Checks, compareLinkChecks)
