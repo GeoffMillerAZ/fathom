@@ -97,10 +97,13 @@ type ReviewEdge struct {
 }
 
 // ReviewResource is one resource of a static resource read, with each
-// attribute path mapped to its class. Values are never carried.
+// attribute path mapped to its class. Values are never carried: Marks holds a
+// digest per path, which crosses the supervised child's pipe and is in no
+// document.
 type ReviewResource struct {
 	Tool, Mode, Type, Name, Provider string
 	Attrs                            map[string]string
+	Marks                            map[string]string `json:",omitempty"`
 }
 
 // ReviewResources is the resource read of one side of a file. Complete is
@@ -986,8 +989,8 @@ type reviewResID struct {
 	occurrence                      int
 }
 
-func reviewResourceSet(read *ReviewRead) (map[reviewResID]map[string]string, bool) {
-	out := map[reviewResID]map[string]string{}
+func reviewResourceSet(read *ReviewRead) (map[reviewResID]ReviewResource, bool) {
+	out := map[reviewResID]ReviewResource{}
 	if read == nil || read.Resources == nil {
 		return out, true
 	}
@@ -997,7 +1000,7 @@ func reviewResourceSet(read *ReviewRead) (map[reviewResID]map[string]string, boo
 		id := reviewResID{r.Tool, r.Mode, r.Type, r.Name, r.Provider, 0}
 		seen[id]++
 		id.occurrence = seen[id]
-		out[id] = r.Attrs
+		out[id] = r
 		for _, class := range r.Attrs {
 			known = known && class != "unknown"
 		}
@@ -1014,21 +1017,29 @@ func reviewResources(path string, oldRead, newRead *ReviewRead) ([]ReviewResRow,
 		return ReviewResRow{Path: path, Tool: id.tool, Mode: id.mode, Type: id.typ, Name: id.name,
 			Provider: id.provider, Occurrence: id.occurrence, Status: status, Attrs: []ReviewAttrClass{}}
 	}
-	for id, attrs := range before {
-		next, ok := after[id]
+	for id, was := range before {
+		now, ok := after[id]
+		attrs, next := was.Attrs, now.Attrs
 		if !ok {
 			rows = append(rows, row(id, DeltaRemoved))
 			continue
 		}
 		r := row(id, DeltaChanged)
 		for _, name := range slices.Sorted(maps.Keys(attrs)) {
-			if attrs[name] != next[name] {
+			mark, marked := was.Marks[name]
+			other, otherMarked := now.Marks[name]
+			switch {
+			case attrs[name] != next[name]:
 				r.Attrs = append(r.Attrs, ReviewAttrClass{Path: name, ClassBefore: attrs[name], ClassAfter: next[name]})
 				// A change is definite only between two known classes of two
 				// complete reads: a class that became unknown is not one.
 				if k1 && k2 && next[name] != "" && next[name] != "unknown" && attrs[name] != "unknown" {
 					classChanged = true
 				}
+			case marked && otherMarked && (mark == "" || other == ""):
+				r.Attrs = append(r.Attrs, ReviewAttrClass{Path: name, ClassBefore: "unknown", ClassAfter: "unknown"})
+			case mark != other:
+				r.Attrs = append(r.Attrs, ReviewAttrClass{Path: name, ClassBefore: attrs[name], ClassAfter: next[name]})
 			}
 		}
 		for _, name := range slices.Sorted(maps.Keys(next)) {

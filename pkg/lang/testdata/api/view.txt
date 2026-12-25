@@ -2273,9 +2273,16 @@ type ReviewResidual struct {
 type ReviewResource struct {
 	Tool, Mode, Type, Name, Provider string
 	Attrs                            map[string]string
+	Marks                            map[string]string `json:",omitempty"`
 }
     ReviewResource is one resource of a static resource read, with each
-    attribute path mapped to its class. Values are never carried.
+    attribute path mapped to its class. Values are never carried: Marks holds
+    a digest per path, which crosses the supervised child's pipe and is in no
+    document.
+
+func (r *ReviewResource) Mark(file string, src []byte, written []ReviewWritten)
+    Mark sets the marks of the resource from the attributes of one file,
+    so review can tell that a written value changed without carrying the value.
 
 type ReviewResources struct {
 	Complete  bool
@@ -2364,6 +2371,19 @@ type ReviewUnknownFile struct {
 	Reason string `json:"reason"`
 }
     ReviewUnknownFile is a changed path whose symbols were not compared.
+
+type ReviewWritten struct {
+	Path  string
+	Value any
+	Refs  []string
+	// Withheld is a value that comes from elsewhere, such as the default of a
+	// sensitive variable, and was not returned. The written text cannot tell
+	// whether it changed.
+	Withheld                             bool
+	StartLine, StartCol, EndLine, EndCol int
+}
+    ReviewWritten is one attribute as the resource reader returned it, with its
+    span: 1-based lines and character columns, the end exclusive.
 
 type RolesResult struct {
 	Files     []FileRole `json:"files"`

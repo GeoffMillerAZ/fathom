@@ -307,7 +307,13 @@ func reviewSecondReading(ctx context.Context, reader *lang.Reader, checks map[st
 // reviewResourceRead maps the static resource read of one file: nil when no
 // resource reader takes the file, Err when the read failed.
 func reviewResourceRead(ctx context.Context, name string, src []byte) *view.ReviewResources {
-	set, err := iac.ReadFile(ctx, name, src)
+	set, err := iac.ReadFile(ctx, name, src, iac.WithValues())
+	// A read with values has bounds of its own. Past them the classes and the
+	// resources are still read, and every attribute is marked uncompared.
+	compared := err == nil
+	if !compared {
+		set, err = iac.ReadFile(ctx, name, src)
+	}
 	var none *iac.NoReaderError
 	switch {
 	case errors.As(err, &none):
@@ -319,11 +325,31 @@ func reviewResourceRead(ctx context.Context, name string, src []byte) *view.Revi
 		len(set.Evidence.Unknowns) == 0, Resources: []view.ReviewResource{}}
 	for _, r := range set.Resources {
 		attrs := map[string]string{}
-		for _, a := range r.Attrs {
-			attrs[a.Path] = string(a.Class)
+		written := make([]view.ReviewWritten, 0, len(r.Attrs)+1)
+		add := func(path string, class iac.Class, value any, refs []string, s iac.Span) {
+			attrs[path] = string(class)
+			written = append(written, view.ReviewWritten{Path: path, Value: value, Refs: refs,
+				Withheld:  class == iac.ClassDefaulted && value == nil,
+				StartLine: s.StartLine, StartCol: s.StartCol, EndLine: s.EndLine, EndCol: s.EndCol})
 		}
-		mapped.Resources = append(mapped.Resources, view.ReviewResource{Tool: r.Tool, Mode: r.Mode,
-			Type: r.Type, Name: r.Name, Provider: r.Provider, Attrs: attrs})
+		for _, a := range r.Attrs {
+			add(a.Path, a.Class, a.Value, a.Refs, a.Span)
+		}
+		// count and for_each are no attribute of the resource reader.
+		if m := r.Multiplicity; m.Kind != iac.MultiSingle {
+			add(string(m.Kind), m.Class, nil, m.Refs, m.Span)
+		}
+		resource := view.ReviewResource{Tool: r.Tool, Mode: r.Mode,
+			Type: r.Type, Name: r.Name, Provider: r.Provider, Attrs: attrs}
+		if compared {
+			resource.Mark(name, src, written)
+		} else {
+			resource.Marks = map[string]string{}
+			for path := range attrs {
+				resource.Marks[path] = ""
+			}
+		}
+		mapped.Resources = append(mapped.Resources, resource)
 	}
 	return mapped
 }
