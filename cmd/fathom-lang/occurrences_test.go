@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -78,6 +80,14 @@ func TestLX55OccurrencesCapabilityEvidence(t *testing.T) {
 		default:
 			hasSpecific := evidence.Reading == reading && evidence.Row == ""
 			hasFallback := evidence.Reading == "" && evidence.Row == "LX-55"
+			if row.State == "proven" {
+				// internal/langcapgen and pkg/lang pin which dialects are proven. Here the reading has to be a committed file.
+				_, err := os.Stat(filepath.Join("..", "..", filepath.FromSlash(evidence.Reading)))
+				if err != nil || !strings.HasPrefix(evidence.Reading, "docs/bench/readings/") || evidence.Cap != "" || evidence.Row != "" {
+					t.Errorf("%s proven without a committed reading: %+v, evidence %+v, %v", dialect.ID, row, evidence, err)
+				}
+				continue
+			}
 			if row.State != "unmeasured" || evidence.Cap != "unmeasured" || !(hasSpecific || hasFallback) {
 				t.Errorf("%s occurrence evidence: %+v, evidence %+v", dialect.ID, row, evidence)
 			}
