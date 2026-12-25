@@ -677,8 +677,9 @@ func TestViewNeedsNonGoCappedOnLX67f(t *testing.T) {
 }
 
 // TestViewDeltaCUECappedOnLX74h is F222's registry control: the delta verb
-// compares Go, Python and Markdown, so the CUE delta cell is capped at
-// unmeasured and owes a view debt on the open row LX-74h.
+// compares CUE only in part (fields written once and reached through plain
+// struct braces), so the CUE delta cell is capped at unmeasured and owes a view
+// debt on the open row LX-74h.
 func TestViewDeltaCUECappedOnLX74h(t *testing.T) {
 	read := realRead(t, nil, nil)
 	matrix, err := decodeFile[table](read, matrixPath)

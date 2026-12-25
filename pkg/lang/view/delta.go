@@ -154,8 +154,8 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares exact Go, Python, JavaScript, Bash function and Markdown fingerprints
-// supplied by the door, and the lines of Dockerfile stages, global build arguments and Compose
+// Delta compares exact Go, Python, JavaScript, Bash function, CUE field and Markdown
+// fingerprints supplied by the door, and the lines of Dockerfile stages, global build arguments and Compose
 // services. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
 // source-attested heading paths when section spans tile the document from the
@@ -180,6 +180,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	javascript := javaScriptDeltaDocument(path, before.Dialect, after.Dialect)
+	cuelang := cueDeltaDocument(before.Dialect, after.Dialect)
 	record := ""
 	switch {
 	case python, javascript:
@@ -196,6 +197,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		})
 	}
 	switch {
+	case cuelang && src.Before != nil && src.After != nil:
+		doc.compareCUE(before, after, src)
 	case doc.Partial:
 		doc.residual("symbol", "partial-input", len(before.Symbols), len(after.Symbols))
 	case src.Before == nil || src.After == nil:
@@ -231,7 +234,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "go", "javascript", "python", "markdown":
+	case "bash", "cue", "go", "javascript", "python", "markdown":
 		return true
 	default:
 		return false
@@ -465,6 +468,8 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 	switch dialect {
 	case "python":
 		return deltaReadPythonOccurrence(s)
+	case "cue":
+		return readCUEDeltaOccurrence(s)
 	case "javascript":
 		return deltaReadJavaScriptOccurrence(s)
 	case "bash":
@@ -559,7 +564,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if (id.Dialect == "bash" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "bash" || id.Dialect == "cue" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}

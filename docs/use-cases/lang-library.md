@@ -441,6 +441,15 @@ nodes in source order; Python repeats still read `unknown-occurrence`.
 Renaming an admitted symbol or a uniquely named section produces a removal and
 an addition.
 
+CUE (provisional) is compared for definitions and fields that are written
+once and reached through plain struct braces. A repeated name reads
+`unknown-occurrence`. A name under a list, comprehension, embedding, `let`,
+pattern constraint or larger expression, or under a quoted label with a dot,
+reads `unknown-scope`. Imports, the package clause, `let` clauses and pattern
+constraints are counted as `outside-exact-scope`. A side that does not parse,
+or holds a CR or a byte order mark, reads `no-fingerprint` and compares
+nothing. `review` lists a CUE path with `absence-unmeasured`.
+
 For Python, the command uses the new path or `-path` as the shared
 logical name. The library withholds comparisons across different
 recorded owners. Each nonempty side needs usable symbol evidence.

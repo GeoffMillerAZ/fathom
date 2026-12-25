@@ -714,14 +714,15 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 	case len(unread) != 0:
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, unread[0].Reason})
-	case (dialect != "go" && dialect != "python") || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
+	case (dialect != "go" && dialect != "python" && dialect != "cue") || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewDialectUnmeasured})
 	default:
-		// A Python entry is a change delta found. That nothing else changed is
-		// not measured: an import or an assignment can add a name delta does
-		// not compare. So a Python file never helps a property read yes.
-		if dialect == "python" {
+		// A Python or CUE entry is a change delta found. That nothing else
+		// changed is not measured: an import or an assignment can add a name
+		// delta does not compare, and CUE is compared only in part. So such a
+		// file never helps a property read yes.
+		if dialect == "python" || dialect == "cue" {
 			st.covered = false
 			doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewAbsenceUnmeasured})
 		}

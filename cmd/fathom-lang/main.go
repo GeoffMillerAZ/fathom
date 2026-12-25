@@ -157,7 +157,8 @@ const usage = `usage:
   fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
   fathom-lang catalog diff A[@VERSION] B[@VERSION]
 
-delta compares exact Go and Python symbol fingerprints, shell function fingerprints, Markdown sections, and the
+delta compares exact Go and Python symbol fingerprints, shell function fingerprints, Markdown sections,
+CUE definitions and fields written once and reached through plain struct braces (provisional), and the
 lines of Dockerfile stages, Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use
 -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.

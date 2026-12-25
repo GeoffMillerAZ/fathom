@@ -236,7 +236,8 @@ func readDeltaSnapshot(ctx context.Context, reader *lang.Reader, root, logical, 
 		pythonPath := strings.EqualFold(filepath.Ext(actual), ".py") && strings.EqualFold(filepath.Ext(logical), ".py")
 		shell := func(p string) bool { return filepath.Ext(p) == ".sh" || filepath.Ext(p) == ".bash" }
 		javaScript := func(p string) bool { e := filepath.Ext(p); return e == ".js" || e == ".cjs" || e == ".mjs" }
-		if !markdownPath && !pythonPath && !(javaScript(actual) && javaScript(logical)) && !(shell(actual) && shell(logical)) {
+		cuePath := filepath.Ext(actual) == ".cue" && filepath.Ext(logical) == ".cue"
+		if !markdownPath && !pythonPath && !cuePath && !(javaScript(actual) && javaScript(logical)) && !(shell(actual) && shell(logical)) {
 			classified = actual
 		}
 		if beforeRead != nil {
