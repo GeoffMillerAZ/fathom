@@ -3065,6 +3065,7 @@ Review = TypedDict("Review", {
     "resources": List["Review_Resource"],
     "resources_unknown": List["Review_SectionUnknown"],
     "schema_version": Literal[1],
+    "settings": List["Review_Setting"],
     "symbols": "Review_Symbols",
     "syntax": List["Review_SyntaxEntry"],
     "tests": "Review_Tests",
@@ -3315,6 +3316,18 @@ Review_SemverCandidate = TypedDict("Review_SemverCandidate", {
     "path": str,
     "reasons": List[str],
     "removed": List["Review_SurfaceName"],
+})
+
+Review_Setting = TypedDict("Review_Setting", {
+    "key": str,
+    "path": str,
+    "readers": List["Review_SettingReader"],
+    "unknown": NotRequired[str],
+})
+
+Review_SettingReader = TypedDict("Review_SettingReader", {
+    "line": int,
+    "path": str,
 })
 
 Review_Side = TypedDict("Review_Side", {

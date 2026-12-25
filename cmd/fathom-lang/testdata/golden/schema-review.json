@@ -16,15 +16,33 @@
     "inputs_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
     "resources": { "type": "array", "items": { "$ref": "#/$defs/Resource" } },
     "resources_unknown": { "type": "array", "items": { "$ref": "#/$defs/SectionUnknown" } },
+    "settings": { "type": "array", "items": { "$ref": "#/$defs/Setting" } },
     "syntax": { "type": "array", "items": { "$ref": "#/$defs/SyntaxEntry" } },
     "properties": { "$ref": "#/$defs/Properties" },
     "hazards": { "$ref": "#/$defs/Hazards" },
     "graph": { "$ref": "#/$defs/Graph" },
     "tests": { "$ref": "#/$defs/Tests" }
   },
-  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "syntax", "properties", "hazards", "tests"],
+  "required": ["schema_version", "header", "files", "changed_files", "symbols", "inputs", "inputs_unknown", "resources", "resources_unknown", "settings", "syntax", "properties", "hazards", "tests"],
   "additionalProperties": false,
   "$defs": {
+    "Setting": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "key": { "type": "string" },
+        "readers": { "type": "array", "items": { "$ref": "#/$defs/SettingReader" } },
+        "unknown": { "type": "string" }
+      },
+      "required": ["path", "key", "readers"],
+      "additionalProperties": false
+    },
+    "SettingReader": {
+      "type": "object",
+      "properties": { "path": { "type": "string" }, "line": { "type": "integer" } },
+      "required": ["path", "line"],
+      "additionalProperties": false
+    },
     "Hazards": {
       "type": "object",
       "description": "Provisional. The hazard classes of the changed files. A line is 0 where that side has no position. new_jobs are jobs the old side does not have, which are not a widening.",

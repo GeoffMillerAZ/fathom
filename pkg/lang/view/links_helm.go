@@ -47,6 +47,13 @@ func helmTemplate(name string) bool {
 // condition that they do not decide marks nothing. A declared key is a
 // candidate, never linked.
 func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
+	return helmValuesReads(files, byPath, out, nil)
+}
+
+// helmValuesReads is helmValuesLinks that also sets in roots, unless it is nil,
+// each template that uses the top object whole. Such a use reads every value
+// and links no key.
+func helmValuesReads(files []FileResult, byPath map[string][]FileResult, out []Link, roots map[string]bool) []Link {
 	parsed := map[string]map[string]*parse.Tree{}
 	defines := map[string]map[string][]*parse.Tree{} // by chart
 	defaults := map[string]*helmDefaults{}           // by chart
@@ -70,6 +77,9 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 			w.add(0, "", "unreadable")
 		case file.Src != nil:
 			w.parse(parsed)
+		}
+		if w.root && roots != nil {
+			roots[file.Path] = true
 		}
 		out = append(out, helmGuardMarks(w.out, w.live, w.hidden, w.opaque)...)
 	}
@@ -265,6 +275,7 @@ type helmWalk struct {
 	live       map[string]bool
 	hidden     []string // keys a body that was not followed may read
 	opaque     bool     // a live read of this file may reach any key
+	root       bool     // the top object is used whole
 }
 
 // add records one link. An empty reason asks for the key to be looked up.
@@ -550,6 +561,10 @@ func (w *helmWalk) repeat(scope *helmScope, body func()) {
 
 // use records that the template reads the value here.
 func (w *helmWalk) use(v helmValue, pos parse.Pos) {
+	// The dot of a define walked alone is only a guess at the top object.
+	if v.kind == helmRoot && !w.blind {
+		w.root = true
+	}
 	if v.kind == helmMixed {
 		w.add(w.line(pos), "variable", "needs-render")
 	}

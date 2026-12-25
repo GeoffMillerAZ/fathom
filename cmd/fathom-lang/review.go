@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -460,6 +462,7 @@ func reviewFrom(ctx context.Context, oldSource, newSource reviewSource, oldLabel
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
 	testContext := reviewTestContext(oldSide, newSide, in.Delta)
+	in.Settings = reviewSettings(oldSide, newSide, in.Delta)
 	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldTree.fsys, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
 	in.DepsErr.New = readReviewDeps(ctx, depsReader, newTree.fsys, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
 	// E3's second readings are optional work: they run after every incumbent
@@ -492,20 +495,6 @@ func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []v
 	if !python && !scripts {
 		return nil
 	}
-	read := func(t *reviewTree, name string) ([]byte, string) {
-		src, err := t.readSource(name)
-		switch {
-		case t.ctx.Err() != nil:
-			return nil, treeContextReason(t.ctx)
-		case errors.Is(err, errLinksByteLimit):
-			return nil, "byte-limit"
-		case errors.Is(err, errPathFilterSize):
-			return nil, lang.SkipOversize
-		case err != nil:
-			return nil, view.ReviewUnreadable
-		}
-		return src, ""
-	}
 	var out []view.TestSource
 	for _, e := range delta.Entries {
 		if !python || !view.PytestConfigFile(e.Path) {
@@ -513,19 +502,81 @@ func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []v
 		}
 		s := view.TestSource{Path: e.Path}
 		if e.Old != nil {
-			s.Old, s.OldUnread = read(oldSide, e.Path)
+			s.Old, s.OldUnread = oldSide.bytes(e.Path)
 		}
 		if e.New != nil {
-			s.New, s.NewUnread = read(newSide, e.Path)
+			s.New, s.NewUnread = newSide.bytes(e.Path)
 		}
 		out = append(out, s)
 	}
 	for _, name := range delta.New.Unchanged {
 		if python && view.PytestConfigFile(name) || tests && view.PythonTestFile(name) || scripts && view.ScriptTestFile(name) {
 			s := view.TestSource{Path: name}
-			s.New, s.NewUnread = read(newSide, name)
+			s.New, s.NewUnread = newSide.bytes(name)
 			out = append(out, s)
 		}
+	}
+	return out
+}
+
+// bytes reads one path of the tree in this process, or says why it cannot.
+func (t *reviewTree) bytes(name string) ([]byte, string) {
+	src, err := t.readSource(name)
+	switch {
+	case t.ctx.Err() != nil:
+		return nil, treeContextReason(t.ctx)
+	case errors.Is(err, errLinksByteLimit):
+		return nil, "byte-limit"
+	case errors.Is(err, errPathFilterSize):
+		return nil, lang.SkipOversize
+	case err != nil:
+		return nil, view.ReviewUnreadable
+	}
+	return src, ""
+}
+
+// reviewSettings reads the changed files that may set values or variables,
+// both sides, and the new tree's files that may read them.
+func reviewSettings(oldSide, newSide *reviewTree, delta view.DeltaResult) view.ReviewSettings {
+	out := view.ReviewSettings{Partial: newSide.partial}
+	values := false
+	modules := map[string]bool{}
+	for _, e := range delta.Entries {
+		isValues := view.ReviewValuesFile(e.Path)
+		if !isValues && !view.ReviewTerraformFile(e.Path) {
+			continue
+		}
+		f := view.ReviewSettingFile{Path: e.Path}
+		var oldUnread, newUnread string
+		if e.Old != nil {
+			f.Old, oldUnread = oldSide.bytes(e.Path)
+		}
+		if e.New != nil {
+			f.New, newUnread = newSide.bytes(e.Path)
+		}
+		f.Unread = cmp.Or(newUnread, oldUnread)
+		out.Changed = append(out.Changed, f)
+		if isValues {
+			values = true
+		} else {
+			modules[path.Dir(e.Path)] = true
+		}
+	}
+	if len(out.Changed) == 0 {
+		return out
+	}
+	names := slices.Clone(newSide.paths)
+	slices.Sort(names)
+	for _, name := range slices.Compact(names) {
+		base := path.Base(name)
+		chartFile := values && (base == "Chart.yaml" || base == "requirements.yaml" ||
+			strings.HasPrefix(name, "templates/") || strings.Contains(name, "/templates/"))
+		terraform := view.ReviewTerraformFile(name) && !strings.Contains(base, ".tfvars") && (values || modules[path.Dir(name)])
+		if !chartFile && !terraform {
+			continue
+		}
+		src, unread := newSide.bytes(name)
+		out.Tree = append(out.Tree, view.FileResult{Path: name, Src: src, Err: unread})
 	}
 	return out
 }

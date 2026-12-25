@@ -205,6 +205,7 @@ type ReviewInput struct {
 	Files              []ReviewFile
 	Moved              []ReviewMoveFile
 	DepsErr            ReviewSides
+	Settings           ReviewSettings
 }
 
 // ReviewDoc is the review of a change, schema version 1. Each section is the
@@ -220,6 +221,7 @@ type ReviewDoc struct {
 	InputsUnknown    []ReviewSectionUnknown `json:"inputs_unknown"`
 	Resources        []ReviewResRow         `json:"resources"`
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
+	Settings         []ReviewSettingRow     `json:"settings"`
 	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
 	Tests            TestConservation       `json:"tests"`
@@ -487,6 +489,7 @@ func Review(in ReviewInput) ReviewDoc {
 		InputsUnknown:    []ReviewSectionUnknown{},
 		Resources:        []ReviewResRow{},
 		ResourcesUnknown: []ReviewSectionUnknown{},
+		Settings:         reviewSettingReads(in.Settings),
 	}
 	c := d.Counts
 	doc.Header.Old.Files = c.Unchanged + c.Changed + c.Removed + c.Moved

@@ -528,6 +528,12 @@ func RegisterTemplReader(r TemplReader)
 func ReviewSyntaxAdmitted() []string
     ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
 
+func ReviewTerraformFile(name string) bool
+    ReviewTerraformFile reports whether name may set or read a variable.
+
+func ReviewValuesFile(name string) bool
+    ReviewValuesFile reports whether name is read as Helm values.
+
 func ReviewWeakened(kind InputKind, before, after string) string
     ReviewWeakened compares two pin classes of one input family: yes when the
     new class ranks below the old one, no when it does not, unknown when either
@@ -2144,6 +2150,7 @@ type ReviewDoc struct {
 	InputsUnknown    []ReviewSectionUnknown `json:"inputs_unknown"`
 	Resources        []ReviewResRow         `json:"resources"`
 	ResourcesUnknown []ReviewSectionUnknown `json:"resources_unknown"`
+	Settings         []ReviewSettingRow     `json:"settings"`
 	Syntax           []ReviewSyntaxEntry    `json:"syntax"`
 	Properties       ReviewProperties       `json:"properties"`
 	Tests            TestConservation       `json:"tests"`
@@ -2223,6 +2230,7 @@ type ReviewInput struct {
 	Files              []ReviewFile
 	Moved              []ReviewMoveFile
 	DepsErr            ReviewSides
+	Settings           ReviewSettings
 }
     ReviewInput is what Review composes: the tree delta of two roots, their
     labels, the reads of every added, removed and changed path and of both paths
@@ -2330,6 +2338,39 @@ type ReviewSectionUnknown struct {
 }
     ReviewSectionUnknown is a path E7 or E8 did not compare, the side that was
     not read complete and why. No row is built for it.
+
+type ReviewSettingFile struct {
+	Path     string
+	Old, New []byte
+	Unread   string
+}
+    ReviewSettingFile is a changed file that may set values or variables, with
+    its bytes on each side. A side the tree lacks is nil and unread is empty.
+
+type ReviewSettingReader struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
+}
+    ReviewSettingReader is one line that reads a setting.
+
+type ReviewSettingRow struct {
+	Path    string                `json:"path"`
+	Key     string                `json:"key"`
+	Readers []ReviewSettingReader `json:"readers"`
+	Unknown string                `json:"unknown,omitempty"`
+}
+    ReviewSettingRow is one Helm value key or Terraform variable that a change
+    set differently, with the lines that read it. Unknown says why more lines
+    may read it. A row with no key is a file whose changed keys are unknown.
+
+type ReviewSettings struct {
+	Changed []ReviewSettingFile
+	Tree    []FileResult
+	Partial bool
+}
+    ReviewSettings is what the settings section reads: the changed settings
+    files, the files of the new tree that may read them, and whether the new
+    tree has a subtree that was not listed.
 
 type ReviewSide struct {
 	Dialect   string           `json:"dialect"`

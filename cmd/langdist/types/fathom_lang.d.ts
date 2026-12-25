@@ -3062,6 +3062,7 @@ export interface Review {
   "resources": Review_Resource[];
   "resources_unknown": Review_SectionUnknown[];
   "schema_version": 1;
+  "settings": Review_Setting[];
   "symbols": Review_Symbols;
   "syntax": Review_SyntaxEntry[];
   "tests": Review_Tests;
@@ -3312,6 +3313,18 @@ export interface Review_SemverCandidate {
   "path": string;
   "reasons": string[];
   "removed": Review_SurfaceName[];
+}
+
+export interface Review_Setting {
+  "key": string;
+  "path": string;
+  "readers": Review_SettingReader[];
+  "unknown"?: string;
+}
+
+export interface Review_SettingReader {
+  "line": number;
+  "path": string;
 }
 
 export interface Review_Side {

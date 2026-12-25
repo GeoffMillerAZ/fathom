@@ -52,6 +52,8 @@ The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenan
 
 The `resources` section of `fathom-lang review` (provisional) names each attribute whose class or written value changed, never the value. A file whose resource read is not complete is named in `resources_unknown`. It has no MCP tool.
 
+The `settings` section of `fathom-lang review` (provisional) names each Helm value key and Terraform variable a change set differently, with the lines that read it, never the value. A row with `unknown` may be read by more lines. It has no MCP tool.
+
 The `hazards` section of `fathom-lang review` (provisional) names widened workflow job permissions and weakened action and base image pins, with both lines. What it cannot decide is listed with a reason. It has no MCP tool.
 
 `fathom-lang review -catalog FILE OLD NEW` (experimental) adds `hazards.replacements`: each changed CloudFormation property reads `replaces`, `may-replace`, `in-place` or `unknown` from a catalog you built with `catalog import -region -spec`, which reads the registry schemas and the resource specification. Where they differ the stricter one stands. No catalog is fetched. It finds few of the replacements `cdk diff` reports, mostly because an intrinsic value reads `unknown`. See the [reading](bench/readings/library-platform/lp2-50e-replacement.md). It has no MCP tool.
