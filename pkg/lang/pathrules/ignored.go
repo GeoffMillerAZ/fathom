@@ -322,3 +322,11 @@ func (m *ignoreTree) answer(name string) IgnoreAnswer {
 	}
 	return unknown("invalid-path")
 }
+
+// IgnoredDirs returns the test MatchIgnored puts to a directory of tree, for a
+// walk that asks one directory at a time. An unknown answer is false. The
+// returned function is not safe for concurrent use.
+func IgnoredDirs(tree fs.FS) func(dir string) bool {
+	m := &ignoreTree{tree: tree, dirs: map[string]*ignoreDir{}, parents: map[string]IgnoreAnswer{}}
+	return func(dir string) bool { return m.answer(dir+"/").Status == StatusIgnored }
+}

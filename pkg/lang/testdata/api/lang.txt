@@ -161,6 +161,10 @@ const DefaultReadDeadline = 30 * time.Second
     until it returns (see Reader.Extract). WithLimits may lower it, never raise
     it. The value is a literal; TestPublicConstantValues holds it.
 
+const SkipFolder = "skipped-folder"
+    SkipFolder is the reason of a folder a tree read did not walk, and of a
+    reference into one. Provisional.
+
 
 VARIABLES
 
@@ -218,6 +222,10 @@ func FormatSymbolAddress(path, key, disambiguator string) string
 
     An address is a location identity. It is not stable across moves or renames.
 
+func IncludeIgnored(ctx context.Context) context.Context
+    IncludeIgnored returns a context under which tree reads walk the folders
+    that git ignores and those a package manager installs into. Provisional.
+
 func LoadCohorts() (map[string][]Cohort, error)
     LoadCohorts reads the embedded cohort tables, keyed by dialect id,
     each oldest first. A dialect with no table has no key, and its state is
@@ -237,6 +245,14 @@ func ReadVisibility(symbols []Symbol, marks []string)
     A Go symbol is read from its name. Any other is read from its reader's mark
     at the same index ("public", "private" or "unknown:<reason>"), and a symbol
     with no mark keeps both fields empty.
+
+func SkippedFolders(ctx context.Context, ignored func(dir string) bool) func(dir string) bool
+    SkippedFolders returns the test one tree walk under ctx puts to each folder
+    before it lists it. A folder is skipped when a package manager installs into
+    it, known by its name, or when ignored says an ignore pattern matches the
+    folder itself. The git index is not read, so such a folder is skipped even
+    when it holds a tracked file. vendor is left to the patterns: it is often
+    committed. Provisional.
 
 func SymbolAddresses(path string, symbols []Symbol) []string
     SymbolAddresses returns the address of each symbol of the file at path,

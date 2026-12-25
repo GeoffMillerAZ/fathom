@@ -211,7 +211,7 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 		UnavailableSections: []factState{{Name: "checks", State: "unmeasured", Reason: "syntax-check-view-not-published"}},
 		Inventory:           view.Inventory(files), Links: []view.Link{}, Dependencies: []deps.FileDeps{},
 	}
-	for _, link := range view.Links(files) {
+	for _, link := range view.TreeLinks(files) {
 		if link.Status == "unknown" && link.To == nil && len(link.Checks) == 0 {
 			report.Links = append(report.Links, link)
 		} else {

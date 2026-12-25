@@ -33,6 +33,8 @@ mentions, occurrences, pack, paths, receipt, review, roles, sbom, stoppers,
 tasks and treedelta. annotate takes -max-files and -max-bytes. A read a limit
 stopped keeps its reason: inventory-limit, file-limit, byte-limit or
 time-limit.
+A folder that a .gitignore pattern matches, or that a package manager installs
+into, is not walked and is listed as skipped-folder. -include-ignored walks it. treedelta walks every folder.
 `
 
 func defaultTreeLimits() linkLimits {
@@ -86,7 +88,14 @@ func treeBoundFlags(flags *flag.FlagSet, only ...string) func(context.Context) c
 			return new(linkLimits).set(b.flag, v)
 		})
 	}
+	var includeIgnored bool
+	if len(only) == 0 {
+		flags.BoolVar(&includeIgnored, "include-ignored", false, "walk the folders that git ignores or a package manager installs into")
+	}
 	return func(ctx context.Context) context.Context {
+		if includeIgnored {
+			ctx = lang.IncludeIgnored(ctx)
+		}
 		limits := treeLimits(ctx)
 		for _, s := range set {
 			// Parse already refused a value set would refuse here.

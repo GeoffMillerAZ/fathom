@@ -13,6 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -36,6 +38,7 @@ func Inventory(ctx context.Context, tree fs.FS, maxEntries int) ([]string, []vie
 	skipped := []view.TreeSkip{}
 	dirs := []string{"."}
 	visited := 0
+	ignored := lang.SkippedFolders(ctx, pathrules.IgnoredDirs(tree))
 	for len(dirs) > 0 {
 		if ctx.Err() != nil {
 			return nil, []view.TreeSkip{{Path: ".", Reason: treeContextReason(ctx), Subtree: true}}
@@ -69,6 +72,8 @@ func Inventory(ctx context.Context, tree fs.FS, maxEntries int) ([]string, []vie
 				switch {
 				case vcsPath(name):
 					skipped = append(skipped, view.TreeSkip{Path: name, Reason: "vcs-metadata", Subtree: entry.IsDir()})
+				case entry.IsDir() && ignored(name):
+					skipped = append(skipped, view.TreeSkip{Path: name, Reason: lang.SkipFolder, Subtree: true})
 				case entry.IsDir():
 					dirs = append(dirs, name)
 				case entry.Type().IsRegular():

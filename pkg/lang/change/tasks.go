@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
@@ -125,6 +126,7 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
 			dirAt(dirs, path.Dir(name)).unread = true
 		}
 	}
+	skipped := lang.SkippedFolders(ctx, pathrules.IgnoredDirs(fsys))
 	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -148,6 +150,10 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
 		ignored := strings.HasPrefix(base, ".") || strings.HasPrefix(base, "_")
 		if d.IsDir() {
 			if ignored || base == "testdata" || base == "vendor" {
+				return fs.SkipDir
+			}
+			if skipped(name) {
+				skip(name, lang.SkipFolder, true)
 				return fs.SkipDir
 			}
 			return nil

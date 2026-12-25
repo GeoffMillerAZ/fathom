@@ -149,7 +149,8 @@ func TestFindEntryPointsAgreesWithGoList(t *testing.T) {
 		}
 		listed[filepath.ToSlash(rel)] = true
 	}
-	paths, _ := Inventory(context.Background(), os.DirFS(root), 200000)
+	// go list reads folders git ignores, so the inventory does too.
+	paths, _ := Inventory(lang.IncludeIgnored(context.Background()), os.DirFS(root), 200000)
 	nested := map[string]bool{}
 	for _, p := range paths {
 		if path.Base(p) == "go.mod" && p != "go.mod" {

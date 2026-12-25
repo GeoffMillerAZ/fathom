@@ -96,7 +96,7 @@ func TestMarkdownCommandCalls(t *testing.T) {
 		for _, g := range report.CallGaps {
 			gaps = append(gaps, fmt.Sprintf("%s:%d %s", g.File, g.Line, g.Reason))
 		}
-		want = []string{"README.md:10 untagged-fence", "README.md:14 untagged-fence", "README.md:22 shell-parse-error"}
+		want = []string{"README.md:10 untagged-fence", "README.md:14 untagged-fence", "README.md:22 shell-parse-error", "node_modules:0 skipped-folder"}
 		if !slices.Equal(gaps, want) {
 			t.Errorf("gaps: %q", gaps)
 		}

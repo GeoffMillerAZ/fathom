@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang"
+	"github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
 )
 
 // TreeOptions sets the bounds of a tree read. Zero takes the default. A file
@@ -274,6 +275,7 @@ func listTreeMode(ctx context.Context, fsys fs.FS, maxEntries int, delta bool) t
 	out := treeInventory{skipped: []TreeSkip{}, residuals: []TreeSkip{}}
 	dirs := []string{"."}
 	visited := 0
+	skipped := lang.SkippedFolders(ctx, pathrules.IgnoredDirs(fsys))
 	unreadable := func(dir string) {
 		skip := TreeSkip{Path: dir, Reason: "unreadable", Subtree: true}
 		if delta {
@@ -335,6 +337,8 @@ func listTreeMode(ctx context.Context, fsys fs.FS, maxEntries int, delta bool) t
 				out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: "vcs-metadata", Subtree: entry.IsDir()})
 			default:
 				switch {
+				case entry.IsDir() && !delta && skipped(name):
+					out.skipped = append(out.skipped, TreeSkip{Path: name, Reason: lang.SkipFolder, Subtree: true})
 				case entry.IsDir():
 					dirs = append(dirs, name)
 				case entry.Type().IsRegular():
@@ -545,4 +549,42 @@ func (r *treeStream) Read(buf []byte) (int, error) {
 	n, err := r.source.Read(buf)
 	r.eof = err == io.EOF
 	return n, err
+}
+
+// TreeLinks is Links over one tree read, with the reason skipped-folder on each
+// link that is unknown only because the read did not walk a folder. A link that
+// finds its target by name has no path to place, so when any folder was skipped
+// its miss takes that reason too. Provisional.
+func TreeLinks(files []FileResult) []Link {
+	links := Links(files)
+	skipped := func(f FileResult) bool { return f.Err == lang.SkipFolder }
+	if !slices.ContainsFunc(files, skipped) {
+		return links
+	}
+	// A link that reads the same with the folders forgotten is unknown for
+	// some other reason.
+	without := Links(slices.DeleteFunc(slices.Clone(files), skipped))
+	for i, link := range links {
+		switch {
+		case link.Reason == "target-not-in-tree" && nameStrategy(link.Strategy):
+			links[i].Reason = lang.SkipFolder
+			continue
+		case link.Reason != "unreadable":
+			continue
+		}
+		if _, same := slices.BinarySearchFunc(without, link, compareLinks); !same {
+			links[i].Reason = lang.SkipFolder
+		}
+	}
+	slices.SortFunc(links, compareLinks)
+	return links
+}
+
+// nameStrategy says whether a link's target is found by a name and not a path.
+func nameStrategy(strategy string) bool {
+	switch strategy {
+	case "entity-name", "resource-selector", "template-path":
+		return true
+	}
+	return false
 }

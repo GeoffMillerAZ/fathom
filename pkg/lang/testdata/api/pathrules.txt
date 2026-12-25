@@ -45,6 +45,11 @@ const (
 
 FUNCTIONS
 
+func IgnoredDirs(tree fs.FS) func(dir string) bool
+    IgnoredDirs returns the test MatchIgnored puts to a directory of tree,
+    for a walk that asks one directory at a time. An unknown answer is false.
+    The returned function is not safe for concurrent use.
+
 func Match(pattern, filePath string) bool
     Match reports whether filePath (repo-relative, slash-separated, a file) is
     matched by pattern. See the package comment for the rules.

@@ -53,7 +53,7 @@ func readBuilds(ctx context.Context, fsys fs.FS, results []view.FileResult, read
 			}
 		}
 	}
-	for _, l := range view.Links(results) {
+	for _, l := range view.TreeLinks(results) {
 		if l.Family != "docker-compose" || l.Edge != "build_dockerfile" {
 			continue
 		}
@@ -91,7 +91,7 @@ func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build) {
 		}
 	}
 	if b.kinds.ImageName {
-		for _, l := range view.Links(results) {
+		for _, l := range view.TreeLinks(results) {
 			if l.Family != "container-image" {
 				continue
 			}

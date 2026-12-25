@@ -104,7 +104,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	defer cancel()
 	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	stop()
-	links := view.Links(results)
+	links := view.TreeLinks(results)
 	if *family != "" {
 		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != *family })
 	}
@@ -123,7 +123,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 func treeReadExit(ctx context.Context, skippedPaths []linkSkip, message string) error {
 	for _, skipped := range skippedPaths {
 		switch skipped.Reason {
-		case "vcs-metadata", lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
+		case "vcs-metadata", lang.SkipFolder, lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
 		default:
 			return errors.New(message + stoppedBy(ctx, skippedPaths))
 		}

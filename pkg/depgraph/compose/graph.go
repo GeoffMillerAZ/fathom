@@ -133,11 +133,13 @@ type graphNodeInfo struct {
 // Graph accumulates a Digraph and the facts the engine does not carry:
 // node descriptions, arc details and stop reasons.
 type Graph struct {
-	g       depgraph.Digraph
-	nodes   map[string][]depgraph.Stop
-	arcs    map[depgraph.Arc]bool
-	info    map[string]graphNodeInfo
-	details map[depgraph.Arc]string
+	// skippedFolders are the folders the tree read did not walk.
+	skippedFolders map[string]bool
+	g              depgraph.Digraph
+	nodes          map[string][]depgraph.Stop
+	arcs           map[depgraph.Arc]bool
+	info           map[string]graphNodeInfo
+	details        map[depgraph.Arc]string
 	// builds holds, for each arc some edge marked BuildTagged, true, and false
 	// once an edge that every build has draws the same arc.
 	builds  map[depgraph.Arc]bool
@@ -319,6 +321,12 @@ func (b *Graph) addFile(p string) string {
 // not tree files.
 func (b *Graph) addSkips(skips []view.TreeSkip) {
 	for _, s := range skips {
+		if s.Reason == lang.SkipFolder {
+			if b.skippedFolders == nil {
+				b.skippedFolders = map[string]bool{}
+			}
+			b.skippedFolders[s.Path] = true
+		}
 		switch {
 		case b.files[s.Path]:
 			b.stop(b.fileRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
@@ -326,8 +334,28 @@ func (b *Graph) addSkips(skips []view.TreeSkip) {
 			// A symlink or other special entry may still be compiled or read by
 			// a build, so it is a tree file nobody read.
 			b.stop(b.fileRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
-		case s.Subtree && (s.Reason == "unreadable" || s.Reason == "time-limit" || s.Reason == "inventory-limit"):
+		case s.Subtree && (s.Reason == "unreadable" || s.Reason == "time-limit" || s.Reason == "inventory-limit" || s.Reason == lang.SkipFolder):
 			b.stop(b.dirRef(s.Path), depgraph.StopNotRead, 0, s.Reason)
+		}
+	}
+}
+
+// stopUnderSkipped stops every arc target in a folder the tree read did not
+// walk: a reader resolved it, and nothing read it.
+func (b *Graph) stopUnderSkipped() {
+	if len(b.skippedFolders) == 0 {
+		return
+	}
+	for a := range b.arcs {
+		n, err := ParseNodeID(a.To)
+		if err != nil {
+			continue
+		}
+		for dir := n.Path; dir != "."; dir = path.Dir(dir) {
+			if b.skippedFolders[dir] {
+				b.stop(a.To, depgraph.StopNotRead, 0, lang.SkipFolder)
+				break
+			}
 		}
 	}
 }
@@ -640,6 +668,7 @@ func (b *Graph) addCapabilityStops(results []view.FileResult, kinds Kinds, m lan
 
 // finish freezes the accumulated nodes and arcs into the Digraph.
 func (b *Graph) finish() {
+	b.stopUnderSkipped()
 	b.g = depgraph.Digraph{Nodes: make([]depgraph.Node, 0, len(b.nodes)), Arcs: make([]depgraph.Arc, 0, len(b.arcs))}
 	for id, stops := range b.nodes {
 		b.g.Nodes = append(b.g.Nodes, depgraph.Node{ID: id, Stops: stops})
@@ -674,7 +703,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 		b.addGoPackageMembers(tree.GoPackageMembers, tree.goTaggedMembers)
 	}
 	if kinds.Links {
-		b.addLinks(view.Links(tree.Results))
+		b.addLinks(view.TreeLinks(tree.Results))
 	}
 	if kinds.Order {
 		b.addOrder(tree.Results)

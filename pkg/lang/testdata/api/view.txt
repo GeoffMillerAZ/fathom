@@ -1367,6 +1367,12 @@ func Links(files []FileResult) []Link
     Links joins the results from one tree without reading files. It does not
     mutate the input. Output order is independent of the order of files.
 
+func TreeLinks(files []FileResult) []Link
+    TreeLinks is Links over one tree read, with the reason skipped-folder on
+    each link that is unknown only because the read did not walk a folder.
+    A link that finds its target by name has no path to place, so when any
+    folder was skipped its miss takes that reason too. Provisional.
+
 type LinkCheck struct {
 	Subject string `json:"subject"`
 	Name    string `json:"name"`

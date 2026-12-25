@@ -135,7 +135,7 @@ func TestSuperviseClosure(t *testing.T) {
 		t.Error("pkg/lang reaches pkg/lang/supervise: the plain Reader must start no process")
 	}
 	for _, p := range pkgs {
-		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && !p.Standard && !inDoor[p.ImportPath] {
+		if p.ImportPath != self && p.ImportPath != door+"/view" && p.ImportPath != door+"/coverage" && p.ImportPath != door+"/pathrules" && !p.Standard && !inDoor[p.ImportPath] {
 			t.Errorf("pkg/lang/supervise reaches %s, which pkg/lang does not", p.ImportPath)
 		}
 	}
@@ -225,6 +225,9 @@ func TestViewClosure(t *testing.T) {
 	}
 	const coverage = "github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	inDoor[coverage] = true
+	// LP2-134: a standard-library-only leaf, held by TestPathrulesClosure.
+	const pathrules = "github.com/geoffmilleraz/fathom/pkg/lang/pathrules"
+	inDoor[pathrules] = true
 	for _, p := range viewPkgs {
 		if p.ImportPath != self && !inDoor[p.ImportPath] {
 			t.Errorf("pkg/lang/view reaches %s, which pkg/lang does not: the door's package budget would grow", p.ImportPath)
@@ -241,7 +244,7 @@ func TestViewClosure(t *testing.T) {
 	}
 	for _, imp := range strings.Fields(string(out)) {
 		switch imp {
-		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage,
+		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage, pathrules,
 			// pkg/lang already links it. It holds the Python name scanner.
 			"github.com/geoffmilleraz/fathom/internal/extractor",
 			// pkg/lang already links it. callkeys_python.go walks the Python syntax tree.
@@ -265,7 +268,7 @@ func TestViewClosure(t *testing.T) {
 func TestComposeClosure(t *testing.T) {
 	const module = "github.com/geoffmilleraz/fathom/"
 	const self = module + "pkg/depgraph/compose"
-	allowed := []string{module + "pkg/depgraph", module + "pkg/lang", module + "pkg/lang/deps", module + "pkg/lang/view", "golang.org/x/mod/modfile", "github.com/pelletier/go-toml/v2", module + "pkg/lang/coverage", "github.com/pelletier/go-toml/v2/unstable"}
+	allowed := []string{module + "pkg/depgraph", module + "pkg/lang", module + "pkg/lang/deps", module + "pkg/lang/view", "golang.org/x/mod/modfile", "github.com/pelletier/go-toml/v2", module + "pkg/lang/coverage", "github.com/pelletier/go-toml/v2/unstable", module + "pkg/lang/pathrules"}
 	pkgs := goListDeps(t, "../depgraph/compose", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {
@@ -273,7 +276,7 @@ func TestComposeClosure(t *testing.T) {
 	}
 	linked := map[string]bool{self: true}
 	for _, dep := range []struct{ dir, path string }{
-		{"../depgraph", allowed[0]}, {".", allowed[1]}, {"./deps", allowed[2]}, {"./view", allowed[3]}, {allowed[4], allowed[4]}, {allowed[5], allowed[5]}, {"./coverage", allowed[6]}, {allowed[7], allowed[7]},
+		{"../depgraph", allowed[0]}, {".", allowed[1]}, {"./deps", allowed[2]}, {"./view", allowed[3]}, {allowed[4], allowed[4]}, {allowed[5], allowed[5]}, {"./coverage", allowed[6]}, {allowed[7], allowed[7]}, {"./pathrules", allowed[8]},
 	} {
 		for _, p := range goListDeps(t, dep.dir, dep.path) {
 			linked[p.ImportPath] = true
@@ -305,7 +308,9 @@ func TestChangeClosure(t *testing.T) {
 	const self = module + "pkg/lang/change"
 	allowed := []string{module + "pkg/depgraph/compose", module + "pkg/lang", module + "pkg/lang/view", module + "pkg/lang/coverage", module + "pkg/lang/deps", module + "pkg/lang/iac",
 		// LP2-63c reads assignment targets; pkg/lang already links the parser.
-		module + "internal/extractor/tsengine"}
+		module + "internal/extractor/tsengine",
+		// LP2-134: the task walk skips the folders git ignores.
+		module + "pkg/lang/pathrules"}
 	pkgs := goListDeps(t, "./change", self)
 	forbidden, _ := forbiddenProblems(pkgs)
 	for _, problem := range forbidden {
