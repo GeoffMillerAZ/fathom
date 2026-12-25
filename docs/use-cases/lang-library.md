@@ -260,7 +260,14 @@ explicit unknown reasons. The command does not run generators or render overlays
 
 Use `-family kubernetes` to join declared manifest names and selectors to the
 objects and label sets present in the tree. Image fields share the Dockerfile pin
-class and value class. The incumbent Service selector uses the default namespace
+class and value class. A named `targetPort` of a Service (edge `target-port`)
+links to each selected workload whose containers or sidecars declare the name. A
+port name in an Ingress backend (edge `backend-port`) links to the Service that
+declares it. A name none of them declares reads `missing` (`port-not-declared`),
+so `links -broken` shows what a rename breaks. When neither side writes a
+namespace, every match is read and a link is `candidate`. No match, a templated
+label and an unread manifest read `unknown`. A manifest written as JSON is not
+read. The incumbent Service selector uses the default namespace
 when omitted. Other scoped references require a declared namespace. A dropped
 expression can carry a note without making an otherwise readable document incomplete.
 

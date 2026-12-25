@@ -59,6 +59,8 @@ func (r k8sSourceRefs) read(root *yaml.Node, kind string) {
 		}
 	}
 
+	r.ports(root, kind)
+
 	podPath := []string{"spec", "template", "spec"}
 	switch kind {
 	case "Pod":
@@ -73,6 +75,93 @@ func (r k8sSourceRefs) read(root *yaml.Node, kind string) {
 		pvc := k8sYGet(volume, "persistentVolumeClaim")
 		field := strings.Join(podPath, ".") + ".volumes." + strconv.Itoa(i) + ".persistentVolumeClaim"
 		r.name("persistent-volume-claim", field, "PersistentVolumeClaim", "claimName", k8sYGet(pvc, "claimName"))
+	}
+}
+
+// ports reads each use of a port by its name: the string targetPort of a
+// Service and the port name of an Ingress backend. A number names no port.
+func (r k8sSourceRefs) ports(root *yaml.Node, kind string) {
+	switch kind {
+	case "Service":
+		// The API ignores the ports of an ExternalName Service.
+		if k8sYScalar(k8sYGet(root, "spec", "type")) == "ExternalName" {
+			return
+		}
+		for i, port := range k8sYSeq(k8sYGet(root, "spec", "ports")) {
+			field := "spec.ports." + strconv.Itoa(i) + ".targetPort"
+			r.port("target-port", field, "", k8sYGet(port, "targetPort"))
+		}
+	case "Ingress":
+		count := 0
+		backend := func(node *yaml.Node) {
+			field := "backendPort." + strconv.Itoa(r.offset+root.Line) + "."
+			for _, use := range []struct{ service, port *yaml.Node }{
+				{k8sYGet(node, "service", "name"), k8sYGet(node, "service", "port", "name")},
+				{k8sYGet(node, "serviceName"), k8sYGet(node, "servicePort")},
+			} {
+				if service := k8sYScalar(use.service); service != "" {
+					r.port("backend-port", field+strconv.Itoa(count), service, use.port)
+					count++
+				}
+			}
+		}
+		backend(k8sYGet(root, "spec", "defaultBackend"))
+		backend(k8sYGet(root, "spec", "backend"))
+		for _, rule := range k8sYSeq(k8sYGet(root, "spec", "rules")) {
+			for _, path := range k8sYSeq(k8sYGet(rule, "http", "paths")) {
+				backend(k8sYGet(path, "backend"))
+			}
+		}
+	}
+}
+
+func (r k8sSourceRefs) port(edge, field, service string, node *yaml.Node) {
+	if node = yamlResolve(node); node == nil || node.Kind != yaml.ScalarNode || node.Tag != "!!str" || node.Value == "" {
+		return
+	}
+	if k8sHasExpression(node.Value) || k8sHasExpression(service) {
+		r.unavailable(edge, field, "expression", node.Line)
+		return
+	}
+	r.fact(field, edge, node.Line)
+	r.fact(field+".target.port", node.Value, node.Line)
+	if service != "" {
+		r.fact(field+".target.name", service, node.Line)
+	}
+}
+
+// k8sDoorPorts records the port names an object declares: those of a Service,
+// or those of the containers and sidecars of a pod spec.
+func k8sDoorPorts(spec *yaml.Node, service bool, add func(string, string, *yaml.Node)) {
+	unread := func(node *yaml.Node) { add("portsUnavailable", "true", node) }
+	list := func(node *yaml.Node) []*yaml.Node {
+		if resolved := yamlResolve(node); node != nil && (resolved == nil || resolved.Kind != yaml.SequenceNode && resolved.Tag != "!!null") {
+			unread(node)
+		}
+		return k8sYSeq(node)
+	}
+	ports := func(owner *yaml.Node) {
+		for _, port := range list(k8sYGet(owner, "ports")) {
+			node := k8sYGet(port, "name")
+			switch name := k8sYScalar(node); {
+			case k8sHasExpression(name):
+				unread(node)
+			case name != "":
+				add("ports."+name, "true", node)
+			}
+		}
+	}
+	if service {
+		ports(spec)
+		return
+	}
+	for _, container := range list(k8sYGet(spec, "containers")) {
+		ports(container)
+	}
+	for _, container := range list(k8sYGet(spec, "initContainers")) {
+		if k8sYScalar(k8sYGet(container, "restartPolicy")) == "Always" {
+			ports(container)
+		}
 	}
 }
 

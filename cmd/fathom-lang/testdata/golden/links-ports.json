@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "links": [
+    {
+      "family": "kubernetes",
+      "edge": "selects",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Deployment/demo/web"
+      },
+      "strategy": "label-selector",
+      "line": 8,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "target-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Deployment/demo/web"
+      },
+      "strategy": "port-name",
+      "line": 10,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "target-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "to": null,
+      "strategy": "port-name",
+      "line": 11,
+      "status": "missing",
+      "reason": "port-not-declared",
+      "target": {
+        "path": "app.yaml",
+        "key": "gone"
+      }
+    },
+    {
+      "family": "kubernetes",
+      "edge": "target-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "to": null,
+      "strategy": "entity-name",
+      "line": 12,
+      "status": "unknown",
+      "reason": "needs-render"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "backend-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "strategy": "port-name",
+      "line": 28,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "ingress-backend",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "strategy": "entity-name",
+      "line": 28,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "backend-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": null,
+      "strategy": "entity-name",
+      "line": 32,
+      "status": "unknown",
+      "reason": "needs-render"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "ingress-backend",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "strategy": "entity-name",
+      "line": 32,
+      "status": "linked"
+    },
+    {
+      "family": "kubernetes",
+      "edge": "backend-port",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": null,
+      "strategy": "port-name",
+      "line": 33,
+      "status": "missing",
+      "reason": "port-not-declared",
+      "target": {
+        "path": "app.yaml",
+        "key": "absent"
+      }
+    },
+    {
+      "family": "kubernetes",
+      "edge": "ingress-backend",
+      "from": {
+        "path": "app.yaml",
+        "key": "app.Ingress/demo/web"
+      },
+      "to": {
+        "path": "app.yaml",
+        "key": "app.Service/demo/web"
+      },
+      "strategy": "entity-name",
+      "line": 33,
+      "status": "linked"
+    }
+  ],
+  "files_read": 1,
+  "skipped": []
+}

@@ -53,9 +53,12 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	var objects []k8sLinkObject
 	// A kubernetes file the reader could not fully read may hold the target.
 	var dropped []k8sDropped
+	// A manifest that was not opened may hold any object.
+	var unopened bool
 	for _, matches := range byPath {
 		for _, candidate := range matches {
 			dropped = append(dropped, k8sDroppedDocuments(candidate)...)
+			unopened = unopened || k8sUnopened(candidate)
 			if candidate.Result.Dialect == "kubernetes" {
 				for _, object := range k8sLinkObjects(candidate) {
 					objects = append(objects, object)
@@ -77,6 +80,18 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 		isSelector := site.edge == "selects" || strings.HasSuffix(site.edge, "-selector")
 		if isSelector {
 			row.Strategy = "label-selector"
+		}
+		if site.edge == "target-port" || site.edge == "backend-port" {
+			missing := dropped
+			if unopened {
+				missing = []k8sDropped{{}}
+			}
+			if site.edge == "target-port" {
+				out = append(out, k8sTargetPortLinks(row, owners[id.entity], site, sites, objects, missing)...)
+			} else {
+				out = append(out, k8sBackendPortLinks(row, owners[id.entity], site, objects, missing)...)
+			}
+			continue
 		}
 		var endpoints []LinkEnd
 		switch {

@@ -166,6 +166,14 @@ func k8sDoorIdentity(out *DocResult, root *yaml.Node, owner string, document k8s
 		labelRoot = template
 		add("podTemplate", "true", template)
 	}
+	switch {
+	case document.Kind == "Service":
+		k8sDoorPorts(k8sYGet(root, "spec"), true, add)
+	case document.Kind == "Pod":
+		k8sDoorPorts(k8sYGet(root, "spec"), false, add)
+	case template != nil:
+		k8sDoorPorts(k8sYGet(template, "spec"), false, add)
+	}
 	if document.Kind == "Namespace" || document.Kind == "Pod" || template != nil {
 		k8sDoorLabels(k8sYGet(labelRoot, "metadata", "labels"), add)
 	}
