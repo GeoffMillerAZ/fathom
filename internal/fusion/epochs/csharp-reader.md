@@ -1,0 +1,1 @@
+C# fingerprints split a `>>` or `>>>` that closes type argument lists, give a file-scoped namespace the context of a block namespace and withhold a file with an `extension` block. An attribute list after a `#region` line that ends in a slash now belongs to the declaration after it. The bump re-extracts every file once. Only `.cs` files change.

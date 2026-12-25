@@ -1,0 +1,2 @@
+### Changed
+- C# fingerprints split a `>>` or `>>>` that closes type argument lists, also where the grammar reads it as a shift. A file with a C# 14 `extension` block has no fingerprint, its declarations read `extension-block`, and the block is no longer listed as a method. A file-scoped namespace and a block namespace of one name give one context value. An attribute list after a `#region` line that ends in a slash now belongs to the declaration after it, in its range and in the tokens of its class. `delta` and `review` still do not compare C#.

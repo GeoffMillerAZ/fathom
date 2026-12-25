@@ -313,7 +313,7 @@ Annotate_Symbol = TypedDict("Annotate_Symbol", {
     "doc_end_line": NotRequired[int],
     "doc_line": NotRequired[int],
     "end_line": int,
-    "fingerprint_withheld": NotRequired[Literal["field", "shared-spec", "implicit-repeat", "no-exact-node", "container-heading", "withheld-scalar"]],
+    "fingerprint_withheld": NotRequired[Literal["field", "shared-spec", "implicit-repeat", "extension-block", "no-exact-node", "container-heading", "withheld-scalar"]],
     "key": str,
     "kind": str,
     "line": int,

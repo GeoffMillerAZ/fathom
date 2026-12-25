@@ -26,12 +26,86 @@ const csharpFingerprintQuery = `
 // which of its branches compiles is the build's choice, not the file's.
 var csharpFingerprintDirective = regexp.MustCompile(`(?m)^[\t\v\f\p{Zs}]*#[\t\p{Zs}]*([a-z]+)[^\r\n]*`)
 
+// withheldExtensionBlock names a file holding a C# 14 extension block. The
+// grammar does not know the block, so no declaration of the file is valued.
+const withheldExtensionBlock = "extension-block"
+
+// csharpExtensionHead is the head of an extension block: the word after a line
+// start or punctuation, parameters, any constraints and a brace, with comments
+// anywhere between. A match in a string or a comment only makes the file read
+// unknown.
+var csharpExtensionHead = regexp.MustCompile(`(?m)(?:^|[{};\]]|\*/)[\t\v\f\p{Zs}]*extension` + csharpGap +
+	`(?:<[^()]*>)?` + csharpGap + `\([^;{}]*\)` + csharpGap + `(?:where\b(?:` + csharpComment + `|[^{};])*)?\{`)
+
+// csharpComment is a comment, and csharpGap the space and comments between two tokens.
+const (
+	csharpComment = `//[^\r\n]*|/\*(?s:.*?)\*/`
+	csharpGap     = `(?:[\s\v\p{Zs}]|` + csharpComment + `)*`
+)
+
+// isCSharpExtensionBlock reports a def the grammar made of an extension block,
+// which is no method.
+func isCSharpExtensionBlock(src []byte, d *tsDef) bool {
+	if d.kind != "CSharpMethod" || d.qualName[strings.LastIndex(d.qualName, ".")+1:] != "extension" {
+		return false
+	}
+	at := csharpExtensionHead.FindIndex(src[d.start:d.end])
+	return at != nil && at[0] == 0
+}
+
 type csharpFingerprintFile struct {
+	extension  bool
 	syntax     *tsFingerprintFile
 	defs       map[tsFingerprintSpan]*tsFingerprintSyntax
 	context    []goToken // the file's part of every context value
+	namespace  []goToken // the file-scoped namespace, the outermost owner
 	directives []csharpDirectiveAt
 	hazards    []tsFingerprintSpan
+}
+
+// csharpRegionText is src with the slashes and backslashes that end a #region,
+// #endregion, #error or #warning line blanked, offsets unchanged, src itself
+// when there are none. The pinned grammar runs such a line's text on into the
+// next line, which takes an attribute list from the declaration after it.
+// Only the parse reads the result.
+func csharpRegionText(src []byte) []byte {
+	out, copied := src, false
+	var lex csharpLexState
+	for at := 0; at < len(src); {
+		end := len(src)
+		if i := bytes.IndexByte(src[at:], '\n'); i >= 0 {
+			end = at + i + 1
+		}
+		line := bytes.TrimPrefix(src[at:end], []byte("\ufeff"))
+		directive := ""
+		if !lex.open() {
+			directive = csharpDirective(line)
+		}
+		switch directive {
+		case "region", "endregion", "error", "warning":
+			last := at + len(bytes.TrimRight(src[at:end], "\r\n"))
+			for i := last - 1; i >= at && (src[i] == '/' || src[i] == '\\'); i-- {
+				if !copied {
+					out, copied = bytes.Clone(src), true
+				}
+				out[i] = ' '
+			}
+		case "":
+			lex.scan(line)
+		}
+		at = end
+	}
+	return out
+}
+
+// csharpPreprocessTexts is csharpConditionalTexts, each with its region lines
+// read as the first parse reads them.
+func csharpPreprocessTexts(src []byte) [][]byte {
+	texts := csharpConditionalTexts(src)
+	for i := range texts {
+		texts[i] = csharpRegionText(texts[i])
+	}
+	return texts
 }
 
 // csharpDirectiveAt is one directive line that is not layout: it governs what
@@ -52,6 +126,9 @@ func plainCSharpSource(src []byte) bool {
 // symbol of the file may carry one. errCount is as in
 // readTypeScriptFingerprints.
 func readCSharpFingerprints(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCount func() (int, bool)) *csharpFingerprintFile {
+	if csharpExtensionHead.Match(src) {
+		return &csharpFingerprintFile{extension: true}
+	}
 	if !plainCSharpSource(src) {
 		return nil
 	}
@@ -102,11 +179,12 @@ func readCSharpFingerprints(p *tsengine.Parser, tree *tsengine.Tree, src []byte,
 			f.defs[n.tsFingerprintSpan] = n
 		case "using_directive", "extern_alias_directive", "global_attribute", "global_attribute_list":
 			f.context = append(f.context, goToken{kind: "file-directive"})
+			f.context = append(f.context, f.namespace...)
 			f.context = append(f.context, f.owners(n)...)
 			f.context = f.appendTokens(f.context, n, nil)
 		case "file_scoped_namespace_declaration":
-			f.context = append(f.context, goToken{kind: "file-namespace"})
-			f.context = f.appendTokens(f.context, n.name, nil)
+			// Written as a block namespace is, ahead of what follows it.
+			f.namespace = f.appendTokens([]goToken{{kind: "namespace"}}, n.name, nil)
 		}
 	}
 	return f
@@ -193,6 +271,9 @@ func csharpBodyStart(n *tsFingerprintSyntax) uint32 {
 }
 
 func (f *csharpFingerprintFile) fingerprint(def *tsDef) NodeFingerprint {
+	if f != nil && f.extension {
+		return NodeFingerprint{Withheld: withheldExtensionBlock}
+	}
 	unknown := NodeFingerprint{Withheld: WithheldNoExactNode}
 	switch def.kind {
 	case "CSharpField", "CSharpEnumMember":
@@ -235,10 +316,42 @@ func (f *csharpFingerprintFile) fingerprint(def *tsDef) NodeFingerprint {
 		}
 	}
 	context = append(context, goToken{kind: "owners"})
-	fp := NodeFingerprint{Signature: encodeTokens(signature), Node: &rng,
-		Context: encodeTokens(append(context, f.owners(n)...))}
+	context = append(context, f.namespace...)
+	fp := NodeFingerprint{Signature: encodeTokens(splitCSharpClosers(signature)), Node: &rng,
+		Context: encodeTokens(splitCSharpClosers(append(context, f.owners(n)...)))}
 	if len(body) != 0 {
-		fp.Body = encodeTokens(body)
+		fp.Body = encodeTokens(splitCSharpClosers(body))
 	}
 	return fp
+}
+
+// splitCSharpClosers splits a ">>" or ">>>" that closes type argument lists
+// into single ">" tokens, as the compiler reads it. The grammar reads some such
+// closers as a shift, known by a next token that can start no shift operand.
+func splitCSharpClosers(toks []goToken) []goToken {
+	var out []goToken
+	done := 0
+	for i, t := range toks {
+		if t.text != ">>" && t.text != ">>>" || i+1 == len(toks) {
+			continue
+		}
+		switch toks[i+1].text {
+		case "{", ")", "]", "}", ":", ";", ",", ".", "?", "[":
+		case "(":
+			if i+2 == len(toks) || toks[i+2].text != ")" {
+				continue
+			}
+		default:
+			continue
+		}
+		out = append(out, toks[done:i]...)
+		for range len(t.text) {
+			out = append(out, goToken{kind: ">", text: ">"})
+		}
+		done = i + 1
+	}
+	if done == 0 {
+		return toks
+	}
+	return append(out, toks[done:]...)
 }

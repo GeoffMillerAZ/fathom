@@ -8,13 +8,14 @@
 //	G=calibration/oracles/lang-library/lp2-184/grade.go
 //	go run $G overlay SCRATCH
 //	go run -overlay SCRATCH/overlay.json $G values CLONE PIN $J
-//	go run $G commits CLONE PIN COMMITS OUT $J
+//	go run $G commits CLONE PIN COMMITS OUT $J   (without the overlay)
 //
 // overlay writes a build overlay in which a value is its token texts, not their
 // digest, so values can set them beside Roslyn's. The commits are the newest
 // COMMITS non-merge commits below PIN that touch a .cs file. Each commit is
 // saved under OUT, so a second start goes on. commits needs a view.Delta that
-// compares C#, which the LP2-184 reading closed.
+// compares C#. The LP2-184 reading closed that, so this tree has none and
+// commits reads no C# entry.
 package main
 
 import (

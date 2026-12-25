@@ -131,7 +131,7 @@ type tsDialectRules struct {
 // each returns the texts, in order, to parse a file as when it does not
 // parse as written (none when a rewrite would change nothing).
 var tsPreprocessors = map[string]func(src []byte) [][]byte{
-	"csharp-conditionals": csharpConditionalTexts,
+	"csharp-conditionals": csharpPreprocessTexts,
 	"cpp-macros":          cppMacroTexts,  // tsextract_cppmacros.go (O455)
 	"cuda-macros":         cudaMacroTexts, // tsextract_cudamacros.go (LB-Q-cuda)
 	"hlsl-macros":         hlslMacroTexts, // tsextract_hlslmacros.go (LB-Q-hlsl)
@@ -777,7 +777,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	p := l.Parser()
 
 	e.countParse()
-	tree, err := p.Parse(src)
+	parsed := src
+	if variant.rules.id == "csharp" {
+		parsed = csharpRegionText(src)
+	}
+	tree, err := p.Parse(parsed)
 	if err != nil {
 		// Engine fault (critic M1 — this was previously a silent nil,nil
 		// that fingerprinted the file AND kept reusing a possibly-dead
@@ -1020,6 +1024,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: decorators: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
+	}
+	if rules.id == "csharp" {
+		defs = slices.DeleteFunc(defs, func(d *tsDef) bool { return isCSharpExtensionBlock(src, d) })
 	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
 	for _, d := range defs {

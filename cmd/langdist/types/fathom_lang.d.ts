@@ -310,7 +310,7 @@ export interface Annotate_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "extension-block" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "key": string;
   "kind": string;
   "line": number;
