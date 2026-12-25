@@ -537,13 +537,25 @@ with a grammar recovery is skipped as `syntax-error`. The grammar refuses some
 files that JavaParser accepts.
 
 Bash files are `.sh` and `.bash`. A file without one of these extensions is
-not read. A name is a function definition, a written command name, a literal
-`trap` or `complete -F` handler, or a variable: an assignment, an expansion, an
-arithmetic operand or a name given to a builtin such as `local`, `read` or
-`unset`. Every other written word counts in `string_matches`, so check that
-count for uses through `eval`, a quoted handler or a callback argument. A file
-with a grammar recovery is skipped as `syntax-error`. So is a file where the
-grammar joins a line that opens with a backslash to the line before it.
+not read. A name is a function definition, a command name written as a literal
+word, or a variable: an assignment, a declaration, an expansion, an arithmetic
+operand, a `for` name, a `local -n` or `declare -i` value, a bare `trap`
+handler, or a name given to `read`, `unset`, `getopts`, `mapfile`, `readarray`,
+`printf -v`, `complete -F`, `compgen -F`, `wait -p` or `test -v`. Any other
+argument is text and counts in `string_matches`, also after `sudo` or `xargs`.
+
+`unknown` lists places that may read the name and do not say so.
+`evaluated-string` is an `eval` argument or a quoted `trap` handler that is
+computed or holds the name. `indirect-expansion` is `${!x}` or `${!prefix*}`.
+`computed-name` is a command name, a builtin name argument or a `-n` target
+written as an expansion.
+`name-argument` is the name given to `type`, `hash`, `command` or `builtin`.
+`alias` is an `alias` argument that is computed or holds the name. Check these
+before you rename. Names that other files or the environment read are not
+listed.
+
+A file with a grammar recovery is skipped as `syntax-error`. So is a file where
+the grammar joins a line that opens with a backslash to the line before it.
 
 Read the final summary for the number of files examined and skipped.
 Other dialects appear with reason `unmeasured-dialect`. An unreadable or

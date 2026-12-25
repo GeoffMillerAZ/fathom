@@ -5669,9 +5669,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-152-bash-occurrences-rename.md",
+        "reason": "All 611 files read whole of three pinned projects have exactly the 43,947 name ranges of the shfmt parser under the rules of LP2-152. 16 of 627 files are syntax-error skips, and comment and string counts have no native grade."
       },
       {
         "view": "needs",

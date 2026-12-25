@@ -2742,7 +2742,7 @@ Occurrences_File = TypedDict("Occurrences_File", {
 
 Occurrences_File_unknown_item = TypedDict("Occurrences_File_unknown_item", {
     "range": "Occurrences_SourceRange",
-    "reason": Literal["computed-access", "secrets-inherit", "unclosed-expression", "unplaced", "whole-value"],
+    "reason": Literal["alias", "computed-access", "computed-name", "evaluated-string", "indirect-expansion", "name-argument", "secrets-inherit", "unclosed-expression", "unplaced", "whole-value"],
 })
 
 Occurrences_Skip = TypedDict("Occurrences_Skip", {
