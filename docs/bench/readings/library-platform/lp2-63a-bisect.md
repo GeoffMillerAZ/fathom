@@ -18,13 +18,20 @@ Each history is one workflow file or Dockerfile. Its steps are the first-parent 
 | to not pinned | 10 | 31 |
 | histories with more than one flip | 10 | 18 |
 | flips the tool and the parsers disagree on | 0 | 0 |
-| masked flips answered by a window | all | 185 of 189 |
+| masked flips answered by a window | all with other evidence | 185 of 189 |
+| hidden flips read unknown, no window | counted | 4 of 189 |
 
 Extractions: 1,331. Reused by digest: 311. Most of the reuse comes from the reduction, so it does not measure reuse on whole files.
 
-## Where the bar is not met
+## The ruled clause
 
-4 masked flips get no window. In each the new answer held for one step: the next step turns back or drops the site. With that step unreadable no other step holds evidence of the flip. The answer is an unknown span over the step. The test requires exactly that shape.
+The bar first asked for a window at every masked flip. The first reading missed that clause: 4 of 189 masked flips got no window.
+
+Ruled 2026-12-24: a hidden step with no other evidence of the flip reads unknown and is counted.
+
+In each of the 4 the new answer held for one step: the next step turns back or drops the site. The test masks the step of the flip and the step before it. It counts a flip as hidden only when neither gives a window, the masked step is in an unknown span, and either the next known answer turns back, or no later step knows the site. The counts are 189 masked flips, 185 with a window and 4 hidden.
+
+## Not graded
 
 1 flip is not graded. GitHub's parser refuses some versions of one file whole, so it gives no answer there. The tool reads those versions. 35 of the file versions are refused.
 

@@ -194,11 +194,11 @@ func TestFindFlipsAgreesWithNativeHistory(t *testing.T) {
 				switch {
 				case held:
 					masked++
-				// The new answer held for one step: it turns back on the next,
-				// or the site is gone. No reading of the other steps can hold
-				// the flip. The step must still read unknown.
+				// No other step holds evidence of the flip: the next known
+				// answer turns back, or no later step knows the site. Both
+				// sides gave no window above, and the step must read unknown.
 				case span && (slices.ContainsFunc(s.Flips, func(back Flip) bool { return back.After == p.At }) ||
-					slices.ContainsFunc(s.Unknown, func(gone UnknownSpan) bool { return gone.First == p.At+1 })):
+					slices.ContainsFunc(s.Unknown, func(gone UnknownSpan) bool { return gone.First == p.At+1 && gone.Last == len(trees)-1 })):
 					hidden++
 					t.Logf("%s: unread span, no window: %s %s step %d", name, s.Entity, s.Name, p.At)
 				default:
