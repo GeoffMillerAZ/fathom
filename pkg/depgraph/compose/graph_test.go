@@ -431,3 +431,19 @@ func TestGraphSchemasListEveryStopCode(t *testing.T) {
 		}
 	}
 }
+
+func TestCSSClassLinkStops(t *testing.T) {
+	tree := Tree{Results: []view.FileResult{
+		{Path: "a.css", Src: []byte(".used {} .idle {}")},
+		{Path: "a.html", Src: []byte("<link rel=stylesheet href=a.css><p class='used gone'>")},
+		{Path: "b.js", Src: []byte("e.className = name")},
+	}}
+	g := BuildGraph(tree, Kinds{Links: true}, lang.CapabilityMatrix{})
+	for id, want := range map[string]bool{"f:a.css": true, "f:a.html": false, "f:b.js": true} {
+		n, _ := nodeByID(g.g, id)
+		got := slices.ContainsFunc(n.Stops, func(s depgraph.Stop) bool { return s.Code == "link-unknown" })
+		if got != want {
+			t.Errorf("%s: link-unknown %v, want %v (%v)", id, got, want, n.Stops)
+		}
+	}
+}

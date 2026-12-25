@@ -490,6 +490,8 @@ func (b *Graph) addLinks(links []view.Link) {
 		switch {
 		case l.Status == "linked" && l.To != nil:
 			b.arc(from, b.fileRef(l.To.Path), "links", l.Line, l.Family+"/"+l.Edge)
+		// A class that no sheet declares, or that nothing uses, hides no arc.
+		case l.Family == "css-class" && (l.Status == "unmatched" || l.Reason == "utility-or-unknown"):
 		case l.Status != "linked" && l.Status != "missing":
 			b.stop(from, "link-unknown", l.Line, l.Reason)
 		}
@@ -711,7 +713,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 		b.addGoPackageMembers(tree.GoPackageMembers, tree.goTaggedMembers)
 	}
 	if kinds.Links {
-		b.addLinks(view.TreeLinks(tree.Results))
+		b.addLinks(view.TreeLinksWith(tree.Results, "css-class"))
 	}
 	if kinds.Order {
 		b.addOrder(tree.Results)

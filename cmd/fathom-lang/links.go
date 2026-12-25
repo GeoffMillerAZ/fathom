@@ -213,7 +213,7 @@ func readLinksTree(ctx context.Context, root, family string, memory uint64) (lin
 	defer repo.Close()
 	var t linksTree
 	t.results, t.skipped, t.filesRead = readTreeFiles(ctx, repo, treeLimits(ctx), memory)
-	t.links = view.TreeLinks(t.results)
+	t.links = view.TreeLinksWith(t.results, family)
 	if family != "" {
 		t.links = slices.DeleteFunc(t.links, func(link view.Link) bool { return link.Family != family })
 	}

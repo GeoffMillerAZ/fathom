@@ -88,7 +88,9 @@ type LinkCheck struct {
 }
 
 type linkJoiner struct {
-	family   string
+	family string
+	// optIn keeps a family out of a join that does not name it.
+	optIn    bool
 	join     func(FileResult, map[string][]FileResult, []Link) []Link
 	joinTree func([]FileResult, map[string][]FileResult, []Link) []Link
 }
@@ -109,6 +111,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: "bash", joinTree: shellLinks},
 	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
+	{family: cssClassFamily, optIn: true, joinTree: cssClassLinks},
 	{family: cssFamily, joinTree: cssVarLinks},
 	{family: "docker-compose", join: composeLinks},
 	{family: "github-actions", join: githubActionsLinks},
@@ -147,7 +150,28 @@ func joinLinks(files []FileResult) []Link {
 	}
 	out := []Link{}
 	for _, joiner := range linkJoiners {
+		if joiner.optIn {
+			continue
+		}
 		out = joiner.appendLinks(files, byPath, out)
+	}
+	slices.SortFunc(out, compareLinks)
+	return out
+}
+
+// TreeLinksWith is TreeLinks with the named opt-in families joined too. A
+// name that is not an opt-in family adds nothing. No opt-in family reads a
+// skipped folder, so none takes that reason. Provisional.
+func TreeLinksWith(files []FileResult, families ...string) []Link {
+	byPath := make(map[string][]FileResult, len(files))
+	for _, file := range files {
+		byPath[file.Path] = append(byPath[file.Path], file)
+	}
+	out := TreeLinks(files)
+	for _, joiner := range linkJoiners {
+		if joiner.optIn && slices.Contains(families, joiner.family) {
+			out = joiner.appendLinks(files, byPath, out)
+		}
 	}
 	slices.SortFunc(out, compareLinks)
 	return out

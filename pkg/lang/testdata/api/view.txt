@@ -1515,6 +1515,11 @@ func TreeLinks(files []FileResult) []Link
     A link that finds its target by name has no path to place, so when any
     folder was skipped its miss takes that reason too. Provisional.
 
+func TreeLinksWith(files []FileResult, families ...string) []Link
+    TreeLinksWith is TreeLinks with the named opt-in families joined too.
+    A name that is not an opt-in family adds nothing. No opt-in family reads a
+    skipped folder, so none takes that reason. Provisional.
+
 type LinkCheck struct {
 	Subject string `json:"subject"`
 	Name    string `json:"name"`

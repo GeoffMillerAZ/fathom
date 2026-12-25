@@ -251,6 +251,8 @@ With -broken (provisional) links lists only the references whose target is missi
 family and reason. It exits 1 when it lists one, 3 when it lists none but some file was not read, and 0 only when every
 file was read and nothing is missing. A symlink does not count as unread. -sarif prints SARIF 2.1.0. -base OLD lists
 only what is missing in -root and not missing in OLD, never compared by line.
+Its css-class family runs only with -family css-class. It says which files use a CSS class and which selectors no
+file uses.
 Its checkov-resource family is experimental: a link says a custom Checkov check examines a block, not that it passes.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and
