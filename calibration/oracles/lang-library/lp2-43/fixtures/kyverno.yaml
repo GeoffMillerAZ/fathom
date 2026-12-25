@@ -1,0 +1,20 @@
+apiVersion: kyverno.io/v1
+kind: Policy
+metadata: {name: bounded, namespace: team-a}
+spec:
+  rules:
+  - name: configmaps
+    match: {any: [{resources: {kinds: [ConfigMap]}}]}
+    validate: {message: m, deny: {}}
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: {name: literal}
+spec:
+  rules:
+  - name: listed
+    match: {any: [{resources: {kinds: [ConfigMap, ClusterRole], namespaces: [team-b], names: [one]}}]}
+    validate: {message: m, deny: {}}
+  - name: qualified
+    match: {resources: {kinds: [apps/v1/Deployment, v1/Secret]}}
+    validate: {message: m, deny: {}}

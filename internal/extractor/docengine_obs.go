@@ -163,7 +163,7 @@ func checkToKind(c DocCrossRef, where string) error {
 
 // obsData appends one document's matcher sets and facts, entity by entity
 // in selection order, each entity's in declaration order.
-func (x *DocExtractor) obsData(res *DocResult, hits []entityHit) {
+func (x *DocExtractor) obsData(res *DocResult, doc *docNode, hits []entityHit) {
 	if len(x.matchers) == 0 && len(x.facts) == 0 {
 		return
 	}
@@ -219,7 +219,7 @@ func (x *DocExtractor) obsData(res *DocResult, hits []entityHit) {
 				n := m.node
 				switch {
 				case cf.Match != "":
-					addMatchFacts(res, h.name, n, cf.Match, cf.Key)
+					addMatchFacts(res, h.name, doc, n, cf.Match, cf.Key)
 				case !cf.Map && n.kind == docScalar:
 					res.Facts = append(res.Facts, DocFact{Entity: h.name, Key: cf.Key, Value: n.scalar, Line: n.line})
 				case cf.Map && n.kind == docMap:

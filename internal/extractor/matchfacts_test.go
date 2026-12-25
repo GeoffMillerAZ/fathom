@@ -143,3 +143,25 @@ func TestMatchFactsNeverSilent(t *testing.T) {
 		}
 	}
 }
+
+// A namespaced policy applies in its own namespace only.
+func TestKyvernoNamespacedMatchFacts(t *testing.T) {
+	const rule = "apiVersion: kyverno.io/v1\nkind: Policy\nmetadata: {name: p, namespace: team-a}\nspec: {rules: [{name: r, match: {any: [{resources: {kinds: [ConfigMap]%s}}]}}]}"
+	const cel = "apiVersion: policies.kyverno.io/v1\nkind: NamespacedValidatingPolicy\nmetadata: {name: v%s}\nspec: {matchConstraints: {resourceRules: [{resources: [configmaps]}]}}"
+	const v = "NamespacedValidatingPolicy/"
+	for _, tc := range []struct {
+		doc  string
+		want []string
+	}{
+		{fmt.Sprintf(rule, ""), []string{"r match.kinds=ConfigMap", "r match.namespaces=team-a"}},
+		{fmt.Sprintf(rule, ", namespaces: [team-b]"), []string{"r match.computed=conjunction", "r match.kinds=ConfigMap", "r match.namespaces=team-a", "r match.namespaces=team-b"}},
+		{"apiVersion: kyverno.io/v1\nkind: Policy\nmetadata: {name: p, namespace: team-a}\nspec: {rules: [{name: r, match: {any: []}}]}", []string{"r match.computed=unsupported", "r match.namespaces=team-a"}},
+		{"apiVersion: kyverno.io/v1\nkind: Policy\nmetadata: {name: p, namespace: team-a}\nspec: {rules: [{name: r, match: {all: []}}]}", []string{"r match.computed=unsupported", "r match.namespaces=team-a"}},
+		{fmt.Sprintf(cel, ", namespace: team-a"), []string{v + "team-a/v match.namespaces=team-a", v + "team-a/v match.resources=configmaps"}},
+		{fmt.Sprintf(cel, ""), []string{v + "v match.computed=unsupported", v + "v match.resources=configmaps"}},
+	} {
+		if got := matchFacts(t, "kyverno", tc.doc); !slices.Equal(got, tc.want) {
+			t.Errorf("%q: got %q, want %q", tc.doc, got, tc.want)
+		}
+	}
+}

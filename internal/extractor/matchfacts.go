@@ -8,9 +8,9 @@ import (
 // matchReaders read what an admission policy matches into field -> node
 // pairs. A field is the fact key's last segment. The "computed" field holds
 // why the written targets are not the whole answer: the match is unknown.
-var matchReaders = map[string]func(*docNode, matchAdd){
+var matchReaders = map[string]func(doc, n *docNode, add matchAdd){
 	"kyverno":    kyvernoMatch,
-	"gatekeeper": gatekeeperMatch,
+	"gatekeeper": func(_, n *docNode, add matchAdd) { gatekeeperMatch(n, add) },
 }
 
 type matchAdd func(field, value string, line int)
@@ -47,12 +47,38 @@ func (add matchAdd) flag(m *docNode, reason string, keys ...string) {
 	}
 }
 
+// bound adds the namespace a namespaced Kyverno policy applies in.
+func (add matchAdd) bound(doc, n *docNode) {
+	kind := doc.get("kind")
+	if kind == nil || kind.scalar != "Policy" && kind.scalar != "CleanupPolicy" && !strings.HasPrefix(kind.scalar, "Namespaced") {
+		return
+	}
+	ns := doc.get("metadata").get("namespace")
+	if ns == nil {
+		add("computed", "unsupported", kind.line)
+		return
+	}
+	add.literal("namespaces", ns)
+	m := n.get("match")
+	filters := []*docNode{m}
+	for _, k := range []string{"any", "all"} {
+		if list := m.get(k); list != nil && list.kind == docSeq {
+			filters = append(filters, list.items...)
+		}
+	}
+	for _, f := range filters {
+		add.flag(f.get("resources"), "conjunction", "namespaces")
+	}
+}
+
 // kyvernoMatch reads a rule or a cleanup policy spec (match, exclude) and a
 // CEL policy spec (matchConstraints). Autogen extends a Pod target to the pod
 // controllers, except in a scheduled (cleanup, deleting) policy. A spec of
 // rules holds no match of its own. Any other node that yields nothing reads
-// unsupported.
-func kyvernoMatch(n *docNode, emit matchAdd) {
+// unsupported. A namespaced policy (doc's kind) is bounded to its own
+// namespace: a rule that lists namespaces too is a conjunction, and a policy
+// that writes no namespace is bounded by where it is applied, not read here.
+func kyvernoMatch(doc, n *docNode, emit matchAdd) {
 	added := false
 	add := matchAdd(func(field, value string, line int) {
 		added = true
@@ -68,6 +94,9 @@ func kyvernoMatch(n *docNode, emit matchAdd) {
 			emit("computed", "unsupported", n.line)
 		}
 	}()
+	if n.get("match") != nil || n.get("matchConstraints") != nil {
+		emit.bound(doc, n) // a bound alone is no target
+	}
 	add.flag(n, "exclude", "exclude")
 	add.flag(n, "condition", "preconditions", "conditions", "matchConditions", "celPreconditions")
 	if m := n.get("match"); m != nil {
@@ -182,10 +211,10 @@ func gatekeeperMatch(n *docNode, add matchAdd) {
 
 // matchFacts appends the facts a match declaration reads from node: those of
 // its own key's field, each value once, so each field is declared.
-func addMatchFacts(res *DocResult, entity string, node *docNode, reader, key string) {
+func addMatchFacts(res *DocResult, entity string, doc, node *docNode, reader, key string) {
 	field := key[strings.LastIndexByte(key, '.')+1:]
 	var seen []string
-	matchReaders[reader](node, func(f, value string, line int) {
+	matchReaders[reader](doc, node, func(f, value string, line int) {
 		if f == field && !slices.Contains(seen, value) {
 			seen = append(seen, value)
 			res.Facts = append(res.Facts, DocFact{Entity: entity, Key: key, Value: value, Line: line})

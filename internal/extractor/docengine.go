@@ -1027,7 +1027,7 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 				}
 			}
 		}
-		x.obsData(&res, hits)
+		x.obsData(&res, root, hits)
 		if x.idlSurface {
 			openAPISurface(&res, root)
 		}
