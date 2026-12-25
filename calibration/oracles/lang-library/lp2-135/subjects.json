@@ -4,5 +4,8 @@
  {"subject": "ingress-nginx", "repository": "kubernetes/ingress-nginx", "revision": "dbb11b92ddb77bee9c35e462479129354c84f939", "chart": "charts/ingress-nginx"},
  {"subject": "traefik", "repository": "traefik/traefik-helm-chart", "revision": "8f9a2cc94f36c75daaff20480e6d6fc70fcbb0e9", "chart": "traefik"},
  {"subject": "prometheus-node-exporter", "repository": "prometheus-community/helm-charts", "revision": "a9355cc30d3e3b3b5e32738831a84de4bae5d51b", "chart": "charts/prometheus-node-exporter"},
- {"subject": "cert-manager", "repository": "cert-manager/cert-manager", "revision": "e78baee94bc99aadd981746dbdf7ca412281d07b", "chart": "deploy/charts/cert-manager"}
+ {"subject": "cert-manager", "repository": "cert-manager/cert-manager", "revision": "e78baee94bc99aadd981746dbdf7ca412281d07b", "chart": "deploy/charts/cert-manager"},
+ {"subject": "external-dns", "repository": "kubernetes-sigs/external-dns", "revision": "a7cba1f69227b4b4f0195167ef7dac4fbc5be71f", "chart": "charts/external-dns"},
+ {"subject": "coredns", "repository": "coredns/helm", "revision": "86b83ade6caeb1a67e80c8af646e2a8b7ed0236c", "chart": "charts/coredns"},
+ {"subject": "fluent-bit", "repository": "fluent/helm-charts", "revision": "58c8419a70edb4628897e3c8784fc60576428be8", "chart": "charts/fluent-bit"}
 ]

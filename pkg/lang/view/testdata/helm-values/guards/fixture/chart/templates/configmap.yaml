@@ -40,3 +40,11 @@ data:
   m: {{ .Values.body.m }}
   {{- end }}
   again: {{ .Values.body.m }}
+  {{- range .Values.list }}
+  n: {{ $.Values.body.n }}
+  {{- end }}
+  {{- range .Values.full }}
+  p: {{ . }}
+  {{- else }}
+  o: {{ .Values.body.o }}
+  {{- end }}

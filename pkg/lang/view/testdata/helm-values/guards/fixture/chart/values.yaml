@@ -5,6 +5,7 @@ mode: basic
 list: []
 empty: {}
 count: 0
+full: [a]
 body:
   a: one
   b: two
@@ -19,3 +20,5 @@ body:
   k: eleven
   l: twelve
   m: thirteen
+  n: fourteen
+  o: fifteen

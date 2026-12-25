@@ -630,7 +630,8 @@ func (w *helmWalk) walk(node parse.Node, dot helmValue, scope *helmScope) {
 		for _, decl := range n.Pipe.Decl {
 			inner.vars[decl.Ident[0]] = helmValue{}
 		}
-		w.branch(inner,
+		// A range over an empty default runs only its else.
+		w.choose(inner, w.decide(n.Pipe, dot, inner),
 			func() { w.repeat(inner, func() { w.walk(n.List, helmValue{}, inner.child()) }) },
 			func() { w.walk(n.ElseList, dot, inner.child()) })
 	case *parse.TemplateNode:

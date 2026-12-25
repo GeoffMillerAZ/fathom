@@ -137,9 +137,14 @@ func TestHelmGuardMarksAgreeWithRender(t *testing.T) {
 		// A chart that LP2-46e recorded at the same pin is not recorded twice.
 		var earlier []helmRender
 		readJSON(t, "../../../calibration/oracles/lang-library/lp2-46e/record.json", &earlier)
+		refused := []string{"external-dns"}
 		var sum helmGuardShares
 		for i, s := range subjects {
 			record := records[i]
+			// A chart that helm refuses under its defaults has no pair.
+			if slices.Contains(refused, s.Subject) {
+				continue
+			}
 			if record.Files == nil {
 				at := slices.IndexFunc(earlier, func(r helmRender) bool { return r.Subject == s.Subject })
 				if at < 0 {
@@ -161,8 +166,8 @@ func TestHelmGuardMarksAgreeWithRender(t *testing.T) {
 			t.Errorf("covered %.3f (bar 0.95), unknown only %.3f (bar 0.20), missed %q", covered, unknownShare, sum.missed)
 		}
 		// The row asked 0.80 and missed it. This is a regression floor.
-		if precision < 0.63 {
-			t.Errorf("unmarked pairs that change %.3f, floor 0.63", precision)
+		if precision < 0.68 {
+			t.Errorf("unmarked pairs that change %.3f, floor 0.68", precision)
 		}
 	})
 }
