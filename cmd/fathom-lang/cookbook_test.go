@@ -887,6 +887,11 @@ exit "$rc"
 				t.Errorf("callkeys-routes: %s", out)
 			}
 		}},
+		"callkeys-crypto": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"table": "crypto"`) {
+				t.Errorf("callkeys-crypto: %s", out)
+			}
+		}},
 		"callkeys": {0, "callkeys", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"looked_for"`) {
 				t.Errorf("callkeys: %s", out)

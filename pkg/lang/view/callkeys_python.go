@@ -613,7 +613,10 @@ func (f *pyFile) argument(n *pyNode) callArg {
 	case "string":
 		text := f.text(n)
 		quote := strings.IndexAny(text, `"'`)
-		if quote < 0 || strings.ContainsAny(text[:quote], "bBfF") {
+		if quote >= 0 && strings.ContainsAny(text[:quote], "bB") {
+			return callArg{constant: true}
+		}
+		if quote < 0 || strings.ContainsAny(text[:quote], "fF") {
 			break
 		}
 		body, mark := text[quote:], text[quote:quote+1]
@@ -624,6 +627,10 @@ func (f *pyFile) argument(n *pyNode) callArg {
 			break
 		}
 		return callArg{literal: true, value: body[len(mark) : len(body)-len(mark)]}
+	case "integer":
+		return callArg{number: f.text(n)}
+	case "float", "none", "true", "false":
+		return callArg{constant: true}
 	}
 	return callArg{}
 }

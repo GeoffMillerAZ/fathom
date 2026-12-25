@@ -90,3 +90,28 @@ func TestCallKeysCallerTable(t *testing.T) {
 		}
 	}
 }
+
+func TestCallKeysCrypto(t *testing.T) {
+	root := writeTree(t, map[string]string{
+		"m.go": "package m\n\nimport (\n\t\"crypto/md5\"\n\t\"crypto/rsa\"\n)\n\nfunc f() { md5.New(); rsa.GenerateKey(nil, 2048) }\n",
+		"m.py": "import hashlib\nhashlib.new(\"zzsecretliteral\")\n",
+	})
+	out, stderr, code := runCmd(t, "callkeys", "-table", "crypto", "-root", root)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if err := validator(t, "callkeys")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
+	if again, _, _ := runCmd(t, "callkeys", "-table", "crypto", "-root", root); again != out {
+		t.Fatal("output differs on rerun")
+	}
+	for _, want := range []string{`"algorithm": "md5"`, `"key_size": 2048`, `"class": "withheld"`, `"crypto/md5",`} {
+		if strings.Count(out, want) != 1 {
+			t.Errorf("want one %s in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "zzsecretliteral") {
+		t.Errorf("an unlisted literal is printed: %s", out)
+	}
+}

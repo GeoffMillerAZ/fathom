@@ -52,9 +52,16 @@ func readGoCallUses(source []byte) ([]callUse, error) {
 			node, use.called = call, true
 			for _, arg := range call.Args {
 				var read callArg
-				if lit, ok := ast.Unparen(arg).(*ast.BasicLit); ok && lit.Kind == token.STRING {
-					value, err := strconv.Unquote(lit.Value)
-					read = callArg{literal: err == nil, value: value}
+				if lit, ok := ast.Unparen(arg).(*ast.BasicLit); ok {
+					switch lit.Kind {
+					case token.STRING:
+						value, err := strconv.Unquote(lit.Value)
+						read = callArg{literal: err == nil, value: value}
+					case token.INT:
+						read = callArg{number: lit.Value}
+					default:
+						read = callArg{constant: true}
+					}
 				}
 				use.args = append(use.args, read)
 			}

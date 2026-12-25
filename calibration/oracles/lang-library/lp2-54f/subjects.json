@@ -1,0 +1,8 @@
+[
+  {"subject": "rclone", "dialect": "go", "repository": "rclone/rclone", "revision": "8c7410122f23cd2f6e4681e5b5a3891a264b9b0a"},
+  {"subject": "certificates", "dialect": "go", "repository": "smallstep/certificates", "revision": "066a86ccb950b97f0add8a975c3f6b55c0446b0a"},
+  {"subject": "caddy", "dialect": "go", "repository": "caddyserver/caddy", "revision": "5d7ae8cad6598afddddab8fe68dcae058d67b0d6"},
+  {"subject": "django", "dialect": "python", "repository": "django/django", "revision": "bb4be85f88aa6535bcebf2cf2f7ea5661d8b45b5"},
+  {"subject": "twisted", "dialect": "python", "repository": "twisted/twisted", "revision": "29ac8f4e85052173df812f27ad76d5229966e58a"},
+  {"subject": "paramiko", "dialect": "python", "repository": "paramiko/paramiko", "revision": "e93073265bd7d3347ccf9f04fc1d37708edf5ea2"}
+]

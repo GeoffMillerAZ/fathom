@@ -502,17 +502,20 @@ export interface Callkeys {
   "files_skipped": number;
   "looked_for": Callkeys_looked_for_item[];
   "measured"?: false;
+  "packages"?: string[];
   "schema_version": 1;
   "sites": Callkeys_Site[];
   "skipped": Callkeys_Skip[];
-  "table": "env" | "routes" | "caller";
+  "table": "env" | "routes" | "crypto" | "caller";
   "table_digest"?: string;
 }
 
-// Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
+// Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"anyOf":[{"required":["key"]},{"required":["algorithm"]}]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
 export interface Callkeys_Site {
+  "algorithm"?: string;
   "class": "literal" | "computed" | "whole" | "withheld" | "unresolved";
   "key"?: string;
+  "key_size"?: number;
   "method"?: string;
   "path": string;
   "range": Callkeys_SourceRange;

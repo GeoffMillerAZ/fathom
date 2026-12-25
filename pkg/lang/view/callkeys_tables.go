@@ -151,9 +151,9 @@ type calleeSet struct {
 	modules, members map[string]bool
 }
 
-// callerCallees is nil for a built-in table, which its own adapter reads.
+// callerCallees is nil for a built-in table that its own adapter reads: env and routes.
 func callerCallees(rows []callRow, dialect string) *calleeSet {
-	if len(rows) == 0 || !rows[0].caller {
+	if len(rows) == 0 || !rows[0].caller && rows[0].Family != cryptoFamily {
 		return nil
 	}
 	out := &calleeSet{modules: map[string]bool{}, members: map[string]bool{}}

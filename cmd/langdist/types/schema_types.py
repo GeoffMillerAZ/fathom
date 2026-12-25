@@ -505,17 +505,20 @@ Callkeys = TypedDict("Callkeys", {
     "files_skipped": int,
     "looked_for": List["Callkeys_looked_for_item"],
     "measured": NotRequired[Literal[False]],
+    "packages": NotRequired[List[str]],
     "schema_version": Literal[1],
     "sites": List["Callkeys_Site"],
     "skipped": List["Callkeys_Skip"],
-    "table": Literal["env", "routes", "caller"],
+    "table": Literal["env", "routes", "crypto", "caller"],
     "table_digest": NotRequired[str],
 })
 
-# Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"required":["key"]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
+# Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"anyOf":[{"required":["key"]},{"required":["algorithm"]}]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
 Callkeys_Site = TypedDict("Callkeys_Site", {
+    "algorithm": NotRequired[str],
     "class": Literal["literal", "computed", "whole", "withheld", "unresolved"],
     "key": NotRequired[str],
+    "key_size": NotRequired[int],
     "method": NotRequired[str],
     "path": str,
     "range": "Callkeys_SourceRange",

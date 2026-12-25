@@ -518,9 +518,11 @@ type CallKeyCallee struct {
 type CallKeyResult struct {
 	Table     string          `json:"table"`
 	LookedFor []CallKeyCallee `json:"looked_for"`
-	Sites     []CallKeySite   `json:"sites"`
-	FilesRead int             `json:"files_read"`
-	Skipped   []TreeSkip      `json:"skipped"`
+	// Packages are the modules the crypto table covers. An algorithm used through another is not seen.
+	Packages  []string      `json:"packages,omitempty"`
+	Sites     []CallKeySite `json:"sites"`
+	FilesRead int           `json:"files_read"`
+	Skipped   []TreeSkip    `json:"skipped"`
 	// Measured is false for a caller's table: no oracle graded its callees. It is nil for a built-in one.
 	Measured    *bool  `json:"measured,omitempty"`
 	TableDigest string `json:"table_digest,omitempty"`
@@ -533,8 +535,9 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
     ReadCallKeys reads the call sites of one built-in table in a bounded tree.
     The env table reads Go, Python, TypeScript and JavaScript environment reads.
     The routes table reads the patterns that Go registers on the net/http mux.
-    Files of dialects the table has no row for are reported as skips. It fails
-    only on an unknown table. Provisional.
+    The crypto table reads calls of the Go crypto packages and of Python
+    hashlib, hmac and ssl. Files of dialects the table has no row for are
+    reported as skips. It fails only on an unknown table. Provisional.
 
 func ReadCallKeysWithTables(ctx context.Context, fsys fs.FS, tables CallTables, opts TreeOptions) (CallKeyResult, error)
     ReadCallKeysWithTables reads the call sites of a caller's table in a bounded
@@ -547,8 +550,11 @@ type CallKeySite struct {
 	Class string `json:"class"`
 	Key   string `json:"key,omitempty"`
 	// Method is the HTTP method a literal route pattern writes. The key holds the whole pattern.
-	Method string           `json:"method,omitempty"`
-	Range  lang.SourceRange `json:"range"`
+	Method string `json:"method,omitempty"`
+	// Algorithm is a name from the crypto table's closed list. KeySize is a written key size.
+	Algorithm string           `json:"algorithm,omitempty"`
+	KeySize   int              `json:"key_size,omitempty"`
+	Range     lang.SourceRange `json:"range"`
 }
     CallKeySite is one use of a table callee.
 

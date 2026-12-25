@@ -12,7 +12,7 @@ import (
 
 var _ = registerVerb(verbRecord{
 	Name:        "callkeys",
-	Usage:       "  fathom-lang callkeys (-table env|routes | -tables FILE) [-root DIR]",
+	Usage:       "  fathom-lang callkeys (-table env|routes|crypto | -tables FILE) [-root DIR]",
 	Run:         cmdCallKeys,
 	Schemas:     []string{"callkeys"},
 	Provisional: true,
@@ -22,6 +22,7 @@ type callKeysReport struct {
 	SchemaVersion int                  `json:"schema_version"`
 	Table         string               `json:"table"`
 	LookedFor     []view.CallKeyCallee `json:"looked_for"`
+	Packages      []string             `json:"packages,omitempty"`
 	Sites         []view.CallKeySite   `json:"sites"`
 	FilesRead     int                  `json:"files_read"`
 	FilesSkipped  int                  `json:"files_skipped"`
@@ -35,14 +36,14 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	flags := flag.NewFlagSet("callkeys", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
-	table := flags.String("table", "", "call table to read: env or routes")
+	table := flags.String("table", "", "call table to read: env, routes or crypto")
 	file := flags.String("tables", "", "JSON file of a caller's call table")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
 	ctx = bounds(ctx)
-	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" && *table != "routes" {
-		return usageError{errors.New("callkeys needs -table env, -table routes or -tables FILE and no other argument")}
+	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" && *table != "routes" && *table != "crypto" {
+		return usageError{errors.New("callkeys needs -table env, -table routes, -table crypto or -tables FILE and no other argument")}
 	}
 	var tables view.CallTables
 	if *file != "" {
@@ -71,7 +72,7 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	if err := writeJSON(out, callKeysReport{
-		SchemaVersion: schemaVersion, Table: got.Table, LookedFor: got.LookedFor, Sites: got.Sites,
+		SchemaVersion: schemaVersion, Table: got.Table, LookedFor: got.LookedFor, Packages: got.Packages, Sites: got.Sites,
 		FilesRead: got.FilesRead, FilesSkipped: len(got.Skipped), Skipped: treeSkipDisplay(got.Skipped),
 		Measured: got.Measured, TableDigest: got.TableDigest,
 	}); err != nil {

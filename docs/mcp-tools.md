@@ -67,6 +67,8 @@ The `hazards` section of `fathom-lang review` (provisional) names widened workfl
 `fathom-lang delta -schema OLD NEW` (provisional) compares two GraphQL schema documents, two CUE files or two CUE folders. It has no MCP tool.
 
 `fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line or that a file imports a target with yes, no or unknown. It has no MCP tool.
+
+`fathom-lang callkeys -table crypto` (provisional) lists the cryptography calls of Go and Python code with the algorithm and key size where they are written. It has no MCP tool.
 `fathom-lang splice` (experimental) merges the base, ours and theirs of one Go file by symbol. It prints the merged bytes, or exits 1 with a reason. It has no MCP tool.
 
 `fathom-lang dialects` prints provisional release cohorts per dialect. A dialect without a measured table reads `unmeasured`.

@@ -12,6 +12,7 @@
       "enum": [
         "env",
         "routes",
+        "crypto",
         "caller"
       ]
     },
@@ -43,6 +44,13 @@
           "callee"
         ],
         "additionalProperties": false
+      }
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
       }
     },
     "sites": {
@@ -104,6 +112,15 @@
             "unresolved"
           ]
         },
+        "algorithm": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]+$"
+        },
+        "key_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
         "key": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_.@~+/{}$%:*,! -]+$"
@@ -132,8 +149,17 @@
         }
       },
       "then": {
-        "required": [
-          "key"
+        "anyOf": [
+          {
+            "required": [
+              "key"
+            ]
+          },
+          {
+            "required": [
+              "algorithm"
+            ]
+          }
         ]
       },
       "else": {

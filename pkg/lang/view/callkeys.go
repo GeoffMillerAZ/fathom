@@ -38,8 +38,13 @@ type callRow struct {
 	KeyName string `json:"key_name,omitempty"`
 	// KeyForm is what a key of the family looks like. Empty reads as identifier.
 	KeyForm string `json:"key_form,omitempty"`
+	// Algorithm is what a crypto callee fixes. CalledOnly drops a use that is no call, such as a type name.
+	Algorithm  string `json:"algorithm,omitempty"`
+	CalledOnly bool   `json:"called_only,omitempty"`
 	// caller marks a row of a caller's table. No file can set it.
 	caller bool
+	// algorithms is the closed list of a crypto row's table.
+	algorithms []string
 }
 
 //go:embed calltables/env.json
@@ -47,6 +52,9 @@ var envCallTable []byte
 
 //go:embed calltables/routes.json
 var routesCallTable []byte
+
+//go:embed calltables/crypto.json
+var cryptoCallTable []byte
 
 // callUse is what a language adapter reports: one use of a member. Module is the module the file's
 // imports prove. It is empty when the written Receiver is bound by nothing in the file.
@@ -62,6 +70,9 @@ type callUse struct {
 type callArg struct {
 	literal bool
 	value   string
+	// number is an integer literal as written. constant marks any other literal.
+	number   string
+	constant bool
 	// name is a Python keyword. spread marks an argument that may fill any later position.
 	name   string
 	spread bool
@@ -82,8 +93,11 @@ type CallKeySite struct {
 	Class string `json:"class"`
 	Key   string `json:"key,omitempty"`
 	// Method is the HTTP method a literal route pattern writes. The key holds the whole pattern.
-	Method string           `json:"method,omitempty"`
-	Range  lang.SourceRange `json:"range"`
+	Method string `json:"method,omitempty"`
+	// Algorithm is a name from the crypto table's closed list. KeySize is a written key size.
+	Algorithm string           `json:"algorithm,omitempty"`
+	KeySize   int              `json:"key_size,omitempty"`
+	Range     lang.SourceRange `json:"range"`
 }
 
 // CallKeyResult names what was looked for, every site found and every file not read. A key absent
@@ -91,9 +105,11 @@ type CallKeySite struct {
 type CallKeyResult struct {
 	Table     string          `json:"table"`
 	LookedFor []CallKeyCallee `json:"looked_for"`
-	Sites     []CallKeySite   `json:"sites"`
-	FilesRead int             `json:"files_read"`
-	Skipped   []TreeSkip      `json:"skipped"`
+	// Packages are the modules the crypto table covers. An algorithm used through another is not seen.
+	Packages  []string      `json:"packages,omitempty"`
+	Sites     []CallKeySite `json:"sites"`
+	FilesRead int           `json:"files_read"`
+	Skipped   []TreeSkip    `json:"skipped"`
 	// Measured is false for a caller's table: no oracle graded its callees. It is nil for a built-in one.
 	Measured    *bool  `json:"measured,omitempty"`
 	TableDigest string `json:"table_digest,omitempty"`
@@ -101,7 +117,8 @@ type CallKeyResult struct {
 
 // ReadCallKeys reads the call sites of one built-in table in a bounded tree. The env table reads Go,
 // Python, TypeScript and JavaScript environment reads. The routes table reads the patterns that Go
-// registers on the net/http mux. Files of dialects the table has no row for are reported as skips.
+// registers on the net/http mux. The crypto table reads calls of the Go crypto packages and of Python
+// hashlib, hmac and ssl. Files of dialects the table has no row for are reported as skips.
 // It fails only on an unknown table.
 // Provisional.
 func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOptions) (CallKeyResult, error) {
@@ -110,8 +127,20 @@ func ReadCallKeys(ctx context.Context, fsys fs.FS, table string, opts TreeOption
 	case "env":
 	case "routes":
 		data = routesCallTable
+	case "crypto":
+		var file struct {
+			Algorithms []string  `json:"algorithms"`
+			Rows       []callRow `json:"rows"`
+		}
+		if err := json.Unmarshal(cryptoCallTable, &file); err != nil {
+			return CallKeyResult{}, err
+		}
+		for i := range file.Rows {
+			file.Rows[i].algorithms = file.Algorithms
+		}
+		return readCallRows(ctx, fsys, table, file.Rows, opts), nil
 	default:
-		return CallKeyResult{}, fmt.Errorf("unknown call table %q: want env or routes", table)
+		return CallKeyResult{}, fmt.Errorf("unknown call table %q: want env, routes or crypto", table)
 	}
 	var rows []callRow
 	if err := json.Unmarshal(data, &rows); err != nil {
@@ -170,7 +199,12 @@ func readCallRows(ctx context.Context, fsys fs.FS, table string, rows []callRow,
 			callee.Family = row.Family
 		}
 		out.LookedFor = append(out.LookedFor, callee)
+		if row.Family == cryptoFamily {
+			out.Packages = append(out.Packages, row.Module)
+		}
 	}
+	slices.Sort(out.Packages)
+	out.Packages = slices.Compact(out.Packages)
 	for _, file := range scanned.files {
 		if file.result == nil {
 			continue
@@ -217,12 +251,24 @@ func matchCallRows(rows []callRow, dialect string, source []byte, uses []callUse
 			if row.Dialect != dialect || row.Member != use.member || (use.module != row.Module && !unbound) {
 				continue
 			}
+			if row.CalledOnly && !use.called {
+				continue
+			}
 			span, _ := index.Range(use.start, use.end)
 			site := CallKeySite{Row: row.ID, Range: span}
 			arg, found := keyArgument(use.args, row)
 			switch {
 			case unbound || use.unproven:
 				site.Class = CallKeyUnresolved
+			case row.Family == cryptoFamily:
+				switch {
+				case row.Form == "fixed":
+					site.Class, site.Algorithm = CallKeyLiteral, row.Algorithm
+				case !use.called:
+					site.Class, site.Algorithm = CallKeyComputed, row.Algorithm
+				default:
+					site.Class, site.Algorithm, site.KeySize = classifyCryptoArgument(arg, found, row, row.algorithms)
+				}
 			case row.Form == "whole":
 				site.Class = CallKeyWhole
 			case row.caller && use.called && !found:
