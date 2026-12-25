@@ -956,7 +956,7 @@
     },
     "want": {
       "path": "sample.md",
-      "partial": false,
+      "partial": true,
       "entries": [],
       "residuals": [
         {
@@ -967,7 +967,7 @@
         },
         {
           "record": "symbol",
-          "reason": "no-fingerprint",
+          "reason": "partial-input",
           "before": 1,
           "after": 0
         }

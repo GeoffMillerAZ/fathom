@@ -317,8 +317,8 @@ func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
 		},
 		{
 			id:    "markdown",
-			facts: map[string]string{"fingerprint": "proven", "read": "proven", "span": "proven"},
-			views: map[string]string{"at": "proven", "delta": "proven", "rows": "proven", "window": "proven"},
+			facts: map[string]string{"fingerprint": "proven", "read": "proven", "signature": "proven", "span": "proven"},
+			views: map[string]string{"annotate": "proven", "at": "proven", "delta": "proven", "find": "proven", "outline": "proven", "rows": "proven", "window": "proven"},
 			span: []string{excellence + "lx-74a-markdown-sections.md",
 				"pkg/lang/fingerprint_markdown_test.go TestMarkdownFingerprintSectionRanges"},
 			viewReading: map[string]string{"delta": excellence + "lx-74c-markdown-holdout.md", "occurrences": excellence + "lx-74c-markdown-holdout.md"},

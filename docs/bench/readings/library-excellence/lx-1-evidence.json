@@ -2898,6 +2898,22 @@
           "test": "TestGoTemplateDefineEnds"
         }
       ]
+    },
+    {
+      "dialects": ["markdown"],
+      "name": "signature",
+      "state": "proven",
+      "reason": "The signature is the heading level, h1 to h6. Lines and levels agree with commonmark.js. It copies no source text.",
+      "scope": "11824 headings in the .md files of three public documentation trees, against commonmark.js 0.31.2. MDX files are not CommonMark and are outside it. A heading with no text, a setext heading after a link reference definition, a section after a bare CR and a setext heading that reaches its line are not listed, and the read says it is incomplete.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-156-capabilities-markdown-signature.md"
+        },
+        {
+          "path": "pkg/lang/capabilities_test.go",
+          "test": "TestCapabilitiesMarkdownSignature"
+        }
+      ]
     }
   ],
   "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],

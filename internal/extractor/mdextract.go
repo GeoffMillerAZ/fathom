@@ -17,6 +17,7 @@ import (
 	goldast "github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
 )
@@ -83,11 +84,25 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 	}
 	var nodes []core.SymbolNode
 
-	md := goldmark.New()
+	// LP2-156: the reference parser drops a leading byte order mark.
+	if door {
+		src = bytes.TrimPrefix(src, []byte("\ufeff"))
+	}
+
 	src = blankFrontMatter(src)
-	doc := md.Parser().Parse(text.NewReader(src))
+	// The parser goldmark.New builds, noting the lines a paragraph starts on
+	// once the link reference definitions above it are gone.
+	afterDefinition := map[int]bool{}
+	doc := parser.NewParser(
+		parser.WithBlockParsers(parser.DefaultBlockParsers()...),
+		parser.WithInlineParsers(parser.DefaultInlineParsers()...),
+		parser.WithParagraphTransformers(util.Prioritized(mdDefinitionRecorder{parser.LinkReferenceParagraphTransformer, afterDefinition}, 100)),
+	).Parse(text.NewReader(src))
 
 	var links []mdLink
+	emptyHeading := false
+	// For each setext heading, by its first line: the line of its underline.
+	setextEnd := map[int]int{}
 	// LX-74f: the lines of container headings and the marker lines of the
 	// lists that hold a heading, for markdownContainerWithheld.
 	containerLines := map[int]bool{}
@@ -137,6 +152,7 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 		headingText := strings.Join(textParts, " ")
 		if headingText == "" {
 			fingerprintLines = nil
+			emptyHeading = true
 			return goldast.WalkContinue, nil
 		}
 
@@ -146,6 +162,11 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 		if h.Lines().Len() > 0 {
 			seg := h.Lines().At(0)
 			lineNo = 1 + bytes.Count(src[:seg.Start], []byte{'\n'})
+		}
+
+		if seg := h.Lines().At(0); !mdATXBefore(src, seg.Start) {
+			last := h.Lines().At(h.Lines().Len() - 1)
+			setextEnd[lineNo] = 2 + bytes.Count(src[:last.Start], []byte{'\n'})
 		}
 
 		if fingerprintLines != nil && (lineNo < 1 || lineNo > len(fingerprintLines)) {
@@ -199,8 +220,28 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 		}
 		return nodes[i].Name < nodes[j].Name
 	})
+	incomplete := ""
+	if door {
+		if emptyHeading {
+			incomplete = "markdown: a heading with no text is not listed"
+		}
+		// The reference starts such a heading on the definition's line, which is
+		// no line of the heading, so neither line is answered.
+		defined := func(n core.SymbolNode) bool { return setextEnd[n.Line] > 0 && afterDefinition[n.Line] }
+		if slices.ContainsFunc(nodes, defined) {
+			incomplete = "markdown: a setext heading after a link reference definition is not listed"
+			nodes = slices.DeleteFunc(nodes, defined)
+		}
+		// A bare CR ends a line for the reference parser and not here. No later
+		// section has a line to trust, and a setext heading that reaches the CR
+		// line may be no heading there.
+		if line := mdBareCRLine(src); line > 0 {
+			incomplete = "markdown: a bare CR ends a line, so not every section is listed"
+			nodes = slices.DeleteFunc(nodes, func(n core.SymbolNode) bool { return n.Line > line || setextEnd[n.Line] >= line })
+		}
+	}
 	mdSectionCalls(nodes, links)
-	res := DocResult{Nodes: nodes}
+	res := DocResult{Nodes: nodes, Incomplete: incomplete}
 	if door {
 		var withheld []string
 		if fingerprintLines != nil {
@@ -213,6 +254,38 @@ func extractMarkdownDoc(service, relPath string, src []byte, door bool) (DocResu
 	}
 	res.CrossFile = mdCrossFile(relPath, nodes, links)
 	return res, nil
+}
+
+// mdDefinitionRecorder is goldmark's link reference transformer, noting the
+// new first line of a paragraph it takes definitions from.
+type mdDefinitionRecorder struct {
+	parser.ParagraphTransformer
+	lines map[int]bool
+}
+
+func (r mdDefinitionRecorder) Transform(node *goldast.Paragraph, reader text.Reader, pc parser.Context) {
+	start := node.Lines().At(0).Start
+	r.ParagraphTransformer.Transform(node, reader, pc)
+	if node.Lines().Len() > 0 && node.Lines().At(0).Start != start {
+		r.lines[1+bytes.Count(reader.Source()[:node.Lines().At(0).Start], []byte{'\n'})] = true
+	}
+}
+
+// mdATXBefore reports whether the heading text at start follows the #s of an
+// ATX heading on its own line.
+func mdATXBefore(src []byte, start int) bool {
+	line := src[bytes.LastIndexByte(src[:start], '\n')+1 : start]
+	return bytes.HasSuffix(bytes.TrimRight(line, " \t\r\v\f"), []byte("#"))
+}
+
+// mdBareCRLine is the 1-based line of the first CR no LF follows, 0 for none.
+func mdBareCRLine(src []byte) int {
+	for i, c := range src {
+		if c == '\r' && (i+1 == len(src) || src[i+1] != '\n') {
+			return 1 + bytes.Count(src[:i], []byte{'\n'})
+		}
+	}
+	return 0
 }
 
 // mdLink is one inline or reference link, with the line its text starts on.

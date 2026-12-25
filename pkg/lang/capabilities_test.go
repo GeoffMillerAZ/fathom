@@ -1,8 +1,12 @@
 package lang_test
 
 import (
+	"encoding/json"
+	"os"
+	"path"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -390,6 +394,69 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 	for _, id := range strings.Fields("helm terraform taskfile justfile protobuf") {
 		if f := cell(id, "docspan"); f.State == "not-applicable" {
 			t.Errorf("%s/docspan: state %q", id, f.State)
+		}
+	}
+}
+
+// LP2-156: the signature of a Markdown section is its heading level. The
+// answers are recorded from commonmark.js 0.31.2, front matter and a leading
+// byte order mark removed first.
+func TestCapabilitiesMarkdownSignature(t *testing.T) {
+	const dir = "testdata/markdown-signature"
+	read := func(name string) []byte {
+		data, err := os.ReadFile(path.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	var native map[string][][2]int
+	if err := json.Unmarshal(read("commonmark.json"), &native); err != nil {
+		t.Fatal(err)
+	}
+	// What is not listed as the reference lists it, by construct.
+	want := map[string]struct {
+		listed     [][2]int
+		incomplete bool
+	}{
+		"bare-cr.md":        {[][2]int{{1, 1}}, true},
+		"bare-cr-atx.md":    {[][2]int{{1, 1}, {3, 2}}, true},
+		"bare-cr-dash.md":   {[][2]int{{1, 1}}, true},
+		"bare-cr-equals.md": {[][2]int{{1, 1}, {3, 2}}, true},
+		"empty-heading.md":  {[][2]int{{1, 1}, {7, 2}}, true},
+		// The reference starts this heading on the definition's line.
+		"setext-after-definition.md": {[][2]int{{1, 1}}, true},
+	}
+	r := newReader(t)
+	for name, headings := range native {
+		got := extract(t, r, name, string(read(name)))
+		listed := [][2]int{}
+		for _, s := range got.Symbols {
+			level, err := strconv.Atoi(strings.TrimPrefix(s.Signature, "h"))
+			if err != nil {
+				t.Fatalf("%s:%d signature is not a level", name, s.Line)
+			}
+			listed = append(listed, [2]int{s.Line, level})
+		}
+		expect, special := want[name]
+		if !special {
+			expect.listed = headings
+		}
+		if !slices.Equal(listed, expect.listed) || got.Incomplete != expect.incomplete || got.Incomplete != (len(got.Notes) > 0) {
+			t.Errorf("%s: listed %v incomplete %v notes %d, want %v %v", name, listed, got.Incomplete, len(got.Notes), expect.listed, expect.incomplete)
+		}
+	}
+
+	row := dialectCapability(t, r.CapabilityMatrix(), "markdown")
+	const reading = "docs/bench/readings/library-platform/lp2-156-capabilities-markdown-signature.md"
+	signature := findCapability(t, row.Capabilities, "signature")
+	if signature.State != "proven" || len(signature.Evidence) == 0 || signature.Evidence[0].Path != reading {
+		t.Errorf("markdown signature %+v", signature)
+	}
+	for _, name := range []string{"outline", "find", "annotate"} {
+		i := slices.IndexFunc(row.Views, func(v lang.ViewCapability) bool { return v.Name == name })
+		if i < 0 || row.Views[i].State != "proven" {
+			t.Errorf("markdown %s is not proven", name)
 		}
 	}
 }
