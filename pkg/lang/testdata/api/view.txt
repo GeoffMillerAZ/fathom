@@ -889,10 +889,11 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
     coverage appears as a residual.
 
 func JavaScriptTreeDelta(tree DeltaResult, oldFiles, newFiles []FileResult) []DeltaDoc
-    JavaScriptTreeDelta runs Delta on each differing .js, .cjs and .mjs path of
-    tree, sorted as the entries are. A side the tree lacks is empty. A side that
-    was not read is incomplete, never empty. A moved file has equal bytes and is
-    left to the tree's moves. It returns nil when no such path differs.
+    JavaScriptTreeDelta runs Delta on each differing .js, .cjs, .mjs and .jsx
+    path of tree, sorted as the entries are. A side the tree lacks is empty.
+    A side that was not read is incomplete, never empty. A moved file has equal
+    bytes and is left to the tree's moves. It returns nil when no such path
+    differs.
 
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`

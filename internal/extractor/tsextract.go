@@ -880,7 +880,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: object methods: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
-		if len(methods) > 0 {
+		assigned, err := scriptAssignments(p, tree, src, rules.kinds, defs)
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: assignments: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+		if methods = append(methods, assigned...); len(methods) > 0 {
 			defs = append(defs, methods...)
 			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })
 		}

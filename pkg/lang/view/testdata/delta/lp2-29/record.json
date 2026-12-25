@@ -1,0 +1,44 @@
+[
+ {
+  "path": "m.js",
+  "before": "const k = 1;\n\nfunction a(x) { return x }\nfunction gone() {}\nclass C { m() {} }\nrun();\n",
+  "after": "const k = 1;\n\nfunction a(x) { return x + 1 }\nclass C { m() { return 1 } }\nfunction fresh() {}\nrun();\n",
+  "want": [
+   "added fresh",
+   "changed C",
+   "changed C.m",
+   "changed a",
+   "removed gone"
+  ]
+ },
+ {
+  "path": "m.mjs",
+  "before": "const k = 1;\n\nfunction a(x) { return x }\nfunction gone() {}\nclass C { m() {} }\nrun();\n",
+  "after": "const k = 1;\n\nfunction a(x) { return x + 1 }\nclass C { m() { return 1 } }\nfunction fresh() {}\nrun();\n",
+  "want": [
+   "added fresh",
+   "changed C",
+   "changed C.m",
+   "changed a",
+   "removed gone"
+  ]
+ },
+ {
+  "path": "m.cjs",
+  "before": "const k = 1;\n\nfunction a(x) { return x }\nfunction gone() {}\nclass C { m() {} }\nrun();\n",
+  "after": "const k = 1;\n\nfunction a(x) { return x + 1 }\nclass C { m() { return 1 } }\nfunction fresh() {}\nrun();\n",
+  "want": [
+   "added fresh",
+   "changed C",
+   "changed C.m",
+   "changed a",
+   "removed gone"
+  ]
+ },
+ {
+  "path": "m.jsx",
+  "before": "const k = 1;\n\nfunction a(x) { return x }\nfunction gone() {}\nclass C { m() {} }\nrun();\n",
+  "after": "const k = 1;\n\nfunction a(x) { return x + 1 }\nclass C { m() { return 1 } }\nfunction fresh() {}\nrun();\n",
+  "want": []
+ }
+]

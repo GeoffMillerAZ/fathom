@@ -79,6 +79,66 @@ func scriptObjectMethods(p *tsengine.Parser, tree *tsengine.Tree, src []byte, ki
 	return out, nil
 }
 
+// A module-scope assignment of a function or class to a member. The first
+// pattern is read only for module.exports.
+var assignedValues = func() (out []string) {
+	for _, object := range []string{`(identifier) @base`, `(member_expression)`} {
+		for _, value := range []string{
+			`(arrow_function body: (_) @body)`,
+			`(function_expression name: (_)? @own body: (_) @body)`,
+			`(generator_function name: (_)? @own body: (_) @body)`,
+			`(class name: (_)? @own body: (_) @body) @class`,
+		} {
+			out = append(out, `(program (expression_statement (assignment_expression left: (member_expression object: `+
+				object+` property: (property_identifier) @property) right: `+value+`) @def))`)
+		}
+	}
+	return out
+}()
+
+// scriptAssignments are the definitions no tags query names: a function or
+// class assigned to module.exports, named by its own name or "default", and
+// one assigned to a longer member path, named by the last property. An
+// assignment the tags queries define (have) is left to them.
+func scriptAssignments(p *tsengine.Parser, tree *tsengine.Tree, src []byte, kinds map[string]tsDefKind, have []*tsDef) ([]*tsDef, error) {
+	rows, err := captureRows(p, tree, "script-assignments", assignedValues)
+	if err != nil {
+		return nil, err
+	}
+	defined := map[[2]uint32]bool{}
+	for _, d := range have {
+		defined[[2]uint32{d.start, d.end}] = true
+	}
+	var out []*tsDef
+	for _, row := range rows {
+		def, property, body := row["def"], row["property"], row["body"]
+		if defined[[2]uint32{def.StartByte, def.EndByte}] {
+			continue
+		}
+		at, name := property, property.Text(src)
+		if base, ok := row["base"]; ok {
+			if base.Text(src) != "module" || name != "exports" {
+				continue
+			}
+			if own, ok := row["own"]; ok {
+				at, name = own, own.Text(src)
+			} else {
+				name = "default"
+			}
+		}
+		kind := kinds["function"]
+		if _, ok := row["class"]; ok {
+			kind = kinds["class"]
+		}
+		out = append(out, &tsDef{
+			kind: kind.Kind, container: kind.Container, callable: kind.Callable, signed: kind.Signed, name: name,
+			start: def.StartByte, end: def.EndByte, line: at.Line(), defLine: def.Line(),
+			nameStart: at.StartByte, bodyStart: body.StartByte, hasBody: true, parent: -1,
+		})
+	}
+	return out, nil
+}
+
 // objectOwner is the name a binding gives its literal's methods. It is read
 // only from an identifier or a property identifier, never from other source
 // text, so a subscript target names none.

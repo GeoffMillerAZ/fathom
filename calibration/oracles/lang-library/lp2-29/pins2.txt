@@ -1,0 +1,4 @@
+eslint/eslint a317552d1ecd184c5ec85c3feccf66235ac58cc9 MIT
+prettier/prettier 7daf52eaa21350924c6ad5a72c614cc887edd34e MIT
+airbnb/enzyme 61e1b47c4bdc4509b2ac286c0d3ae3df172d26f0 MIT
+facebook/docusaurus a6c9d9316f02af063c25d68faa5e2ef0789d12ba MIT

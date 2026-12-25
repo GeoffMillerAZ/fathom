@@ -42,7 +42,7 @@ func javaScriptDeltaDocument(path, before, after string) bool {
 
 func javaScriptDeltaPath(path string) bool {
 	switch strings.ToLower(pathpkg.Ext(path)) {
-	case ".js", ".cjs", ".mjs":
+	case ".js", ".cjs", ".mjs", ".jsx":
 		return true
 	}
 	return false
@@ -145,7 +145,7 @@ func (doc *DeltaDoc) residue(before, after lang.Result, src Sources) {
 	}
 }
 
-// JavaScriptTreeDelta runs Delta on each differing .js, .cjs and .mjs path of
+// JavaScriptTreeDelta runs Delta on each differing .js, .cjs, .mjs and .jsx path of
 // tree, sorted as the entries are. A side the tree lacks is empty. A side that
 // was not read is incomplete, never empty. A moved file has equal bytes and is
 // left to the tree's moves. It returns nil when no such path differs.

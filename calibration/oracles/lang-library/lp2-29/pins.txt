@@ -1,0 +1,4 @@
+fastify/fastify 683453c4734ec0e15e11de66d1ce659a232a9776 MIT
+yargs/yargs c2304a432bc70fd5391c99e46b352dcd7423d6e4 MIT
+react-dates/react-dates b7bad38dcff024d374ee98f972b55b3de9e61289 MIT
+avajs/ava 7ca1ded24e6bc67c9ad6d83977e3c2385443c917 MIT

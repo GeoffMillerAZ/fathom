@@ -1,6 +1,8 @@
 package view_test
 
 import (
+	"encoding/json"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -166,5 +168,54 @@ func TestJavaScriptDeltaNestedSpansDoNotOverlap(t *testing.T) {
 	want := []view.DeltaCarry{carriedSpan(before, after, "class B {\n  n() {}\n}")}
 	if !slices.Equal(doc.Carried, want) {
 		t.Fatalf("carried %+v, want %+v", doc.Carried, want)
+	}
+}
+
+// A .jsx file has no fingerprint, so treedelta must still name its bytes.
+func TestJavaScriptTreeDeltaNamesJSXBytes(t *testing.T) {
+	id := func(sha string) *view.FileIdentity { return &view.FileIdentity{Kind: "file", SHA256: sha} }
+	tree := view.DeltaResult{Entries: []view.DeltaEntry{{Path: "m.jsx", Old: id("a"), New: id("b")}}}
+	docs := view.JavaScriptTreeDelta(tree, nil, nil)
+	if len(docs) != 1 || docs[0].Path != "m.jsx" {
+		t.Fatalf("%+v", docs)
+	}
+}
+
+// The stored record of LP2-29, replayed forward with its round trip. A .jsx
+// file has no fingerprint, so it names no symbol and every byte is residue.
+func TestJavaScriptDeltaReplaysStoredRecord(t *testing.T) {
+	raw, err := os.ReadFile("testdata/delta/lp2-29/record.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Path, Before, After string
+		Want                []string
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) == 0 {
+		t.Fatal(len(cases), err)
+	}
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	for _, tc := range cases {
+		t.Run(tc.Path, func(t *testing.T) {
+			read := func(src string) lang.Result {
+				got, err := reader.Extract(t.Context(), lang.File{Path: tc.Path, Src: []byte(src)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return got
+			}
+			doc := view.Delta(tc.Path, read(tc.Before), read(tc.After), view.Sources{Before: []byte(tc.Before), After: []byte(tc.After)})
+			got := deltaEntryNames(doc)
+			slices.Sort(got)
+			if !slices.Equal(got, tc.Want) {
+				t.Fatalf("entries %v, want %v %+v", got, tc.Want, doc.Residuals)
+			}
+			javaScriptRoundTrip(t, tc.Before, tc.After, doc)
+		})
 	}
 }
