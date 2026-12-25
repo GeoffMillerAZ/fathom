@@ -555,6 +555,43 @@ export interface Bisect_Summary {
   "steps": string[];
 }
 
+export interface Callfit {
+  "complete": boolean;
+  "files_read": number;
+  "not_judged": Callfit_not_judged;
+  "rows": Callfit_rows_item[];
+  "schema_version": 1;
+  "skipped": Callfit_skipped_item[];
+  "unknown": Callfit_unknown_item[];
+}
+
+export interface Callfit_not_judged {
+  "constructors": number;
+  "methods": number;
+}
+
+export interface Callfit_rows_item {
+  "fitted_old": boolean;
+  "function": string;
+  "line": number;
+  "path": string;
+  "reason": "too-many-positional" | "unknown-keyword" | "missing-argument" | "multiple-values";
+}
+
+export interface Callfit_skipped_item {
+  "path": string;
+  "reason": string;
+  "subtree"?: boolean;
+  "tree": "old" | "new";
+}
+
+export interface Callfit_unknown_item {
+  "function": string;
+  "line": number;
+  "path": string;
+  "reason": "star-args" | "star-kwargs" | "decorated" | "rebound" | "overload" | "receiver" | "local-rebinding" | "bound-twice" | "ambiguous-import" | "unresolved-import" | "re-exported" | "star-import" | "unread-file";
+}
+
 export interface Callkeys {
   "files_read": number;
   "files_skipped": number;

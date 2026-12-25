@@ -65,6 +65,7 @@ var cookbookVerbRecipes = map[string]string{
 	"interface":              "interface",
 	"callkeys":               "callkeys",
 	"envjoin":                "envjoin",
+	"callfit":                "callfit",
 	"unused-exports":         "unused-exports",
 }
 

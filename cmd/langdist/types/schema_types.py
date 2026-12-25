@@ -558,6 +558,43 @@ Bisect_Summary = TypedDict("Bisect_Summary", {
     "steps": List[str],
 })
 
+Callfit = TypedDict("Callfit", {
+    "complete": bool,
+    "files_read": int,
+    "not_judged": "Callfit_not_judged",
+    "rows": List["Callfit_rows_item"],
+    "schema_version": Literal[1],
+    "skipped": List["Callfit_skipped_item"],
+    "unknown": List["Callfit_unknown_item"],
+})
+
+Callfit_not_judged = TypedDict("Callfit_not_judged", {
+    "constructors": int,
+    "methods": int,
+})
+
+Callfit_rows_item = TypedDict("Callfit_rows_item", {
+    "fitted_old": bool,
+    "function": str,
+    "line": int,
+    "path": str,
+    "reason": Literal["too-many-positional", "unknown-keyword", "missing-argument", "multiple-values"],
+})
+
+Callfit_skipped_item = TypedDict("Callfit_skipped_item", {
+    "path": str,
+    "reason": str,
+    "subtree": NotRequired[bool],
+    "tree": Literal["old", "new"],
+})
+
+Callfit_unknown_item = TypedDict("Callfit_unknown_item", {
+    "function": str,
+    "line": int,
+    "path": str,
+    "reason": Literal["star-args", "star-kwargs", "decorated", "rebound", "overload", "receiver", "local-rebinding", "bound-twice", "ambiguous-import", "unresolved-import", "re-exported", "star-import", "unread-file"],
+})
+
 Callkeys = TypedDict("Callkeys", {
     "files_read": int,
     "files_skipped": int,

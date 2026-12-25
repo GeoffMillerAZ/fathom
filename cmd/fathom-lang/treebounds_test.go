@@ -18,6 +18,9 @@ func TestTreeVerbsNameTheLimit(t *testing.T) {
 		// Two command files, so commands stops at a file or byte limit too.
 		"Makefile":     "all:\n\tgo build ./...\n",
 		"package.json": `{"scripts":{"t":"true"}}`,
+		// Two Python files, so callfit stops at a file or byte limit too.
+		"py/a.py": "def f():\n    pass\n",
+		"py/b.py": "def g():\n    pass\n",
 	} {
 		writeFile(t, filepath.Join(root, name), text)
 	}
@@ -44,6 +47,7 @@ func TestTreeVerbsNameTheLimit(t *testing.T) {
 		"deps":           {"-root", root, "-tree", "-companion", filepath.Join(t.TempDir(), "c.json")},
 		"dossier":        {"-root", root},
 		"envjoin":        {"-root", root},
+		"callfit":        {root, root},
 		"unused-exports": {"-root", root},
 		"facts":          {"-root", root},
 		"find":           {"-root", root, "A"},

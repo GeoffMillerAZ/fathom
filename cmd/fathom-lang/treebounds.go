@@ -27,7 +27,7 @@ var treeBounds = []treeBound{
 const treeBoundsUsage = `
 Tree limits (provisional): -max-entries N (200000), -max-files N (65536),
 -max-bytes SIZE (512MiB) and -deadline DURATION (10m) change what one read of a
-whole tree may take. They apply to affected, callkeys, closure, commands,
+whole tree may take. They apply to affected, callfit, callkeys, closure, commands,
 cycles, deps -tree, dossier, envjoin, facts, find, inventory, licences, links,
 mentions, occurrences, pack, paths, receipt, review, roles, sbom, stoppers,
 tasks and treedelta. annotate takes -max-files and -max-bytes. A read a limit

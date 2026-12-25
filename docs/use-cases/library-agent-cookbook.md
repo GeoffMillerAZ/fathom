@@ -1321,6 +1321,16 @@ Each key has one outcome and every site. Writers are Kubernetes `env` and `envFr
 
 **Unknown here.** `gaps` names what was not read. A source gap turns every `written-unmatched` key `unknown`: unread source, a language with no reader, a computed, whole, withheld or unresolved read, or an import of a settings library. So does a writer whose container image the tree does not build. A manifest gap turns every `read-unmatched` key `unknown`: an unread manifest or a set that was not read, such as an `env_file`, a missing ConfigMap or an `envFrom` prefix.
 
+## Which Python calls no longer fit a changed signature
+
+```sh recipe=callfit
+fathom-lang callfit . .
+```
+
+The two arguments are the old tree and the new tree. Name two checkouts. One tree twice has no change and lists nothing. A function counts as changed when a module function with the same path and name has another parameter list. `rows` lists each call of the new tree that cannot bind to it: `too-many-positional`, `unknown-keyword`, `missing-argument` or `multiple-values`. `fitted_old` says that the call bound to the old list. The output holds names, lines and reason codes, never argument text. It validates against `fathom-lang schema callfit`.
+
+**Unknown here.** `unknown` lists calls that were not judged: `*args` or `**kwargs` at the call, a decorated, rebound or overloaded function, a receiver that is not an imported module, a name bound twice and an import that does not name one file. Methods and constructors are not judged and `not_judged` counts the changed ones. A changed function reached through another name, such as an assigned alias or a renamed re-export, reads `rebound` or `re-exported`. One passed on as a value, such as in a list or through `partial`, is not found. `complete` false and exit 1 mean that a file of one tree was not read.
+
 ## A tree too large for the default limits
 
 A read that stops early keeps its reason under `skipped` and exits 1. The error names the flag that raises the limit. Verbs that read a whole tree take `-max-entries` (200000), `-max-files` (65536), `-max-bytes` (512MiB) and `-deadline` (10m).

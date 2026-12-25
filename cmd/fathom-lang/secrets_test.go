@@ -370,6 +370,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 			r("callkeys", "-table", "crypto", "-root", root),
 			r("callkeys", "-tables", "testdata/callkeys-table.json", "-root", root)},
 		"envjoin":        {r("envjoin", "-root", root)},
+		"callfit":        {r("callfit", old, root)},
 		"unused-exports": {r("unused-exports", "-root", root)},
 		"agent-config":   {r("agent-config", "-root", root)},
 		"owners":         {r("owners", "-root", root, "main.go", "lib/lib.go")},

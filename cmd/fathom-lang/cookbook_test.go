@@ -449,6 +449,7 @@ var schemaVerb = map[string]string{
 	"compat":              "schema",
 	"callkeys":            "callkeys",
 	"envjoin":             "envjoin",
+	"callfit":             "callfit",
 	"unused-exports":      "unused-exports",
 	"commands":            "commands",
 }
@@ -908,6 +909,11 @@ exit "$rc"
 		"envjoin": {0, "envjoin", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"exact-name"`) {
 				t.Errorf("envjoin: %s", out)
+			}
+		}},
+		"callfit": {0, "callfit", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"complete": true`) {
+				t.Errorf("callfit: %s", out)
 			}
 		}},
 		"unused-exports": {0, "unused-exports", "json", func(t *testing.T, out, _ string) {

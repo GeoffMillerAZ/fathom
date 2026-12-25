@@ -114,7 +114,7 @@ var localPathReads = map[string][]localPathRead{
 // localPathReadsNone are the verbs with no form that reads a named file and says so: they take a tree, a name, a
 // record on standard input or nothing.
 var localPathReadsNone = []string{
-	"agent-config", "annotate", "bisect", "callkeys", "capabilities", "commands", "cycles", "dialects", "dossier", "envjoin", "facts",
+	"agent-config", "annotate", "bisect", "callfit", "callkeys", "capabilities", "commands", "cycles", "dialects", "dossier", "envjoin", "facts",
 	"find", "ignored", "inventory", "licences", "links", "mentions", "occurrences", "owners", "roles", "rollup", "rows", "sbom",
 	"schema", "serve", "tasks", "treedelta", "unused-exports",
 }

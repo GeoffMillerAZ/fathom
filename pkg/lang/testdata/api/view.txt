@@ -24,6 +24,31 @@ Tier: provisional.
 CONSTANTS
 
 const (
+	CallTooManyPositional = "too-many-positional"
+	CallUnknownKeyword    = "unknown-keyword"
+	CallMissingArgument   = "missing-argument"
+	CallMultipleValues    = "multiple-values"
+)
+    Why a call cannot bind to the new parameters.
+
+const (
+	CallStarArgs         = "star-args"
+	CallStarKwargs       = "star-kwargs"
+	CallDecorated        = "decorated"
+	CallRebound          = "rebound"
+	CallOverload         = "overload"
+	CallReceiver         = "receiver"
+	CallLocalRebinding   = "local-rebinding"
+	CallBoundTwice       = "bound-twice"
+	CallAmbiguousImport  = "ambiguous-import"
+	CallUnresolvedImport = "unresolved-import"
+	CallReExported       = "re-exported"
+	CallStarImport       = "star-import"
+	CallUnreadTarget     = "unread-file"
+)
+    Why a call was not judged.
+
+const (
 	CallKeyLiteral    = "literal"
 	CallKeyComputed   = "computed"
 	CallKeyWhole      = "whole"
@@ -542,6 +567,23 @@ type AtReport struct {
 func NewAtReport(answers []AtAnswer) AtReport
     NewAtReport wraps the answers in the at document.
 
+type CallFitUnknown struct {
+	Path     string `json:"path"`
+	Line     int    `json:"line"`
+	Function string `json:"function"`
+	Reason   string `json:"reason"`
+}
+    CallFitUnknown is a call that may reach a changed function and was not
+    judged. Function is a bare name where no file was proven.
+
+type CallImport struct{ Raw, To string }
+    CallImport is one import arc of a Python file: the written module and a tree
+    file it may be.
+
+type CallImportReader func(ctx context.Context, repo fs.FS, path string) ([]CallImport, error)
+    CallImportReader gives the import arcs of one file of the new tree.
+    pkg/lang/deps imports this package, so the caller supplies it.
+
 type CallKeyCallee struct {
 	Row     string `json:"row"`
 	Dialect string `json:"dialect"`
@@ -592,6 +634,44 @@ type CallKeySite struct {
 	Range     lang.SourceRange `json:"range"`
 }
     CallKeySite is one use of a table callee.
+
+type CallMisfit struct {
+	Path      string `json:"path"`
+	Line      int    `json:"line"`
+	Function  string `json:"function"`
+	Reason    string `json:"reason"`
+	FittedOld bool   `json:"fitted_old"`
+}
+    CallMisfit is a call that cannot bind to the new parameters. Function is
+    PATH#NAME of the changed function.
+
+type CallMisfitReport struct {
+	Complete  bool             `json:"complete"`
+	Rows      []CallMisfit     `json:"rows"`
+	Unknown   []CallFitUnknown `json:"unknown"`
+	NotJudged CallNotJudged    `json:"not_judged"`
+	Skipped   []CallSkip       `json:"skipped"`
+	FilesRead int              `json:"files_read"`
+}
+    CallMisfitReport is the answer of ReadCallMisfits. It is complete when every
+    Python file of both trees was read. Rows and Unknown are sorted.
+
+func ReadCallMisfits(ctx context.Context, oldTree, newTree fs.FS, opts TreeOptions, imports CallImportReader) CallMisfitReport
+    ReadCallMisfits lists each Python call of the new tree that cannot bind to
+    the new parameters of a module function whose parameter list differs from
+    the old tree. It is provisional.
+
+type CallNotJudged struct {
+	Methods      int `json:"methods"`
+	Constructors int `json:"constructors"`
+}
+    CallNotJudged counts changed callables whose calls are not judged.
+
+type CallSkip struct {
+	Tree string `json:"tree"`
+	TreeSkip
+}
+    CallSkip is a path of one tree that was not read.
 
 type CallTables struct {
 	// Has unexported fields.

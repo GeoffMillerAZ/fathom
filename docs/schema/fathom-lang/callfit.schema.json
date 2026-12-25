@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/callfit.schema.json",
+  "title": "fathom-lang callfit document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "function": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "too-many-positional",
+              "unknown-keyword",
+              "missing-argument",
+              "multiple-values"
+            ]
+          },
+          "fitted_old": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "line",
+          "function",
+          "reason",
+          "fitted_old"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unknown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "function": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "star-args",
+              "star-kwargs",
+              "decorated",
+              "rebound",
+              "overload",
+              "receiver",
+              "local-rebinding",
+              "bound-twice",
+              "ambiguous-import",
+              "unresolved-import",
+              "re-exported",
+              "star-import",
+              "unread-file"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "line",
+          "function",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "not_judged": {
+      "type": "object",
+      "properties": {
+        "methods": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "constructors": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "methods",
+        "constructors"
+      ],
+      "additionalProperties": false
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tree": {
+            "enum": [
+              "old",
+              "new"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subtree": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tree",
+          "path",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "complete",
+    "rows",
+    "unknown",
+    "not_judged",
+    "skipped",
+    "files_read"
+  ],
+  "additionalProperties": false
+}
