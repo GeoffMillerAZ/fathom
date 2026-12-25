@@ -32,7 +32,7 @@
 #
 # Env (the script test's fixtures): TEST_PKGS_LIST (a file standing in for
 # the module package list before filtering), TEST_PKGS_WEIGHTS (default
-# scripts/test-pkgs.weights.tsv), TEST_PKGS_PARTS (default 2).
+# scripts/test-pkgs.weights.tsv), TEST_PKGS_PARTS (default 4).
 # Bash 3.2-compatible (macOS /bin/bash).
 
 set -euo pipefail
@@ -40,7 +40,7 @@ export LC_ALL=C
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
-PARTS=2
+PARTS=4
 LANG_PARTS=2
 DEFAULT_WEIGHTS="${SCRIPT_DIR}/test-pkgs.weights.tsv"
 

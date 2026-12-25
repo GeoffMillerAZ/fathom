@@ -230,7 +230,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [shards, 'lang-shards:1', 'lang-shards:2', 'pkgs:1', 'pkgs:2']
+        part: [shards, 'lang-shards:1', 'lang-shards:2', 'pkgs:1', 'pkgs:2', 'pkgs:3', 'pkgs:4']
     steps:
       - name: Install the pinned gate tools
         run: true
