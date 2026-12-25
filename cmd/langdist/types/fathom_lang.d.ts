@@ -306,10 +306,17 @@ export interface Archive_Result {
   "references": Archive_Reference[] | null;
   "skipped": string;
   "stop"?: "module-memory-limit" | "parse-deadline" | "process-memory-limit" | "process-deadline" | "process-died";
+  "structure"?: Archive_Structure;
   "symbols": Archive_Symbol[] | null;
   "syntax_error_count"?: number;
   "syntax_errors"?: Archive_SyntaxError[];
   "unresolved": Archive_Unresolved[] | null;
+}
+
+export interface Archive_Structure {
+  "count"?: number;
+  "errors"?: Archive_SyntaxError[];
+  "unfinished"?: true;
 }
 
 export interface Archive_Symbol {
@@ -592,6 +599,12 @@ export interface Check {
   "schema_version": 1;
 }
 
+export interface Check_Structure {
+  "count"?: number;
+  "errors"?: Check_SyntaxError[];
+  "unfinished"?: true;
+}
+
 export interface Check_SyntaxError {
   "column": number;
   "end_line": number;
@@ -610,6 +623,7 @@ export interface Check_files_item {
   "incomplete": boolean;
   "path": string;
   "reason"?: "grammar-false-alarms" | "needs-tree-context";
+  "structure"?: Check_Structure;
   "syntax_error_count": number;
   "syntax_errors": Check_SyntaxError[];
 }
@@ -1500,10 +1514,17 @@ export interface Extract_Result {
   "references": Extract_Reference[] | null;
   "skipped": string;
   "stop"?: "module-memory-limit" | "parse-deadline" | "process-memory-limit" | "process-deadline" | "process-died";
+  "structure"?: Extract_Structure;
   "symbols": Extract_Symbol[] | null;
   "syntax_error_count"?: number;
   "syntax_errors"?: Extract_SyntaxError[];
   "unresolved": Extract_Unresolved[] | null;
+}
+
+export interface Extract_Structure {
+  "count"?: number;
+  "errors"?: Extract_SyntaxError[];
+  "unfinished"?: true;
 }
 
 export interface Extract_Symbol {
@@ -2548,7 +2569,7 @@ export type Occurrences = Occurrences_File | Occurrences_Summary;
 
 export interface Occurrences_File {
   "comment_matches": number;
-  "dialect": "bash" | "github-actions" | "go" | "java" | "javascript" | "python" | "terraform" | "typescript";
+  "dialect": "bash" | "cue" | "github-actions" | "go" | "java" | "javascript" | "python" | "terraform" | "typescript";
   "path": string;
   "ranges": Occurrences_SourceRange[];
   "row": "file";
@@ -3267,7 +3288,22 @@ export interface Rows_FileRow {
   "row": "file";
   "skipped": string;
   "stop"?: "module-memory-limit" | "parse-deadline" | "process-memory-limit" | "process-deadline" | "process-died";
+  "structure"?: Rows_FileRow_structure;
   "syntax_error_count"?: number;
+}
+
+export interface Rows_FileRow_structure {
+  "count"?: number;
+  "errors"?: Rows_FileRow_structure_errors_item[];
+  "unfinished"?: true;
+}
+
+export interface Rows_FileRow_structure_errors_item {
+  "column": number;
+  "end_line": number;
+  "expected"?: string;
+  "kind": "error" | "missing";
+  "line": number;
 }
 
 export interface Rows_HeaderRow {

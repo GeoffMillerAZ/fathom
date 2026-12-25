@@ -51,19 +51,21 @@ type OccurrenceTreeResult struct {
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
-// Python, Java, TypeScript, JavaScript, bash and Terraform sources and reports files outside its
+// CUE, Python, Java, TypeScript, JavaScript, bash and Terraform sources and reports files outside its
 // lexical scope as skips. In Terraform a dotted name such as var.x or module.m.out matches the
 // references of expressions, and a name is scoped to the directory of its file. A context name such
 // as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
 // action files, without case.
-// Go files are skipped for a dotted name, which no Go identifier can equal.
+// Go and CUE files are skipped for a dotted name, which no identifier of theirs can equal. CUE
+// files are read only when the program links pkg/lang/cue.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	asContext := actionsName(name)
 	dotted := strings.Contains(name, ".")
 	skipFile := func(file string) string {
 		// A Go identifier holds no dot, so a dotted name cannot be searched there.
-		if dialect := searchedDialect(file, asContext); dialect == "" || dialect == "go" && dotted {
+		if dialect := searchedDialect(file, asContext); dialect == "" || (dialect == "go" || dialect == "cue") && dotted ||
+			dialect == "cue" && cueOccurrences() == nil {
 			return SkipUnmeasuredDialect
 		}
 		return ""
@@ -71,6 +73,8 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	scanned := scanTree(ctx, fsys, opts, skipFile, func() (treeReader[OccurrenceResult], func(), error) {
 		return func(ctx context.Context, file lang.File) (*OccurrenceResult, string) {
 			switch searchedDialect(file.Path, asContext) {
+			case "cue":
+				return readCUEOccurrences(file.Path, file.Src, name)
 			case "github-actions":
 				return readActionsOccurrences(file.Src, name)
 			case "bash":
@@ -115,6 +119,8 @@ func occurrenceDialect(name string) string {
 	switch path.Ext(name) {
 	case ".go":
 		return "go"
+	case ".cue":
+		return "cue"
 	case ".py", ".pyi":
 		return "python"
 	case ".java":

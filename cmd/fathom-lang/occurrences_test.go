@@ -222,3 +222,23 @@ func TestOccurrencesListsATerraformFileThatMayReadTheName(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestOccurrencesReadsCUEAndSkipsWhatDoesNotParse(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "a.cue", "package a\n\n#Name: string\nx: #Name\n")
+	write(t, root, "broken.cue", "a: {\n")
+	out, stderr, code := runCmd(t, "occurrences", "-root", root, "#Name")
+	if code != 1 || stderr == "" {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if err := validateRows(validator(t, "occurrences"), out); err != nil {
+		t.Fatal(err)
+	}
+	var row occurrenceFileRow
+	if err := json.Unmarshal([]byte(strings.SplitN(out, "\n", 2)[0]), &row); err != nil {
+		t.Fatal(err)
+	}
+	if row.Path != "a.cue" || row.Dialect != "cue" || len(row.Ranges) != 2 || !strings.Contains(out, `"broken.cue","reason":"unreadable"`) {
+		t.Fatalf("wrong rows: %s", out)
+	}
+}

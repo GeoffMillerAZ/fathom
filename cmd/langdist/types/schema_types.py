@@ -309,10 +309,17 @@ Archive_Result = TypedDict("Archive_Result", {
     "references": Union[List["Archive_Reference"], None],
     "skipped": str,
     "stop": NotRequired[Literal["module-memory-limit", "parse-deadline", "process-memory-limit", "process-deadline", "process-died"]],
+    "structure": NotRequired["Archive_Structure"],
     "symbols": Union[List["Archive_Symbol"], None],
     "syntax_error_count": NotRequired[int],
     "syntax_errors": NotRequired[List["Archive_SyntaxError"]],
     "unresolved": Union[List["Archive_Unresolved"], None],
+})
+
+Archive_Structure = TypedDict("Archive_Structure", {
+    "count": NotRequired[int],
+    "errors": NotRequired[List["Archive_SyntaxError"]],
+    "unfinished": NotRequired[Literal[True]],
 })
 
 Archive_Symbol = TypedDict("Archive_Symbol", {
@@ -595,6 +602,12 @@ Check = TypedDict("Check", {
     "schema_version": Literal[1],
 })
 
+Check_Structure = TypedDict("Check_Structure", {
+    "count": NotRequired[int],
+    "errors": NotRequired[List["Check_SyntaxError"]],
+    "unfinished": NotRequired[Literal[True]],
+})
+
 Check_SyntaxError = TypedDict("Check_SyntaxError", {
     "column": int,
     "end_line": int,
@@ -613,6 +626,7 @@ Check_files_item = TypedDict("Check_files_item", {
     "incomplete": bool,
     "path": str,
     "reason": NotRequired[Literal["grammar-false-alarms", "needs-tree-context"]],
+    "structure": NotRequired["Check_Structure"],
     "syntax_error_count": int,
     "syntax_errors": List["Check_SyntaxError"],
 })
@@ -1503,10 +1517,17 @@ Extract_Result = TypedDict("Extract_Result", {
     "references": Union[List["Extract_Reference"], None],
     "skipped": str,
     "stop": NotRequired[Literal["module-memory-limit", "parse-deadline", "process-memory-limit", "process-deadline", "process-died"]],
+    "structure": NotRequired["Extract_Structure"],
     "symbols": Union[List["Extract_Symbol"], None],
     "syntax_error_count": NotRequired[int],
     "syntax_errors": NotRequired[List["Extract_SyntaxError"]],
     "unresolved": Union[List["Extract_Unresolved"], None],
+})
+
+Extract_Structure = TypedDict("Extract_Structure", {
+    "count": NotRequired[int],
+    "errors": NotRequired[List["Extract_SyntaxError"]],
+    "unfinished": NotRequired[Literal[True]],
 })
 
 Extract_Symbol = TypedDict("Extract_Symbol", {
@@ -2551,7 +2572,7 @@ Occurrences: TypeAlias = Union["Occurrences_File", "Occurrences_Summary"]
 
 Occurrences_File = TypedDict("Occurrences_File", {
     "comment_matches": int,
-    "dialect": Literal["bash", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"],
+    "dialect": Literal["bash", "cue", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"],
     "path": str,
     "ranges": List["Occurrences_SourceRange"],
     "row": Literal["file"],
@@ -3270,7 +3291,22 @@ Rows_FileRow = TypedDict("Rows_FileRow", {
     "row": Literal["file"],
     "skipped": str,
     "stop": NotRequired[Literal["module-memory-limit", "parse-deadline", "process-memory-limit", "process-deadline", "process-died"]],
+    "structure": NotRequired["Rows_FileRow_structure"],
     "syntax_error_count": NotRequired[int],
+})
+
+Rows_FileRow_structure = TypedDict("Rows_FileRow_structure", {
+    "count": NotRequired[int],
+    "errors": NotRequired[List["Rows_FileRow_structure_errors_item"]],
+    "unfinished": NotRequired[Literal[True]],
+})
+
+Rows_FileRow_structure_errors_item = TypedDict("Rows_FileRow_structure_errors_item", {
+    "column": int,
+    "end_line": int,
+    "expected": NotRequired[str],
+    "kind": Literal["error", "missing"],
+    "line": int,
 })
 
 Rows_HeaderRow = TypedDict("Rows_HeaderRow", {

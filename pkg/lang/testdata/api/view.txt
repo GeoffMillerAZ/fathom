@@ -1544,14 +1544,15 @@ type OccurrenceTreeResult struct {
 
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult
     ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
-    Python, Java, TypeScript, JavaScript, bash and Terraform sources and reports
-    files outside its lexical scope as skips. In Terraform a dotted name such
-    as var.x or module.m.out matches the references of expressions, and a name
-    is scoped to the directory of its file. A context name such as secrets.X or
-    needs.J.outputs.O also matches the expressions of GitHub Actions workflows
-    and action files, without case. Go files are skipped for a dotted name,
-    which no Go identifier can equal. The tree uses the same inventory, time and
-    data bounds as ReadTree.
+    CUE, Python, Java, TypeScript, JavaScript, bash and Terraform sources and
+    reports files outside its lexical scope as skips. In Terraform a dotted
+    name such as var.x or module.m.out matches the references of expressions,
+    and a name is scoped to the directory of its file. A context name such
+    as secrets.X or needs.J.outputs.O also matches the expressions of GitHub
+    Actions workflows and action files, without case. Go and CUE files are
+    skipped for a dotted name, which no identifier of theirs can equal.
+    CUE files are read only when the program links pkg/lang/cue. The tree uses
+    the same inventory, time and data bounds as ReadTree.
 
 type OccurrenceUnknown struct {
 	Range  lang.SourceRange `json:"range"`

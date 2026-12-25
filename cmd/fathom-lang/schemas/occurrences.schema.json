@@ -26,7 +26,7 @@
           "minLength": 1
         },
         "dialect": {
-          "enum": ["bash", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"]
+          "enum": ["bash", "cue", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"]
         },
         "ranges": {
           "type": "array",

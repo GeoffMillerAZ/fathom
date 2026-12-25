@@ -245,6 +245,8 @@ func TestViewClosure(t *testing.T) {
 	for _, imp := range strings.Fields(string(out)) {
 		switch imp {
 		case "github.com/geoffmilleraz/fathom/pkg/lang", coverage, pathrules,
+			// pkg/lang already links it. It holds the CUE family hook that reads CUE names.
+			"github.com/geoffmilleraz/fathom/internal/langlink",
 			// pkg/lang already links it. It holds the Python name scanner.
 			"github.com/geoffmilleraz/fathom/internal/extractor",
 			// pkg/lang already links it. callkeys_python.go walks the Python syntax tree.

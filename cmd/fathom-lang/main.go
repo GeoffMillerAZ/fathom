@@ -360,6 +360,8 @@ changed one symbol or the lines between two symbols, or when the merged names do
 on a merge, 1 on a refusal with its reason on stderr, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
+In CUE files NAME matches field labels, references and selectors, through imports too. It matches spelling and binds
+nothing. For a NAME without a leading #, unknown lists computed indexes and dynamic labels.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
 aws_s3_bucket.logs matches the references of expressions. Such a name belongs to the directory of its file. A
 reference to the whole object holding NAME, or one with a computed key that may be a part of NAME, is listed in

@@ -25,6 +25,7 @@ func init() {
 				langroute.WithTimoni(cuelang.NewTimoniExtractor()),
 			}
 		},
+		Occurrences: cuelang.Occurrences,
 	})
 }
 

@@ -24,11 +24,11 @@ import (
 // parseCUE parses src as parser.ParseFile does, and refuses a file nested past
 // extractor.MaxNesting, or one that holds more lexical errors than the parser's
 // error list takes in linear time: it returns a nil file and the reason.
-func parseCUE(relPath string, src []byte) (f *ast.File, refused string, err error) {
+func parseCUE(relPath string, src []byte, opts ...parser.Option) (f *ast.File, refused string, err error) {
 	if why := cueRefusal(src); why != "" {
 		return nil, why, nil
 	}
-	f, err = parser.ParseFile(relPath, src)
+	f, err = parser.ParseFile(relPath, src, opts...)
 	return f, "", err
 }
 

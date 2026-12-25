@@ -26,6 +26,18 @@ var FamilyDialects = map[string][]string{
 type Family struct {
 	Name    string
 	Options func() []langroute.Option
+	// Occurrences reads one whole file of the family for the places that write
+	// name, or gives the reason the file is not read.
+	Occurrences func(path string, src []byte, name string) (Occurrences, string)
+}
+
+// Occurrences holds byte spans, start and exclusive end, of one file.
+type Occurrences struct {
+	Names    [][2]int
+	Computed [][2]int // places that may read name and do not write it
+	// Comments and Strings are the text of every comment and string, with
+	// escapes decoded, for the caller to count in. It never leaves the library.
+	Comments, Strings []string
 }
 
 var (
