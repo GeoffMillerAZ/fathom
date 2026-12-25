@@ -943,7 +943,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			e.noteReadFault(unread)
 		}
 	}
+	all := defs
 	defs = scopeTSMembers(matches, defs, src, rules) // LB-F241: @member marks (tsextract_members.go); no-op without them
+	if rules.id == "python" {
+		keepPythonAttributeCalls(matches, all, defs, attaches) // LP2-239 (pythonmembers.go)
+	}
 	if rules.splitCalls {
 		calls = splitTSCallSites(calls) // wave lf5: one callee per token of a set (tsextract_callsowner.go)
 	}
@@ -1389,6 +1393,7 @@ func (d *tsDef) callLines(offset int) CallLines {
 type tsCallAttach struct {
 	toStart, toEnd     uint32
 	fromStart, fromEnd uint32
+	toName             string // when set, picks among the definitions of one node
 }
 
 // typeRefCaptures are the reference captures §3.4 counts but does not store
@@ -2209,7 +2214,7 @@ func attachTSCalls(defs []*tsDef, calls []tsCallSite, locations bool, attaches .
 				continue
 			}
 			for i, d := range defs {
-				if d.start == a.toStart && d.end == a.toEnd {
+				if d.start == a.toStart && d.end == a.toEnd && (a.toName == "" || d.name == a.toName) {
 					best, span = i, a.fromEnd-a.fromStart
 					break
 				}

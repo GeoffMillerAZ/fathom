@@ -44,7 +44,7 @@ var legacyPythonSymbols = map[string][]legacyPythonSymbol{
 	"upgrade.py": {
 		{"IntOrStr", "PythonTypeAlias", 4},
 		{"Model", "PythonClass", 7},
-		{"count", "PythonVar", 9},
+		{"Model.count", "PythonVar", 9},
 		{"Model.label", "PythonFunc", 12},
 		{"Model.label", "PythonFunc", 16},
 		{"Model.handle", "PythonFunc", 20},
@@ -137,7 +137,7 @@ class Item:
 		{"test_get", "os.path.dirname"},
 		{"pick", "helper"}, // the implementation of an @overload: the oracle holds no definition for it
 		{"pick", "helper().strip"},
-		{"tags", "set"}, // an annotated class attribute owns its calls (LB-F65)
+		{"Item.tags", "set"}, // an annotated class attribute owns its calls (LB-F65)
 	} {
 		if !calls[w.def][w.call] {
 			t.Errorf("%s no longer calls %q (calls: %v)", w.def, w.call, calls[w.def])
@@ -150,7 +150,8 @@ class Item:
 // name), at its first definition in source order; a shape universal-ctags
 // tags as variable is a PythonVar, the others PythonField. A local, a later
 // assignment to an attribute already defined, and an attribute on a local
-// are no symbols; the annotated class attribute keeps its legacy bare name.
+// are no symbols; an annotated class attribute with a value is named as the
+// others are (LP2-239).
 func TestPythonDialectMembers(t *testing.T) {
 	e, err := NewTSExtractor("python")
 	if err != nil {
@@ -171,7 +172,7 @@ func TestPythonDialectMembers(t *testing.T) {
 		{"second", "PythonVar", 9},
 		{"head", "PythonVar", 10}, // a module-level chained assignment's later target is no symbol
 		{"Model.name", "PythonField", 19},
-		{"count", "PythonVar", 20}, // legacy: the annotated class attribute stays bare
+		{"Model.count", "PythonVar", 20},
 		{"Model.untyped", "PythonVar", 21},
 		{"Model.c1", "PythonVar", 22},
 		{"Model.c2", "PythonField", 22},
@@ -193,7 +194,7 @@ func TestPythonDialectMembers(t *testing.T) {
 			t.Errorf("%s %s at line %d emitted %d times, want once", w.kind, w.name, w.line, have[w])
 		}
 	}
-	for _, absent := range []string{"tail", "local", "Model.local", "Model.attr", "Model.count", "attr", "Model.label", "Model.x", "Model.y", "Model.field"} {
+	for _, absent := range []string{"tail", "local", "Model.local", "Model.attr", "count", "attr", "Model.label", "Model.x", "Model.y", "Model.field"} {
 		if n := byName[absent]; n != 0 && absent != "Model.label" {
 			t.Errorf("%s emitted %d times, want none", absent, n)
 		}

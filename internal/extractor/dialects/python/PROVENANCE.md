@@ -32,8 +32,8 @@
   value, a chained assignment's later targets and an attribute a method sets on `self` (never
   tagged by it, so the new `field` kind, `PythonField`, canonical `field`, outside `oracle_kinds`).
   A module-level assignment nested in an `if`/`for`/`with`/`try` block is a module variable under
-  its own name. The annotated class attribute with a value keeps its bare name
-  (TestPythonDialectKeepsLegacySymbols). The two older call attachments (a module-level
+  its own name. A class attribute with an annotation and a value is
+  named `Owner.name` as the others are (LP2-239). The two older call attachments (a module-level
   assignment, an annotated class attribute) are one: every assignment statement attaches its
   calls to the definition at its node, so a member's first definition owns the calls on it, as
   scip-python's call truth gives them. The goldens changed by additions only: `shapes.py` gains

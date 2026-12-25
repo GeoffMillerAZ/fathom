@@ -83,7 +83,7 @@
       "tier": "verified"
     },
     {
-      "name": "count",
+      "name": "Model.count",
       "kind": "PythonVar",
       "package": "members",
       "line": 20,

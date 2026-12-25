@@ -64,7 +64,7 @@ func TestModuleSymbolPython(t *testing.T) {
 	}
 	for call, want := range map[string]string{
 		"load_config": "CONFIG", "os.path.join": "CONFIG", "register": "handler", "process": "handler",
-		"compute": "size", "start": "Widget.ready",
+		"compute": "Widget.size", "start": "Widget.ready",
 	} {
 		if owner[call] != want {
 			t.Errorf("%s is %q's, want %q's", call, owner[call], want)

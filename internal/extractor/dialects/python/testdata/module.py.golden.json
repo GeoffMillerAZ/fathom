@@ -50,7 +50,7 @@
       "tier": "verified"
     },
     {
-      "name": "size",
+      "name": "Widget.size",
       "kind": "PythonVar",
       "package": "module",
       "line": 19,

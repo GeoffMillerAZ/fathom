@@ -45,7 +45,7 @@
       "tier": "verified"
     },
     {
-      "name": "limit",
+      "name": "Service.limit",
       "kind": "PythonVar",
       "package": "calls",
       "line": 20,

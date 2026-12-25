@@ -28,20 +28,6 @@
     (assignment
       left: (identifier) @name)) @definition.variable)
 
-; A class-level attribute declared with a type annotation AND a default
-; value (the dataclass/Pydantic idiom: `count: int = 0`) — universal-ctags
-; tags this shape as kind "variable" too (verified directly), so it joins
-; the same @definition.variable kind. It keeps the bare name it has always had
-; (TestPythonDialectKeepsLegacySymbols); the member patterns below name every
-; other class attribute Owner.name.
-(class_definition
-  body: (block
-    (expression_statement
-      (assignment
-        left: (identifier) @name
-        type: (type)
-        right: (_))) @definition.variable))
-
 ; Attributes and fields (LB-F242, wave lx): every name scip-python 0.6.6
 ; defines on a class or module that the patterns above miss, named Owner.name
 ; and kept once per (Owner, name), the first in source order — the member pass
@@ -54,9 +40,18 @@
 ; around the method. A shape universal-ctags 6.2.1 tags as variable stays a
 ; variable (verified directly: an unannotated class attribute, every target
 ; of an unparenthesized tuple assignment, the first target of a chained one,
-; an assignment nested in a block); the shapes it never tags are fields
+; an assignment nested in a block, a class attribute with an annotation and
+; a value such as `count: int = 0`); the shapes it never tags are fields
 ; (PythonField, outside oracle_kinds): an annotation without a value, a
 ; chained assignment's later targets, an attribute set on self.
+; A repeated class attribute is one symbol. This marks each statement with an
+; annotation and a value, so a repeat keeps its calls (pythonmembers.go).
+(expression_statement
+  (assignment
+    left: (identifier)
+    type: (type)
+    right: (_))) @member.annotated
+
 (expression_statement
   (assignment
     left: (identifier) @name
