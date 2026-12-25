@@ -453,6 +453,14 @@ func labelSignature(name, sig string) string {
 	return sig
 }
 
+// shellSignature is built from the name: shell source holds values with no quote.
+func shellSignature(kind, name string) string {
+	if kind == "BashFunction" {
+		return name + "()"
+	}
+	return ""
+}
+
 // withhold applies the door's literals rule to a finished Result in place.
 // dialectKind is the Kind ("language" or "tooling") of the dialect that read the
 // file, and "" when it is not known, which reads as a dialect that is no code.
@@ -484,6 +492,9 @@ func (res *Result) withhold(dialectKind string) {
 			s.Signature = withholdURLUserinfo(cutAtQuote(structuralSignature(s.Kind, s.Signature), false, false))
 		default:
 			s.Signature = ""
+		}
+		if res.Dialect == "bash" {
+			s.Signature = shellSignature(s.Kind, s.Name)
 		}
 	}
 	for i := range res.References {
