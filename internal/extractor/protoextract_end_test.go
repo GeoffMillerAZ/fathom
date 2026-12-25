@@ -34,8 +34,8 @@ extend google.protobuf.MessageOptions {
 }
 `
 	want := map[string][2]int{
-		"A": {3, 11}, "B": {5, 9}, "C": {6, 8}, "S": {12, 19},
-		"One": {13, 13}, "Two": {14, 16}, "Three": {17, 18},
+		"A": {3, 11}, "A.B": {5, 9}, "A.B.C": {6, 8}, "S": {12, 19},
+		"S.One": {13, 13}, "S.Two": {14, 16}, "S.Three": {17, 18},
 		"google.protobuf.MessageOptions": {21, 23},
 	}
 	nodes, err := extractor.NewProtoExtractor().Extract("svc", "a.proto", []byte(src))

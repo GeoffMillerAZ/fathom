@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// A surface fact of a nested message or an rpc belongs to its symbol's key. An
-// entity whose key two symbols share keeps its dotted name.
+// A surface fact of a nested message or an rpc belongs to its symbol's key,
+// which carries the enclosing names.
 func TestProtoIDLFactsNameSymbolKeys(t *testing.T) {
 	src := `syntax = "proto3";
 message M {
@@ -20,21 +20,22 @@ message R { message Q {} }
 service S {
   rpc Do(M) returns (M);
 }
+message I {} message T { message I {} }
 `
 	res := extract(t, newReader(t), "a.proto", src)
 	got := []string{}
 	for _, f := range res.Facts {
 		got = append(got, f.Entity+" "+f.Key)
 	}
-	want := []string{"a.M idl.type", "a.N idl.type", "a.N idl.field.a", "a.N idl.fieldtype.a", "a.P idl.type", "P.Q idl.type",
-		"a.R idl.type", "R.Q idl.type", "a.S idl.type", "a.Do idl.operation"}
+	want := []string{"a.M idl.type", "a.M.N idl.type", "a.M.N idl.field.a", "a.M.N idl.fieldtype.a", "a.P idl.type", "a.P.Q idl.type",
+		"a.R idl.type", "a.R.Q idl.type", "a.S idl.type", "a.S.Do idl.operation", "a.I idl.type", "a.T idl.type", "a.T.I idl.type"}
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Fatalf("facts %q, want %q", got, want)
 	}
 	for i, f := range res.Facts {
-		if f.Entity == "a.N" && res.Joins.FactEntity[i] < 0 {
+		if f.Entity == "a.M.N" && res.Joins.FactEntity[i] < 0 {
 			t.Fatalf("%s is not joined to a symbol", f.Key)
 		}
 	}

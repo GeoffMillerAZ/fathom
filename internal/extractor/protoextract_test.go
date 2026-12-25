@@ -93,7 +93,7 @@ func TestProtoExtractor_Basic(t *testing.T) {
 	})
 
 	t.Run("rpc SayHello signature", func(t *testing.T) {
-		n, ok := byName["SayHello"]
+		n, ok := byName["Greeter.SayHello"]
 		if !ok {
 			t.Fatal("expected symbol SayHello")
 		}
@@ -110,7 +110,7 @@ func TestProtoExtractor_Basic(t *testing.T) {
 	})
 
 	t.Run("rpc SayGoodbye", func(t *testing.T) {
-		n, ok := byName["SayGoodbye"]
+		n, ok := byName["Greeter.SayGoodbye"]
 		if !ok {
 			t.Fatal("expected symbol SayGoodbye")
 		}

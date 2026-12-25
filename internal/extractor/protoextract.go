@@ -15,6 +15,9 @@ import (
 //   - KindProtoRPC    for each RPC method (Signature = "RequestType -> ReturnsType")
 //   - KindProtoEnum   for each enum definition
 //
+// A nested message or enum and an rpc are named by their enclosing names
+// (protoScopedName).
+//
 // Constructs the parser refuses and that declare nothing are blanked first
 // (blankProtoConstructs). Parsing is best-effort: on error the extractor returns whatever nodes were
 // collected before the failure, never a non-nil error.
@@ -65,7 +68,7 @@ func protoNodes(service, relPath string, src []byte, def *proto.Proto, reason st
 			nodes = append(nodes, core.SymbolNode{
 				Service:  service,
 				Package:  pkg,
-				Name:     m.Name,
+				Name:     protoScopedName(m),
 				Kind:     core.KindProtoMessage,
 				FilePath: relPath,
 				Line:     m.Position.Line,
@@ -89,7 +92,7 @@ func protoNodes(service, relPath string, src []byte, def *proto.Proto, reason st
 			nodes = append(nodes, core.SymbolNode{
 				Service:   service,
 				Package:   pkg,
-				Name:      r.Name,
+				Name:      protoScopedName(r),
 				Kind:      core.KindProtoRPC,
 				FilePath:  relPath,
 				Line:      r.Position.Line,
@@ -102,7 +105,7 @@ func protoNodes(service, relPath string, src []byte, def *proto.Proto, reason st
 			nodes = append(nodes, core.SymbolNode{
 				Service:  service,
 				Package:  pkg,
-				Name:     e.Name,
+				Name:     protoScopedName(e),
 				Kind:     core.KindProtoEnum,
 				FilePath: relPath,
 				Line:     e.Position.Line,
@@ -119,6 +122,43 @@ func protoNodes(service, relPath string, src []byte, def *proto.Proto, reason st
 		return nodes[i].Name < nodes[j].Name
 	})
 	return nodes, reason
+}
+
+// protoScopedName is the name a message, enum or rpc is keyed by: the names of
+// the messages, groups and service that enclose it, joined with dots, as in a
+// descriptor's full name without the package. An extend block is no scope, and
+// its own node keeps the written name.
+func protoScopedName(node proto.Visitee) string {
+	var name string
+	var parent proto.Visitee
+	switch n := node.(type) {
+	case *proto.Message:
+		if n.IsExtend {
+			return n.Name
+		}
+		name, parent = n.Name, n.Parent
+	case *proto.Enum:
+		name, parent = n.Name, n.Parent
+	case *proto.RPC:
+		name, parent = n.Name, n.Parent
+	}
+	for {
+		switch p := parent.(type) {
+		case *proto.Message:
+			if !p.IsExtend {
+				name = p.Name + "." + name
+			}
+			parent = p.Parent
+		case *proto.Group:
+			name, parent = p.Name+"."+name, p.Parent
+		case *proto.Oneof:
+			parent = p.Parent
+		case *proto.Service:
+			name, parent = p.Name+"."+name, p.Parent
+		default:
+			return name
+		}
+	}
 }
 
 // protoDeclEnds returns a lookup from the byte offset of a declaration's first
