@@ -436,13 +436,14 @@ func (res *Result) fillShellFileUses(src []byte) {
 }
 
 func (res *Result) fillMarkdownLinks(path string, src []byte) {
-	links, images := extractor.MarkdownLocalLinks(path, src)
-	res.MarkdownImages = images
+	links, anchors, images := extractor.MarkdownLocalLinks(path, src)
+	res.MarkdownAnchors, res.MarkdownImages = anchors, images
 	index := NewSourceIndex(src)
 	for _, l := range links {
 		if at, ok := index.Range(l.Start, l.End); ok {
 			res.MarkdownLinks = append(res.MarkdownLinks, MarkdownLink{
 				Range: at, Target: l.Target, Outside: l.Outside, Fragment: l.Fragment, TrailingSlash: l.Slash, Rooted: l.Rooted,
+				FragmentText: l.FragmentText, AnchorOnly: l.AnchorOnly,
 			})
 		}
 	}

@@ -33,7 +33,8 @@ func (l *Link) missingIfAbsent(byPath map[string][]FileResult, target string) {
 func GateMissingLinks(links []Link, files []FileResult) []Link {
 	var targets []string
 	for _, l := range links {
-		if l.Status == "missing" {
+		// A missing anchor names a file that was read, so no path rule explains it.
+		if l.Status == "missing" && l.Reason != reasonNoAnchor {
 			targets = append(targets, l.Target.Path)
 		}
 	}
@@ -76,7 +77,7 @@ func GateMissingLinks(links []Link, files []FileResult) []Link {
 	}
 	for i := range links {
 		l := &links[i]
-		if l.Status != "missing" {
+		if l.Status != "missing" || l.Reason == reasonNoAnchor {
 			continue
 		}
 		target := l.Target.Path

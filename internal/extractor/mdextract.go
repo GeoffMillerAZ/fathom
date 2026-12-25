@@ -8,6 +8,7 @@ import (
 	"path"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -405,6 +406,10 @@ type MarkdownLocalLink struct {
 	Start, End               int
 	Target                   string
 	Fragment, Outside, Slash bool
+	// FragmentText is the unescaped fragment. AnchorOnly marks a destination
+	// that is only a fragment: Target is then the file itself.
+	FragmentText string
+	AnchorOnly   bool
 	// Rooted marks a destination written with a leading slash.
 	Rooted bool
 }
@@ -434,8 +439,24 @@ func (r mdEndRecorder) CloseBlock(parent goldast.Node, block text.Reader, pc par
 }
 
 // MarkdownLocalLinks is every local link of one Markdown file in source
-// order, and the number of image destinations, which are not read.
-func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, int) {
+// order, the file's anchors (heading slugs and HTML id and a name values,
+// sorted, never nil), and the number of image destinations, which are not
+// read.
+func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, []string, int) {
+	links, headings, ids, images := mdLinksAndAnchors(relPath, src)
+	anchors := append(append([]string{}, headings...), ids...)
+	slices.Sort(anchors)
+	anchors = slices.Compact(anchors)
+	// A heading of punctuation alone has no anchor to link to.
+	if len(anchors) > 0 && anchors[0] == "" {
+		anchors = anchors[1:]
+	}
+	return links, anchors, images
+}
+
+// mdLinksAndAnchors reads the links, the heading slugs in document order and
+// the HTML ids of one parse.
+func mdLinksAndAnchors(relPath string, src []byte) (links []MarkdownLocalLink, headings, ids []string, images int) {
 	src = blankFrontMatter(src)
 	ends := map[goldast.Node]int{}
 	inline := parser.DefaultInlineParsers()
@@ -452,17 +473,17 @@ func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, int) {
 	).Parse(text.NewReader(src))
 
 	var out []MarkdownLocalLink
-	images := 0
+	slugs := mdSlugger{}
 	add := func(dest string, start, end int) {
 		if l, ok := markdownLocalTarget(relPath, dest); ok {
 			l.Start, l.End = start, end
 			out = append(out, l)
 		}
 	}
-	readHTML := func(segments *text.Segments) {
+	readHTML := func(segments []text.Segment) {
 		inComment := false
-		for i := 0; i < segments.Len(); i++ {
-			seg := segments.At(i)
+		var block []byte
+		for _, seg := range segments {
 			var masked []byte
 			masked, inComment = mdMaskComments(seg.Value(src), inComment)
 			images += len(mdHTMLImg.FindAll(masked, -1))
@@ -472,6 +493,15 @@ func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, int) {
 					from, to = m[4], m[5]
 				}
 				add(html.UnescapeString(string(masked[from:to])), seg.Start+m[0], seg.Start+m[1])
+			}
+			block = append(block, masked...)
+		}
+		// A tag may span lines, so ids are read from the whole block.
+		for _, re := range []*regexp.Regexp{mdHTMLID, mdHTMLName} {
+			for _, m := range re.FindAllSubmatch(block, -1) {
+				if id := html.UnescapeString(string(m[1]) + string(m[2]) + string(m[3])); id != "" {
+					ids = append(ids, id)
+				}
 			}
 		}
 	}
@@ -484,33 +514,93 @@ func MarkdownLocalLinks(relPath string, src []byte) ([]MarkdownLocalLink, int) {
 			images++
 		case *goldast.Link:
 			add(string(v.Destination), v.Pos(), ends[v])
+		case *goldast.Heading:
+			headings = append(headings, slugs.unique(mdSlug(mdRenderedText(v, src))))
 		case *goldast.HTMLBlock:
-			readHTML(v.Lines())
+			lines := v.Lines().Sliced(0, v.Lines().Len())
+			if v.HasClosure() {
+				lines = append(lines[:len(lines):len(lines)], v.ClosureLine)
+			}
+			readHTML(lines)
 		case *goldast.RawHTML:
-			readHTML(v.Segments)
+			readHTML(v.Segments.Sliced(0, v.Segments.Len()))
 		}
 		return goldast.WalkContinue, nil
 	}) //nolint:errcheck — the walker func returns no error
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Start < out[j].Start })
-	return out, images
+	return out, headings, ids, images
+}
+
+var (
+	mdHTMLID   = regexp.MustCompile("(?i)<[a-z][^<>]*?\\sid\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))")
+	mdHTMLName = regexp.MustCompile("(?i)<a\\s(?:[^<>]*?\\s)?name\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'=<>`]+))")
+)
+
+// mdRenderedText is a heading as a reader sees it: no image, no HTML tag,
+// entities decoded.
+func mdRenderedText(n goldast.Node, src []byte) string {
+	var b bytes.Buffer
+	if err := goldmark.DefaultRenderer().Render(&b, src, n); err != nil {
+		return ""
+	}
+	return strings.TrimSuffix(html.UnescapeString(mdInlineMarkup.ReplaceAllString(b.String(), "")), "\n")
+}
+
+// mdSlug is GitHub's heading slug before repeats are numbered: lower case,
+// with letters, marks, numbers, connectors and "-" kept and a space as "-".
+func mdSlug(heading string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.ReplaceAll(heading, "\u0130", "i\u0307")) {
+		switch {
+		case r == ' ' || r == '-':
+			b.WriteByte('-')
+		case unicode.In(r, unicode.L, unicode.M, unicode.N, unicode.Pc):
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// mdSlugger numbers repeats as github-slugger does: -1, -2, skipping a slug
+// already taken.
+type mdSlugger map[string]int
+
+func (s mdSlugger) unique(slug string) string {
+	out := slug
+	for {
+		if _, taken := s[out]; !taken {
+			break
+		}
+		s[slug]++
+		out = fmt.Sprintf("%s-%d", slug, s[slug])
+	}
+	s[out] = 0
+	return out
 }
 
 // markdownLocalTarget reads one destination. ok is false for a destination
-// with a scheme or a host, and for one that names no path (empty, or only a
-// fragment or query of the file itself).
+// with a scheme or a host, and for one that names neither a path nor a
+// fragment.
 func markdownLocalTarget(relPath, dest string) (MarkdownLocalLink, bool) {
 	var l MarkdownLocalLink
 	p := strings.TrimSpace(dest)
 	if strings.HasPrefix(p, "//") || mdScheme.MatchString(p) {
 		return l, false
 	}
-	p, _, l.Fragment = strings.Cut(p, "#")
+	p, fragment, hasFragment := strings.Cut(p, "#")
+	l.Fragment, l.FragmentText = hasFragment, fragment
+	if u, err := url.PathUnescape(fragment); err == nil {
+		l.FragmentText = u
+	}
+	// A text fragment directive quotes words of the page: it is never read.
+	l.FragmentText, _, _ = strings.Cut(l.FragmentText, ":~:")
 	p, _, _ = strings.Cut(p, "?")
 	if u, err := url.PathUnescape(p); err == nil {
 		p = u
 	}
 	if p == "" {
-		return l, false
+		l.Target, l.AnchorOnly = relPath, true
+		return l, l.FragmentText != ""
 	}
 	l.Slash = strings.HasSuffix(p, "/")
 	if l.Rooted = strings.HasPrefix(p, "/"); l.Rooted {
@@ -620,7 +710,7 @@ var mdExplicitID = regexp.MustCompile(`\s*\{(?:#([^}\s]+)|/\*\s*#([^\s*]+)\s*\*/
 // file's headings in document order; the first heading of a name wins a slug.
 func MarkdownHeadingSlugs(nodes []core.SymbolNode) map[string]string {
 	out := map[string]string{}
-	seen := map[string]int{}
+	seen := mdSlugger{}
 	for _, n := range nodes {
 		if n.Kind != core.KindDocChunk {
 			continue
@@ -632,21 +722,7 @@ func MarkdownHeadingSlugs(nodes []core.SymbolNode) map[string]string {
 			}
 			continue
 		}
-		var b strings.Builder
-		for _, r := range strings.ToLower(mdInlineMarkup.ReplaceAllString(mdLinkText.ReplaceAllString(n.Name, "$1"), "")) {
-			switch {
-			case r == ' ' || r == '-':
-				b.WriteByte('-')
-			case r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
-				b.WriteRune(r)
-			}
-		}
-		slug := b.String()
-		k := seen[slug]
-		seen[slug]++
-		if k > 0 {
-			slug = fmt.Sprintf("%s-%d", slug, k)
-		}
+		slug := seen.unique(mdSlug(mdInlineMarkup.ReplaceAllString(mdLinkText.ReplaceAllString(n.Name, "$1"), "")))
 		if _, dup := out[slug]; !dup {
 			out[slug] = n.Name
 		}

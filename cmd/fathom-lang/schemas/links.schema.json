@@ -34,10 +34,10 @@
         "strategy": { "type": "string", "minLength": 1 },
         "line": { "type": "integer", "minimum": 0 },
         "status": { "enum": ["linked", "candidate", "unmatched", "unknown", "missing"] },
-        "target": { "$ref": "#/$defs/Endpoint", "description": "The path a missing link looked for. It was read and holds nothing. Present only for a missing link." },
-        "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route"] },
+        "target": { "$ref": "#/$defs/Endpoint", "description": "The path a missing link looked for. It was read and holds nothing there. For an anchor edge the file was read and has no anchor named key. Present only for a missing link." },
+        "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route", "not-markdown", "line-anchor", "anchor-not-in-file"] },
         "range": { "$ref": "#/$defs/Range", "description": "The bytes of the whole link as written. Present for the markdown family." },
-        "fragment": { "type": "boolean", "description": "The destination had a fragment, whose text is not stated. markdown family only." },
+        "fragment": { "type": "boolean", "description": "The destination had a fragment. Its text is stated only as the key of the anchor edge. markdown family only." },
         "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Check" } },
         "operands": {
           "description": "LX-55b: the written local path operands the link's target was computed from, in the order the reader combines them (Compose build: context then dockerfile). Present only for Compose, GitHub Actions and Terraform module links with a local operand; no operand text is copied, a consumer reads the bytes at the range.",
@@ -61,7 +61,7 @@
         },
         {
           "required": ["status", "reason", "target"],
-          "properties": { "status": { "const": "missing" }, "reason": { "const": "target-not-in-tree" }, "to": { "type": "null" }, "checks": false }
+          "properties": { "status": { "const": "missing" }, "reason": { "enum": ["target-not-in-tree", "anchor-not-in-file"] }, "to": { "type": "null" }, "checks": false }
         }
       ]
     },

@@ -1,0 +1,6 @@
+[
+  {"subject": "this repository", "sha": "1b0ddc01fb889b821568b1f2cf2cc61b5700e992", "files": 2768, "headings": 11734, "differences": 0},
+  {"subject": "go-task/task", "sha": "8de77aa19d57a0640e9e7117d436d9639f37ba01", "files": 125, "headings": 1623, "differences": 0},
+  {"subject": "traefik/traefik", "sha": "b66bd2d9997f3e101644213552880acd6442bf78", "files": 198, "headings": 2116, "differences": 0},
+  {"subject": "kubernetes-sigs/kustomize", "sha": "5fcaa5b4464acc074e681066098c42adbfb3ef99", "files": 254, "headings": 1433, "differences": 0}
+]

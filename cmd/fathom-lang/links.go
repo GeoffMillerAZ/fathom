@@ -27,6 +27,8 @@ type linkChildResult struct {
 	lang.Result
 	MarkdownLinks  []lang.MarkdownLink `json:"markdown_links,omitempty"`
 	MarkdownImages int                 `json:"markdown_images,omitempty"`
+	// MarkdownAnchors keeps an empty list apart from nil, which is unread.
+	MarkdownAnchors []string `json:"markdown_anchors"`
 	// Joins is sent only when it holds body token counts, which the rename
 	// trace of treedelta reads.
 	Joins *lang.Joins `json:"joins,omitempty"`
@@ -36,7 +38,7 @@ func linkChildEntry(path string, r *lang.Result) entry[*linkChildResult] {
 	if r == nil {
 		return entry[*linkChildResult]{Path: path}
 	}
-	sent := &linkChildResult{Result: *r, MarkdownLinks: r.MarkdownLinks, MarkdownImages: r.MarkdownImages}
+	sent := &linkChildResult{Result: *r, MarkdownLinks: r.MarkdownLinks, MarkdownImages: r.MarkdownImages, MarkdownAnchors: r.MarkdownAnchors}
 	if r.Joins != nil && len(r.Joins.BodyTokenCounts) > 0 {
 		sent.Joins = r.Joins
 	}
@@ -49,6 +51,7 @@ func (e *linkChildResult) result() *lang.Result {
 	}
 	r := e.Result
 	r.MarkdownLinks, r.MarkdownImages, r.Joins = e.MarkdownLinks, e.MarkdownImages, e.Joins
+	r.MarkdownAnchors = e.MarkdownAnchors
 	return &r
 }
 

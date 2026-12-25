@@ -131,6 +131,10 @@ type Result struct {
 	// crossed a process as JSON has lost both.
 	MarkdownLinks  []MarkdownLink `json:"-"`
 	MarkdownImages int            `json:"-"`
+	// MarkdownAnchors is every anchor of a Markdown file, sorted: heading
+	// slugs and HTML id and a name values. Nil when the file was not read as
+	// Markdown. It is not serialized.
+	MarkdownAnchors []string `json:"-"`
 }
 
 // Structure is what a structure check found. It is never empty.
@@ -146,7 +150,9 @@ type Structure struct {
 
 // MarkdownLink is one local Markdown link. Target is repository-relative and
 // unescaped, "" when Outside: the destination leaves the repository.
-// Fragment reports a fragment without its text, and TrailingSlash a written
+// Fragment reports a fragment and FragmentText is its unescaped text.
+// AnchorOnly marks a destination that is only a fragment, whose Target is the
+// file itself. TrailingSlash reports a written
 // trailing slash, which names a directory, and Rooted a written leading
 // slash.
 type MarkdownLink struct {
@@ -156,6 +162,8 @@ type MarkdownLink struct {
 	Fragment      bool        `json:"fragment,omitempty"`
 	TrailingSlash bool        `json:"trailing_slash,omitempty"`
 	Rooted        bool        `json:"rooted,omitempty"`
+	FragmentText  string      `json:"fragment_text,omitempty"`
+	AnchorOnly    bool        `json:"anchor_only,omitempty"`
 }
 
 // SyntaxError is a parser observation with 1-based positions. A zero

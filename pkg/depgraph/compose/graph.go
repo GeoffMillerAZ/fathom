@@ -478,6 +478,10 @@ func (b *Graph) addDeps(files []deps.FileDeps) {
 
 func (b *Graph) addLinks(links []view.Link) {
 	for _, l := range links {
+		// An anchor repeats the file link beside it, or stays in one file.
+		if l.Family == "markdown" && l.Edge == "anchor" {
+			continue
+		}
 		from := b.addFile(l.From.Path)
 		switch {
 		case l.Status == "linked" && l.To != nil:

@@ -69,8 +69,11 @@ func boundarySARIF(rules []boundaries.Result) []export.Result {
 func linksSARIF(links []view.Link, unread []linksSkip) []export.Result {
 	var out []export.Result
 	for _, l := range links {
-		out = append(out, sarifResult("broken-link/"+l.Family, l.From.Path,
-			fmt.Sprintf("%s: %s is not in the tree", l.Edge, l.Target.Path), l.Line))
+		message := fmt.Sprintf("%s: %s is not in the tree", l.Edge, l.Target.Path)
+		if l.Target.Key != "" && l.Edge == "anchor" {
+			message = fmt.Sprintf("%s: %s has no anchor %s", l.Edge, l.Target.Path, l.Target.Key)
+		}
+		out = append(out, sarifResult("broken-link/"+l.Family, l.From.Path, message, l.Line))
 	}
 	for _, s := range unread {
 		message := "not read: " + s.Reason
