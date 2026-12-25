@@ -109,6 +109,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: "bash", joinTree: shellLinks},
 	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
+	{family: cssFamily, joinTree: cssVarLinks},
 	{family: "docker-compose", join: composeLinks},
 	{family: "github-actions", join: githubActionsLinks},
 	{family: goTemplateFamily, joinTree: goTemplateLinks},

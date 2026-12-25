@@ -16,6 +16,8 @@ type markupElement struct {
 	Line  int
 	// Body is the content of a style or script element.
 	Body []byte
+	// BodyLine is the line Body starts on.
+	BodyLine int
 	// InTemplate reports an element of a template's own document.
 	InTemplate bool
 }
@@ -46,7 +48,10 @@ func readMarkup(src []byte) []markupElement {
 		switch kind {
 		case html.TextToken:
 			if body >= 0 {
-				out[body].Body = bytes.Clone(z.Text())
+				if out[body].Body == nil {
+					out[body].BodyLine = at
+				}
+				out[body].Body = append(out[body].Body, z.Text()...)
 			}
 		case html.StartTagToken, html.SelfClosingTagToken:
 			name, more := z.TagName()
@@ -64,7 +69,9 @@ func readMarkup(src []byte) []markupElement {
 			// have no raw text.
 			if e.Tag == "noscript" || foreign > 0 {
 				z.NextIsNotRawText()
-			} else if e.Tag == "script" || e.Tag == "style" {
+			}
+			// Foreign text is read as tokens, and a CDATA section is text.
+			if e.Tag == "script" || e.Tag == "style" {
 				body = len(out) - 1
 			}
 			switch {
@@ -73,6 +80,7 @@ func readMarkup(src []byte) []markupElement {
 			case (e.Tag == "svg" || e.Tag == "math") && kind == html.StartTagToken:
 				foreign++
 			}
+			z.AllowCDATA(foreign > 0)
 			continue
 		case html.EndTagToken:
 			name, _ := z.TagName()
@@ -82,6 +90,7 @@ func readMarkup(src []byte) []markupElement {
 			case "svg", "math":
 				foreign = max(foreign-1, 0)
 			}
+			z.AllowCDATA(foreign > 0)
 		}
 		body = -1
 	}

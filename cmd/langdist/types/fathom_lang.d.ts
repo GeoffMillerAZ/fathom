@@ -2225,7 +2225,7 @@ export interface Links_Endpoint {
   "path": string;
 }
 
-// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
+// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined","property-not-defined"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
 export interface Links_Link {
   "checks"?: Links_Check[];
   "edge": string;
@@ -2235,7 +2235,7 @@ export interface Links_Link {
   "line": number;
   "operands"?: Links_Operand[];
   "range"?: Links_Range;
-  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error" | "runtime-path" | "site-route" | "not-markdown" | "line-anchor" | "anchor-not-in-file" | "template-set-not-read" | "template-not-defined" | "receiver-not-traced" | "computed-name" | "computed-pattern" | "computed-file-system" | "working-directory-not-known" | "pattern-matches-directory" | "bad-pattern";
+  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error" | "runtime-path" | "site-route" | "not-markdown" | "line-anchor" | "anchor-not-in-file" | "template-set-not-read" | "template-not-defined" | "receiver-not-traced" | "computed-name" | "computed-pattern" | "computed-file-system" | "working-directory-not-known" | "pattern-matches-directory" | "bad-pattern" | "property-not-defined" | "fallback" | "computed-property" | "outside-sheet" | "unread-style-source" | "escaped-name" | "too-many-definitions" | "template-action";
   "status": "linked" | "candidate" | "unmatched" | "unknown" | "missing";
   "strategy": string;
   "target"?: Links_Endpoint;

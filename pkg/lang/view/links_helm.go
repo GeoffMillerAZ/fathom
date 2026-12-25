@@ -20,11 +20,11 @@ const (
 
 // NeedsSource reports whether Links reads the bytes of the file at name, so
 // its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
-// .gitignore, .gitmodules, Go templates, Go files, HTML pages and each file that may hold a Kubernetes List do.
+// .gitignore, .gitmodules, Go templates, Go files, HTML pages, CSS files, scripts, SVG files and each file that may hold a Kubernetes List do.
 // Without the bytes, the selector of a Service inside a List has no row.
 func NeedsSource(name string) bool {
 	base := path.Base(name)
-	return helmTemplate(name) || k8sManifestName(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules" || goTemplateExt(name) || path.Ext(name) == ".go" || htmlPage(name)
+	return helmTemplate(name) || k8sManifestName(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules" || goTemplateExt(name) || path.Ext(name) == ".go" || htmlPage(name) || cssSheet(name) || cssScript(name) || cssMarkup(name)
 }
 
 func helmTemplate(name string) bool {

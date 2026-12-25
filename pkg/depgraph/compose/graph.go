@@ -490,7 +490,7 @@ func (b *Graph) addLinks(links []view.Link) {
 		switch {
 		case l.Status == "linked" && l.To != nil:
 			b.arc(from, b.fileRef(l.To.Path), "links", l.Line, l.Family+"/"+l.Edge)
-		case l.Status != "linked":
+		case l.Status != "linked" && l.Status != "missing":
 			b.stop(from, "link-unknown", l.Line, l.Reason)
 		}
 	}
