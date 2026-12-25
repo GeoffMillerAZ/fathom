@@ -35,7 +35,7 @@ func gitReason(err error) string {
 		return "git-limit"
 	case errors.Is(err, gittree.ErrNotFound):
 		return "git-not-found"
-	case errors.Is(err, gittree.ErrUnsupported):
+	case errors.Is(err, gittree.ErrUnsupported), errors.Is(err, gittree.ErrShallow), errors.Is(err, gittree.ErrReplaced):
 		return "git-unsupported"
 	}
 	return "unreadable"

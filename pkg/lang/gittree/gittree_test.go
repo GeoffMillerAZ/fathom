@@ -195,13 +195,13 @@ func TestGitTreeResolvesRevisions(t *testing.T) {
 	tag := r.object("tag", []byte("object "+commit+"\ntype commit\ntag v1\n\nm\n"))
 	r.write("refs/heads/main", []byte(commit+"\n"))
 	r.write("packed-refs", []byte("# pack-refs with: peeled\n"+tag+" refs/tags/v1\n^"+commit+"\n"))
-	for _, rev := range []string{"HEAD", "main", "refs/heads/main", "v1", "refs/tags/v1", commit, tag, tree} {
+	for _, rev := range []string{"HEAD", "main", "refs/heads/main", "v1", "refs/tags/v1", commit, commit[:8], "HEAD~0", tag, tree} {
 		got, err := OpenGitTree(r.dir, rev, Limits{})
 		if err != nil || got.TreeID() != tree {
 			t.Errorf("%s: %v", rev, err)
 		}
 	}
-	for _, rev := range []string{"", "nope", commit[:8], "HEAD~1", "../HEAD", blob} {
+	for _, rev := range []string{"", "nope", commit[:6], "HEAD~1", "../HEAD", blob} {
 		if _, err := OpenGitTree(r.dir, rev, Limits{}); err == nil {
 			t.Errorf("%q opened", rev)
 		}

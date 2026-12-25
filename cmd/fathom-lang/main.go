@@ -23,6 +23,7 @@
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
 //	    [-deadline DURATION] [-max-memory SIZE]
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] [-catalog FILE] OLD NEW
+//	fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] -git DIR OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
@@ -124,6 +125,7 @@ const usage = `usage:
   fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
   fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] [-catalog FILE] OLD NEW
   fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] -git DIR OLD NEW   (provisional)
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name]
                       [-deps-kinds LIST] [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE]
                       [-any-build] PATH[#KEY]...
@@ -272,6 +274,10 @@ fathom-lang sbom (provisional) exports observed inventory inputs and directly im
 packages as CycloneDX 1.6 with source lines and coverage.
 With -crypto (provisional) it adds a component per cryptography algorithm and key size the covered packages name.
 With -sarif (provisional) review and boundaries print SARIF 2.1.0, what they could not decide as kind "open".
+With -git DIR (provisional) review reads OLD and NEW as revisions of the repository DIR, in the forms
+treedelta -git takes. It takes no -base, -diff or -graph. git stash create prints an id that reviews
+uncommitted tracked changes, as in review -git . HEAD ID. Untracked files are not in that commit, so they
+are not reviewed.
 With -base DIR -diff FILE (provisional) review applies a unified diff to DIR in memory and reviews the result, so a
 patch is checked before it touches the tree. Nothing is written. A hunk applies only at its stated line with its
 exact context. A refused diff is refused whole: header.refused.new reads patch- and a reason (context-mismatch,
@@ -329,7 +335,9 @@ with the root .git entry left out. A root with a refusal, residual or other skip
 unknown with its reason in place of a digest.
 With -git DIR (provisional) OLD and NEW are revisions of the repository DIR, and each side also carries git_tree,
 its verified git tree id. extract -git DIR -rev REV (provisional) reads PATH from that tree and adds "tree" with
-the digest and git_tree. REV is HEAD, a ref name or a full object id. No git binary runs. A symlink or submodule
+the digest and git_tree. REV is HEAD, a ref name, a full object id or a unique short id of 7 or more
+digits, each of which may be followed by ~N for the Nth first parent. treedelta takes the same forms.
+No git binary runs. A symlink or submodule
 is never read as a file, so a submodule withholds the digest. -git takes no -root and no -rows.
 fathom-lang annotate (provisional) reads PATH:LINE[:TEXT] records on stdin and emits one JSON line per record.
 It attaches an enclosing symbol to a uniquely parsed hit on a witnessed file under -root. Unresolved records

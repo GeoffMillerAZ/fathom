@@ -56,7 +56,7 @@ type Limits struct {
 	MaxObjectBytes int64 // one object or delta, default 64 MiB
 	MaxDeltaDepth  int   // deltas applied to rebuild one object, default 4095
 	MaxEntries     int   // files and directories of the tree, default 200000
-	MaxCommits     int   // commits of one ListFirstParents range, default 100000
+	MaxCommits     int   // commits of one ListFirstParents range or one ~N, default 100000
 }
     Limits bound what one Tree reads. Zero takes the default.
 
@@ -68,8 +68,10 @@ type Tree struct {
 func OpenGitTree(dir, rev string, limits Limits) (*Tree, error)
     OpenGitTree opens the tree of rev in the repository at dir: a checkout,
     a linked worktree, a bare repository or a .git directory. rev is HEAD,
-    a ref name or a full object id of a commit, tag or tree. Every tree below it
-    is read and verified now. A blob is read and verified when it is opened.
+    a ref name or a full object id of a commit, tag or tree, or a short id of
+    seven or more digits that one object has. A commit may be followed by ~N,
+    its Nth first parent. Every tree below it is read and verified now. A blob
+    is read and verified when it is opened.
 
 func (t *Tree) Lstat(name string) (fs.FileInfo, error)
     Lstat describes the entry at name, never through a symlink. It fails when

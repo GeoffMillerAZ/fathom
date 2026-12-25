@@ -11,8 +11,8 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// reviewSource is the NEW side of a review: a directory, or base with a diff
-// applied in memory. refused is why there is no NEW side.
+// reviewSource is one side of a review: a directory, a git tree, or base with a
+// diff applied in memory. refused is why there is no such side.
 type reviewSource struct {
 	dir     string
 	fsys    fs.FS
@@ -47,20 +47,34 @@ func (s reviewSource) close() {
 	}
 }
 
-// unknown is the provenance reason of a NEW side that was never built.
+// gitSource is the tree of a revision of the repository at dir.
+func gitSource(dir, rev string) reviewSource {
+	side := openGitSide(dir)(rev)
+	return reviewSource{fsys: side.fsys, refused: side.refused}
+}
+
+// open opens the side: its tree, or else its directory. The caller closes it.
+func (s reviewSource) open() comparedTree {
+	if s.fsys != nil {
+		return comparedTree{fsys: s.fsys}
+	}
+	return openDirSide(s.dir)
+}
+
+// unknown is the provenance reason of a side that was never built.
 func (s reviewSource) unknown() string { return s.refused }
 
-// delta compares the OLD directory with the NEW side.
-func (s reviewSource) delta(ctx context.Context, oldPath string) view.DeltaResult {
+// delta compares the OLD side with this NEW side.
+func (s reviewSource) delta(ctx context.Context, old reviewSource) view.DeltaResult {
 	if s.fsys == nil {
-		return treeDelta(ctx, oldPath, s.dir, true, 0)
+		return treeDelta(ctx, old.dir, s.dir, true, 0)
 	}
-	root, reason := openDeltaRoot(oldPath)
-	if reason != "" {
-		return view.RefusedRoot("old", reason)
+	side := old.open()
+	if side.refused != "" {
+		return view.RefusedRoot("old", side.refused)
 	}
-	defer root.Close()
-	return view.TreeDelta(ctx, root.FS(), s.fsys, treeDeltaOptions(treeLimits(ctx), true, 0))
+	defer side.close()
+	return view.TreeDelta(ctx, side.fsys, s.fsys, treeDeltaOptions(treeLimits(ctx), true, 0))
 }
 
 // readPatchFile reads the diff, one byte past the limit so PatchTree refuses

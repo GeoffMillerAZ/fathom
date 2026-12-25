@@ -53,17 +53,9 @@ func (s *store) firstParents(oldRev, newRev string) (*Chain, error) {
 	if err := s.replaced(); err != nil {
 		return nil, err
 	}
-	shallow := map[oid]bool{}
-	b, err := readFile(filepath.Join(s.common, "shallow"), maxIndexBytes)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	shallow, err := s.shallow()
+	if err != nil {
 		return nil, err
-	}
-	for _, line := range strings.Fields(string(b)) {
-		id, ok := parseOID(line)
-		if !ok {
-			return nil, fmt.Errorf("shallow file: %w", ErrCorrupt)
-		}
-		shallow[id] = true
 	}
 	cur, content, err := s.commit(newRev)
 	if err != nil {
@@ -112,9 +104,26 @@ func (s *store) firstParents(oldRev, newRev string) (*Chain, error) {
 	return c, nil
 }
 
+// shallow is the commits at the boundary of a shallow repository.
+func (s *store) shallow() (map[oid]bool, error) {
+	shallow := map[oid]bool{}
+	b, err := readFile(filepath.Join(s.common, "shallow"), maxIndexBytes)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	for _, line := range strings.Fields(string(b)) {
+		id, ok := parseOID(line)
+		if !ok {
+			return nil, fmt.Errorf("shallow file: %w", ErrCorrupt)
+		}
+		shallow[id] = true
+	}
+	return shallow, nil
+}
+
 // commit resolves rev, peels tags and returns the commit and its bytes.
 func (s *store) commit(rev string) (oid, []byte, error) {
-	id, err := s.resolve(rev)
+	id, err := openGitRevision(s, rev)
 	if err != nil {
 		return id, nil, err
 	}

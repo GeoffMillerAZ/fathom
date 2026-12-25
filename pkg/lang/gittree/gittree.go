@@ -42,7 +42,7 @@ type Limits struct {
 	MaxObjectBytes int64 // one object or delta, default 64 MiB
 	MaxDeltaDepth  int   // deltas applied to rebuild one object, default 4095
 	MaxEntries     int   // files and directories of the tree, default 200000
-	MaxCommits     int   // commits of one ListFirstParents range, default 100000
+	MaxCommits     int   // commits of one ListFirstParents range or one ~N, default 100000
 }
 
 func (l Limits) withDefaults() (Limits, error) {
@@ -93,8 +93,9 @@ var (
 
 // OpenGitTree opens the tree of rev in the repository at dir: a checkout, a
 // linked worktree, a bare repository or a .git directory. rev is HEAD, a ref
-// name or a full object id of a commit, tag or tree. Every tree below it is
-// read and verified now. A blob is read and verified when it is opened.
+// name or a full object id of a commit, tag or tree, or a short id of seven
+// or more digits that one object has. A commit may be followed by ~N, its
+// Nth first parent. Every tree below it is read and verified now. A blob is read and verified when it is opened.
 func OpenGitTree(dir, rev string, limits Limits) (*Tree, error) {
 	limits, err := limits.withDefaults()
 	if err != nil {

@@ -32,9 +32,9 @@ type reviewReport struct {
 
 var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
 
-// cmdLangReview composes the review of two directory trees from the treedelta,
-// delta, inventory, resource and fileclass views. It reads no version
-// control, no network and no store, and runs no tool. File reads run in the
+// cmdLangReview composes the review of two directory trees, or with -git two
+// revisions of one repository, from the treedelta, delta, inventory, resource
+// and fileclass views. It reads no network and no store, and runs no tool. File reads run in the
 // supervised child links and inventory use, with the same memory ceiling,
 // tree deadline and tree limits.
 func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
@@ -49,6 +49,7 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	diff := flags.String("diff", "", "unified diff file applied to -base in memory; nothing is written (provisional)")
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of OLD and NEW (provisional)")
 	catalogPath := flags.String("catalog", "", "CloudFormation catalog (catalog import -region) for replacement forecasts in hazards (provisional)")
+	gitDir := flags.String("git", "", "repository holding OLD and NEW as revisions (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -62,6 +63,8 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	}
 	patched := *base != "" || *diff != ""
 	switch {
+	case *gitDir != "" && (patched || *graph):
+		return usageError{errors.New("review -git takes OLD and NEW revisions, without -base, -diff or -graph")}
 	case *graph && (patched || *sarif):
 		return usageError{errors.New("review -graph takes OLD and NEW and prints JSON, without -sarif, -base or -diff")}
 	case patched && (*base == "" || *diff == "" || flags.NArg() != 0):
@@ -89,14 +92,17 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	ctx, stop := supervisedInterrupt(ctx)
 	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	newSource := reviewSource{dir: newPath}
+	oldSource, newSource := reviewSource{dir: oldPath}, reviewSource{dir: newPath}
 	var refusal *view.PatchRefusal
-	if patched {
+	switch {
+	case patched:
 		newSource = patchSource(oldPath, patch)
 		refusal = newSource.refusal
+	case *gitDir != "":
+		oldSource, newSource = gitSource(*gitDir, oldPath), gitSource(*gitDir, newPath)
 	}
 	defer newSource.close()
-	in2, testContext, err := reviewFrom(ctx, oldPath, newSource, *oldLabel, *newLabel, memory)
+	in2, testContext, err := reviewFrom(ctx, oldSource, newSource, *oldLabel, *newLabel, memory)
 	var doc view.ReviewDoc
 	var graphed *change.Graph
 	switch {
@@ -115,11 +121,11 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	}
 	var semver []change.SurfaceChange
 	if err == nil && !*sarif {
-		semver, err = reviewSemver(ctx, oldPath, newSource, in2)
+		semver, err = reviewSemver(ctx, oldSource, newSource, in2)
 	}
 	var header *provenance
 	if err == nil {
-		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldPath},
+		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldSource.dir, fsys: oldSource.fsys, unknown: oldSource.unknown()},
 			provenanceSource{name: "new", dir: newSource.dir, fsys: newSource.fsys, unknown: newSource.unknown()})
 	}
 	// stop cancels ctx, so read whether the run was interrupted first.
@@ -162,31 +168,27 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 
 // reviewSemver reads the semver candidates of the changed Go packages. A
 // refused root reads none, as its other sections do.
-func reviewSemver(ctx context.Context, oldPath string, newSource reviewSource, in view.ReviewInput) ([]change.SurfaceChange, error) {
+func reviewSemver(ctx context.Context, oldSource, newSource reviewSource, in view.ReviewInput) ([]change.SurfaceChange, error) {
 	none := []change.SurfaceChange{}
 	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
 		return none, nil
 	}
-	oldRoot, reason := openDeltaRoot(oldPath)
-	if reason != "" {
+	oldSide := oldSource.open()
+	if oldSide.refused != "" {
 		return none, nil
 	}
-	defer oldRoot.Close()
-	newFS := newSource.fsys
-	if newFS == nil {
-		newRoot, reason := openDeltaRoot(newSource.dir)
-		if reason != "" {
-			return none, nil
-		}
-		defer newRoot.Close()
-		newFS = newRoot.FS()
+	defer oldSide.close()
+	newSide := newSource.open()
+	if newSide.refused != "" {
+		return none, nil
 	}
+	defer newSide.close()
 	reader, err := lang.New()
 	if err != nil {
 		return nil, err
 	}
 	defer reader.Close()
-	return change.ReadSurface(ctx, reader, oldRoot.FS(), newFS, in), nil
+	return change.ReadSurface(ctx, reader, oldSide.fsys, newSide.fsys, in), nil
 }
 
 // reviewGraph joins the review with the diff of the two roots' graphs.
@@ -366,7 +368,7 @@ func reviewKilledReason(why string) string {
 }
 
 func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, memory uint64) (view.ReviewDoc, error) {
-	in, testContext, err := reviewFrom(ctx, oldPath, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
+	in, testContext, err := reviewFrom(ctx, reviewSource{dir: oldPath}, reviewSource{dir: newPath}, oldLabel, newLabel, memory)
 	if err != nil {
 		return view.ReviewDoc{}, err
 	}
@@ -377,8 +379,8 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 	return doc, nil
 }
 
-// reviewFrom reviews the OLD directory against the NEW side.
-func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewInput, []view.TestSource, error) {
+// reviewFrom reviews the OLD side against the NEW side.
+func reviewFrom(ctx context.Context, oldSource, newSource reviewSource, oldLabel, newLabel string, memory uint64) (view.ReviewInput, []view.TestSource, error) {
 	if memory == 0 {
 		var err error
 		if memory, err = parseSize(defaultMaxMemory); err != nil {
@@ -388,26 +390,26 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 	refused := func(side, reason string) (view.ReviewInput, []view.TestSource, error) {
 		return view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: view.RefusedRoot(side, reason)}, nil, nil
 	}
+	if oldSource.refused != "" {
+		return refused("old", oldSource.refused)
+	}
 	if newSource.refused != "" {
 		return refused("new", newSource.refused)
 	}
-	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: newSource.delta(ctx, oldPath)}
+	in := view.ReviewInput{OldLabel: oldLabel, NewLabel: newLabel, Delta: newSource.delta(ctx, oldSource)}
 	if in.Delta.Old.Refused != "" || in.Delta.New.Refused != "" {
 		return in, nil, nil
 	}
-	oldRoot, reason := openDeltaRoot(oldPath)
-	if reason != "" {
-		return refused("old", reason)
+	oldTree := oldSource.open()
+	if oldTree.refused != "" {
+		return refused("old", oldTree.refused)
 	}
-	defer oldRoot.Close()
-	newRoot, newFS := (*os.Root)(nil), newSource.fsys
-	if newFS == nil {
-		if newRoot, reason = openDeltaRoot(newSource.dir); reason != "" {
-			return refused("new", reason)
-		}
-		defer newRoot.Close()
-		newFS = newRoot.FS()
+	defer oldTree.close()
+	newTree := newSource.open()
+	if newTree.refused != "" {
+		return refused("new", newTree.refused)
 	}
+	defer newTree.close()
 	depsReader, err := deps.New()
 	if err != nil {
 		return view.ReviewInput{}, nil, err
@@ -431,8 +433,8 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 		},
 	}
 	defer sup.kill()
-	oldSide := newReviewTree(ctx, oldRoot, oldRoot.FS(), in.Delta.Old, &sup)
-	newSide := newReviewTree(ctx, newRoot, newFS, in.Delta.New, &sup)
+	oldSide := newReviewTree(ctx, oldTree.root, oldTree.fsys, in.Delta.Old, &sup)
+	newSide := newReviewTree(ctx, newTree.root, newTree.fsys, in.Delta.New, &sup)
 	for _, e := range in.Delta.Entries {
 		oldSide.list(e.Path, e.Old != nil)
 		newSide.list(e.Path, e.New != nil)
@@ -458,8 +460,8 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 			Old: oldSide.read(m.From, m.Identity.Kind), New: newSide.read(m.To, m.Identity.Kind)})
 	}
 	testContext := reviewTestContext(oldSide, newSide, in.Delta)
-	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldRoot.FS(), measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
-	in.DepsErr.New = readReviewDeps(ctx, depsReader, newFS, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
+	in.DepsErr.Old = readReviewDeps(ctx, depsReader, oldTree.fsys, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.Old })
+	in.DepsErr.New = readReviewDeps(ctx, depsReader, newTree.fsys, measured, in.Files, func(f view.ReviewFile) *view.ReviewRead { return f.New })
 	// E3's second readings are optional work: they run after every incumbent
 	// read, so a deadline they reach stops E3 alone (N43e-D6) and is reported
 	// as that side's E3 failure.
@@ -585,7 +587,7 @@ func reviewCheck(o *checkObservation) *view.ReviewCheck {
 // child, under the tree limits links uses.
 type reviewTree struct {
 	ctx      context.Context
-	root     *os.Root // nil for a patched tree
+	root     *os.Root // nil for a patched or git tree
 	fsys     fs.FS
 	sup      *supervisor[*reviewChildResult]
 	budget   linkByteBudget

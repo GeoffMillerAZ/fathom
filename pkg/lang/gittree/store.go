@@ -577,7 +577,7 @@ func (s *store) apply(base, delta []byte) ([]byte, error) {
 // treeOf resolves rev to a tree, peeling tags and commits. Each object on the
 // way is verified.
 func (s *store) treeOf(rev string) (oid, []byte, error) {
-	id, err := s.resolve(rev)
+	id, err := openGitRevision(s, rev)
 	if err != nil {
 		return id, nil, err
 	}
