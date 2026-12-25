@@ -537,8 +537,18 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Equal fingerprints never met different bash functions, and layout and comment edits keep the fingerprint. A function the token reader cannot read has none.",
+        "scope": "Functions only: 7645 edited pairs of functions from three public shell projects, judged by bash 5.3 declare -f.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md"
+          },
+          {
+            "path": "internal/extractor/bashedited_test.go",
+            "test": "TestBashFingerprintOnEditedScripts"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -5637,6 +5647,11 @@
       }
     ],
     "bash": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md",
+        "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."
+      },
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-platform/lp2-150-shell-deps.md",

@@ -558,6 +558,22 @@
       ]
     },
     {
+      "dialects": ["bash"],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Equal fingerprints never met different bash functions, and layout and comment edits keep the fingerprint. A function the token reader cannot read has none.",
+      "scope": "Functions only: 7645 edited pairs of functions from three public shell projects, judged by bash 5.3 declare -f.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md"
+        },
+        {
+          "path": "internal/extractor/bashedited_test.go",
+          "test": "TestBashFingerprintOnEditedScripts"
+        }
+      ]
+    },
+    {
       "dialects": [
         "go"
       ],
@@ -2885,6 +2901,7 @@
     {"view": "cycles", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
     {"view": "paths", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
     {"view": "needs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Needs has no CUE reading.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "bash", "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md", "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."},
     {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {
       "view": "delta",

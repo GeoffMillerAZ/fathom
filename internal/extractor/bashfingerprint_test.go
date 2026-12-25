@@ -29,7 +29,14 @@ func bashPrint(t *testing.T, e *TSExtractor, src string) NodeFingerprint {
 // prints differently never share a fingerprint. Every pair it prints the same
 // here is layout only, so those must share one.
 func TestBashFingerprintAgreesWithBash(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("testdata", "bash-fingerprint", "pairs.json"))
+	replayBashPairs(t, filepath.Join("testdata", "bash-fingerprint", "pairs.json"))
+}
+
+// replayBashPairs fingerprints both sides of each recorded pair and returns the
+// pair names.
+func replayBashPairs(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +52,9 @@ func TestBashFingerprintAgreesWithBash(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var names []string
 	for _, pair := range pairs {
+		names = append(names, pair.Name)
 		t.Run(pair.Name, func(t *testing.T) {
 			a, b := bashPrint(t, e, pair.A), bashPrint(t, e, pair.B)
 			if withheld := a.Body == "" || b.Body == ""; withheld || pair.Withheld {
@@ -60,6 +69,7 @@ func TestBashFingerprintAgreesWithBash(t *testing.T) {
 			}
 		})
 	}
+	return names
 }
 
 func TestBashFingerprintWithholds(t *testing.T) {

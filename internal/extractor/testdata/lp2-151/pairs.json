@@ -1,0 +1,116 @@
+[
+ {
+  "name": "reindent",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n\tlocal a=$1 # the input\n\techo \"$a\" one; echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "spaces",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  echo \"$a\" one;    echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "blank-line",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n\n  echo \"$a\" one; echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "join",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo \"$x\"; b && c\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "split",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  echo \"$a\" one\n  echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "continuation",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  echo \"$a\" \\\n    one; echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "comment-line",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  # note \"x\" ${y} )\n  echo \"$a\" one; echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "comment-tail",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two # note 'x\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "comment-remove",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1\n  echo \"$a\" one; echo two\n}",
+  "bash_identical": true
+ },
+ {
+  "name": "word",
+  "a": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo two\n}",
+  "b": "f() {\n  local a=$1 # the input\n  echo \"$a\" one; echo twox\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "swap",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  b && c\n  echo \"$x\"\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "quote-add",
+  "a": "f() {\n  echo $x\n}",
+  "b": "f() {\n  echo \"$x\"\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "quote-drop",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo $x\n  b && c\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "quote-kind",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo '$x'\n  b && c\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "quote-blank",
+  "a": "f() {\n  echo \"a b\"\n}",
+  "b": "f() {\n  echo \"a  b\"\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "operator",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo \"$x\"\n  b || c\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "separator",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo; \"$x\"\n  b && c\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "line-break",
+  "a": "f() {\n  echo \"$x\"\n  b && c\n}",
+  "b": "f() {\n  echo\n  \"$x\"\n  b && c\n}",
+  "bash_identical": false
+ },
+ {
+  "name": "heredoc",
+  "a": "f() {\n  cat <<E\none\nE\n}",
+  "b": "f() {\n  cat <<E\n  one\nE\n}",
+  "bash_identical": false
+ }
+]
