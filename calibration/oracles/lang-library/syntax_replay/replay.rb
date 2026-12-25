@@ -11,13 +11,18 @@
 # JUDGE is a command line. It takes files as trailing arguments and prints one
 # line of accepted, rejected or other for each, in order. It must not run them.
 # Verdicts are saved in WORK batch by batch, so a second start goes on from there.
+#
+# OBSERVED=1 is for dialects the check names by path or content: each case keeps
+# its path, and only files of at most 200 KiB whose original, copied alone, the
+# check reads as DIALECT are sampled. SAMPLE sets the sample for a trial.
 require 'json'
 require 'digest'
 require 'fileutils'
 require 'open3'
 require 'shellwords'
 
-SAMPLE = 256
+SAMPLE = Integer(ENV.fetch('SAMPLE', 256))
+MAX_OBSERVED = 200 * 1024
 PROCESSES = 3
 BATCH = 40
 
@@ -93,6 +98,21 @@ files = roots.sort.flat_map do |root|
   Dir.glob(glob, File::FNM_DOTMATCH, base: root).sort.map { |f| [File.join(root, f), File.join(File.basename(root), f)] }
 end
 files.select! { |f, _| File.file?(f) && !File.symlink?(f) && File.binread(f).force_encoding('UTF-8').valid_encoding? }
+observed = ENV['OBSERVED'] == '1'
+if observed
+  alone = File.join(work, 'alone')
+  files.select! { |f, _| File.size(f) <= MAX_OBSERVED }
+  files.each do |f, key|
+    FileUtils.mkdir_p(File.dirname(File.join(alone, key)))
+    File.binwrite(File.join(alone, key), File.binread(f))
+  end
+  kept = files.map(&:last).each_slice(BATCH).flat_map do |keys|
+    out, = Open3.capture2(bin, 'check', '-root', alone, *keys)
+    JSON.parse(out)['files'].select { |r| r['checked'] && r['dialect'] == dialect }.map { |r| r['path'] }
+  end
+  kept = kept.to_h { |k| [k, true] }
+  files.select! { |_, key| kept[key] }
+end
 population = files.size
 files = files.sort_by { |_, key| Digest::SHA256.hexdigest(key) }.first(SAMPLE).sort_by(&:last)
 
@@ -103,7 +123,8 @@ files.each do |f, key|
   src = File.binread(f).force_encoding('UTF-8')
   id = Digest::SHA256.hexdigest(key)[0, 12]
   [['original', src], *mutants(src)].each_with_index do |(kind, body), n|
-    name = "#{id}-#{n}#{File.extname(f)}"
+    name = observed ? "#{id}-#{n}/#{key}" : "#{id}-#{n}#{File.extname(f)}"
+    FileUtils.mkdir_p(File.dirname(File.join(tree, name)))
     File.binwrite(File.join(tree, name), body)
     cases << { name: name, kind: kind, source: key, saved: "#{name}:#{Digest::SHA256.hexdigest(body)}" }
   end

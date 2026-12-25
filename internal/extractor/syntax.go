@@ -56,6 +56,10 @@ func (r *SyntaxReport) AddError(line, column int) { r.addError(line, column, lin
 // ReadNativeSyntax projects the syntax diagnostics for a native or document
 // reader. The original extraction and its diagnostics retain their contract.
 func ReadNativeSyntax(e Extractor, dialect, relPath string, src []byte, readErr error) SyntaxReport {
+	switch dialect {
+	case "openapi", "ansible", "gitlab-ci":
+		return gradedYAMLSyntax(dialect, relPath, src)
+	}
 	switch x := e.(type) {
 	case *GoExtractor:
 		return goSyntax(src, readErr)

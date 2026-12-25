@@ -56,7 +56,7 @@ func publishSyntaxCheck(dialect string, n syntaxCounts) (state, holdReason strin
 		holdReason = " Waiting for a later population."
 	}
 	if dialect == "gitlab-ci" && state == "proven" {
-		state, holdReason = "partial", " Held at partial: hand-written cases show two false alarms against libyaml."
+		state, holdReason = "partial", " Held at partial: the published reading predates the repair of two false alarms against libyaml."
 	}
 	return state, holdReason
 }
