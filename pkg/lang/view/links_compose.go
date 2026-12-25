@@ -10,6 +10,7 @@ import (
 
 func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	out = composeIncludeLinks(file, byPath, out)
+	out = inFileNameLinks(file, byPath, out)
 	merged := make(map[string]map[string]bool)
 	for _, u := range file.Result.Unresolved {
 		if u.Reason != "merged-configuration" {

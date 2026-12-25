@@ -1,0 +1,5 @@
+<stdin>:7:16: property "gone" is not defined in object type {tag: {conclusion: string; outcome: string; outputs: {string => string}}} [expression]
+<stdin>:11:3: job "test" needs job "absent" which does not exist in this workflow [job-needs]
+<stdin>:17:23: property "renamed" is not defined in object type {build: {outputs: {bad: string; tag: string}; result: string}} [expression]
+<stdin>:18:23: property "tag" is not defined in object type {} [expression]
+<stdin>:22:23: property "build" is not defined in object type {} [expression]

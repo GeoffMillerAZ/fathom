@@ -1,0 +1,6 @@
+services:
+  web:
+    image: example
+    volumes:
+      - absent:/data
+      - ./src:/src

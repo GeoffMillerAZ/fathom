@@ -1,0 +1,13 @@
+services:
+  web:
+    image: example
+    depends_on:
+      - db
+      - absent
+    volumes:
+      - data:/data
+      - ./src:/src
+  db:
+    image: example
+volumes:
+  data: {}
