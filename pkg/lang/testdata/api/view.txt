@@ -1383,6 +1383,11 @@ func Links(files []FileResult) []Link
     Links joins the results from one tree without reading files. It does not
     mutate the input. Output order is independent of the order of files.
 
+func NewlyMissing(old, new []Link) []Link
+    NewlyMissing returns the missing links of new that old does not have,
+    in the order of new. Links are matched by family, edge, source and target,
+    never by line, and each old link matches one new link.
+
 func TreeLinks(files []FileResult) []Link
     TreeLinks is Links over one tree read, with the reason skipped-folder on
     each link that is unknown only because the read did not walk a folder.

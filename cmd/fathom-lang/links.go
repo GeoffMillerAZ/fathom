@@ -56,10 +56,27 @@ type linksReport struct {
 	SchemaVersion int         `json:"schema_version"`
 	Links         []view.Link `json:"links"`
 	FilesRead     int         `json:"files_read"`
-	Skipped       []linkSkip  `json:"skipped"`
+	Skipped       []linksSkip `json:"skipped"`
+	// Undecided counts the unknown links. Only -broken sets it.
+	Undecided []linksUndecided `json:"undecided,omitzero"`
 	// MarkdownImages counts the image destinations, which are not joined.
 	MarkdownImages int `json:"markdown_images,omitempty"`
 }
+
+// linksSkip is a skipped path. Side is old or new with -base, else empty.
+type linksSkip struct {
+	linkSkip
+	Side string `json:"side,omitempty"`
+}
+
+type linksUndecided struct {
+	Family string `json:"family"`
+	Reason string `json:"reason"`
+	Count  int    `json:"count"`
+}
+
+// errLinksUnread is exit 3: nothing is listed, but not every file was read.
+var errLinksUnread = errors.New("no missing reference found, but the links tree read is incomplete; see skipped paths")
 
 type linkLimits struct {
 	entries, files   int
@@ -74,6 +91,9 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "repository root")
 	family := flags.String("family", "", "only emit links of one implemented family (provisional)")
+	broken := flags.Bool("broken", false, "list only missing references; exit 1 when one is listed, 3 when a file was not read (provisional)")
+	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0, with -broken (provisional)")
+	base := flags.String("base", "", "with -broken, list only what is not missing in this old tree (provisional)")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process (internal)")
 	if err := flags.Parse(args); err != nil {
@@ -90,34 +110,141 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *child {
 		return serveLinksChild(ctx, memory, in, unredacted(out))
 	}
+	if !*broken && (*sarif || *base != "") {
+		return usageError{errors.New("links -sarif and -base need -broken")}
+	}
 	families := view.LinkFamilies()
 	if *family != "" && !slices.Contains(families, *family) {
 		return usageError{fmt.Errorf("links family %q: choose one of %v", *family, families)}
 	}
-	repo, err := os.OpenRoot(*root)
-	if err != nil {
-		return fmt.Errorf("opening links root: %w", lang.PublicReadError(*root, err))
-	}
-	defer repo.Close()
 	ctx, stop := supervisedInterrupt(ctx)
+	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
-	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
-	stop()
-	links := view.TreeLinks(results)
-	if *family != "" {
-		links = slices.DeleteFunc(links, func(link view.Link) bool { return link.Family != *family })
+	tree, err := readLinksTree(ctx, *root, *family, memory)
+	if err != nil {
+		return err
 	}
-	report := linksReport{SchemaVersion: schemaVersion, Links: links, FilesRead: filesRead, Skipped: skipped}
+	var old linksTree
+	if *base != "" {
+		if old, err = readLinksTree(ctx, *base, *family, memory); err != nil {
+			return err
+		}
+	}
+	var header *provenance
+	if *sarif {
+		sources := []provenanceSource{{dir: *root}}
+		if *base != "" {
+			sources = []provenanceSource{{name: "old", dir: *base}, {name: "new", dir: *root}}
+		}
+		if header, err = newProvenance(ctx, flags, sources...); err != nil {
+			return err
+		}
+	}
+	stop()
+	report := linksReport{SchemaVersion: schemaVersion, Links: tree.links, FilesRead: tree.filesRead, Skipped: []linksSkip{}}
 	if *family == "" || *family == "markdown" {
-		for _, file := range results {
+		for _, file := range tree.results {
 			report.MarkdownImages += file.Result.MarkdownImages
 		}
 	}
-	if err := writeJSON(out, report); err != nil {
-		return err
+	var unread []linksSkip
+	for _, side := range []struct {
+		name string
+		tree linksTree
+	}{{"new", tree}, {"old", old}} {
+		name := side.name
+		if *base == "" {
+			name = ""
+		}
+		for _, skip := range side.tree.skipped {
+			report.Skipped = append(report.Skipped, linksSkip{skip, name})
+		}
+		for _, skip := range side.tree.unread {
+			unread = append(unread, linksSkip{skip, name})
+		}
 	}
-	return treeReadExit(ctx, report.Skipped, "links tree read incomplete; see skipped paths")
+	if !*broken {
+		if err := writeJSON(out, report); err != nil {
+			return err
+		}
+		return treeReadExit(ctx, tree.skipped, "links tree read incomplete; see skipped paths")
+	}
+	report.Undecided = countUndecided(tree.links)
+	// With no -base the old tree has no links, so every missing one is new.
+	report.Links = view.NewlyMissing(old.links, tree.links)
+	if *sarif {
+		err = writeVerbSARIF(out, "links", header, linksSARIF(report.Links, unread))
+	} else {
+		err = writeJSON(out, report)
+	}
+	switch {
+	case err != nil:
+		return err
+	case len(report.Links) > 0:
+		return fmt.Errorf("links found %d missing references", len(report.Links))
+	case len(unread) > 0:
+		var skipped []linkSkip
+		for _, skip := range unread {
+			skipped = append(skipped, skip.linkSkip)
+		}
+		return fmt.Errorf("%w%s", errLinksUnread, stoppedBy(ctx, skipped))
+	}
+	return nil
+}
+
+// linksTree is one tree's read. Unread lists the skipped paths that keep
+// -broken from stating that nothing is missing.
+type linksTree struct {
+	results         []view.FileResult
+	links           []view.Link
+	skipped, unread []linkSkip
+	filesRead       int
+}
+
+func readLinksTree(ctx context.Context, root, family string, memory uint64) (linksTree, error) {
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		return linksTree{}, fmt.Errorf("opening links root: %w", lang.PublicReadError(root, err))
+	}
+	defer repo.Close()
+	var t linksTree
+	t.results, t.skipped, t.filesRead = readTreeFiles(ctx, repo, treeLimits(ctx), memory)
+	t.links = view.TreeLinks(t.results)
+	if family != "" {
+		t.links = slices.DeleteFunc(t.links, func(link view.Link) bool { return link.Family != family })
+	}
+	for _, skip := range t.skipped {
+		switch skip.Reason {
+		case "vcs-metadata", lang.SkipFolder, lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
+			continue
+		case "not-regular":
+			// A symlink's target is read under its own path.
+			if info, err := repo.Lstat(skip.Path); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+				continue
+			}
+		}
+		t.unread = append(t.unread, skip)
+	}
+	return t, nil
+}
+
+func countUndecided(links []view.Link) []linksUndecided {
+	counts := map[linksUndecided]int{}
+	for _, l := range links {
+		if l.Status == "unknown" {
+			counts[linksUndecided{Family: l.Family, Reason: l.Reason}]++
+		}
+	}
+	out := []linksUndecided{}
+	for key, n := range counts {
+		key.Count = n
+		out = append(out, key)
+	}
+	slices.SortFunc(out, func(a, b linksUndecided) int {
+		return cmp.Or(cmp.Compare(a.Family, b.Family), cmp.Compare(a.Reason, b.Reason))
+	})
+	return out
 }
 
 func treeReadExit(ctx context.Context, skippedPaths []linkSkip, message string) error {

@@ -329,6 +329,8 @@ Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and k
 
 **Unknown here.** An `unknown` link is a pointer the reader saw and could not place, not a pointer to nothing: `to` is null and `reason` says why. Examples are `remote`, `outside-tree`, `site-route` (a route of a site generator), `runtime-path` (a step action under a directory the tree does not hold) and `target-not-in-tree` (an ignored path, an optional include or a shell path that depends on the working directory). Kubernetes, Helm, image and policy names are never `missing`, because something outside the tree may supply them. In a git tree `skipped` names `.git` (`vcs-metadata`) and any file no reader reads (here `notes.xyz`, `unclassified`), and a path in it was not read, so no link for it is not "points at nothing". A family with no reader for a dialect gives no link at all, and `links` does not say so, so check the dialect with recipe `capabilities`.
 
+**Gate.** `links -broken` lists only the missing references and counts the undecided ones under `undecided`. It exits 1 when it lists one, 3 when it lists none but some file was not read, and 0 only when every file was read and nothing is missing. A symlink does not count as unread. `-base OLD` lists only what the change broke, and `-sarif` prints SARIF 2.1.0 for code review.
+
 ## Which external inputs are unpinned
 
 `inventory` lists the external inputs the config files declare (container images, GitHub Actions) with how far each is pinned and the line that declares it.

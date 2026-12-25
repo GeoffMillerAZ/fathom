@@ -176,8 +176,8 @@ func TestLinksDeadlineDisclosesStalledParser(t *testing.T) {
 	code := run(ctx, []string{"links", "-root", root}, strings.NewReader(""), &out, &stderr)
 	var report linksReport
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil || code != 1 || report.FilesRead != 1 ||
-		len(report.Skipped) != 2 || report.Skipped[0] != (linkSkip{Path: "fault-hang.txt", Reason: "time-limit"}) ||
-		report.Skipped[1] != (linkSkip{Path: "z.go", Reason: "time-limit"}) {
+		len(report.Skipped) != 2 || report.Skipped[0].linkSkip != (linkSkip{Path: "fault-hang.txt", Reason: "time-limit"}) ||
+		report.Skipped[1].linkSkip != (linkSkip{Path: "z.go", Reason: "time-limit"}) {
 		t.Fatalf("links exit %d: %s\n%s (decode: %v)", code, stderr.String(), out.String(), err)
 	}
 }

@@ -189,3 +189,32 @@ func siteRoots(byPath map[string][]FileResult, dirs map[string]bool) []string {
 	}
 	return roots
 }
+
+// NewlyMissing returns the missing links of new that old does not have, in
+// the order of new. Links are matched by family, edge, source and target,
+// never by line, and each old link matches one new link.
+func NewlyMissing(old, new []Link) []Link {
+	type reference struct {
+		family, edge string
+		from, target LinkEnd
+	}
+	had := map[reference]int{}
+	for _, l := range old {
+		if l.Status == "missing" {
+			had[reference{l.Family, l.Edge, l.From, *l.Target}]++
+		}
+	}
+	out := []Link{}
+	for _, l := range new {
+		if l.Status != "missing" {
+			continue
+		}
+		key := reference{l.Family, l.Edge, l.From, *l.Target}
+		if had[key] > 0 {
+			had[key]--
+			continue
+		}
+		out = append(out, l)
+	}
+	return out
+}

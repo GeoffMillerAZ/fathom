@@ -9,7 +9,8 @@
     "links": { "type": "array", "items": { "$ref": "#/$defs/Link" } },
     "markdown_images": { "type": "integer", "minimum": 1, "description": "Markdown image destinations in the files read. They are not joined." },
     "files_read": { "type": "integer", "minimum": 0 },
-    "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } }
+    "skipped": { "type": "array", "items": { "$ref": "#/$defs/Skip" } },
+    "undecided": { "type": "array", "items": { "$ref": "#/$defs/Undecided" }, "description": "With -broken: the unknown links counted by family and reason." }
   },
   "required": ["schema_version", "links", "files_read", "skipped"],
   "additionalProperties": false,
@@ -169,12 +170,23 @@
       "required": ["subject", "name", "outcome"],
       "additionalProperties": false
     },
+    "Undecided": {
+      "type": "object",
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["family", "reason", "count"],
+      "additionalProperties": false
+    },
     "Skip": {
       "type": "object",
       "properties": {
         "path": { "type": "string", "minLength": 1 },
         "reason": { "type": "string", "minLength": 1 },
-        "subtree": { "type": "boolean" }
+        "subtree": { "type": "boolean" },
+        "side": { "enum": ["old", "new"] }
       },
       "required": ["path", "reason"],
       "additionalProperties": false

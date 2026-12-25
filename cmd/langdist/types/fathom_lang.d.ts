@@ -2079,6 +2079,7 @@ export interface Links {
   "markdown_images"?: number;
   "schema_version": 1;
   "skipped": Links_Skip[];
+  "undecided"?: Links_Undecided[];
 }
 
 export interface Links_Check {
@@ -2137,7 +2138,14 @@ export interface Links_Range {
 export interface Links_Skip {
   "path": string;
   "reason": string;
+  "side"?: "old" | "new";
   "subtree"?: boolean;
+}
+
+export interface Links_Undecided {
+  "count": number;
+  "family": string;
+  "reason": string;
 }
 
 // Narrowed: if {"required":["format"]} then {"properties":{"entries":{"items":{"$ref":"#/$defs/cargo_entry"}}},"required":["reading","licence_unknown"]} else {"properties":{"entries":{"items":{"$ref":"#/$defs/npm_entry"}}}}

@@ -11,7 +11,7 @@
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
-//	fathom-lang links [-root DIR] [-family ID]
+//	fathom-lang links [-root DIR] [-family ID] [-broken [-base OLD] [-sarif]]
 //	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
@@ -105,7 +105,7 @@ const usage = `usage:
                       [-max-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-family ID]
+  fathom-lang links [-root DIR] [-family ID] [-broken [-base OLD] [-sarif]]
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
@@ -247,6 +247,10 @@ fathom-lang gitlab (provisional) reads one GitLab CI pipeline (default .gitlab-c
 prints its include, extends, needs, dependencies, !reference and trigger links and the variable names each job
 writes, never a value. Nothing is fetched: a remote, project, template or component include reads unknown.
 fathom-lang links (provisional) joins local file results and reports skipped paths as JSON.
+With -broken (provisional) links lists only the references whose target is missing and counts the undecided ones by
+family and reason. It exits 1 when it lists one, 3 when it lists none but some file was not read, and 0 only when every
+file was read and nothing is missing. A symlink does not count as unread. -sarif prints SARIF 2.1.0. -base OLD lists
+only what is missing in -root and not missing in OLD, never compared by line.
 Its checkov-resource family is experimental: a link says a custom Checkov check examines a block, not that it passes.
 fathom-lang inventory (provisional) lists external inputs, declared pins, and their source lines as JSON.
 fathom-lang keys (provisional) prints the fact-key catalog: each key template, its dialects, tier, value domain and
@@ -529,6 +533,10 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		err = cmdGitLab(ctx, args[1:], out)
 	case "links":
 		err = cmdLinks(ctx, args[1:], in, out)
+		if errors.Is(err, errLinksUnread) {
+			fmt.Fprintln(errw, "fathom-lang:", err)
+			return 3
+		}
 	case "inventory":
 		err = cmdInventory(ctx, args[1:], out)
 	case "needs":

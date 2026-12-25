@@ -65,6 +65,23 @@ func boundarySARIF(rules []boundaries.Result) []export.Result {
 	return out
 }
 
+// linksSARIF maps each missing reference to an error and each unread path to an open result.
+func linksSARIF(links []view.Link, unread []linksSkip) []export.Result {
+	var out []export.Result
+	for _, l := range links {
+		out = append(out, sarifResult("broken-link/"+l.Family, l.From.Path,
+			fmt.Sprintf("%s: %s is not in the tree", l.Edge, l.Target.Path), l.Line))
+	}
+	for _, s := range unread {
+		message := "not read: " + s.Reason
+		if s.Side != "" {
+			message = s.Side + " side " + message
+		}
+		out = append(out, sarifOpen("broken-link/unread", s.Path, message))
+	}
+	return out
+}
+
 // reviewSARIF maps the review's syntax errors, weakened pins, hazards and weakened tests to warnings and each
 // unknown the document states to an open result. Changes that are not findings are left to the JSON document. A path
 // removed by the change is a path of the old tree.

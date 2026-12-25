@@ -2082,6 +2082,7 @@ Links = TypedDict("Links", {
     "markdown_images": NotRequired[int],
     "schema_version": Literal[1],
     "skipped": List["Links_Skip"],
+    "undecided": NotRequired[List["Links_Undecided"]],
 })
 
 Links_Check = TypedDict("Links_Check", {
@@ -2140,7 +2141,14 @@ Links_Range = TypedDict("Links_Range", {
 Links_Skip = TypedDict("Links_Skip", {
     "path": str,
     "reason": str,
+    "side": NotRequired[Literal["old", "new"]],
     "subtree": NotRequired[bool],
+})
+
+Links_Undecided = TypedDict("Links_Undecided", {
+    "count": int,
+    "family": str,
+    "reason": str,
 })
 
 # Narrowed: if {"required":["format"]} then {"properties":{"entries":{"items":{"$ref":"#/$defs/cargo_entry"}}},"required":["reading","licence_unknown"]} else {"properties":{"entries":{"items":{"$ref":"#/$defs/npm_entry"}}}}
