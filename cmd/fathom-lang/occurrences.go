@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"strings"
 	"unicode/utf8"
@@ -30,14 +31,22 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("occurrences", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
+	of := flags.String("of", "", "PATH#NAME of one Go package level declaration")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
 	ctx = bounds(ctx)
-	if flags.NArg() != 1 || flags.Arg(0) == "" || !utf8.ValidString(flags.Arg(0)) {
-		return usageError{errors.New("occurrences needs one nonempty UTF-8 name")}
+	file, name, found := "", "", false
+	if i := strings.LastIndex(*of, "#"); i >= 0 {
+		file, name, found = (*of)[:i], (*of)[i+1:], true
 	}
-	if strings.ContainsAny(flags.Arg(0), " \t()") {
+	switch {
+	case *of != "" && (flags.NArg() != 0 || !found || file == "" || name == ""):
+		return usageError{errors.New("occurrences -of needs PATH#NAME and no name argument")}
+	case *of != "":
+	case flags.NArg() != 1 || flags.Arg(0) == "" || !utf8.ValidString(flags.Arg(0)):
+		return usageError{errors.New("occurrences needs one nonempty UTF-8 name")}
+	case strings.ContainsAny(flags.Arg(0), " \t()"):
 		return usageError{errors.New("occurrences needs a name with no space, tab or bracket")}
 	}
 	repo, err := openTreeRoot(*root)
@@ -46,10 +55,16 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	}
 	defer repo.Close()
 	limits := treeLimits(ctx)
-	report := view.ReadOccurrences(ctx, repo.FS(), flags.Arg(0), view.TreeOptions{
+	options := view.TreeOptions{
 		MaxEntries: limits.entries, MaxFiles: limits.files, MaxBytes: limits.bytes,
 		MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
-	})
+	}
+	var report view.OccurrenceTreeResult
+	if *of == "" {
+		report = view.ReadOccurrences(ctx, repo.FS(), flags.Arg(0), options)
+	} else if report, err = view.ReadGoUses(ctx, repo.FS(), file, name, options); err != nil {
+		return fmt.Errorf("occurrences -of: %w", err)
+	}
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
 		if len(file.Ranges) == 0 && len(file.Unknown) == 0 && file.CommentMatches == 0 && file.StringMatches == 0 {

@@ -2760,7 +2760,7 @@ export interface Occurrences_File {
 
 export interface Occurrences_File_unknown_item {
   "range": Occurrences_SourceRange;
-  "reason": "alias" | "computed-access" | "computed-name" | "evaluated-string" | "indirect-expansion" | "keyword-word" | "name-argument" | "routine-body" | "secrets-inherit" | "unclosed-expression" | "unplaced" | "whole-value";
+  "reason": "alias" | "composite-key" | "computed-access" | "computed-name" | "dot-import" | "evaluated-string" | "indirect-expansion" | "keyword-word" | "name-argument" | "no-module-path" | "routine-body" | "secrets-inherit" | "syntax-error" | "unclosed-expression" | "unplaced" | "whole-value";
 }
 
 export interface Occurrences_Skip {

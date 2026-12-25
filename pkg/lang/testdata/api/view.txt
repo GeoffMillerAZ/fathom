@@ -1761,6 +1761,13 @@ type OccurrenceTreeResult struct {
     OccurrenceTreeResult lists completed lexical reads and the admitted files
     that could not be read.
 
+func ReadGoUses(ctx context.Context, fsys fs.FS, file, name string, opts TreeOptions) (OccurrenceTreeResult, error)
+    ReadGoUses lists the places that mean the package level function, type,
+    variable or constant that file declares as name, in its package and in every
+    file that imports it. name may carry the package name, as in pkg.Name.
+    It refuses a method, a field and a name the file does not declare. Comment
+    and string counts cover the package and its importers only.
+
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult
     ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
     CUE, Python, Rust, Java, TypeScript, JavaScript, bash, Terraform and

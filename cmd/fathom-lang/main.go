@@ -36,6 +36,7 @@
 //	fathom-lang align -path PATH BASE OURS THEIRS
 //	fathom-lang splice -path PATH BASE OURS THEIRS
 //	fathom-lang occurrences [-root DIR] NAME
+//	fathom-lang occurrences [-root DIR] -of PATH#NAME
 //	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang roles [-root DIR]
 //	fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
@@ -137,6 +138,7 @@ const usage = `usage:
   fathom-lang align -path PATH BASE OURS THEIRS
   fathom-lang splice -path PATH BASE OURS THEIRS
   fathom-lang occurrences [-root DIR] NAME
+  fathom-lang occurrences [-root DIR] -of PATH#NAME
   fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang roles [-root DIR]
   fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
@@ -398,6 +400,9 @@ unknown, because the text does not say it reads NAME.
 In GitHub Actions workflows and action files a context NAME such as secrets.TOKEN, vars.REGION, inputs.debug,
 steps.ID.outputs.NAME or needs.JOB.outputs.NAME matches expressions without case. needs.JOB also matches needs
 lists. unknown lists computed keys, whole contexts and secrets: inherit.
+With -of PATH#NAME it lists only the places that mean the Go package level func, type, var or const that PATH
+declares, in its package and its importers. Methods and fields are refused. unknown lists dot imports, files
+with a syntax error, composite literal keys and selectors in a tree with no module path.
 The per-file rows count spelling matches in comments and strings separately. The final row reports skips.
 
 fathom-lang roles (provisional) prints one JSON line per file with its role (generated, vendored, test, fixture,

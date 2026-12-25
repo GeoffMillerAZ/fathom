@@ -252,3 +252,45 @@ func TestOccurrencesReadsCUEAndSkipsWhatDoesNotParse(t *testing.T) {
 		t.Fatalf("wrong rows: %s", out)
 	}
 }
+
+func TestOccurrencesOfOneGoDeclaration(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{
+		"go.mod":  "module example.test/m\n",
+		"p/a.go":  "package p\n\nfunc F() {}\n\ntype T struct{}\n\nfunc (T) F() {}\n",
+		"q/b.go":  "package q\n\nimport \"example.test/m/p\"\n\nfunc f(t p.T) { p.F(); t.F() }\n",
+		"q/c.go":  "package q\n\nimport . \"example.test/m/p\"\n\nvar _ = F\n",
+		"r/d.go":  "package r\n\nfunc F() { F() }\n",
+		"note.md": "F\n",
+	} {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, stderr, code := runCmd(t, "occurrences", "-root", root, "-of", "p/a.go#p.F")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	if len(lines) != 4 || !strings.Contains(lines[0], `"p/a.go"`) || !strings.Contains(lines[1], `"q/b.go"`) ||
+		!strings.Contains(lines[2], `"reason":"dot-import"`) {
+		t.Fatalf("rows: %s", out)
+	}
+	for _, line := range lines {
+		if err := validator(t, "occurrences")([]byte(line + "\n")); err != nil {
+			t.Errorf("%s: %v", line, err)
+		}
+	}
+	if again, _, _ := runCmd(t, "occurrences", "-root", root, "-of", "p/a.go#F"); again != out {
+		t.Errorf("rerun differs: %s", again)
+	}
+	for code, args := range map[int][]string{1: {"-of", "p/a.go#T.F"}, 2: {"-of", "p/a.go#F", "F"}} {
+		if out, stderr, got := runCmd(t, append([]string{"occurrences", "-root", root}, args...)...); got != code || out != "" {
+			t.Errorf("%v: exit %d: %s%s", args, got, out, stderr)
+		}
+	}
+}

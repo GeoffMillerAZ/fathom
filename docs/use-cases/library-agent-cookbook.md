@@ -874,6 +874,8 @@ In GitHub Actions workflows and action files, `fathom-lang occurrences secrets.T
 
 In SQL files, read as PostgreSQL, `fathom-lang occurrences public.users` lists where migrations write the name. An unquoted identifier matches without case and a quoted one exactly. It matches spelling and binds nothing. A spelling inside a dollar quoted body is `unknown` as `routine-body`, and a reserved word written unquoted is `keyword-word`. A file of another SQL dialect is a named skip.
 
+To rename one Go package level function, type, variable or constant, use `fathom-lang occurrences -of pkg/a.go#NAME`. It lists only the places that mean that declaration, in its package and in the files that import it under any local name. A method or a field is refused as `not-package-level`. **Unknown here.** `unknown` entries are `dot-import`, `syntax-error`, `composite-key` (a struct field or a map key, which syntax cannot tell apart) and `no-module-path`.
+
 The output validates against `fathom-lang schema occurrences`.
 
 ## Read before you change a line
