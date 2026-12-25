@@ -41,19 +41,29 @@ type goTemplateSet struct {
 	goFiles []goTemplateSource
 	// imported reports that some Go file imports a template package.
 	imported bool
+	// upgrades are the candidates that a traced template value proves.
+	upgrades map[goTemplateUpgrade]bool
 }
 
 type goTemplateSource struct {
+	fset     *token.FileSet
 	path     string
 	tree     *ast.File
 	packages map[string]bool
 }
 
+// goTemplateRelevant reports a Go template, or a Go file that names a template
+// package.
+func goTemplateRelevant(f FileResult) bool {
+	return f.Result.Dialect == goTemplateFamily || path.Ext(f.Path) == ".go" &&
+		(bytes.Contains(f.Src, []byte(`"text/template"`)) || bytes.Contains(f.Src, []byte(`"html/template"`)))
+}
+
 // goTemplateLinks links each template and block call of a Go template to the
-// definitions of its name. The source does not say which files are parsed
-// together, so a definition in another file is only a candidate.
+// definitions of its name. A definition in another file is only a candidate,
+// unless Go code loads both files into one template value.
 func goTemplateLinks(files []FileResult, _ map[string][]FileResult, out []Link) []Link {
-	if !slices.ContainsFunc(files, func(f FileResult) bool { return f.Result.Dialect == goTemplateFamily }) {
+	if !slices.ContainsFunc(files, goTemplateRelevant) {
 		return out
 	}
 	set := goTemplateSet{names: map[string][]LinkEnd{}}
@@ -64,6 +74,9 @@ func goTemplateLinks(files []FileResult, _ map[string][]FileResult, out []Link) 
 	for _, source := range set.goFiles {
 		set.addCalls(source)
 	}
+	upgrades := map[goTemplateUpgrade]bool{}
+	out = goTemplateSetLinks(files, set.goFiles, parsed, upgrades, out)
+	set.upgrades = upgrades
 	for _, file := range files {
 		if file.Result.Dialect != goTemplateFamily || file.Src == nil {
 			continue
@@ -91,8 +104,12 @@ func (s *goTemplateSet) resolve(link Link, name string, own map[string]*parse.Tr
 	}
 	ends := s.names[name]
 	for _, end := range ends {
-		link.Status, link.To = "candidate", &end
-		out = append(out, link)
+		found := link
+		found.Status, found.To = "candidate", &end
+		if s.upgrades[goTemplateUpgrade{file.Path, name, end}] {
+			found.Status, found.Strategy = "linked", goTemplateSetFormed
+		}
+		out = append(out, found)
 	}
 	switch {
 	case len(ends) > 0:
@@ -164,12 +181,15 @@ func (s *goTemplateSet) add(file FileResult, parsed map[string]map[string]*parse
 
 // addGo parses a Go file and notes the packages it imports.
 func (s *goTemplateSet) addGo(file FileResult) {
-	tree, err := parser.ParseFile(token.NewFileSet(), "", file.Src, parser.SkipObjectResolution)
+	// Object resolution tells a local variable from a package one, and the
+	// comments hold the go:embed lines.
+	fset := token.NewFileSet()
+	tree, err := parser.ParseFile(fset, "", file.Src, parser.ParseComments)
 	if err != nil {
 		s.open = true
 		return
 	}
-	source := goTemplateSource{path: file.Path, tree: tree, packages: map[string]bool{}}
+	source := goTemplateSource{fset: fset, path: file.Path, tree: tree, packages: map[string]bool{}}
 	for _, spec := range tree.Imports {
 		imported, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
