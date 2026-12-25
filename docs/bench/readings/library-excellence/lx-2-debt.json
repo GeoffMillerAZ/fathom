@@ -153,11 +153,6 @@
   },
   {
     "dialect": "helm",
-    "capability": "span",
-    "row": "LX-28"
-  },
-  {
-    "dialect": "helm",
     "capability": "unit",
     "row": "LX-41"
   },

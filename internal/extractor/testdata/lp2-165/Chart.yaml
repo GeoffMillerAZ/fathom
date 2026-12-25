@@ -1,0 +1,18 @@
+apiVersion: v2
+name: app
+version: 1.0.0
+dependencies:
+  - name: first
+    version: 1.0.0
+    repository: https://example.com/charts
+    tags:
+      - a
+  # a comment between entries
+  - {name: second,
+     version: 2.0.0}
+  -
+    name: third
+    version: 3.0.0
+    condition: third.enabled
+
+# comments after the last entry

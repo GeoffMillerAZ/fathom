@@ -2747,6 +2747,22 @@
       ]
     },
     {
+      "dialects": ["helm"],
+      "name": "span",
+      "state": "proven",
+      "reason": "Every graded symbol ends on the line libyaml gives.",
+      "scope": "Every values key, chart and dependency start and end equal on each Chart.yaml and values.yaml of six pinned public chart projects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-165-helm-ranges.md"
+        },
+        {
+          "path": "internal/extractor/helmrange_libyaml_test.go",
+          "test": "TestHelmRangesAgreeWithLibyaml"
+        }
+      ]
+    },
+    {
       "dialects": [
         "github-actions"
       ],

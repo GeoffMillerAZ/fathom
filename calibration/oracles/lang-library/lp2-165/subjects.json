@@ -1,0 +1,8 @@
+[
+  {"subject": "prometheus-community-helm-charts", "repository": "prometheus-community/helm-charts", "revision": "7c50feef89cc0fbba60fdb27cdef746fe1b481f9"},
+  {"subject": "argoproj-argo-helm", "repository": "argoproj/argo-helm", "revision": "83cd425b64182c12afa8a0b7ffcb9b2ac4fc38dd"},
+  {"subject": "open-telemetry-opentelemetry-helm-charts", "repository": "open-telemetry/opentelemetry-helm-charts", "revision": "b2726b0c28ac97e6bb9ceb5fa3a31133428c4652"},
+  {"subject": "jenkinsci-helm-charts", "repository": "jenkinsci/helm-charts", "revision": "11d0c6707b9006b64dd56f416d6c66069dbad3e6"},
+  {"subject": "vmware-tanzu-helm-charts", "repository": "vmware-tanzu/helm-charts", "revision": "f8e0214dc654de6a335da7c69a466d07d35114aa"},
+  {"subject": "bitnami-charts", "repository": "bitnami/charts", "revision": "1cadd10cd52ce1632757576bd206901daa566e74"}
+]

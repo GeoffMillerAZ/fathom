@@ -110,6 +110,7 @@ func (h *HelmChartExtractor) extractReport(service, relPath string, src []byte, 
 	}
 
 	var nodes []core.SymbolNode
+	ends := helmValueExtents(src, root)
 
 	// Chart node.
 	nodes = append(nodes, core.SymbolNode{
@@ -119,6 +120,7 @@ func (h *HelmChartExtractor) extractReport(service, relPath string, src []byte, 
 		Kind:      core.KindHelmChart,
 		FilePath:  relPath,
 		Line:      docLine,
+		EndLine:   ends[root],
 		Signature: chart.Version,
 		Tier:      core.TierVerified,
 	})
@@ -154,6 +156,7 @@ func (h *HelmChartExtractor) extractReport(service, relPath string, src []byte, 
 							Kind:      core.KindHelmDependency,
 							FilePath:  relPath,
 							Line:      line,
+							EndLine:   ends[depNode],
 							Signature: sig,
 							Tier:      core.TierVerified,
 						})
@@ -304,7 +307,7 @@ func (h *HelmValuesExtractor) ExtractReport(service, relPath string, src []byte)
 	}
 
 	var nodes []core.SymbolNode
-	walkHelmValuesMapping(root, service, pkg, relPath, "", 1, &nodes)
+	walkHelmValuesMapping(root, service, pkg, relPath, "", 1, helmValueExtents(src, root), &nodes)
 
 	sort.Slice(nodes, func(i, j int) bool {
 		if nodes[i].Line != nodes[j].Line {
@@ -315,11 +318,48 @@ func (h *HelmValuesExtractor) ExtractReport(service, relPath string, src []byte)
 	return nodes, "", nil
 }
 
+// helmValueExtents maps every node under root to the last line of its text, or returns nil when the ranger
+// cannot read src. An alias is not followed, so each node is read once however often it is merged.
+func helmValueExtents(src []byte, root *yaml.Node) map[*yaml.Node]int {
+	r := newYAMLRanger(src)
+	if !r.valid {
+		return nil
+	}
+	ends := map[*yaml.Node]int{}
+	helmValueExtent(r, root, root.Column, false, ends)
+	return ends
+}
+
+// helmValueExtent returns the last line of the text of n and records it, and that of all it holds, in ends. column
+// is that of the key or the dash that holds n. A block collection ends with its last value, a flow collection at
+// its closing mark. An empty value is marked at the next token, so it has no extent and returns 0.
+func helmValueExtent(r *yamlRanger, n *yaml.Node, column int, inFlow bool, ends map[*yaml.Node]int) int {
+	if n.Kind == yaml.ScalarNode && n.Value == "" && n.Style == 0 {
+		return 0
+	}
+	own := yamlValueEnd(r, n, column, inFlow)
+	end := max(n.Line, own)
+	collection := n.Kind == yaml.MappingNode || n.Kind == yaml.SequenceNode
+	inFlow = inFlow || collection && n.Style&yaml.FlowStyle != 0
+	for i, child := range n.Content {
+		at := n.Column
+		if n.Kind == yaml.MappingNode && i%2 == 1 {
+			at = n.Content[i-1].Column
+		}
+		last := helmValueExtent(r, child, at, inFlow, ends)
+		if own == 0 || !collection {
+			end = max(end, last)
+		}
+	}
+	ends[n] = end
+	return end
+}
+
 // walkHelmValuesMapping emits one KindHelmValue node per key in mapping and
 // recurses into any value that is itself a non-empty mapping, building a
 // dotted name at each level. depth is 1 for a top-level key; recursion stops
 // once depth would exceed helmValuesMaxDepth.
-func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent string, depth int, nodes *[]core.SymbolNode) {
+func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent string, depth int, ends map[*yaml.Node]int, nodes *[]core.SymbolNode) {
 	if depth > helmValuesMaxDepth || mapping.Kind != yaml.MappingNode {
 		return
 	}
@@ -336,6 +376,10 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 		if line == 0 {
 			line = 1
 		}
+		end := 0
+		if ends != nil {
+			end = max(line, ends[vn]) // an empty value has no extent of its own
+		}
 		*nodes = append(*nodes, core.SymbolNode{
 			Service:  service,
 			Package:  pkg,
@@ -343,10 +387,11 @@ func walkHelmValuesMapping(mapping *yaml.Node, service, pkg, relPath, parent str
 			Kind:     core.KindHelmValue,
 			FilePath: relPath,
 			Line:     line,
+			EndLine:  end,
 			Tier:     core.TierVerified,
 		})
 		if vn.Kind == yaml.MappingNode && len(vn.Content) > 0 {
-			walkHelmValuesMapping(vn, service, pkg, relPath, dotted, depth+1, nodes)
+			walkHelmValuesMapping(vn, service, pkg, relPath, dotted, depth+1, ends, nodes)
 		}
 	}
 }

@@ -1,0 +1,57 @@
+# Hand-written fixture for TestHelmRangesAgreeWithLibyaml.
+image:
+  repository: app
+  tag: "1"
+
+# a comment between keys
+command:
+  - serve
+  - --verbose
+script: |
+  line one
+
+  # text, not a comment
+  line two
+
+folded: >-
+  one
+  two
+plain: a value
+  written on
+  three lines
+quoted: "a value
+  written on two lines"
+single: 'it''s
+  two lines'
+flow: {a: 1,
+       b: {c: 2}, d: [x,
+                      y]}
+flowblock: {
+  e: 1
+}
+empty:
+nothing: ~
+emptymap: {}
+defaults: &defaults
+  cpu: 1
+  limits:
+    memory: 2
+flowdefaults: &flowdefaults {f: 1,
+      g: 2}
+merged:
+  <<: *defaults
+  own: 3
+mergedflow:
+  <<: [*flowdefaults]
+alias: *defaults
+list:
+- name: a
+  value: |
+    text
+- name: b
+last:
+  deep:
+    deeper: 1
+# comments after the last key
+
+  # are no part of it
