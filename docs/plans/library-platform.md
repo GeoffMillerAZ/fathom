@@ -13,11 +13,11 @@ A box closes only when the index proves the row, so an open box does not mean un
 | State | Count | Rows |
 | --- | --- | --- |
 | Proven, box closed | 155 | the `[x]` rows below |
-| Built and tested, box not closed yet | 0 | none |
-| Built, the reading missed all or part of its bar | 17 | LP2-49d, LP2-54d, LP2-46c, LP2-46e, LP2-50e, LP2-53b, LP2-51b, LP2-63a, LP2-48b, LP2-59a, LP2-74a, LP2-74b, LP2-62c, LP2-64b, LP2-67c, LP2-68a, LP2-68b |
-| Built, not yet measured against a native tool | 3 | LP2-29, LP2-41, LP2-43 |
+| Built and tested, box not closed yet | 3 | LP2-113, LP2-115, LP2-123 |
+| Built, the reading missed all or part of its bar | 18 | LP2-49d, LP2-54d, LP2-46c, LP2-46e, LP2-41, LP2-50e, LP2-53b, LP2-51b, LP2-63a, LP2-48b, LP2-59a, LP2-74a, LP2-74b, LP2-62c, LP2-64b, LP2-67c, LP2-68a, LP2-68b |
+| Built, not yet measured against a native tool | 2 | LP2-29, LP2-43 |
 | Started, work saved | 0 | none |
-| Not started | 38 | LP2-7, LP2-52b, LP2-69d, LP2-69f, LP2-15, LP2-26, LP2-65d, LP2-39, LP2-135, LP2-72b, LP2-50d, LP2-53c, LP2-51a, LP2-51c, LP2-59c, LP2-138, LP2-74c, LP2-64c, LP2-64d, LP2-60b, LP2-66b, LP2-91, LP2-136, LP2-97, LP2-99, LP2-100, LP2-113, LP2-115, LP2-116, LP2-117, LP2-118, LP2-119, LP2-120, LP2-121, LP2-123, LP2-137, LP2-125, LP2-70 |
+| Not started | 35 | LP2-7, LP2-52b, LP2-69d, LP2-69f, LP2-15, LP2-26, LP2-65d, LP2-39, LP2-135, LP2-72b, LP2-50d, LP2-53c, LP2-51a, LP2-51c, LP2-59c, LP2-138, LP2-74c, LP2-64c, LP2-64d, LP2-60b, LP2-66b, LP2-91, LP2-136, LP2-97, LP2-99, LP2-100, LP2-116, LP2-117, LP2-118, LP2-119, LP2-120, LP2-121, LP2-137, LP2-125, LP2-70 |
 | Replaced by smaller or better rows, nothing left to build under this id | 28 | LP2-32, LP2-69, LP2-49, LP2-45, LP2-54, LP2-65, LP2-46, LP2-47, LP2-72, LP2-61, LP2-50, LP2-53, LP2-51, LP2-63, LP2-48, LP2-55, LP2-56, LP2-57, LP2-59, LP2-58, LP2-74, LP2-75, LP2-62, LP2-64, LP2-60, LP2-66, LP2-67, LP2-68 |
 
 Order of work:
@@ -348,7 +348,7 @@ C1's wasm part is LP2-69e and LP2-69f (W1 section).
 ### C15 API surface facts
 
 - [x] LP2-40 Add a visibility field to symbols for Go (identifier case), Python (`__all__` and the underscore convention, unknown where `__all__` is computed), TypeScript (export modifiers and export lists) and Java (modifiers). Proof: exported sets agree with `go doc`, the `__all__` convention and tsc declaration emit on the corpus, and Java agrees with at least 200 hand-labelled files (50 per language across the four). Reading: `lp2-40-visibility.md`. Main test: `TestReadVisibilityAgreesWithNativeListings`. {id: LP2-40, symbol: ReadVisibility, package: pkg/lang, reachable_from: cmdExtract, needs: LP2-2}
-- [ ] (op) LP2-41 Declare a closed IDL surface family for protobuf and OpenAPI in their packs: types, fields, operations and required-ness. Bar: the surface agrees with buf and oasdiff surface listings at 1.000 agreement on the pinned corpus. The first reading (`lp2-41-idl-surface.md`) was NOT RUN: 0 listings compared. Ruled 2026-12-24: the bar is graded on public projects pinned before the grade, at least three per format, with pinned buf and oasdiff. No listed entry is one the native tool lacks, every native entry absent from the facts is covered by `idl.unread` on its entity, and the unknown share is published. A `$ref` that is not followed reads unknown, never an invented field or type. Main test: `TestIDLSurfaceAgreesWithBufAndOasdiff`. {id: LP2-41, oracle: lexical, path: docs/bench/readings/library-platform/lp2-41-idl-surface.md, pattern: "^LP2-41 verdict: PASS$", needs: LP2-3}
+- [ ] (op) LP2-41 Declare a closed IDL surface family for protobuf and OpenAPI in their packs: types, fields, operations and required-ness. Bar: the surface agrees with buf and oasdiff surface listings at 1.000 agreement on the pinned corpus. The first reading (`lp2-41-idl-surface.md`) was NOT RUN: 0 listings compared. Ruled 2026-12-24: the bar is graded on public projects pinned before the grade, at least three per format, with pinned buf and oasdiff. No listed entry is one the native tool lacks, every native entry absent from the facts is covered by `idl.unread` on its entity, and the unknown share is published. A `$ref` that is not followed reads unknown, never an invented field or type. Read 2026-12-24: OpenAPI passes on 32,072 entries. Protobuf fails, because the parser refuses 10 of 282 files, and LP2-140 repairs that. Main test: `TestIDLSurfaceAgreesWithBufAndOasdiff`. {id: LP2-41, oracle: lexical, path: docs/bench/readings/library-platform/lp2-41-idl-surface.md, pattern: "^LP2-41 verdict: PASS$", needs: LP2-3}
 
 ### C17 Policy-match and waiver facts
 
