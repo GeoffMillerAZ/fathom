@@ -13,6 +13,7 @@ export interface Affected {
   "schema_version": 1;
   "skipped": Affected_Skip[];
   "stoppers": Affected_Stopper[];
+  "test_inputs"?: Affected_TestInputs;
   "trusted": string[];
   "unfollowed_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "unread_feeders": ("build-context" | "deps" | "image-name" | "links" | "order")[];
@@ -51,6 +52,26 @@ export interface Affected_Stopper {
   "class": "cannot" | "may";
   "id": string;
   "stops": Affected_Stop[];
+}
+
+export interface Affected_TestInputArc {
+  "changed": string;
+  "package": string;
+  "read": string;
+  "source": "declared" | "observed";
+}
+
+export interface Affected_TestInputEnv {
+  "names": string[];
+  "package": string;
+}
+
+export interface Affected_TestInputs {
+  "arcs": Affected_TestInputArc[];
+  "env": Affected_TestInputEnv[];
+  "env_ignored": string[];
+  "not_seen": string[];
+  "observed_commit": string;
 }
 
 export interface AgentConfig {

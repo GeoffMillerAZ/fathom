@@ -42,6 +42,8 @@ type AffectedGo struct {
 	OutsideBuild []string
 	FilesRead    int
 	Skipped      []view.TreeSkip
+	// TestInputs is nil when none were given.
+	TestInputs *TestInputsUsed
 }
 
 // AffectedGoBuild answers what changing files reaches, over the written
@@ -64,7 +66,7 @@ func AffectedGoBuild(ctx context.Context, repo *os.Root, goConfig string, change
 		return AffectedGo{}, err
 	}
 	paths, skipped := Inventory(ctx, repo.FS(), limits.Entries)
-	return affectedGoAnswer(ctx, repo, paths, skipped, build, changed, roles, limits,
+	return affectedGoAnswer(ctx, repo, paths, skipped, build, changed, roles, nil, limits,
 		func(propagates bool, gone []string) (*goTree, error) {
 			return readGoTree(ctx, repo, paths, skipped, propagates, gone, build, limits)
 		})
@@ -97,7 +99,7 @@ func ReadGoReading(ctx context.Context, repo *os.Root, goConfig string, limits L
 // named is not known to the reading, so an import of it by another build setup
 // is not seen. Provisional.
 func (r *GoReading) Affected(ctx context.Context, changed []string, roles []view.FileRole) (AffectedGo, error) {
-	return affectedGoAnswer(ctx, r.repo, r.paths, r.skipped, r.build, changed, roles, r.limits,
+	return affectedGoAnswer(ctx, r.repo, r.paths, r.skipped, r.build, changed, roles, nil, r.limits,
 		func(propagates bool, _ []string) (*goTree, error) {
 			t := *r.tree
 			if !propagates && len(r.paths) > 0 {
@@ -108,7 +110,7 @@ func (r *GoReading) Affected(ctx context.Context, changed []string, roles []view
 }
 
 func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skipped []view.TreeSkip, build *goBuild,
-	changed []string, roles []view.FileRole, limits Limits, read func(bool, []string) (*goTree, error),
+	changed []string, roles []view.FileRole, inputs *TestInputs, limits Limits, read func(bool, []string) (*goTree, error),
 ) (AffectedGo, error) {
 	changed = slices.Compact(slices.Sorted(slices.Values(changed)))
 	refused := func(p string) error {
@@ -134,7 +136,7 @@ func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skippe
 	for _, p := range changed {
 		isGo := strings.HasSuffix(p, ".go") && !goIgnoredName(p)
 		// A scan that ran out of time cannot refuse a path.
-		if !isGo && !embed.matched[p] && ctx.Err() == nil {
+		if !isGo && !embed.matched[p] && inputs == nil && ctx.Err() == nil {
 			return AffectedGo{}, refused(p)
 		}
 		out.Changed = append(out.Changed, "f:"+p)
@@ -147,6 +149,9 @@ func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skippe
 				deleted = true
 			} else if isGo {
 				unread[p] = true
+			}
+			if info, err := repo.Lstat(filepath.FromSlash(p)); inputs != nil && err == nil && info.IsDir() {
+				return AffectedGo{}, InputError{fmt.Errorf("%q is not a file", p)}
 			}
 		}
 		inBuild := false
@@ -176,12 +181,13 @@ func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skippe
 		if build != nil && !inBuild && !embed.built[p] {
 			out.OutsideBuild = append(out.OutsideBuild, p)
 		}
-		if !isGo && embed.built[p] && !deleted {
+		// With test inputs every changed file is listed, embedded or not.
+		if !isGo && (embed.built[p] || inputs != nil) && !deleted {
 			embedded = append(embedded, p)
 		}
 	}
 
-	t, err := read(len(lib) > 0, gone)
+	t, err := read(len(lib) > 0 || inputs != nil, gone)
 	if err != nil {
 		return AffectedGo{}, err
 	}
@@ -190,6 +196,16 @@ func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skippe
 	timedOut := func(s view.TreeSkip) bool { return s.Reason == treeContextReason(ctx) }
 	if ctx.Err() != nil && !slices.ContainsFunc(out.Skipped, timedOut) {
 		out.Skipped = append(slices.Clone(out.Skipped), view.TreeSkip{Path: ".", Reason: treeContextReason(ctx), Subtree: true})
+	}
+	var ran testInputHits
+	if inputs != nil {
+		if ran, err = withTestInputs(repo, *inputs, t, paths, changed, limits.Bytes); err != nil {
+			return AffectedGo{}, err
+		}
+		out.TestInputs = &ran.used
+		for _, dir := range ran.hit {
+			tests[dir] = true
+		}
 	}
 	query := func() goQuery {
 		q := t.query(lib, tests)
@@ -223,7 +239,20 @@ func affectedGoAnswer(ctx context.Context, repo *os.Root, paths []string, skippe
 			wide = query()
 		}
 	}
-	stops := wide.stops
+	// A folder whose tests may read a changed file widens to its tests alone.
+	for _, s := range ran.stop {
+		tests[s.Path] = true
+	}
+	if len(ran.stop) > 0 {
+		wide = query()
+	}
+	stops := append(wide.stops, ran.stop...)
+	for _, p := range changed {
+		if inputs != nil && buildFile(p) {
+			stops = append(stops, newTestStop(stopBuildFile, p))
+			every = true
+		}
+	}
 	for p := range unread {
 		stops = append(stops, newGoStop(goStopSeed, p, 0, ""))
 		every = true

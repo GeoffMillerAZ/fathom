@@ -16,6 +16,7 @@ Affected = TypedDict("Affected", {
     "schema_version": Literal[1],
     "skipped": List["Affected_Skip"],
     "stoppers": List["Affected_Stopper"],
+    "test_inputs": NotRequired["Affected_TestInputs"],
     "trusted": List[str],
     "unfollowed_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "unread_feeders": List[Literal["build-context", "deps", "image-name", "links", "order"]],
@@ -54,6 +55,26 @@ Affected_Stopper = TypedDict("Affected_Stopper", {
     "class": Literal["cannot", "may"],
     "id": str,
     "stops": List["Affected_Stop"],
+})
+
+Affected_TestInputArc = TypedDict("Affected_TestInputArc", {
+    "changed": str,
+    "package": str,
+    "read": str,
+    "source": Literal["declared", "observed"],
+})
+
+Affected_TestInputEnv = TypedDict("Affected_TestInputEnv", {
+    "names": List[str],
+    "package": str,
+})
+
+Affected_TestInputs = TypedDict("Affected_TestInputs", {
+    "arcs": List["Affected_TestInputArc"],
+    "env": List["Affected_TestInputEnv"],
+    "env_ignored": List[str],
+    "not_seen": List[str],
+    "observed_commit": str,
 })
 
 AgentConfig = TypedDict("AgentConfig", {

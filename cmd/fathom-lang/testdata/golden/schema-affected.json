@@ -162,6 +162,10 @@
       "items": {
         "$ref": "#/$defs/Skip"
       }
+    },
+    "test_inputs": {
+      "$ref": "#/$defs/TestInputs",
+      "description": "Present with -observed or -declared."
     }
   },
   "required": [
@@ -370,6 +374,108 @@
       "required": [
         "path",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputs": {
+      "type": "object",
+      "description": "What the test inputs added.",
+      "properties": {
+        "observed_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]*$",
+          "description": "The commit of the observation. Empty when none was read."
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestInputArc"
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestInputEnv"
+          }
+        },
+        "env_ignored": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "not_seen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "The reads and starts that no record holds."
+        }
+      },
+      "required": [
+        "observed_commit",
+        "arcs",
+        "env",
+        "env_ignored",
+        "not_seen"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputArc": {
+      "type": "object",
+      "description": "The tests of package read the path read, which a change to changed hits.",
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "type": "string",
+          "minLength": 1
+        },
+        "changed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "declared",
+            "observed"
+          ]
+        }
+      },
+      "required": [
+        "package",
+        "read",
+        "changed",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputEnv": {
+      "type": "object",
+      "description": "Environment variable names only, never a value.",
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "package",
+        "names"
       ],
       "additionalProperties": false
     }

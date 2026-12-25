@@ -153,6 +153,8 @@ type AffectedGo struct {
 	OutsideBuild []string
 	FilesRead    int
 	Skipped      []view.TreeSkip
+	// TestInputs is nil when none were given.
+	TestInputs *TestInputsUsed
 }
     AffectedGo is the Affected answer for Go files, read from written imports.
     Provisional.
@@ -172,6 +174,11 @@ func AffectedGoBuild(ctx context.Context, repo *os.Root, goConfig string, change
     widens to every folder. goConfig names the one build whose files are read,
     such as linux/amd64/cgo0, and every build when it is empty. Only Entries,
     Files and Bytes of limits apply, and a zero Files is no file limit.
+
+func AffectedGoWithTestInputs(ctx context.Context, repo *os.Root, goConfig string, changed []string, roles []view.FileRole, inputs TestInputs, limits Limits) (AffectedGo, error)
+    AffectedGoWithTestInputs is AffectedGoBuild where any changed file of
+    the tree can be a seed, because the tests may read it while they run.
+    Provisional.
 
 type AffectedGoPackage struct {
 	Path       string `json:"path"`
@@ -774,6 +781,41 @@ func RankStoppers(b *Graph, targets []string, o depgraph.WalkOptions) (StopperRa
     RankStoppers walks one closure per distinct target node id and counts how
     many of those verdicts each stopper blocks. A verdict is complete when its
     closure is (depgraph.Closure). Provisional.
+
+type TestInputArc struct {
+	Package string `json:"package"`
+	Read    string `json:"read"`
+	Changed string `json:"changed"`
+	Source  string `json:"source"`
+}
+    TestInputArc says that the tests of a package read Read, which a change to
+    Changed hits. Source is observed or declared. Provisional.
+
+type TestInputEnv struct {
+	Package string   `json:"package"`
+	Names   []string `json:"names"`
+}
+    TestInputEnv names the environment variables the tests of a package read and
+    env_ignored does not list. Provisional.
+
+type TestInputs struct {
+	// ObservedDir is a directory of Go test logs, or empty.
+	ObservedDir string
+	// Declared is the content of a declaration file, or nil.
+	Declared []byte
+}
+    TestInputs says what tests read while they run. Provisional.
+
+type TestInputsUsed struct {
+	// ObservedCommit is empty when no observation was read.
+	ObservedCommit string         `json:"observed_commit"`
+	Arcs           []TestInputArc `json:"arcs"`
+	Env            []TestInputEnv `json:"env"`
+	EnvIgnored     []string       `json:"env_ignored"`
+	// NotSeen are the reads and starts that no record holds.
+	NotSeen []string `json:"not_seen"`
+}
+    TestInputsUsed is what the test inputs added to an answer. Provisional.
 
 type Tree struct {
 	Inventory        []string            // regular files, sorted

@@ -19,7 +19,7 @@ import (
 const affectedUsage = `usage:
   fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
-                       [-max-memory SIZE] PATH...
+                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...
 
 Print the files that a change to the PATHs may reach. "core" is the PATHs and
 what reaches them through files read whole: no file on the way has a stop that
@@ -60,6 +60,25 @@ and the answer names it in "go_config". "outside_build" lists the PATHs that
 reach nothing in that build. -go-config is refused when the PATHs do not get the
 Go answer.
 
+-observed and -declared say what tests read while they run. With either one,
+written Go imports answer, any changed file of the tree can be a PATH, and
+-kinds, -deps-kinds and a second root are refused. -observed DIR reads the Go
+test logs that scripts/test-inputs.sh writes. -declared FILE is JSON:
+{"schema_version":1,"env_ignored":[NAME],"packages":{DIR:{"reads":[PATH or
+DIR/],"programs":{NAME:PIN},"env":[NAME]}}}. A read that ends in / covers all
+below it. A read without the slash that names a folder covers its direct files. A read
+that hits a changed path reaches only the tests of that folder.
+A changed path hits a read that names it, or the folder that holds it. A new or
+removed path also hits the nearest folder that stays. "test_inputs" has each arc
+with its source, the environment names the tests read without those that
+env_ignored lists, that list, the commit of the observation and what is not
+seen. A folder with tests and no record (no-test-record), a partial record
+(partial-test-record) or a program start with no "programs" key
+(undeclared-program-start) is a stopper that widens to its tests. A changed
+go.mod, go.sum, go.work, C or assembly file widens to every folder
+(build-file). Reads by a started program and reads outside the tree are not
+seen. Programs that outside modules start are not seen.
+
 Read the tree after the change. For other PATHs, one that is not in it, such as
 a deleted file, is a stopper, the superset is then every file, and the exit code
 is 1. For a deleted file, also run the verb on the tree before the change. With
@@ -75,18 +94,20 @@ type affectedReport struct {
 	GoPackages []compose.AffectedGoPackage `json:"go_packages,omitzero"`
 	NotInTree  []string                    `json:"not_in_tree,omitzero"`
 	// The two build fields are absent without -go-config.
-	GoConfig     string     `json:"go_config,omitzero"`
-	OutsideBuild []string   `json:"outside_build,omitzero"`
-	Trusted      []string   `json:"trusted"`
-	FilesRead    int        `json:"files_read"`
-	Skipped      []linkSkip `json:"skipped"`
+	GoConfig     string   `json:"go_config,omitzero"`
+	OutsideBuild []string `json:"outside_build,omitzero"`
+	// Absent without -observed and -declared.
+	TestInputs *compose.TestInputsUsed `json:"test_inputs,omitzero"`
+	Trusted    []string                `json:"trusted"`
+	FilesRead  int                     `json:"files_read"`
+	Skipped    []linkSkip              `json:"skipped"`
 }
 
 var _ = registerVerb(verbRecord{
 	Name: "affected",
 	Usage: `  fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
-                       [-max-memory SIZE] PATH...`,
+                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...`,
 	Run:         cmdAffected,
 	Schemas:     []string{"affected"},
 	Provisional: true,
@@ -95,6 +116,8 @@ var _ = registerVerb(verbRecord{
 func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags, common := newGraphFlags("affected")
 	goConfig := flags.String("go-config", "", "Go build configuration: GOOS/GOARCH/cgo0 or cgo1")
+	observed := flags.String("observed", "", "directory of Go test logs")
+	declared := flags.String("declared", "", "file of declared test inputs")
 	if help, err := parseGraphFlags(flags, args, affectedUsage, out); help || err != nil {
 		return err
 	}
@@ -110,8 +133,23 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err != nil {
 		return usageError{err}
 	}
+	chosen, withInputs := false, false
+	flags.Visit(func(f *flag.Flag) {
+		chosen = chosen || f.Name == "kinds" || f.Name == "deps-kinds"
+		withInputs = withInputs || f.Name == "observed" || f.Name == "declared"
+	})
+	if withInputs {
+		if named != nil || chosen {
+			return usageError{errors.New("-observed and -declared need one root and no -kinds or -deps-kinds")}
+		}
+		inputs, err := testInputs(*observed, *declared)
+		if err != nil {
+			return err
+		}
+		return affectedGo(ctx, run.root, *goConfig, flags.Args(), inputs, out)
+	}
 	if named == nil && affectedGoPaths(ctx, flags, run.root) {
-		return affectedGo(ctx, run.root, *goConfig, flags.Args(), out)
+		return affectedGo(ctx, run.root, *goConfig, flags.Args(), nil, out)
 	}
 	if *goConfig != "" {
 		return usageError{errors.New("-go-config needs PATHs that Go imports and embed patterns answer, one root and no -kinds or -deps-kinds")}
@@ -143,6 +181,29 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped, answer.Changed...)
+}
+
+// declaredLimit bounds the declaration file.
+const declaredLimit = 1 << 20
+
+func testInputs(observed, declared string) (*compose.TestInputs, error) {
+	inputs := &compose.TestInputs{ObservedDir: observed}
+	if declared == "" {
+		if observed == "" {
+			return nil, usageError{errors.New("-observed and -declared need a name")}
+		}
+		return inputs, nil
+	}
+	f, err := os.Open(declared)
+	if err != nil {
+		return nil, inputUsage(compose.InputError{Err: errors.New("cannot open the -declared file")})
+	}
+	defer f.Close()
+	inputs.Declared, err = io.ReadAll(io.LimitReader(f, declaredLimit+1))
+	if err != nil || len(inputs.Declared) > declaredLimit {
+		return nil, inputUsage(compose.InputError{Err: errors.New("cannot read the -declared file within 1 MiB")})
+	}
+	return inputs, nil
 }
 
 func affectedRoles(ctx context.Context, repo *os.Root) []view.FileRole {
@@ -195,7 +256,7 @@ func affectedGoPaths(ctx context.Context, flags *flag.FlagSet, root string) bool
 	return err == nil && !slices.ContainsFunc(others, func(p string) bool { return !slices.Contains(matched, p) })
 }
 
-func affectedGo(ctx context.Context, root, goConfig string, paths []string, out io.Writer) error {
+func affectedGo(ctx context.Context, root, goConfig string, paths []string, inputs *compose.TestInputs, out io.Writer) error {
 	repo, err := os.OpenRoot(root)
 	if err != nil {
 		return errors.New("cannot open the graph root")
@@ -204,7 +265,13 @@ func affectedGo(ctx context.Context, root, goConfig string, paths []string, out 
 	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
 	limits := treeLimits(ctx)
-	answer, err := compose.AffectedGoBuild(ctx, repo, goConfig, paths, affectedRoles(ctx, repo), compose.Limits{Entries: limits.entries, Files: limits.files, Bytes: limits.bytes})
+	var answer compose.AffectedGo
+	roles, bounds := affectedRoles(ctx, repo), compose.Limits{Entries: limits.entries, Files: limits.files, Bytes: limits.bytes}
+	if inputs == nil {
+		answer, err = compose.AffectedGoBuild(ctx, repo, goConfig, paths, roles, bounds)
+	} else {
+		answer, err = compose.AffectedGoWithTestInputs(ctx, repo, goConfig, paths, roles, *inputs, bounds)
+	}
 	if err != nil {
 		return inputUsage(err)
 	}
@@ -212,7 +279,8 @@ func affectedGo(ctx context.Context, root, goConfig string, paths []string, out 
 		SchemaVersion: schemaVersion, Kinds: []string{"deps"}, DepsKinds: []string{"import"},
 		Affected: answer.Affected, GoPackages: answer.GoPackages, NotInTree: answer.NotInTree,
 		GoConfig: answer.GoConfig, OutsideBuild: answer.OutsideBuild,
-		Trusted: []string{}, FilesRead: answer.FilesRead, Skipped: answer.Skipped,
+		TestInputs: answer.TestInputs,
+		Trusted:    []string{}, FilesRead: answer.FilesRead, Skipped: answer.Skipped,
 	}); err != nil {
 		return err
 	}

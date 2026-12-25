@@ -25,6 +25,9 @@ var _ = registerVerbTest(verbTest{
 		{"AffectedFile", jsonTags(compose.AffectedFile{})},
 		{"Stopper", jsonTags(compose.StopperOut{})},
 		{"GoPackage", jsonTags(compose.AffectedGoPackage{})},
+		{"TestInputs", jsonTags(compose.TestInputsUsed{})},
+		{"TestInputArc", jsonTags(compose.TestInputArc{})},
+		{"TestInputEnv", jsonTags(compose.TestInputEnv{})},
 	}},
 	Goldens: []verbGolden{
 		{"affected", []string{"affected", "-root", graphRoot, "lib/lib.go"}},
@@ -148,6 +151,32 @@ func TestAffectedGoConfig(t *testing.T) {
 		{"-go-config", "plan9/386/cgo0", "lib/lib.go"},
 		{"-go-config", "linux/amd64/cgo0", "ts/util.ts"},
 		{"-go-config", "linux/amd64/cgo0", "-kinds", "deps", "lib/lib.go"},
+	} {
+		if _, _, code := runGraph(t, append([]string{"affected", "-root", graphRoot}, args...)...); code != 2 {
+			t.Errorf("%v: exit %d, want 2", args, code)
+		}
+	}
+}
+
+func TestAffectedTestInputFlags(t *testing.T) {
+	declared := filepath.Join(t.TempDir(), "inputs.json")
+	body := `{"schema_version":1,"env_ignored":["HOME"],"packages":{"lib":{"reads":["ts/"],"programs":{"tool":"pin-9f"},"env":["HOME","MODE"]}}}`
+	if err := os.WriteFile(declared, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, errw, code := runGraph(t, "affected", "-root", graphRoot, "-declared", declared, "ts/util.ts")
+	var d affectedReport
+	if err := json.Unmarshal([]byte(out), &d); err != nil || code != 0 {
+		t.Fatalf("exit %d %v: %s", code, err, errw)
+	}
+	if d.TestInputs == nil || len(d.TestInputs.Arcs) != 1 || !slices.Contains(affectedNames(d.Core), "lib/lib_test.go") || strings.Contains(out, "pin-9f") {
+		t.Errorf("answer: %s", out)
+	}
+	for _, args := range [][]string{
+		{"-declared", declared, "-kinds", "deps", "lib/lib.go"},
+		{"-declared", declared + ".none", "lib/lib.go"},
+		{"-observed", t.TempDir(), "lib/lib.go"},
+		{"-observed", "", "lib/lib.go"},
 	} {
 		if _, _, code := runGraph(t, append([]string{"affected", "-root", graphRoot}, args...)...); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)

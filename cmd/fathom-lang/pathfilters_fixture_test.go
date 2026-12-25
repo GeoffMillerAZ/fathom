@@ -238,8 +238,9 @@ func TestPathFiltersDependencyTargets(t *testing.T) {
 			"src/app.ts":               "import 'left-pad';",
 		})
 		doc, code, _ := runPathFilterTest(t, context.Background(), root)
-		if code != 1 || len(doc.Results) != 1 || doc.Results[0].Verdict != "unverified" ||
-			!hasPathFilterUnknown(doc.Results[0], "external-unpinned") || !slices.Equal(doc.Results[0].Paths, []string{"src/app.ts"}) {
+		// A Node built-in can never name a tree file, so it is no stop.
+		if code != 0 || len(doc.Results) != 1 || doc.Results[0].Verdict != "covered" ||
+			len(doc.Results[0].Unknowns) != 0 || !slices.Equal(doc.Results[0].Paths, []string{"src/app.ts"}) {
 			t.Fatalf("external dependency crossed into the checkout graph: exit %d, %+v", code, doc)
 		}
 	})
