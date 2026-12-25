@@ -102,7 +102,7 @@ public interface I { default void m() {} }
 package p;
 
 public interface I { private void m() {} }
-=== +I
+=== +I +X
 package p;
 
 public interface I { int X = 1; }
@@ -146,7 +146,7 @@ public class A { public void m() { class L {} } }
 package p;
 
 public class A { public void m() { class L { public void z() {} } } }
-=== +N
+=== +N +N.v
 package p;
 
 public @interface N { String v(); }
