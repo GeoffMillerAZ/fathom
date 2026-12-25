@@ -23,9 +23,9 @@ const (
 
 // The reasons a splice is refused.
 const (
-	SpliceNotGo          = "not-go"                // the file is no Go file
+	SpliceNotGo          = "not-go"                // the file is no Go or Python file
 	SpliceAbsent         = "absent-side"           // a side does not hold the file
-	SpliceUnread         = "unread"                // align or go/parser could not read a side
+	SpliceUnread         = "unread"                // a side could not be read, or a Python match may bind names
 	SplicePackage        = "package-changed"       // a side changed the package name
 	SpliceRemovedChanged = "removed-and-changed"   // one side removed a symbol or import, the other changed it
 	SpliceChangedTwice   = "changed-twice"         // both sides changed a symbol or import, differently
@@ -37,7 +37,9 @@ const (
 	SpliceSignature      = "signature-changed"     // one side changed a signature, the other added a use of it
 	SpliceRenamedTwice   = "renamed-twice"         // both sides put a different symbol in the place of one
 	SpliceConstOrder     = "constant-order"        // both sides added a constant at one place under iota
-	SpliceUnparsed       = "result-does-not-parse" // the merged bytes are no Go file
+	SpliceUnparsed       = "result-does-not-parse" // the merged bytes do not parse
+	SpliceBoundTwice     = "bound-twice"           // a Python scope binds one name twice
+	SpliceIndent         = "indent-differs"        // Python sides indent differently, or one mixes tabs and spaces
 )
 
 // SpliceReasons is the closed list of reasons.
@@ -45,7 +47,7 @@ func SpliceReasons() []string {
 	return []string{
 		SpliceNotGo, SpliceAbsent, SpliceUnread, SplicePackage, SpliceRemovedChanged, SpliceChangedTwice,
 		SpliceAddedTwice, SpliceOrder, SpliceGap, SpliceUnparsed, SpliceImport, SpliceRemovedUsed, SpliceConstOrder,
-		SpliceSignature, SpliceRenamedTwice,
+		SpliceSignature, SpliceRenamedTwice, SpliceBoundTwice, SpliceIndent,
 	}
 }
 
@@ -72,24 +74,47 @@ type splicePart struct {
 
 const spliceImportKey = "import "
 
-// SpliceFile merges what ours and theirs did to base in one Go file, symbol by
+// SpliceFile merges what ours and theirs did to base in one Go or Python file, symbol by
 // symbol. Each symbol, import and gap comes from the side that changed it. New
 // symbols stand after the neighbor they were written after, ours before
 // theirs. New imports of one place are sorted by path. A change both sides made
 // alike is written once. Anything else is refused. It checks names inside this
 // file only: a name removed, or a signature changed, in another file is not
-// seen. Experimental.
+// seen. In a Python file the symbols are functions and classes, and every other
+// statement is part of a gap. Experimental.
 func SpliceFile(ctx context.Context, reader *lang.Reader, path string, base, ours, theirs []byte) (Splice, error) {
 	refuse := func(reason, at string) (Splice, error) {
 		return Splice{Path: path, Status: SpliceRefused, Reason: reason, At: at}, nil
 	}
-	if !strings.HasSuffix(path, ".go") {
+	python := strings.HasSuffix(path, ".py")
+	if !python && !strings.HasSuffix(path, ".go") {
 		return refuse(SpliceNotGo, "")
 	}
 	if base == nil || ours == nil || theirs == nil {
 		return refuse(SpliceAbsent, "")
 	}
 	src, eol, final := spliceLines([3][]byte{base, ours, theirs})
+	// restore gives the merged text the line ending and final newline it had.
+	restore := func(text []byte) Splice {
+		if !final {
+			text = bytes.TrimSuffix(text, []byte("\n"))
+			text = bytes.TrimSuffix(text, []byte("\r"))
+		}
+		if eol == "\r\n" {
+			text = bytes.ReplaceAll(text, []byte("\n"), []byte(eol))
+		}
+		return Splice{Path: path, Status: SpliceMerged, Merged: text}
+	}
+	if python {
+		text, reason, at, err := splicePythonFile(ctx, reader, path, src)
+		if err != nil {
+			return Splice{}, err
+		}
+		if reason != "" {
+			return refuse(reason, at)
+		}
+		return restore(text), nil
+	}
 	aligned, err := AlignFile(ctx, reader, path, src[0], src[1], src[2])
 	if err != nil {
 		return Splice{}, err
@@ -118,7 +143,7 @@ func SpliceFile(ctx context.Context, reader *lang.Reader, path string, base, our
 	whole, ok := pick(string(src[0]), string(src[1]), string(src[2]))
 	if !ok {
 		var reason, at string
-		if whole, contested, reason, at = spliceMerge(aligned.Entries, sides); reason != "" {
+		if whole, contested, reason, at = spliceMerge(aligned.Entries, sides, nil); reason != "" {
 			return refuse(reason, at)
 		}
 	}
@@ -139,14 +164,7 @@ func SpliceFile(ctx context.Context, reader *lang.Reader, path string, base, our
 	if name, bad := result.constantOrder(contested); bad {
 		return refuse(SpliceConstOrder, name)
 	}
-	if !final {
-		text = bytes.TrimSuffix(text, []byte("\n"))
-		text = bytes.TrimSuffix(text, []byte("\r"))
-	}
-	if eol == "\r\n" {
-		text = bytes.ReplaceAll(text, []byte("\n"), []byte(eol))
-	}
-	return Splice{Path: path, Status: SpliceMerged, Merged: text}, nil
+	return restore(text), nil
 }
 
 // pick is the value of the side that changed it. ok is false when both did,
@@ -251,7 +269,7 @@ func spliceAt(key string) string {
 
 // spliceMerge returns the text of the merged file, or a reason and what it is
 // about. contested holds, per side, the keys both sides added at one place.
-func spliceMerge(entries []AlignEntry, sides [3][]splicePart) (merged string, contested [2][]string, reason, at string) {
+func spliceMerge(entries []AlignEntry, sides [3][]splicePart, joinGap func(base, ours, theirs string) (string, bool)) (merged string, contested [2][]string, reason, at string) {
 	refuse := func(reason, at string) (string, [2][]string, string, string) {
 		return "", [2][]string{}, reason, at
 	}
@@ -321,6 +339,11 @@ func spliceMerge(entries []AlignEntry, sides [3][]splicePart) (merged string, co
 			return refuse(SpliceRenamedTwice, spliceAt(key))
 		}
 		slot, both, ok := spliceSlot(slots[0][i], slots[1][i], slots[2][i], gone, twice)
+		if !ok && joinGap != nil && len(slots[0][i]) == 1 && len(slots[1][i]) == 1 && len(slots[2][i]) == 1 {
+			var text string
+			text, ok = joinGap(slots[0][i][0].text, slots[1][i][0].text, slots[2][i][0].text)
+			slot = []splicePart{{"", text}}
+		}
 		if !ok {
 			return refuse(SpliceGap, spliceAt(last))
 		}

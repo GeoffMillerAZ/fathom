@@ -311,7 +311,7 @@ fathom-lang schema align
 what two sides changed from a base. It prints addresses and byte ranges, never
 file text. The Go SDK equivalent is `change.AlignFile`.
 
-### Merge one Go file by symbol
+### Merge one Go or Python file by symbol
 
 ```sh
 fathom-lang splice -path pkg/a.go base.go ours.go theirs.go

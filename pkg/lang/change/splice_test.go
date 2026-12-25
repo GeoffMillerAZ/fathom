@@ -271,8 +271,10 @@ func TestSpliceRefuses(t *testing.T) {
 		})
 	}
 	for name, got := range map[string]change.Splice{
-		change.SpliceAbsent: spliceSides(t, "shop.go", [3][]byte{[]byte(spliceBase), nil, []byte(spliceBase)}),
-		change.SpliceNotGo:  spliceSides(t, "shop.py", [3][]byte{[]byte("a = 1\n"), []byte("a = 1\n"), []byte("a = 1\n")}),
+		change.SpliceAbsent:     spliceSides(t, "shop.go", [3][]byte{[]byte(spliceBase), nil, []byte(spliceBase)}),
+		change.SpliceNotGo:      spliceSides(t, "shop.ts", [3][]byte{[]byte("a = 1\n"), []byte("a = 1\n"), []byte("a = 1\n")}),
+		change.SpliceBoundTwice: spliceSides(t, "shop.py", [3][]byte{[]byte("a = 1\n"), []byte("a = 1\na = 2\n"), []byte("b = 1\na = 1\n")}),
+		change.SpliceIndent:     spliceSides(t, "shop.py", [3][]byte{[]byte("def f():\n    pass\n"), []byte("def f():\n  pass\n"), []byte("def f():\n    pass\n\n\ndef g():\n    pass\n")}),
 	} {
 		if got.Status != change.SpliceRefused || got.Reason != name || got.Merged != nil {
 			t.Errorf("got %+v, want %s", got, name)

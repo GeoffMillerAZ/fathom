@@ -14,7 +14,7 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/change"
 )
 
-// cmdSplice prints the merge of one Go file by symbol (change.SpliceFile). A
+// cmdSplice prints the merge of one Go or Python file by symbol (change.SpliceFile). A
 // refusal is an error that holds the reason, so nothing is on out.
 func cmdSplice(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("splice", flag.ContinueOnError)

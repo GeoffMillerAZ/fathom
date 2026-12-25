@@ -356,9 +356,9 @@ the tree, nearest the failure first, naming ambiguous and stale frames. It print
 one with no readable frame. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree
 or the trace is refused, 2 on misuse.
-fathom-lang splice (experimental) merges one Go file by symbol and prints the merged bytes. It refuses when both sides
-changed one symbol or the lines between two symbols, or when the merged names do not fit. It writes no file. Exit 0
-on a merge, 1 on a refusal with its reason on stderr, 2 on misuse.
+fathom-lang splice (experimental) merges one Go or Python file by symbol and prints the merged bytes.
+It refuses when both sides changed one symbol or the lines between two symbols, or when the merged names do not
+fit. It writes no file. Exit 0 on a merge, 1 on a refusal with its reason on stderr, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
 In CUE files NAME matches field labels, references and selectors, through imports too. It matches spelling and binds

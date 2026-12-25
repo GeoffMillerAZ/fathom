@@ -28,6 +28,27 @@ func TestSpliceGolden(t *testing.T) {
 	}
 }
 
+func TestSplicePythonGolden(t *testing.T) {
+	side := func(name string) string { return filepath.Join("testdata", "splice", name+".py") }
+	out, errw, code := runCmd(t, "splice", "-path", "shop.py", side("base"), side("ours"), side("theirs"))
+	if code != 0 || errw != "" {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	golden := filepath.Join("testdata", "golden", "splice.py.txt")
+	if *updateGolden {
+		if err := os.WriteFile(golden, []byte(out), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(golden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != string(want) {
+		t.Errorf("splice differs from %s:\n%s", golden, out)
+	}
+}
+
 func TestSpliceRefusalAndMisuse(t *testing.T) {
 	side := func(name string) string { return filepath.Join("testdata", "align", name+".go") }
 	for _, c := range []struct {
@@ -36,7 +57,7 @@ func TestSpliceRefusalAndMisuse(t *testing.T) {
 	}{
 		{[]string{"-path", "shop.go", side("base"), side("ours"), side("theirs")}, "splice refused: changed-twice at shop.go#shop.price"},
 		{[]string{"-path", "shop.go", side("base"), os.DevNull, side("theirs")}, "splice refused: absent-side"},
-		{[]string{"-path", "shop.py", side("base"), side("ours"), side("theirs")}, "splice refused: not-go"},
+		{[]string{"-path", "shop.ts", side("base"), side("ours"), side("theirs")}, "splice refused: not-go"},
 		{[]string{"-path", "shop.go", side("base"), side("ours"), side("none")}, "no such file"},
 	} {
 		out, errw, code := runCmd(t, append([]string{"splice"}, c.args...)...)

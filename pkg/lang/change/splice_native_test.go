@@ -162,13 +162,13 @@ func gitConflicts(t *testing.T, base, ours, theirs string) bool {
 	return false
 }
 
-func spliceCorpus(t *testing.T, dir string) []spliceCase {
+func spliceCorpus(t *testing.T, dir, digest string) []spliceCase {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(dir, "cases.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != spliceCorpusDigest {
+	if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != digest {
 		t.Fatalf("cases.json is not the pinned corpus: %x", sum)
 	}
 	var cases []spliceCase
@@ -264,7 +264,7 @@ func TestSpliceEqualsRecordedGoMerges(t *testing.T) {
 	projects := map[string]bool{}
 	reasons := map[string]map[string]int{"clean": {}, "conflict": {}}
 	files, merged := map[string]int{}, map[string]int{}
-	for _, c := range spliceCorpus(t, dir) {
+	for _, c := range spliceCorpus(t, dir, spliceCorpusDigest) {
 		if only != "" && !strings.Contains(only, c.Project) {
 			continue
 		}

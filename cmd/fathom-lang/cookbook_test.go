@@ -267,6 +267,8 @@ func cookbookBase(t *testing.T) (string, func(name, body string), func(args ...s
 	write("svc/svc.go", "package svc\n\nimport \"example.com/fixture/pkg\"\n\nfunc Run() {\n\tpkg.A()\n}\n")
 	write("cmd/tool/main.go", "package main\n\nimport \"example.com/fixture/svc\"\n\nfunc main() {\n\tsvc.Run()\n}\n")
 	write("web/index.ts", "import { add } from \"./lib\";\n\nexport function run(): number {\n  return add(1, 2);\n}\n")
+	// The affected -keys recipe prints one key for this folder.
+	write("ver/ver_test.go", "package ver\n\nimport \"testing\"\n\nfunc TestVersion(t *testing.T) {\n\tVersion()\n}\n")
 	// Recipe 18 plans a window over a documented function.
 	write("ver/ver.go", "package ver\n\n// Version names the release.\n// It is a doc line of the symbol below.\nfunc Version() string {\n\treturn \"1\"\n}\n")
 	write("ver/README.md", "Call `Version()` after `go build ./...`.\n")
@@ -848,6 +850,11 @@ exit "$rc"
 				t.Errorf("mutants listing: %s", out)
 			}
 		}},
+		"affected-keys": {0, "affected-keys", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"path": "ver"`) {
+				t.Errorf("affected -keys printed no unit: %s", out)
+			}
+		}},
 		"receipt": {0, "receipt", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"answer": "inside"`) {
 				t.Errorf("receipt: %s", out)
@@ -970,7 +977,7 @@ exit "$rc"
 			}
 			last := lines[len(want)]
 			var summary occurrenceSummaryRow
-			if err := json.Unmarshal([]byte(last), &summary); err != nil || summary.FilesRead != 11 {
+			if err := json.Unmarshal([]byte(last), &summary); err != nil || summary.FilesRead != 12 {
 				t.Errorf("unexpected lexical summary: %s (%v)", last, err)
 			}
 		}},

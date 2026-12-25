@@ -1236,9 +1236,9 @@ Each entry is a `symbol` with its address or a `gap` named by the symbol it foll
 
 **Unknown here.** `status` is `unknown`, with `side:reason`, for a syntax error, a Python chained assignment with a target that is not a name, such as `o.x = B = y`, outside functions and classes, or another dialect. Then `entries` says nothing. Two entries that are not `both` can still conflict in behavior or in a text merge.
 
-## Merge one Go file by symbol
+## Merge one Go or Python file by symbol
 
-`splice` (experimental) takes the base, ours and theirs of one Go file and prints the merged file, or refuses with one reason.
+`splice` (experimental) takes the base, ours and theirs of one Go or Python file and prints the merged file, or refuses with one reason.
 
 ```sh recipe=splice
 fathom-lang splice -path pkg/a.go pkg/a.go pkg/a.go pkg/a.go
@@ -1250,7 +1250,7 @@ Each symbol, import and gap comes from the side that changed it. Two new functio
 
 The reasons are a closed list:
 
-- `not-go`, `absent-side` and `unread`: the file is no Go file, a side is absent, or a side has a syntax error.
+- `not-go`, `absent-side` and `unread`: the file is no Go or Python file, a side is absent, or a side has a syntax error. A `match` statement outside a function is `unread` too.
 - `package-changed`: a side changed the package name.
 - `changed-twice`, `added-twice` and `removed-and-changed`: both sides touched one symbol or import in different ways.
 - `gap-changed`: both sides changed the lines between two symbols, or both removed a symbol and left different comments around it.
@@ -1260,7 +1260,11 @@ The reasons are a closed list:
 - `signature-changed`: one side changed the types of a function and the other side added a use of it.
 - `renamed-twice`: both sides put a different symbol in the place of one.
 - `constant-order`: both sides added a constant at one place under `iota`, so their order sets their values.
-- `result-does-not-parse`: the merged bytes are no Go file.
+- `result-does-not-parse`: the merged bytes do not parse.
+- `bound-twice`: two statements of a Python module or class body bind one name. Overloads, property setters and a loop name used twice do.
+- `indent-differs`: the Python sides indent differently, or one mixes tabs and spaces.
+
+In a Python file the symbols are functions and classes, with their decorators and the comments that touch them. Every other statement is a gap. A class that both sides changed is merged by its members only when both kept its header and its indent. Two added import lines are both kept when both sides only added whole lines to one import block.
 
 **Unknown here.** `splice` reads one file. It does not see a name or a signature that the other side changed in another file. Build and test the merged tree before you keep it.
 
@@ -1277,6 +1281,11 @@ fathom-lang affected web/lib.ts
 **Unknown here.** The answer covers the followed arcs. `unvouched_kinds` names the followed kinds that could miss an arc with no stopper: only `import` can be vouched. `unfollowed_kinds` names the kinds that were left out and by which a file outside both lists names a file in them, such as `config-ref` for `go.mod`: add them with `-deps-kinds`. `unread_feeders` names the arc sources that `-kinds` did not select, such as `links`. No arc of theirs was read. A test that reads a file at run time leaves no arc unless `-observed DIR` or `-declared FILE` says what the tests read. With either one, `test_inputs.arcs` names each read that hit and its source, a test folder with no record is a stopper, and reads by a started program or outside the tree are still not seen. A changed file that is not in the tree makes the superset every file, with exit 1. For a deleted file, run the verb on the tree before the change too.
 
 `affected -keys -toolchain VALUE` takes no PATH and prints one input key for each folder with a `_test.go` file. Give it `-observed DIR` and `-declared FILE` too. Compare a key with the one of an earlier run: an equal whole key says that nothing it covers changed. `unknown` lists what no key byte stands for, such as `observed` with no record or `reader` for a build that names no release, and such a key is `partial` and never equals a whole one. The key is evidence, not a proof. The verb stores nothing and runs no test, so the skip is your decision. The output validates against `fathom-lang schema affected-keys`. In Go, call `compose.ComputeUnitKeys`.
+
+```sh recipe=affected-keys
+fathom-lang affected -keys -toolchain go1
+```
+
 ## Did an edit stay inside what it declared
 
 ```sh recipe=receipt

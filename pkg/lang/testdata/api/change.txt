@@ -84,9 +84,9 @@ const (
     The Status values of a Splice.
 
 const (
-	SpliceNotGo          = "not-go"                // the file is no Go file
+	SpliceNotGo          = "not-go"                // the file is no Go or Python file
 	SpliceAbsent         = "absent-side"           // a side does not hold the file
-	SpliceUnread         = "unread"                // align or go/parser could not read a side
+	SpliceUnread         = "unread"                // a side could not be read, or a Python match may bind names
 	SplicePackage        = "package-changed"       // a side changed the package name
 	SpliceRemovedChanged = "removed-and-changed"   // one side removed a symbol or import, the other changed it
 	SpliceChangedTwice   = "changed-twice"         // both sides changed a symbol or import, differently
@@ -98,7 +98,9 @@ const (
 	SpliceSignature      = "signature-changed"     // one side changed a signature, the other added a use of it
 	SpliceRenamedTwice   = "renamed-twice"         // both sides put a different symbol in the place of one
 	SpliceConstOrder     = "constant-order"        // both sides added a constant at one place under iota
-	SpliceUnparsed       = "result-does-not-parse" // the merged bytes are no Go file
+	SpliceUnparsed       = "result-does-not-parse" // the merged bytes do not parse
+	SpliceBoundTwice     = "bound-twice"           // a Python scope binds one name twice
+	SpliceIndent         = "indent-differs"        // Python sides indent differently, or one mixes tabs and spaces
 )
     The reasons a splice is refused.
 
@@ -694,13 +696,14 @@ type Splice struct {
     Splice is the merge of one file, or the reason there is none.
 
 func SpliceFile(ctx context.Context, reader *lang.Reader, path string, base, ours, theirs []byte) (Splice, error)
-    SpliceFile merges what ours and theirs did to base in one Go file, symbol
-    by symbol. Each symbol, import and gap comes from the side that changed it.
-    New symbols stand after the neighbor they were written after, ours before
-    theirs. New imports of one place are sorted by path. A change both sides
-    made alike is written once. Anything else is refused. It checks names inside
-    this file only: a name removed, or a signature changed, in another file is
-    not seen. Experimental.
+    SpliceFile merges what ours and theirs did to base in one Go or Python file,
+    symbol by symbol. Each symbol, import and gap comes from the side that
+    changed it. New symbols stand after the neighbor they were written after,
+    ours before theirs. New imports of one place are sorted by path. A change
+    both sides made alike is written once. Anything else is refused. It checks
+    names inside this file only: a name removed, or a signature changed,
+    in another file is not seen. In a Python file the symbols are functions and
+    classes, and every other statement is part of a gap. Experimental.
 
 type Step struct {
 	Label string
