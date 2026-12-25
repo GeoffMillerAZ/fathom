@@ -80,7 +80,7 @@ func TestOccurrencesRefuseDottedNames(t *testing.T) {
 		t.Fatalf("dotted name: %+v", got)
 	}
 	for _, skip := range got.Skipped {
-		if skip.Reason != view.SkipUnmeasuredDialect {
+		if skip.Reason != view.SkipDottedName {
 			t.Errorf("%+v", skip)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"io"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -36,6 +37,9 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	if flags.NArg() != 1 || flags.Arg(0) == "" || !utf8.ValidString(flags.Arg(0)) {
 		return usageError{errors.New("occurrences needs one nonempty UTF-8 name")}
 	}
+	if strings.ContainsAny(flags.Arg(0), " \t()") {
+		return usageError{errors.New("occurrences needs a name with no space, tab or bracket")}
+	}
 	repo, err := openTreeRoot(*root)
 	if err != nil {
 		return err
@@ -64,7 +68,7 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	for i, skip := range report.Skipped {
-		if skip.Reason == view.SkipUnmeasuredDialect {
+		if skip.Reason == view.SkipUnmeasuredDialect || skip.Reason == view.SkipDottedName {
 			continue
 		}
 		if err := treeReadExit(ctx, report.Skipped[i:i+1], "occurrences tree read incomplete; see skipped paths"); err != nil {

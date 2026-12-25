@@ -51,6 +51,9 @@ type OccurrenceTreeResult struct {
 // SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
 const SkipUnmeasuredDialect = "unmeasured-dialect"
 
+// SkipDottedName identifies files whose identifiers hold no dot, so a dotted name cannot be searched there.
+const SkipDottedName = "dotted-name"
+
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
 // CUE, Python, Rust, Java, TypeScript, JavaScript, bash, Terraform and PostgreSQL sources and reports files outside its
 // lexical scope as skips. In Terraform a dotted name such as var.x or module.m.out matches the
@@ -58,7 +61,7 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 // as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
 // action files, without case.
 // Go, CUE, Python, Rust, Java, TypeScript and JavaScript files are skipped for a dotted name, which no
-// identifier of theirs can equal. CUE files are read only when the program links pkg/lang/cue.
+// identifier of theirs can equal, with reason dotted-name. CUE files are read only when the program links pkg/lang/cue.
 // In SQL files an unquoted word matches without case and a quoted one exactly, a dotted name matches words joined
 // by dots, and a spelling in a dollar quoted body or written as a keyword is unknown.
 // The tree uses the same inventory, time and data bounds as ReadTree.
@@ -68,8 +71,10 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	skipFile := func(file string) string {
 		// An identifier of these dialects holds no dot, so a dotted name cannot be searched there.
 		dialect := searchedDialect(file, asContext)
-		if dialect == "" || dotted && slices.Contains([]string{"go", "cue", "python", "rust", "java", "typescript", "javascript"}, dialect) ||
-			dialect == "cue" && cueOccurrences() == nil {
+		if dotted && slices.Contains([]string{"go", "cue", "python", "rust", "java", "typescript", "javascript"}, dialect) {
+			return SkipDottedName
+		}
+		if dialect == "" || dialect == "cue" && cueOccurrences() == nil {
 			return SkipUnmeasuredDialect
 		}
 		return ""

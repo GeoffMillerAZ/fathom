@@ -56,7 +56,8 @@ func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io
 	if got.Status == "unknown" {
 		var skips []view.TreeSkip
 		for _, gap := range got.Unknown {
-			if gap.Reason != "commonjs" {
+			// A tree with no module was read in full.
+			if gap.Reason != "commonjs" && gap.Reason != "no-javascript-module" {
 				skips = append(skips, view.TreeSkip{Path: gap.Path, Reason: gap.Reason})
 			}
 		}

@@ -93,6 +93,9 @@ func unreadImporter(name string) bool {
 	return false
 }
 
+// gapNoJavaScript says the tree holds no JavaScript module, so no export was looked at.
+const gapNoJavaScript = "no-javascript-module"
+
 // typescriptGaps names the TypeScript files, which are never read.
 func typescriptGaps(names []string) []UnusedExportsGap {
 	gaps := make([]UnusedExportsGap, len(names))
@@ -187,7 +190,11 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			}
 		}
 	}
-	if len(modules) == 0 && len(typescript) > 0 {
+	if len(modules) == 0 {
+		// An unread file or a TypeScript one is already a gap. Else nothing would say why the list is empty.
+		if out.Status != "unknown" && len(typescript) == 0 {
+			gap(".", gapNoJavaScript)
+		}
 		out.Status = "unknown"
 	}
 	if out.Status == "unknown" || len(inputs) == 0 {

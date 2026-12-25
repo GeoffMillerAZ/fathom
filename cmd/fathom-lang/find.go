@@ -10,8 +10,10 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
@@ -44,6 +46,9 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if *max < 0 {
 		return usageError{errors.New("-max must be zero or more")}
+	}
+	if err := refuseFindFilter(*kind, *dialect); err != nil {
+		return err
 	}
 	pattern := flags.Arg(0)
 	glob := strings.ContainsAny(pattern, "*?[\\")
@@ -85,6 +90,30 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("find tree read incomplete; see unfit paths")
 	}
 	return treeReadExit(ctx, skipped, "find tree read incomplete; see skipped paths")
+}
+
+// refuseFindFilter refuses a -kind or -dialect value that no symbol can carry.
+func refuseFindFilter(kind, dialect string) error {
+	if kinds := extractor.CanonicalKinds(); kind != "" && !slices.Contains(kinds, kind) {
+		return usageError{fmt.Errorf("-kind %q: choose one of %v", kind, kinds)}
+	}
+	if dialect == "" {
+		return nil
+	}
+	reader, err := lang.New()
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	var ids []string
+	for _, d := range reader.Dialects() {
+		ids = append(ids, d.ID)
+	}
+	if !slices.Contains(ids, dialect) {
+		slices.Sort(ids)
+		return usageError{fmt.Errorf("-dialect %q: choose one of %v", dialect, ids)}
+	}
+	return nil
 }
 
 func openTreeRoot(root string) (*os.Root, error) {

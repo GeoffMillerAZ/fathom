@@ -440,7 +440,8 @@ type MaskTasks struct {
 func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTasks, error)
     ListMaskTasks lists the functions under fsys that a Test function of the
     same directory names. It reads Go and go.mod files and writes nothing.
-    It does not follow test helpers. Provisional.
+    It does not follow test helpers. A tree read in full that holds no Go file
+    is skipped as no-go-file. Provisional.
 
 type Mutant struct {
 	Operator  string         `json:"operator"`

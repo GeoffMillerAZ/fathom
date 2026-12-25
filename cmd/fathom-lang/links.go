@@ -253,7 +253,7 @@ func countUndecided(links []view.Link) []linksUndecided {
 func treeReadExit(ctx context.Context, skippedPaths []linkSkip, message string) error {
 	for _, skipped := range skippedPaths {
 		switch skipped.Reason {
-		case "vcs-metadata", lang.SkipFolder, lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
+		case "vcs-metadata", "no-go-file", lang.SkipFolder, lang.SkipBinary, lang.SkipGenerated, lang.SkipUnclassified:
 		default:
 			return errors.New(message + stoppedBy(ctx, skippedPaths))
 		}

@@ -180,7 +180,7 @@ func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
 		"b.d.mts": "export declare const b: number\n",
 		"c.d.cts": "export declare const c: number\n",
 	})
-	if declared.Status != "read" || len(declared.Unknown) != 0 {
+	if declared.Status != "unknown" || !slices.Equal(declared.Unknown, []view.UnusedExportsGap{{Path: ".", Reason: "no-javascript-module"}}) {
 		t.Fatalf("declarations: %+v", declared)
 	}
 }

@@ -425,6 +425,10 @@ const SPDXListVersion = "3.29.0"
     SPDXListVersion is the version of the SPDX License List that this binary
     carries.
 
+const SkipDottedName = "dotted-name"
+    SkipDottedName identifies files whose identifiers hold no dot, so a dotted
+    name cannot be searched there.
+
 const SkipUnmeasuredDialect = "unmeasured-dialect"
     SkipUnmeasuredDialect identifies files outside the admitted lexical scope.
 
@@ -1736,11 +1740,12 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
     name such as secrets.X or needs.J.outputs.O also matches the expressions of
     GitHub Actions workflows and action files, without case. Go, CUE, Python,
     Rust, Java, TypeScript and JavaScript files are skipped for a dotted name,
-    which no identifier of theirs can equal. CUE files are read only when the
-    program links pkg/lang/cue. In SQL files an unquoted word matches without
-    case and a quoted one exactly, a dotted name matches words joined by dots,
-    and a spelling in a dollar quoted body or written as a keyword is unknown.
-    The tree uses the same inventory, time and data bounds as ReadTree.
+    which no identifier of theirs can equal, with reason dotted-name. CUE files
+    are read only when the program links pkg/lang/cue. In SQL files an unquoted
+    word matches without case and a quoted one exactly, a dotted name matches
+    words joined by dots, and a spelling in a dollar quoted body or written as a
+    keyword is unknown. The tree uses the same inventory, time and data bounds
+    as ReadTree.
 
 type OccurrenceUnknown struct {
 	Range  lang.SourceRange `json:"range"`

@@ -97,7 +97,8 @@ type goDir struct {
 
 // ListMaskTasks lists the functions under fsys that a Test function of the
 // same directory names. It reads Go and go.mod files and writes nothing. It
-// does not follow test helpers. Provisional.
+// does not follow test helpers. A tree read in full that holds no Go file is
+// skipped as no-go-file. Provisional.
 func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTasks, error) {
 	bounds := lang.DefaultTreeBounds()
 	if limits.Entries == 0 {
@@ -116,6 +117,7 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
 	fset := token.NewFileSet()
 	dirs, modules := map[string]*goDir{}, map[string]string{}
 	entries, total := 0, int64(0)
+	goSeen := false
 	skip := func(name, reason string, subtree bool) {
 		out.Skipped = append(out.Skipped, view.TreeSkip{Path: name, Reason: reason, Subtree: subtree})
 		// An unread go.mod still ends the module above it.
@@ -161,6 +163,7 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
 		if ignored || base != "go.mod" && !strings.HasSuffix(base, ".go") {
 			return nil
 		}
+		goSeen = goSeen || base != "go.mod"
 		if !d.Type().IsRegular() {
 			skip(name, "not-regular", false)
 			return nil
@@ -198,6 +201,10 @@ func ListMaskTasks(ctx context.Context, fsys fs.FS, limits TaskLimits) (MaskTask
 			return MaskTasks{}, ctx.Err()
 		}
 		return MaskTasks{}, errors.New("cannot read the tree")
+	}
+	// An unread folder or a reached limit may hide a Go file, so only a full read says there is none.
+	if !goSeen && !slices.ContainsFunc(out.Skipped, func(s view.TreeSkip) bool { return s.Reason != lang.SkipFolder }) {
+		skip(".", "no-go-file", true)
 	}
 	for name, dir := range dirs {
 		listDir(fset, dir, importPath(modules, name), &out)

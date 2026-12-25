@@ -274,7 +274,7 @@ fathom-lang rows -engine sqlite -file rows.jsonl
 
 ## Find a written symbol name
 
-The canonical kind and dialect narrow the name search.
+The canonical kind and dialect narrow the name search. A value that no symbol can carry exits 2 and lists the accepted ones.
 
 ```sh recipe=find
 fathom-lang find -kind function -dialect go -max 10 A
@@ -849,6 +849,8 @@ d=$(mktemp -d) && printf '{"name":"x"}\n' > "$d/package.json" && printf "import 
 fathom-lang occurrences A
 ```
 
+A name with a space, tab or round bracket is refused with exit 2. A dotted name skips Go, CUE, Python, Rust, Java, TypeScript and JavaScript files as `dotted-name`.
+
 Use the exclusive authored byte ranges to locate the identifier tokens in your source.
 Comment and string matches count separately. In this tree the rows name the declaration in `pkg/a.go` and the calls in `cmd/app/main.go` and `svc/svc.go`. The summary reports five Go, two Python, two script and two Terraform files read and names each skipped file.
 
@@ -1063,7 +1065,7 @@ fathom-lang tasks
 
 `tasks` (provisional) lists each Go function whose name a `Test` function of the same package uses. Each has the byte range of its `body`, the names of those `tests` and the `imports` only that body uses, each with the range that removes it. To make a task, put a panic in place of the body and remove those ranges, last first. `fathom-lang` writes nothing. A method is listed by selector name, and only when one type of the package has that name.
 
-**Unknown here.** A use is a candidate and does not prove that the test checks the function. A use in a test helper, a benchmark or `TestMain` does not count. `left_out` names a function with no body, in a generated file or in a package with cgo, and a used function that is build-constrained, is an ambiguous method, has an import whose name the path does not give, may be used by an external test when no `go.mod` in the tree gives the package path, or is in a package with an unread file. The lists are lower bounds when `skipped` is not empty.
+**Unknown here.** A use is a candidate and does not prove that the test checks the function. A use in a test helper, a benchmark or `TestMain` does not count. `left_out` names a function with no body, in a generated file or in a package with cgo, and a used function that is build-constrained, is an ambiguous method, has an import whose name the path does not give, may be used by an external test when no `go.mod` in the tree gives the package path, or is in a package with an unread file. The lists are lower bounds when `skipped` is not empty. A tree read in full that holds no Go file is skipped as `no-go-file`.
 
 The output validates against `fathom-lang schema tasks`.
 
@@ -1416,7 +1418,7 @@ fathom-lang unused-exports
 
 Each candidate is a name an ES module exports and no file of the tree imports. It is never a verdict. `reasons` says why it could still be used: `package-entry`, `dynamic-import`, `test-only`, `unread-importer` (HTML, a component file, TypeScript, or an unresolved `#` or `/` specifier) or `none-found`. The output validates against `fathom-lang schema unused-exports`.
 
-**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A TypeScript file other than a declaration file is named in `unknown` with the reason `typescript`. When no module was read and one exists, `status` is `unknown` and the exit is 1. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
+**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A TypeScript file other than a declaration file is named in `unknown` with the reason `typescript`. When no module was read and a TypeScript file exists, `status` is `unknown` and the exit is 1. A tree with no JavaScript module and no TypeScript file reads `unknown` with the reason `no-javascript-module` and exit 0. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
 
 ## Maintained
 

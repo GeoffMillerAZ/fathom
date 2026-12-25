@@ -179,7 +179,7 @@ func TestGoOccurrencesSkipDottedNames(t *testing.T) {
 	files := fstest.MapFS{"a.go": {Data: []byte("package a\nfunc f() { fmt.Println() }\n")}}
 	got := ReadOccurrences(t.Context(), files, "fmt.Println", TreeOptions{})
 	if got.FilesRead != 0 || len(got.Files) != 0 ||
-		!reflect.DeepEqual(got.Skipped, []TreeSkip{{Path: "a.go", Reason: SkipUnmeasuredDialect}}) {
+		!reflect.DeepEqual(got.Skipped, []TreeSkip{{Path: "a.go", Reason: SkipDottedName}}) {
 		t.Fatalf("dotted name on Go = %+v", got)
 	}
 }
