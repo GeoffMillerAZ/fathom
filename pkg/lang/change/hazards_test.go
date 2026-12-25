@@ -17,7 +17,7 @@ func hazardRead(t *testing.T, reader *lang.Reader, path string, src []byte) *vie
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &view.ReviewRead{Result: result}
+	return &view.ReviewRead{Result: result, Source: src}
 }
 
 func hazardReader(t *testing.T) *lang.Reader {
@@ -128,7 +128,7 @@ func TestReadHazards(t *testing.T) {
 		})
 	}
 	incomplete := change.ReadHazards(view.ReviewInput{})
-	want := "unknown permission-widened  0 0 tree-incomplete\nunknown pin-weakened  0 0 tree-incomplete\nunknown replacement-forecast  0 0 tree-incomplete\n"
+	want := "unknown permission-widened  0 0 tree-incomplete\nunknown pin-weakened  0 0 tree-incomplete\nunknown replacement-forecast  0 0 tree-incomplete\nunknown suppression-added  0 0 tree-incomplete\n"
 	if lines := hazardLines(incomplete); lines != want {
 		t.Errorf("an incomplete tree delta: got:\n%swant:\n%s", lines, want)
 	}

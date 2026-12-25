@@ -29,7 +29,7 @@
       "type": "object",
       "description": "Provisional. The hazard classes of the changed files. A line is 0 where that side has no position. new_jobs are jobs the old side does not have, which are not a widening.",
       "properties": {
-        "findings": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 1}, "new_line": {"type": "integer", "minimum": 1}}, "required": ["class", "path", "job", "old_line", "new_line"], "additionalProperties": false} },
+        "findings": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 1}, "tool": {"enum": ["nolint", "type-ignore", "noqa", "eslint-disable", "ts-ignore", "ts-expect-error", "checkov-skip", "tfsec-ignore", "trivy-ignore"]}, "rule": {"type": "string", "minLength": 1}, "ungraded": {"const": true}}, "required": ["class", "path", "job", "old_line", "new_line"], "additionalProperties": false} },
         "unknown": { "type": "array", "items": {"type": "object", "properties": {"class": {"$ref": "#/$defs/HazardClass"}, "path": {"type": "string"}, "job": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}, "reason": {"type": "string", "minLength": 1}}, "required": ["class", "path", "job", "old_line", "new_line", "reason"], "additionalProperties": false} },
         "new_jobs": { "type": "array", "items": {"type": "object", "properties": {"path": {"type": "string"}, "job": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["path", "job", "line"], "additionalProperties": false} },
         "replacements": { "type": "array", "items": { "$ref": "#/$defs/Replacement" } },
@@ -46,7 +46,7 @@
       "additionalProperties": false
     },
     "SurfaceName": {"type": "object", "properties": {"name": {"type": "string"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 1}}, "required": ["name", "path", "line"], "additionalProperties": false},
-    "HazardClass": { "enum": ["permission-widened", "pin-weakened", "replacement-forecast"] },
+    "HazardClass": { "enum": ["permission-widened", "pin-weakened", "replacement-forecast", "suppression-added"] },
     "Replacement": {
       "type": "object",
       "description": "Experimental. What the schema of the -catalog states one changed CloudFormation property does to its resource. field is the schema field that says so, reason says why a forecast is unknown. property is empty where a resource or a file was not compared. A replacement carried over from a referenced resource is not read, so a property that reads a changed resource is unknown, also when its own text did not change. Measured recall of replacements is under its bar.",

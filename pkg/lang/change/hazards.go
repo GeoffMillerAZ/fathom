@@ -25,15 +25,24 @@ const (
 	// ReplacementForecasted is what a resource schema states a changed
 	// CloudFormation property does to its resource.
 	ReplacementForecasted HazardClass = "replacement-forecast"
+	// SuppressionAdded is a marker that silences a checker on the new side and
+	// did not move there.
+	SuppressionAdded HazardClass = "suppression-added"
 )
 
-// Hazard is one finding. Job is empty outside a workflow job. Provisional.
+// Hazard is one finding. Job is empty outside a workflow job. Tool, Rule and
+// Ungraded are of an added suppression: an empty Rule silences all, and
+// Ungraded marks a tool whose answers were not measured. Provisional.
 type Hazard struct {
 	Class   HazardClass `json:"class"`
 	Path    string      `json:"path"`
 	Job     string      `json:"job"`
 	OldLine int         `json:"old_line"`
 	NewLine int         `json:"new_line"`
+	Tool    string      `json:"tool,omitempty"`
+	Rule    string      `json:"rule,omitempty"`
+	// Ungraded is set on a Terraform marker.
+	Ungraded bool `json:"ungraded,omitempty"`
 }
 
 // HazardUnknown is a place where a class could not be decided. A line is 0
@@ -89,8 +98,9 @@ func ReadHazards(in view.ReviewInput, catalog ...*iac.Catalog) Hazards {
 	}
 	h.Replacements = forecastReplacements(in, schemas)
 	if !in.Delta.Complete {
-		h.fileUnknown(".", reasonTreeIncomplete, PermissionWidened, PinWeakened, ReplacementForecasted)
+		h.fileUnknown(".", reasonTreeIncomplete, PermissionWidened, PinWeakened, ReplacementForecasted, SuppressionAdded)
 	}
+	h.addedSuppressions(in)
 	for _, f := range in.Files {
 		h.file(f.Path, f.Path, f.Old, f.New)
 	}
@@ -102,7 +112,8 @@ func ReadHazards(in view.ReviewInput, catalog ...*iac.Catalog) Hazards {
 	}
 	slices.SortFunc(h.Findings, func(a, b Hazard) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Class, b.Class), cmp.Compare(a.Job, b.Job),
-			cmp.Compare(a.NewLine, b.NewLine), cmp.Compare(a.OldLine, b.OldLine))
+			cmp.Compare(a.NewLine, b.NewLine), cmp.Compare(a.OldLine, b.OldLine),
+			cmp.Compare(a.Tool, b.Tool), cmp.Compare(a.Rule, b.Rule))
 	})
 	slices.SortFunc(h.Unknown, func(a, b HazardUnknown) int {
 		return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Class, b.Class), cmp.Compare(a.Job, b.Job),

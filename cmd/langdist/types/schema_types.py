@@ -3041,7 +3041,7 @@ Review_GraphNode = TypedDict("Review_GraphNode", {
     "side": Literal["old", "new"],
 })
 
-Review_HazardClass: TypeAlias = Literal["permission-widened", "pin-weakened", "replacement-forecast"]
+Review_HazardClass: TypeAlias = Literal["permission-widened", "pin-weakened", "replacement-forecast", "suppression-added"]
 
 Review_Hazards = TypedDict("Review_Hazards", {
     "findings": List["Review_Hazards_findings_item"],
@@ -3057,6 +3057,9 @@ Review_Hazards_findings_item = TypedDict("Review_Hazards_findings_item", {
     "new_line": int,
     "old_line": int,
     "path": str,
+    "rule": NotRequired[str],
+    "tool": NotRequired[Literal["nolint", "type-ignore", "noqa", "eslint-disable", "ts-ignore", "ts-expect-error", "checkov-skip", "tfsec-ignore", "trivy-ignore"]],
+    "ungraded": NotRequired[Literal[True]],
 })
 
 Review_Hazards_new_jobs_item = TypedDict("Review_Hazards_new_jobs_item", {

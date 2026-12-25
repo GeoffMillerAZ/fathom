@@ -3038,7 +3038,7 @@ export interface Review_GraphNode {
   "side": "old" | "new";
 }
 
-export type Review_HazardClass = "permission-widened" | "pin-weakened" | "replacement-forecast";
+export type Review_HazardClass = "permission-widened" | "pin-weakened" | "replacement-forecast" | "suppression-added";
 
 export interface Review_Hazards {
   "findings": Review_Hazards_findings_item[];
@@ -3054,6 +3054,9 @@ export interface Review_Hazards_findings_item {
   "new_line": number;
   "old_line": number;
   "path": string;
+  "rule"?: string;
+  "tool"?: "nolint" | "type-ignore" | "noqa" | "eslint-disable" | "ts-ignore" | "ts-expect-error" | "checkov-skip" | "tfsec-ignore" | "trivy-ignore";
+  "ungraded"?: true;
 }
 
 export interface Review_Hazards_new_jobs_item {

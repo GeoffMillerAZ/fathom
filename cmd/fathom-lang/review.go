@@ -685,8 +685,10 @@ func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
 	read := &view.ReviewRead{Result: got.Result.Result, Check: reviewCheck(got.Result.Check)}
 	t.syntaxRead[name] = got.Result.SyntaxRead
 	// The child reads the resources of a skipped file only where they are
-	// CloudFormation, and the forecast needs its bytes.
-	if read.Result.Skipped == "" || got.Result.Resources != nil {
+	// CloudFormation, and the forecast needs its bytes. Suppressions are also
+	// read of a stub the reader does not classify.
+	if read.Result.Skipped == "" || got.Result.Resources != nil ||
+		read.Result.Skipped == lang.SkipUnclassified && view.SuppressionDialect(name) != "" {
 		read.Source = src
 		read.Resources = got.Result.Resources
 	}

@@ -272,7 +272,8 @@ treedelta, delta, inventory and resource views: header (labels, file counts, ref
 path with its reason), files (added, removed, changed, moved), changed_files (dialect and completeness per side),
 symbols (exact Go token changes, residual counts, files not compared), inputs (pin class changes and weakening),
 resources (attribute class changes, unranked), properties (yes, no or unknown each) and hazards (permission-widened
-and pin-weakened findings with both lines, unknowns with reasons, and new jobs). It reads no version control,
+and pin-weakened findings with both lines, suppression-added findings (provisional), unknowns with reasons,
+and new jobs). It reads no version control,
 resources (attribute class changes, unranked), tests (Go tests removed, renamed, newly skipped or with fewer assertion
 calls, and what was unread) and properties (yes, no or unknown each). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.

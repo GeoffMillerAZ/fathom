@@ -339,8 +339,14 @@ type Hazard struct {
 	Job     string      `json:"job"`
 	OldLine int         `json:"old_line"`
 	NewLine int         `json:"new_line"`
+	Tool    string      `json:"tool,omitempty"`
+	Rule    string      `json:"rule,omitempty"`
+	// Ungraded is set on a Terraform marker.
+	Ungraded bool `json:"ungraded,omitempty"`
 }
-    Hazard is one finding. Job is empty outside a workflow job. Provisional.
+    Hazard is one finding. Job is empty outside a workflow job. Tool,
+    Rule and Ungraded are of an added suppression: an empty Rule silences all,
+    and Ungraded marks a tool whose answers were not measured. Provisional.
 
 type HazardClass string
     HazardClass is one of a closed set. Provisional.
@@ -356,6 +362,9 @@ const (
 	// ReplacementForecasted is what a resource schema states a changed
 	// CloudFormation property does to its resource.
 	ReplacementForecasted HazardClass = "replacement-forecast"
+	// SuppressionAdded is a marker that silences a checker on the new side and
+	// did not move there.
+	SuppressionAdded HazardClass = "suppression-added"
 )
     The hazard classes. Provisional.
 
