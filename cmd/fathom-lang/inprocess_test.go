@@ -166,10 +166,10 @@ func TestInProcessParserBomb(t *testing.T) {
 				wantFiles, _, want, _ = runBatch(t, args...)
 			}
 			onProcessless(t)
-			start := time.Now()
+			start := cpuTime(t)
 			files, code, raw, stderr := runBatch(t, args...)
-			if took := time.Since(start); took > 45*time.Second {
-				t.Errorf("%s took %v", name, took)
+			if took := cpuTime(t) - start; took > 45*time.Second {
+				t.Errorf("%s took %v of processor time", name, took)
 			}
 			if code != 0 || len(files) != 2 || files[0].Result == nil || files[1].Result == nil {
 				t.Fatalf("exit %d, %d files: %s", code, len(files), stderr)

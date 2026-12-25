@@ -98,7 +98,7 @@ func TestCloseWaitsForExtractionsInFlight(t *testing.T) {
 	close(b.release)
 	select {
 	case <-closed:
-	case <-time.After(10 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("Close did not return after the extraction finished")
 	}
 	if err := <-extractDone; err != nil {

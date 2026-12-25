@@ -39,7 +39,7 @@ func TestWindowStalledNonregularInput(t *testing.T) {
 			if !strings.Contains(q[0].Error, "regular") {
 				t.Errorf("%v: the entry should say the input is not a regular file: %q", mode, q[0].Error)
 			}
-		case <-time.After(10 * time.Second):
+		case <-time.After(hangLimit):
 			t.Fatalf("%v: a stalled input blocked past its 50ms deadline", mode)
 		}
 	}

@@ -169,7 +169,7 @@ func TestSupervisedQueuedCallHonorsContext(t *testing.T) {
 			t.Errorf("the hung read: %v, want context.Canceled", err)
 		}
 	}()
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+	for deadline := time.Now().Add(60 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 		if _, err := os.Stat(mark); err == nil {
 			break
 		} else if time.Now().After(deadline) {

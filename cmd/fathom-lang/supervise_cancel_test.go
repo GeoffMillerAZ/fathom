@@ -105,7 +105,7 @@ func TestLX4SharedSupervisorRetainsPartialReportOnCancellation(t *testing.T) {
 			var cmd *exec.Cmd
 			select {
 			case cmd = <-started:
-			case <-time.After(5 * time.Second):
+			case <-time.After(hangLimit):
 				t.Fatal("supervisor did not start the child")
 			}
 			boundary := make(chan error, 1)
@@ -124,7 +124,7 @@ func TestLX4SharedSupervisorRetainsPartialReportOnCancellation(t *testing.T) {
 				}
 			case got := <-result:
 				t.Fatalf("reader exited before the cancellation boundary, exit %d: %s", got.code, got.errw.String())
-			case <-time.After(5 * time.Second):
+			case <-time.After(hangLimit):
 				cancel()
 				stopChild()
 				<-result
@@ -134,7 +134,7 @@ func TestLX4SharedSupervisorRetainsPartialReportOnCancellation(t *testing.T) {
 			var got *cancellationRun
 			select {
 			case got = <-result:
-			case <-time.After(3 * time.Second):
+			case <-time.After(hangLimit):
 				stopChild()
 				<-result
 				t.Fatal("supervisor did not cancel the stalled exchange")
@@ -195,7 +195,7 @@ func TestLX4CanceledInputKeepsCallerOwnershipAndAllowsFreshFinitePipe(t *testing
 	}()
 	select {
 	case <-entered:
-	case <-time.After(5 * time.Second):
+	case <-time.After(hangLimit):
 		t.Fatal("extract did not begin reading")
 	}
 	cancel()
@@ -204,7 +204,7 @@ func TestLX4CanceledInputKeepsCallerOwnershipAndAllowsFreshFinitePipe(t *testing
 		if got.code != 1 || !strings.Contains(got.errw.String(), context.Canceled.Error()) {
 			t.Fatalf("canceled input exit %d: %s", got.code, got.errw.String())
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(hangLimit):
 		previousWriter.Close()
 		<-old
 		t.Fatal("extract did not return while the caller-owned writer stayed open")

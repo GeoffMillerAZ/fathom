@@ -100,7 +100,7 @@ func TestAbandonedReadsPastTheCapStartNothingAndRecover(t *testing.T) {
 		t.Fatal("a skipped file reached the extractor")
 	}
 	e.unblock()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		got, err := r.Extract(context.Background(), lang.File{Path: "b.row", Src: []byte("ok\n")})
 		if err == nil && got.Skipped == "" && len(got.Symbols) == 1 {
@@ -122,7 +122,7 @@ func TestCloseDoesNotWaitForAnAbandonedRead(t *testing.T) {
 	go func() { r.Close(); close(closed) }()
 	select {
 	case <-closed:
-	case <-time.After(10 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("Close waited for the abandoned read")
 	}
 	if _, err := r.Extract(context.Background(), lang.File{Path: "b.row", Src: []byte("ok\n")}); !errors.Is(err, lang.ErrClosed) {

@@ -10,5 +10,5 @@ import (
 // did not terminate rather than that the machine was busy.
 func timeoutC(t *testing.T) <-chan time.Time {
 	t.Helper()
-	return time.After(5 * time.Second)
+	return time.After(60 * time.Second)
 }

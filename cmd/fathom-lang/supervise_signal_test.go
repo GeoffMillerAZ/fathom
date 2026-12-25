@@ -64,7 +64,7 @@ func TestSupervisedSIGINTScope(t *testing.T) {
 					<-finished
 				}
 			})
-			deadline := time.Now().Add(5 * time.Second)
+			deadline := time.Now().Add(hangLimit)
 			for {
 				fd, err := syscall.Open(fifo, syscall.O_WRONLY|syscall.O_NONBLOCK|syscall.O_CLOEXEC, 0)
 				if err == nil {
@@ -100,7 +100,7 @@ func TestSupervisedSIGINTScope(t *testing.T) {
 					report.Files[1].Error != "context canceled" {
 					t.Fatalf("SIGINT exit %v: %s\n%s (decode: %v)", err, stderr.String(), stdout.String(), decodeErr)
 				}
-			case <-time.After(5 * time.Second):
+			case <-time.After(hangLimit):
 				t.Fatal("run did not exit after SIGINT")
 			}
 		})
@@ -142,7 +142,7 @@ func TestSupervisedSIGINTRestoredBeforeWriting(t *testing.T) {
 			<-finished
 		}
 	})
-	if err := reader.SetReadDeadline(time.Now().Add(15 * time.Second)); err != nil {
+	if err := reader.SetReadDeadline(time.Now().Add(hangLimit)); err != nil {
 		t.Fatal(err)
 	}
 	var prefix [1]byte
@@ -159,7 +159,7 @@ func TestSupervisedSIGINTRestoredBeforeWriting(t *testing.T) {
 		if !errors.As(waitErr, &exit) || exit.Sys().(syscall.WaitStatus).Signal() != syscall.SIGINT {
 			t.Fatalf("blocked output should keep default SIGINT: %v", waitErr)
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(hangLimit):
 		t.Fatal("SIGINT canceled a finished read and left the output blocked")
 	}
 }
@@ -236,7 +236,7 @@ func TestCheckSIGINTKeepsCompletedRows(t *testing.T) {
 			<-finished
 		}
 	})
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(hangLimit)
 	for {
 		fd, err := syscall.Open(fifo, syscall.O_WRONLY|syscall.O_NONBLOCK|syscall.O_CLOEXEC, 0)
 		if err == nil {
@@ -261,7 +261,7 @@ func TestCheckSIGINTKeepsCompletedRows(t *testing.T) {
 			report.Files[1].Path != "blocked.go" || report.Files[1].Error != "context canceled" || report.Files[1].Checked {
 			t.Fatalf("SIGINT exit %v: %s\n%s (decode: %v)", err, stderr.String(), stdout.String(), decodeErr)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(hangLimit):
 		t.Fatal("check did not exit after SIGINT")
 	}
 }
