@@ -63,7 +63,13 @@ func readPythonDependencies(ctx context.Context, repo repositoryFS, src []byte, 
 		return
 	}
 
-	paths := pythonPaths{repo: repo, script: pythonScript(out.Path, src), directories: make(map[string]pythonDirectory), declarations: make(map[string]map[string]bool), roots: make(map[string]string)}
+	script, err := pythonScript(ctx, out.Path, src)
+	if err != nil {
+		pythonParseGap(out, err)
+		return
+	}
+
+	paths := pythonPaths{repo: repo, script: script, directories: make(map[string]pythonDirectory), declarations: make(map[string]map[string]bool), roots: make(map[string]string)}
 	resolve := func(raw, member string, line int, declarationAllowed bool) {
 		raw = pythonCleanModule(raw)
 		if len(raw) > maxIdentityBytes || raw == "" {

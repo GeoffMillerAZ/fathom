@@ -2,10 +2,13 @@ package deps
 
 import (
 	"bytes"
+	"context"
 	"path"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
 
 // pythonStandardNames are the public names of sys.stdlib_module_names of a current CPython, with the modules that
@@ -38,9 +41,47 @@ func pythonStandardModule(head string) bool {
 	return ok || pythonRuntimeModule(head)
 }
 
-// pythonScript reports whether the file is written to be started: a __main__.py, a shebang line or a test of
-// __name__.
-func pythonScript(name string, src []byte) bool {
-	return path.Base(name) == "__main__.py" || bytes.HasPrefix(src, []byte("#!")) ||
-		bytes.Contains(src, []byte("__name__")) && bytes.Contains(src, []byte("__main__"))
+// pythonMainQuery captures the test of each module level if, and each comparison of __name__ with "__main__".
+const pythonMainQuery = `
+(module (if_statement condition: (_) @test))
+((comparison_operator (identifier) @name operators: "==" (string (string_content) @main)) @compare
+  (#eq? @name "__name__") (#eq? @main "__main__"))
+((comparison_operator (string (string_content) @main) operators: "==" (identifier) @name) @compare
+  (#eq? @name "__name__") (#eq? @main "__main__"))
+`
+
+// pythonScript reports whether the file is written to be started: a __main__.py, a shebang line or a module
+// level test of __name__. Words in a comment or a string are not a test.
+func pythonScript(ctx context.Context, name string, src []byte) (bool, error) {
+	if path.Base(name) == "__main__.py" || bytes.HasPrefix(src, []byte("#!")) {
+		return true, nil
+	}
+	return pythonMainTest(ctx, src)
+}
+
+func pythonMainTest(ctx context.Context, src []byte) (bool, error) {
+	// No parse is needed for a file that cannot hold the test.
+	if !bytes.Contains(src, []byte("__main__")) {
+		return false, nil
+	}
+	matches, err := pythonQueryMatches(ctx, src, "dependency-python-main", pythonMainQuery, false)
+	if err != nil {
+		return false, err
+	}
+	var tests, compares []tsengine.Node
+	for _, match := range matches {
+		for _, capture := range match.Captures {
+			switch capture.Name {
+			case "test":
+				tests = append(tests, capture.Node)
+			case "compare":
+				compares = append(compares, capture.Node)
+			}
+		}
+	}
+	return slices.ContainsFunc(compares, func(c tsengine.Node) bool {
+		return slices.ContainsFunc(tests, func(t tsengine.Node) bool {
+			return t.StartByte <= c.StartByte && c.EndByte <= t.EndByte
+		})
+	}), nil
 }
