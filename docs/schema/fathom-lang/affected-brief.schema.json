@@ -1,0 +1,440 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/affected-brief.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang affected -brief (provisional)",
+  "description": "The answer of affected without the bulk: unmarked widened files are a count and stoppers are grouped by stop code.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kinds": {
+      "type": "array",
+      "description": "The kinds build-context and image-name are experimental.",
+      "items": {
+        "enum": [
+          "deps",
+          "links",
+          "order",
+          "build-context",
+          "image-name"
+        ]
+      },
+      "minItems": 1
+    },
+    "deps_kinds": {
+      "description": "The deps edge kinds followed. Without -deps-kinds: import, embed, build-input (the load arcs). config-ref, include and exec are opt-in.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "changed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      },
+      "minItems": 1,
+      "description": "The node ids of the changed files, sorted and distinct."
+    },
+    "core": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AffectedFile"
+      },
+      "description": "The changed files and what reaches them through files read whole, sorted by path."
+    },
+    "widened": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AffectedFile"
+      },
+      "description": "The widened files with reached true, sorted by path."
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stop"
+      },
+      "description": "Sorted by code."
+    },
+    "unvouched_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-context",
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "image-name",
+          "import",
+          "include",
+          "links",
+          "order"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The followed deps kinds, and the feeders other than deps, for which a file outside the superset has no vouched coverage record. An arc of such a kind could be missing with no stopper."
+    },
+    "unfollowed_kinds": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The deps kinds that were not followed and by which a file outside the superset names a superset file or a directory above one. Every deps kind when kinds has no deps, since none was read."
+    },
+    "unread_feeders": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-context",
+          "deps",
+          "image-name",
+          "links",
+          "order"
+        ]
+      },
+      "uniqueItems": true,
+      "description": "The arc sources that kinds did not select. No arc of theirs was read, so the answer says nothing about them."
+    },
+    "go_packages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/GoPackage"
+      },
+      "description": "Present when written Go imports answered. Each package folder of core and widened, sorted by path."
+    },
+    "not_in_tree": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Present when written Go imports answered. The changed paths that are not in the tree, taken as deleted."
+    },
+    "go_config": {
+      "type": "string",
+      "description": "Present with -go-config: the one Go build the answer covers. Without it the answer covers every build."
+    },
+    "outside_build": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Present with -go-config: the changed paths that reach nothing in that build, sorted."
+    },
+    "trusted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files whose unmeasured dependency reader the caller trusted with -trust-unmeasured."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The largest number of files any feeder read."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    },
+    "test_inputs": {
+      "$ref": "#/$defs/TestInputs",
+      "description": "Present with -observed or -declared."
+    },
+    "brief": {
+      "const": true
+    },
+    "widened_unreached": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many widened files are unmarked."
+    }
+  },
+  "required": [
+    "schema_version",
+    "kinds",
+    "deps_kinds",
+    "changed",
+    "core",
+    "widened",
+    "stoppers",
+    "unvouched_kinds",
+    "unfollowed_kinds",
+    "unread_feeders",
+    "trusted",
+    "files_read",
+    "skipped",
+    "brief",
+    "widened_unreached"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "GoPackage": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "import_path": {
+          "type": "string",
+          "description": "Empty when no go.mod names the folder."
+        },
+        "depth": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Written imports from the changed folders. Null when the folder is listed only because of a stop."
+        },
+        "test_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "import_path",
+        "depth",
+        "test_only"
+      ],
+      "additionalProperties": false
+    },
+    "AffectedFile": {
+      "type": "object",
+      "description": "One file. role is the role the roles verb gives, or empty when role_unknown says why it is not known.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "enum": [
+            "",
+            "generated",
+            "vendored",
+            "test",
+            "fixture",
+            "example",
+            "docs",
+            "source"
+          ]
+        },
+        "role_unknown": {
+          "type": "string",
+          "description": "Why role is empty. Empty when role is known."
+        },
+        "reached": {
+          "type": "boolean",
+          "description": "Present and true on a widened file that a chain of read arcs, image-name arcs aside, joins to a changed file. Absent means no read arc, not that the file cannot be reached."
+        }
+      },
+      "required": [
+        "path",
+        "role",
+        "role_unknown"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "role": {
+            "const": ""
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "role_unknown": {
+            "minLength": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "role_unknown": {
+            "const": ""
+          }
+        }
+      }
+    },
+    "Stop": {
+      "type": "object",
+      "description": "One stop code over all stoppers: how many files or directories carry it, and the first of them.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_path": {
+          "type": "string"
+        },
+        "first_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_root": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "files",
+        "first_path",
+        "first_line"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputs": {
+      "type": "object",
+      "description": "What the test inputs added.",
+      "properties": {
+        "observed_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]*$",
+          "description": "The commit of the observation. Empty when none was read."
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestInputArc"
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestInputEnv"
+          }
+        },
+        "env_ignored": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "not_seen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "The reads and starts that no record holds."
+        }
+      },
+      "required": [
+        "observed_commit",
+        "arcs",
+        "env",
+        "env_ignored",
+        "not_seen"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputArc": {
+      "type": "object",
+      "description": "The tests of package read the path read, which a change to changed hits.",
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "read": {
+          "type": "string",
+          "minLength": 1
+        },
+        "changed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "declared",
+            "observed"
+          ]
+        }
+      },
+      "required": [
+        "package",
+        "read",
+        "changed",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "TestInputEnv": {
+      "type": "object",
+      "description": "Environment variable names only, never a value.",
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "package",
+        "names"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

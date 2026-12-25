@@ -1,0 +1,1494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/review-brief.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang review -brief (provisional)",
+  "description": "The answer of review without the bulk: inputs lists are counts, fully read changed files have no row and symbol entries have no records.",
+  "type": "object",
+  "properties": {
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "header": {
+      "$ref": "#/$defs/Header"
+    },
+    "files": {
+      "$ref": "#/$defs/Files"
+    },
+    "changed_files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Changed"
+      },
+      "description": "Without the rows of a path changed on both sides and read complete."
+    },
+    "symbols": {
+      "$ref": "#/$defs/Symbols"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Input"
+      }
+    },
+    "inputs_unknown": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SectionUnknown"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Resource"
+      }
+    },
+    "resources_unknown": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SectionUnknown"
+      }
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Setting"
+      }
+    },
+    "syntax": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SyntaxEntry"
+      }
+    },
+    "properties": {
+      "$ref": "#/$defs/Properties"
+    },
+    "hazards": {
+      "$ref": "#/$defs/Hazards"
+    },
+    "graph": {
+      "$ref": "#/$defs/Graph"
+    },
+    "tests": {
+      "$ref": "#/$defs/Tests"
+    },
+    "brief": {
+      "const": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "header",
+    "files",
+    "changed_files",
+    "symbols",
+    "inputs",
+    "inputs_unknown",
+    "resources",
+    "resources_unknown",
+    "settings",
+    "syntax",
+    "properties",
+    "hazards",
+    "tests",
+    "brief"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Setting": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "readers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SettingReader"
+          }
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "key",
+        "readers"
+      ],
+      "additionalProperties": false
+    },
+    "SettingReader": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Hazards": {
+      "type": "object",
+      "description": "Provisional. The hazard classes of the changed files. A line is 0 where that side has no position. new_jobs are jobs the old side does not have, which are not a widening.",
+      "properties": {
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "$ref": "#/$defs/HazardClass"
+              },
+              "path": {
+                "type": "string"
+              },
+              "job": {
+                "type": "string"
+              },
+              "old_line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "new_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "tool": {
+                "enum": [
+                  "nolint",
+                  "type-ignore",
+                  "noqa",
+                  "eslint-disable",
+                  "ts-ignore",
+                  "ts-expect-error",
+                  "checkov-skip",
+                  "tfsec-ignore",
+                  "trivy-ignore"
+                ]
+              },
+              "rule": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ungraded": {
+                "const": true
+              }
+            },
+            "required": [
+              "class",
+              "path",
+              "job",
+              "old_line",
+              "new_line"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": {
+                "$ref": "#/$defs/HazardClass"
+              },
+              "path": {
+                "type": "string"
+              },
+              "job": {
+                "type": "string"
+              },
+              "old_line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "new_line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "class",
+              "path",
+              "job",
+              "old_line",
+              "new_line",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "new_jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "job": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "path",
+              "job",
+              "line"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "replacements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Replacement"
+          }
+        },
+        "semver": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SemverCandidate"
+          }
+        }
+      },
+      "required": [
+        "findings",
+        "unknown",
+        "new_jobs",
+        "replacements",
+        "semver"
+      ],
+      "additionalProperties": false
+    },
+    "SemverCandidate": {
+      "type": "object",
+      "description": "Provisional. One changed Go package, read from declaration text, so the answer is a candidate and never a verdict. major: an exported package-level name was removed. minor: exported names were added and every declaration an importer can reach kept its fingerprint. unknown: reasons says why. none: no reachable declaration changed. out-of-scope: a command or an internal package. removed lines are on the old side, added and changed on the new side.",
+      "properties": {
+        "class": {
+          "const": "semver-candidate"
+        },
+        "path": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "answer": {
+          "enum": [
+            "major",
+            "minor",
+            "unknown",
+            "none",
+            "out-of-scope"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SurfaceName"
+          }
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SurfaceName"
+          }
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SurfaceName"
+          }
+        }
+      },
+      "required": [
+        "class",
+        "path",
+        "package",
+        "answer",
+        "reasons",
+        "removed",
+        "added",
+        "changed"
+      ],
+      "additionalProperties": false
+    },
+    "SurfaceName": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "HazardClass": {
+      "enum": [
+        "permission-widened",
+        "pin-weakened",
+        "replacement-forecast",
+        "suppression-added"
+      ]
+    },
+    "Replacement": {
+      "type": "object",
+      "description": "Experimental. What the schema of the -catalog states one changed CloudFormation property does to its resource. field is the schema field that says so, reason says why a forecast is unknown. property is empty where a resource or a file was not compared. A replacement carried over from a referenced resource is not read, so a property that reads a changed resource is unknown, also when its own text did not change. Measured recall of replacements is under its bar.",
+      "properties": {
+        "class": {
+          "const": "replacement-forecast"
+        },
+        "path": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "property": {
+          "type": "string"
+        },
+        "forecast": {
+          "enum": [
+            "replaces",
+            "may-replace",
+            "in-place",
+            "unknown"
+          ]
+        },
+        "field": {
+          "enum": [
+            "createOnlyProperties",
+            "conditionalCreateOnlyProperties",
+            "UpdateType",
+            ""
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "old_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new_line": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "class",
+        "path",
+        "resource",
+        "type",
+        "property",
+        "forecast",
+        "field",
+        "reason",
+        "old_line",
+        "new_line"
+      ],
+      "additionalProperties": false
+    },
+    "Graph": {
+      "type": "object",
+      "description": "With -graph (provisional), what changed in the dependency graphs of the two trees. A tree whose graph was not built gives unknown and no rows.",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphNode"
+          }
+        },
+        "arcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphArc"
+          }
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphCoverage"
+          }
+        },
+        "unknown": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "nodes",
+            "arcs",
+            "coverage"
+          ]
+        },
+        {
+          "required": [
+            "unknown"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "GraphNode": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "change": {
+          "enum": [
+            "added",
+            "removed",
+            "unknown"
+          ]
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "change",
+        "side"
+      ],
+      "additionalProperties": false
+    },
+    "GraphArc": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "change": {
+          "enum": [
+            "added",
+            "removed",
+            "unknown"
+          ]
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "detail",
+        "line",
+        "change",
+        "side"
+      ],
+      "additionalProperties": false
+    },
+    "GraphCoverage": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "grounds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "scope",
+        "family",
+        "state",
+        "grounds"
+      ],
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "reader_identity": {
+          "$ref": "#/$defs/ReaderIdentity"
+        },
+        "binary_digest": {
+          "type": "string"
+        },
+        "binary_digest_unknown": {
+          "type": "string"
+        },
+        "trees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProvenanceTree"
+          }
+        }
+      },
+      "required": [
+        "reader_identity",
+        "trees"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderIdentity": {
+      "type": "object",
+      "properties": {
+        "library_version": {
+          "type": "string"
+        },
+        "capability_matrix_digest": {
+          "type": "string"
+        },
+        "catalog_digest": {
+          "type": "string"
+        },
+        "options_digest": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProvenanceTree": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tree_digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        },
+        "input_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "TestPosition": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "line",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Tests": {
+      "type": "object",
+      "description": "Test conservation over the Go _test.go paths, the Python test files, the TypeScript and JavaScript test files and the .java files of the change. A Java test is a method with a JUnit 4 or 5 test annotation, named by its classes and method. A changed C#, Kotlin, Ruby, PHP, Swift or Rust test file reads language-unread. A TypeScript or JavaScript test has an empty name, because its title is source text. removed positions are in OLD, the others in NEW. renamed is a test gone from its file whose body another test of the change has. The lists are complete only when unknown is empty.",
+      "properties": {
+        "removed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestPosition"
+          }
+        },
+        "renamed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "old": {
+                "$ref": "#/$defs/TestPosition"
+              },
+              "new": {
+                "$ref": "#/$defs/TestPosition"
+              }
+            },
+            "required": [
+              "old",
+              "new"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TestPosition"
+          }
+        },
+        "weakened": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "before": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "after": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "path",
+              "line",
+              "name",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SectionUnknown"
+          }
+        }
+      },
+      "required": [
+        "removed",
+        "renamed",
+        "skipped",
+        "weakened",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "Verdict": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    },
+    "Tree": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "label",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "path",
+        "side",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "description": "A source read that failed: a side's dependency batch (no path), one path's resource read, or the check verb's second reading of one side of a file E3 would list (syntax). Each section that leans on it reads unknown, and a file with a failed syntax reading is not listed.",
+      "properties": {
+        "source": {
+          "enum": [
+            "deps",
+            "resources",
+            "syntax"
+          ]
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source",
+        "side",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "SectionUnknown": {
+      "type": "object",
+      "description": "A path inputs, resources or tests did not compare, because a present side was not read complete, its resource read failed or was incomplete, or a removed test may sit in an unread file.",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "old",
+            "new"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "path",
+        "side",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "ClassMatch": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "class": {
+          "enum": [
+            "test",
+            "generated",
+            "vendored"
+          ]
+        }
+      },
+      "required": [
+        "rule",
+        "class"
+      ],
+      "additionalProperties": false
+    },
+    "FileClass": {
+      "type": "object",
+      "description": "The LX-44 fileclass fact of one side, passed through unchanged. primary is absent when a read the rules needed failed, and unknown names why.",
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClassMatch"
+          }
+        },
+        "negations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ClassMatch"
+          }
+        },
+        "primary": {
+          "enum": [
+            "test",
+            "generated",
+            "vendored",
+            "undecided"
+          ]
+        },
+        "conflict": {
+          "type": "boolean"
+        },
+        "conflict_unknown": {
+          "type": "boolean"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Header": {
+      "type": "object",
+      "properties": {
+        "old": {
+          "$ref": "#/$defs/Tree"
+        },
+        "new": {
+          "$ref": "#/$defs/Tree"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "refused": {
+          "type": "object",
+          "properties": {
+            "old": {
+              "type": "string"
+            },
+            "new": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "old",
+            "new"
+          ],
+          "additionalProperties": false
+        },
+        "trust": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits_hit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Skip"
+          }
+        },
+        "ambiguous_moves": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Failure"
+          }
+        },
+        "canceled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "old",
+        "new",
+        "complete",
+        "refused",
+        "trust",
+        "limits_hit",
+        "skipped",
+        "ambiguous_moves",
+        "failures",
+        "canceled"
+      ],
+      "additionalProperties": false
+    },
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "link"
+          ]
+        },
+        "executable": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Files": {
+      "type": "object",
+      "description": "The treedelta decisions in path order.",
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moved": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "identity": {
+                "$ref": "#/$defs/Identity"
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "identity"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "identity": {
+                "$ref": "#/$defs/Identity"
+              },
+              "removed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "added": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "unchanged": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unenumerated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "identity",
+              "removed",
+              "added",
+              "unchanged"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "residuals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "side": {
+                "enum": [
+                  "old",
+                  "new",
+                  "both"
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "reason",
+              "side"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "added",
+        "removed",
+        "changed",
+        "moved",
+        "groups",
+        "residuals"
+      ],
+      "additionalProperties": false
+    },
+    "Side": {
+      "type": "object",
+      "properties": {
+        "dialect": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "string",
+          "minLength": 1
+        },
+        "file_class": {
+          "$ref": "#/$defs/FileClass"
+        }
+      },
+      "required": [
+        "dialect",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "Changed": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "added",
+            "removed",
+            "changed"
+          ]
+        },
+        "old": {
+          "$ref": "#/$defs/Side"
+        },
+        "new": {
+          "$ref": "#/$defs/Side"
+        }
+      },
+      "required": [
+        "path",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Symbols": {
+      "type": "object",
+      "description": "The delta entries without their records. signature_changed is present when both sides hold the symbol.",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Symbol"
+          }
+        },
+        "residual": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "before": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "after": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "reason",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "unknown_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "entries",
+        "residual",
+        "unknown_files"
+      ],
+      "additionalProperties": false
+    },
+    "Input": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "image",
+            "github-actions-use",
+            "terraform-module",
+            "terraform-provider",
+            "helm-chart",
+            "kustomize-remote",
+            "oci-artifact",
+            "git-source"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "entity": {
+          "type": "string"
+        },
+        "fact": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "added",
+            "removed",
+            "changed"
+          ]
+        },
+        "pin_before": {
+          "type": "string"
+        },
+        "pin_after": {
+          "type": "string"
+        },
+        "weakened": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "kind",
+        "path",
+        "entity",
+        "fact",
+        "occurrence",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Resource": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "added",
+            "removed",
+            "changed"
+          ]
+        },
+        "attrs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "class_before": {
+                "type": "string"
+              },
+              "class_after": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "class_before",
+              "class_after"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "path",
+        "tool",
+        "mode",
+        "type",
+        "name",
+        "provider",
+        "occurrence",
+        "status",
+        "attrs"
+      ],
+      "additionalProperties": false
+    },
+    "SyntaxEntry": {
+      "type": "object",
+      "description": "E3 (LX-43e), sorted by path bytes: a Go or JavaScript file whose new side has a syntax error by the check verb and whose old side did not. changed: both sides decided by the check, same dialect, the old side counts no error. added: the old tree, read whole, holds no file with its bytes. syntax_error_count is the new side's count. No position is carried.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialect": {
+          "enum": [
+            "go",
+            "javascript"
+          ]
+        },
+        "case": {
+          "enum": [
+            "changed",
+            "added"
+          ]
+        },
+        "syntax_error_count": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "path",
+        "dialect",
+        "case",
+        "syntax_error_count"
+      ],
+      "additionalProperties": false
+    },
+    "Properties": {
+      "type": "object",
+      "properties": {
+        "symbol_set": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "signature_text": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "dependency_edges": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "new_syntax_error": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "external_inputs": {
+          "$ref": "#/$defs/Verdict"
+        }
+      },
+      "required": [
+        "symbol_set",
+        "signature_text",
+        "dependency_edges",
+        "new_syntax_error",
+        "external_inputs"
+      ],
+      "additionalProperties": false
+    },
+    "Symbol": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "added",
+            "removed",
+            "changed"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "old_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "new_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "signature_changed": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "owner": {
+          "type": "string"
+        },
+        "heading_path": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

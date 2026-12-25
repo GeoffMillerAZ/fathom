@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/closure-brief.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang closure -brief (provisional)",
+  "description": "The answer of closure without the bulk: each inputs list is a count and stoppers are grouped by stop code.",
+  "type": "object",
+  "properties": {
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "reverse": {
+      "type": "boolean"
+    },
+    "depth": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "kinds": {
+      "type": "array",
+      "description": "The kinds build-context and image-name are experimental.",
+      "items": {
+        "enum": [
+          "deps",
+          "links",
+          "order",
+          "build-context",
+          "image-name"
+        ]
+      },
+      "minItems": 1
+    },
+    "deps_kinds": {
+      "description": "The deps edge kinds followed. Without -deps-kinds: import, embed, build-input (the load arcs). config-ref, include and exec are opt-in.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "build-input",
+          "config-ref",
+          "embed",
+          "exec",
+          "import",
+          "include"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "go_config": {
+      "description": "The explicit GOOS, GOARCH and CGO_ENABLED selection for forward deps-only closure with import and optional embed.",
+      "enum": [
+        "darwin/amd64/cgo0",
+        "darwin/amd64/cgo1",
+        "darwin/arm64/cgo0",
+        "darwin/arm64/cgo1",
+        "linux/amd64/cgo0",
+        "linux/amd64/cgo1",
+        "linux/arm64/cgo0",
+        "linux/arm64/cgo1",
+        "windows/amd64/cgo0",
+        "windows/amd64/cgo1"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Node"
+      }
+    },
+    "arcs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Arc"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "tree_complete": {
+      "type": "boolean",
+      "description": "True when every stopper is classed cannot, so the arcs the readers could not see name no node of the tree. Membership in tree nodes is then exact, while complete stays false when a stopper is left. complete implies tree_complete. The class does not change complete or a stop's inward flag: an outside-tree stop (class cannot) still counts inward in reverse."
+    },
+    "depth_cut": {
+      "type": "boolean",
+      "description": "There may be more beyond -depth."
+    },
+    "stoppers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stop"
+      },
+      "description": "Sorted by code."
+    },
+    "trusted": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files whose unmeasured dependency reader the caller trusted with -trust-unmeasured."
+    },
+    "files_read": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The largest number of files any feeder read."
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Skip"
+      }
+    },
+    "brief": {
+      "const": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "seeds",
+    "reverse",
+    "depth",
+    "kinds",
+    "deps_kinds",
+    "nodes",
+    "arcs",
+    "complete",
+    "tree_complete",
+    "depth_cut",
+    "stoppers",
+    "trusted",
+    "files_read",
+    "skipped",
+    "brief"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "reader_identity": {
+          "$ref": "#/$defs/ReaderIdentity"
+        },
+        "binary_digest": {
+          "type": "string"
+        },
+        "binary_digest_unknown": {
+          "type": "string"
+        },
+        "trees": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProvenanceTree"
+          }
+        }
+      },
+      "required": [
+        "reader_identity",
+        "trees"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderIdentity": {
+      "type": "object",
+      "properties": {
+        "library_version": {
+          "type": "string"
+        },
+        "capability_matrix_digest": {
+          "type": "string"
+        },
+        "catalog_digest": {
+          "type": "string"
+        },
+        "options_digest": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProvenanceTree": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tree_digest": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        },
+        "input_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "Skip": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "subtree": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "Node": {
+      "type": "object",
+      "description": "One reached node. id is a node-kind prefix plus the name: f:PATH (file), d:PATH/ (directory), s:PATH#KEY (symbol), x:ECOSYSTEM:NAME (external package). In a symbol id the % and # of the path and of the key are written %25 and %23, so distinct (path, key) pairs never share an id and the first # is the separator; path and key carry the raw text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory",
+            "symbol",
+            "external"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "package_urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "External nodes only. The sorted package URLs of the followed edges that name the node. Two pins give two URLs."
+        },
+        "package_withheld": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ecosystem-unmeasured",
+              "target-shape",
+              "unpinned"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "External nodes only. The sorted reasons of the followed edges that name the node and carry no package URL."
+        },
+        "root": {
+          "type": "string",
+          "description": "The root name of the node in a multi-root closure (-root NAME=DIR). Ids, seeds, trusted and skipped paths are then keyed NAME:..."
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The length of a known path, an upper bound on the true distance. It is measured from the nearest seed. A stop that hides arcs may hide a shorter path."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path",
+        "key",
+        "name",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "Arc": {
+      "type": "object",
+      "description": "One followed arc. kind is deps, links, order or contains. detail is the dependency construct, the link family and edge, or the order edge. line 0 means no position.",
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 3
+        },
+        "to": {
+          "type": "string",
+          "minLength": 3
+        },
+        "kind": {
+          "enum": [
+            "deps",
+            "links",
+            "order",
+            "contains",
+            "build-context",
+            "image-name"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "description": "The dependency construct or package-member for a proven direct member of an unconditional Go package."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pin": {
+          "type": "string",
+          "description": "Set on an arc that joins two roots: the version the import is pinned to, empty when it is unpinned."
+        },
+        "version_match": {
+          "const": "unknown",
+          "description": "Set with pin: nothing says the in-tree package has the pinned version."
+        },
+        "candidate": {
+          "type": "boolean",
+          "description": "Experimental. Present and true on an image-name arc, which rests on an equal name only."
+        },
+        "build_tagged": {
+          "description": "Provisional. Present and true under -any-build on a Go arc that some build lacks: it starts at or leads to a file with a build constraint, a platform name suffix or import \"C\". Absent otherwise.",
+          "const": true
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "kind",
+        "detail",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "Stop": {
+      "type": "object",
+      "description": "One stop code over all stoppers: how many files or directories carry it, and the first of them.",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_path": {
+          "type": "string"
+        },
+        "first_line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_root": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "files",
+        "first_path",
+        "first_line"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

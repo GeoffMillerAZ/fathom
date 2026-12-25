@@ -23,11 +23,11 @@
 //	    [-written [-written-exclude PATH ...]] [-max-files N]
 //	    [-deadline DURATION] [-max-memory SIZE]
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] [-catalog FILE] OLD NEW
-//	fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] -git DIR OLD NEW
+//	fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] [-brief] -git DIR OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST]
 //	fathom-lang review [-old-label L] [-new-label L] [-graph] OLD NEW
 //	fathom-lang closure [-rows] [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
-//	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] [-any-build] PATH[#KEY]...
+//	    [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] [-any-build] [-brief] PATH[#KEY]...
 //	fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
 //	fathom-lang cycles [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST] [-trust-unmeasured ID]
 //	    [-max-memory SIZE]
@@ -125,12 +125,12 @@ const usage = `usage:
                     [-written [-written-exclude PATH ...]] [-max-files N]
                     [-deadline DURATION] [-max-memory SIZE]
   fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE]   (provisional)
-  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] [-catalog FILE] OLD NEW
-  fathom-lang review [-old-label L] [-new-label L] [-sarif] -base DIR -diff FILE
-  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] -git DIR OLD NEW   (provisional)
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-graph] [-catalog FILE] [-brief] OLD NEW
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-brief] -base DIR -diff FILE
+  fathom-lang review [-old-label L] [-new-label L] [-sarif] [-catalog FILE] [-brief] -git DIR OLD NEW   (provisional)
   fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order,build-context,image-name]
                       [-deps-kinds LIST] [-trust-unmeasured ID] [-format json|dot] [-rows] [-max-memory SIZE]
-                      [-any-build] PATH[#KEY]...
+                      [-any-build] [-brief] PATH[#KEY]...
   fathom-lang closure -reverse -go-packages [-root DIR] FILE.go...
   fathom-lang cycles [-root DIR] [-kinds deps,links,order,build-context,image-name] [-deps-kinds LIST]
                      [-trust-unmeasured ID] [-max-memory SIZE]

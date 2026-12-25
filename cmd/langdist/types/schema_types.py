@@ -24,6 +24,78 @@ Affected = TypedDict("Affected", {
     "widened": List["Affected_AffectedFile"],
 })
 
+AffectedBrief = TypedDict("AffectedBrief", {
+    "brief": Literal[True],
+    "changed": List[str],
+    "core": List["AffectedBrief_AffectedFile"],
+    "deps_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
+    "files_read": int,
+    "go_config": NotRequired[str],
+    "go_packages": NotRequired[List["AffectedBrief_GoPackage"]],
+    "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
+    "not_in_tree": NotRequired[List[str]],
+    "outside_build": NotRequired[List[str]],
+    "schema_version": Literal[1],
+    "skipped": List["AffectedBrief_Skip"],
+    "stoppers": List["AffectedBrief_Stop"],
+    "test_inputs": NotRequired["AffectedBrief_TestInputs"],
+    "trusted": List[str],
+    "unfollowed_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
+    "unread_feeders": List[Literal["build-context", "deps", "image-name", "links", "order"]],
+    "unvouched_kinds": List[Literal["build-context", "build-input", "config-ref", "embed", "exec", "image-name", "import", "include", "links", "order"]],
+    "widened": List["AffectedBrief_AffectedFile"],
+    "widened_unreached": int,
+})
+
+# Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
+AffectedBrief_AffectedFile = TypedDict("AffectedBrief_AffectedFile", {
+    "path": str,
+    "reached": NotRequired[bool],
+    "role": Literal["", "generated", "vendored", "test", "fixture", "example", "docs", "source"],
+    "role_unknown": str,
+})
+
+AffectedBrief_GoPackage = TypedDict("AffectedBrief_GoPackage", {
+    "depth": Union[int, None],
+    "import_path": str,
+    "path": str,
+    "test_only": bool,
+})
+
+AffectedBrief_Skip = TypedDict("AffectedBrief_Skip", {
+    "path": str,
+    "reason": str,
+    "subtree": NotRequired[bool],
+})
+
+AffectedBrief_Stop = TypedDict("AffectedBrief_Stop", {
+    "code": str,
+    "files": int,
+    "first_line": int,
+    "first_path": str,
+    "first_root": NotRequired[str],
+})
+
+AffectedBrief_TestInputArc = TypedDict("AffectedBrief_TestInputArc", {
+    "changed": str,
+    "package": str,
+    "read": str,
+    "source": Literal["declared", "observed"],
+})
+
+AffectedBrief_TestInputEnv = TypedDict("AffectedBrief_TestInputEnv", {
+    "names": List[str],
+    "package": str,
+})
+
+AffectedBrief_TestInputs = TypedDict("AffectedBrief_TestInputs", {
+    "arcs": List["AffectedBrief_TestInputArc"],
+    "env": List["AffectedBrief_TestInputEnv"],
+    "env_ignored": List[str],
+    "not_seen": List[str],
+    "observed_commit": str,
+})
+
 AffectedKeys = TypedDict("AffectedKeys", {
     "files_read": int,
     "go_config": NotRequired[str],
@@ -837,6 +909,88 @@ Closure = TypedDict("Closure", {
     "stoppers": List["Closure_Stopper"],
     "tree_complete": bool,
     "trusted": List[str],
+})
+
+ClosureBrief = TypedDict("ClosureBrief", {
+    "arcs": List["ClosureBrief_Arc"],
+    "brief": Literal[True],
+    "complete": bool,
+    "deps_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
+    "depth": int,
+    "depth_cut": bool,
+    "files_read": int,
+    "go_config": NotRequired[Literal["darwin/amd64/cgo0", "darwin/amd64/cgo1", "darwin/arm64/cgo0", "darwin/arm64/cgo1", "linux/amd64/cgo0", "linux/amd64/cgo1", "linux/arm64/cgo0", "linux/arm64/cgo1", "windows/amd64/cgo0", "windows/amd64/cgo1"]],
+    "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
+    "nodes": List["ClosureBrief_Node"],
+    "provenance": NotRequired["ClosureBrief_Provenance"],
+    "reverse": bool,
+    "schema_version": Literal[1],
+    "seeds": List[str],
+    "skipped": List["ClosureBrief_Skip"],
+    "stoppers": List["ClosureBrief_Stop"],
+    "tree_complete": bool,
+    "trusted": List[str],
+})
+
+ClosureBrief_Arc = TypedDict("ClosureBrief_Arc", {
+    "build_tagged": NotRequired[Literal[True]],
+    "candidate": NotRequired[bool],
+    "detail": str,
+    "from": str,
+    "kind": Literal["deps", "links", "order", "contains", "build-context", "image-name"],
+    "line": int,
+    "pin": NotRequired[str],
+    "to": str,
+    "version_match": NotRequired[Literal["unknown"]],
+})
+
+ClosureBrief_Node = TypedDict("ClosureBrief_Node", {
+    "depth": int,
+    "id": str,
+    "key": str,
+    "kind": Literal["file", "directory", "symbol", "external"],
+    "name": str,
+    "package_urls": NotRequired[List[str]],
+    "package_withheld": NotRequired[List[Literal["ecosystem-unmeasured", "target-shape", "unpinned"]]],
+    "path": str,
+    "root": NotRequired[str],
+})
+
+ClosureBrief_Provenance = TypedDict("ClosureBrief_Provenance", {
+    "binary_digest": NotRequired[str],
+    "binary_digest_unknown": NotRequired[str],
+    "reader_identity": "ClosureBrief_ReaderIdentity",
+    "trees": List["ClosureBrief_ProvenanceTree"],
+})
+
+ClosureBrief_ProvenanceTree = TypedDict("ClosureBrief_ProvenanceTree", {
+    "input_count": NotRequired[int],
+    "name": NotRequired[str],
+    "tree_digest": NotRequired[str],
+    "unknown": NotRequired[str],
+})
+
+ClosureBrief_ReaderIdentity = TypedDict("ClosureBrief_ReaderIdentity", {
+    "capability_matrix_digest": NotRequired[str],
+    "catalog_digest": NotRequired[str],
+    "digest": NotRequired[str],
+    "library_version": NotRequired[str],
+    "options_digest": NotRequired[str],
+    "unknown": NotRequired[str],
+})
+
+ClosureBrief_Skip = TypedDict("ClosureBrief_Skip", {
+    "path": str,
+    "reason": str,
+    "subtree": NotRequired[bool],
+})
+
+ClosureBrief_Stop = TypedDict("ClosureBrief_Stop", {
+    "code": str,
+    "files": int,
+    "first_line": int,
+    "first_path": str,
+    "first_root": NotRequired[str],
 })
 
 ClosureGoPackages = TypedDict("ClosureGoPackages", {
@@ -3091,6 +3245,367 @@ Review = TypedDict("Review", {
     "syntax": List["Review_SyntaxEntry"],
     "tests": "Review_Tests",
 })
+
+ReviewBrief = TypedDict("ReviewBrief", {
+    "brief": Literal[True],
+    "changed_files": List["ReviewBrief_Changed"],
+    "files": "ReviewBrief_Files",
+    "graph": NotRequired["ReviewBrief_Graph"],
+    "hazards": "ReviewBrief_Hazards",
+    "header": "ReviewBrief_Header",
+    "inputs": List["ReviewBrief_Input"],
+    "inputs_unknown": List["ReviewBrief_SectionUnknown"],
+    "properties": "ReviewBrief_Properties",
+    "provenance": NotRequired["ReviewBrief_Provenance"],
+    "resources": List["ReviewBrief_Resource"],
+    "resources_unknown": List["ReviewBrief_SectionUnknown"],
+    "schema_version": Literal[1],
+    "settings": List["ReviewBrief_Setting"],
+    "symbols": "ReviewBrief_Symbols",
+    "syntax": List["ReviewBrief_SyntaxEntry"],
+    "tests": "ReviewBrief_Tests",
+})
+
+ReviewBrief_Changed = TypedDict("ReviewBrief_Changed", {
+    "new": NotRequired["ReviewBrief_Side"],
+    "old": NotRequired["ReviewBrief_Side"],
+    "path": str,
+    "status": Literal["added", "removed", "changed"],
+})
+
+ReviewBrief_ClassMatch = TypedDict("ReviewBrief_ClassMatch", {
+    "class": Literal["test", "generated", "vendored"],
+    "rule": str,
+})
+
+ReviewBrief_Failure = TypedDict("ReviewBrief_Failure", {
+    "path": NotRequired[str],
+    "reason": str,
+    "side": Literal["old", "new"],
+    "source": Literal["deps", "resources", "syntax"],
+})
+
+ReviewBrief_FileClass = TypedDict("ReviewBrief_FileClass", {
+    "conflict": NotRequired[bool],
+    "conflict_unknown": NotRequired[bool],
+    "matches": NotRequired[List["ReviewBrief_ClassMatch"]],
+    "negations": NotRequired[List["ReviewBrief_ClassMatch"]],
+    "primary": NotRequired[Literal["test", "generated", "vendored", "undecided"]],
+    "unknown": NotRequired[List[str]],
+})
+
+ReviewBrief_Files = TypedDict("ReviewBrief_Files", {
+    "added": List[str],
+    "changed": List[str],
+    "groups": List["ReviewBrief_Files_groups_item"],
+    "moved": List["ReviewBrief_Files_moved_item"],
+    "removed": List[str],
+    "residuals": List["ReviewBrief_Files_residuals_item"],
+})
+
+ReviewBrief_Files_groups_item = TypedDict("ReviewBrief_Files_groups_item", {
+    "added": List[str],
+    "identity": "ReviewBrief_Identity",
+    "removed": List[str],
+    "unchanged": int,
+    "unenumerated": NotRequired[bool],
+})
+
+ReviewBrief_Files_moved_item = TypedDict("ReviewBrief_Files_moved_item", {
+    "from": str,
+    "identity": "ReviewBrief_Identity",
+    "to": str,
+})
+
+ReviewBrief_Files_residuals_item = TypedDict("ReviewBrief_Files_residuals_item", {
+    "path": str,
+    "reason": str,
+    "side": Literal["old", "new", "both"],
+})
+
+# Narrowed: oneOf {"required":["nodes","arcs","coverage"]} | {"required":["unknown"]}
+ReviewBrief_Graph = TypedDict("ReviewBrief_Graph", {
+    "arcs": NotRequired[List["ReviewBrief_GraphArc"]],
+    "coverage": NotRequired[List["ReviewBrief_GraphCoverage"]],
+    "nodes": NotRequired[List["ReviewBrief_GraphNode"]],
+    "unknown": NotRequired[str],
+})
+
+ReviewBrief_GraphArc = TypedDict("ReviewBrief_GraphArc", {
+    "change": Literal["added", "removed", "unknown"],
+    "detail": str,
+    "from": str,
+    "kind": str,
+    "line": int,
+    "reasons": NotRequired[List[str]],
+    "side": Literal["old", "new"],
+    "to": str,
+})
+
+ReviewBrief_GraphCoverage = TypedDict("ReviewBrief_GraphCoverage", {
+    "family": str,
+    "grounds": Union[List[str], None],
+    "scope": str,
+    "state": str,
+})
+
+ReviewBrief_GraphNode = TypedDict("ReviewBrief_GraphNode", {
+    "change": Literal["added", "removed", "unknown"],
+    "id": str,
+    "reasons": NotRequired[List[str]],
+    "side": Literal["old", "new"],
+})
+
+ReviewBrief_HazardClass: TypeAlias = Literal["permission-widened", "pin-weakened", "replacement-forecast", "suppression-added"]
+
+ReviewBrief_Hazards = TypedDict("ReviewBrief_Hazards", {
+    "findings": List["ReviewBrief_Hazards_findings_item"],
+    "new_jobs": List["ReviewBrief_Hazards_new_jobs_item"],
+    "replacements": List["ReviewBrief_Replacement"],
+    "semver": List["ReviewBrief_SemverCandidate"],
+    "unknown": List["ReviewBrief_Hazards_unknown_item"],
+})
+
+ReviewBrief_Hazards_findings_item = TypedDict("ReviewBrief_Hazards_findings_item", {
+    "class": "ReviewBrief_HazardClass",
+    "job": str,
+    "new_line": int,
+    "old_line": int,
+    "path": str,
+    "rule": NotRequired[str],
+    "tool": NotRequired[Literal["nolint", "type-ignore", "noqa", "eslint-disable", "ts-ignore", "ts-expect-error", "checkov-skip", "tfsec-ignore", "trivy-ignore"]],
+    "ungraded": NotRequired[Literal[True]],
+})
+
+ReviewBrief_Hazards_new_jobs_item = TypedDict("ReviewBrief_Hazards_new_jobs_item", {
+    "job": str,
+    "line": int,
+    "path": str,
+})
+
+ReviewBrief_Hazards_unknown_item = TypedDict("ReviewBrief_Hazards_unknown_item", {
+    "class": "ReviewBrief_HazardClass",
+    "job": str,
+    "new_line": int,
+    "old_line": int,
+    "path": str,
+    "reason": str,
+})
+
+ReviewBrief_Header = TypedDict("ReviewBrief_Header", {
+    "ambiguous_moves": int,
+    "canceled": bool,
+    "complete": bool,
+    "failures": List["ReviewBrief_Failure"],
+    "limits_hit": List[str],
+    "new": "ReviewBrief_Tree",
+    "old": "ReviewBrief_Tree",
+    "refused": "ReviewBrief_Header_refused",
+    "skipped": List["ReviewBrief_Skip"],
+    "trust": List[str],
+})
+
+ReviewBrief_Header_refused = TypedDict("ReviewBrief_Header_refused", {
+    "new": str,
+    "old": str,
+})
+
+ReviewBrief_Identity = TypedDict("ReviewBrief_Identity", {
+    "executable": NotRequired[bool],
+    "kind": Literal["file", "link"],
+    "sha256": str,
+})
+
+ReviewBrief_Input = TypedDict("ReviewBrief_Input", {
+    "entity": str,
+    "fact": str,
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
+    "occurrence": int,
+    "path": str,
+    "pin_after": NotRequired[str],
+    "pin_before": NotRequired[str],
+    "status": Literal["added", "removed", "changed"],
+    "weakened": NotRequired["ReviewBrief_Verdict"],
+})
+
+ReviewBrief_Properties = TypedDict("ReviewBrief_Properties", {
+    "dependency_edges": "ReviewBrief_Verdict",
+    "external_inputs": "ReviewBrief_Verdict",
+    "new_syntax_error": "ReviewBrief_Verdict",
+    "signature_text": "ReviewBrief_Verdict",
+    "symbol_set": "ReviewBrief_Verdict",
+})
+
+ReviewBrief_Provenance = TypedDict("ReviewBrief_Provenance", {
+    "binary_digest": NotRequired[str],
+    "binary_digest_unknown": NotRequired[str],
+    "reader_identity": "ReviewBrief_ReaderIdentity",
+    "trees": List["ReviewBrief_ProvenanceTree"],
+})
+
+ReviewBrief_ProvenanceTree = TypedDict("ReviewBrief_ProvenanceTree", {
+    "input_count": NotRequired[int],
+    "name": NotRequired[str],
+    "tree_digest": NotRequired[str],
+    "unknown": NotRequired[str],
+})
+
+ReviewBrief_ReaderIdentity = TypedDict("ReviewBrief_ReaderIdentity", {
+    "capability_matrix_digest": NotRequired[str],
+    "catalog_digest": NotRequired[str],
+    "digest": NotRequired[str],
+    "library_version": NotRequired[str],
+    "options_digest": NotRequired[str],
+    "unknown": NotRequired[str],
+})
+
+ReviewBrief_Replacement = TypedDict("ReviewBrief_Replacement", {
+    "class": Literal["replacement-forecast"],
+    "field": Literal["createOnlyProperties", "conditionalCreateOnlyProperties", "UpdateType", ""],
+    "forecast": Literal["replaces", "may-replace", "in-place", "unknown"],
+    "new_line": int,
+    "old_line": int,
+    "path": str,
+    "property": str,
+    "reason": str,
+    "resource": str,
+    "type": str,
+})
+
+ReviewBrief_Resource = TypedDict("ReviewBrief_Resource", {
+    "attrs": List["ReviewBrief_Resource_attrs_item"],
+    "mode": str,
+    "name": str,
+    "occurrence": int,
+    "path": str,
+    "provider": str,
+    "status": Literal["added", "removed", "changed"],
+    "tool": str,
+    "type": str,
+})
+
+ReviewBrief_Resource_attrs_item = TypedDict("ReviewBrief_Resource_attrs_item", {
+    "class_after": str,
+    "class_before": str,
+    "path": str,
+})
+
+ReviewBrief_SectionUnknown = TypedDict("ReviewBrief_SectionUnknown", {
+    "path": str,
+    "reason": str,
+    "side": Literal["old", "new"],
+})
+
+ReviewBrief_SemverCandidate = TypedDict("ReviewBrief_SemverCandidate", {
+    "added": List["ReviewBrief_SurfaceName"],
+    "answer": Literal["major", "minor", "unknown", "none", "out-of-scope"],
+    "changed": List["ReviewBrief_SurfaceName"],
+    "class": Literal["semver-candidate"],
+    "package": str,
+    "path": str,
+    "reasons": List[str],
+    "removed": List["ReviewBrief_SurfaceName"],
+})
+
+ReviewBrief_Setting = TypedDict("ReviewBrief_Setting", {
+    "key": str,
+    "path": str,
+    "readers": List["ReviewBrief_SettingReader"],
+    "unknown": NotRequired[str],
+})
+
+ReviewBrief_SettingReader = TypedDict("ReviewBrief_SettingReader", {
+    "line": int,
+    "path": str,
+})
+
+ReviewBrief_Side = TypedDict("ReviewBrief_Side", {
+    "complete": bool,
+    "dialect": str,
+    "file_class": NotRequired["ReviewBrief_FileClass"],
+    "skipped": NotRequired[str],
+})
+
+ReviewBrief_Skip = TypedDict("ReviewBrief_Skip", {
+    "path": str,
+    "reason": str,
+    "side": Literal["old", "new"],
+})
+
+ReviewBrief_SurfaceName = TypedDict("ReviewBrief_SurfaceName", {
+    "line": int,
+    "name": str,
+    "path": str,
+})
+
+ReviewBrief_Symbol = TypedDict("ReviewBrief_Symbol", {
+    "heading_path": NotRequired[List[str]],
+    "kind": Literal["added", "removed", "changed"],
+    "name": str,
+    "new_line": NotRequired[int],
+    "old_line": NotRequired[int],
+    "owner": NotRequired[str],
+    "path": str,
+    "signature_changed": NotRequired[Literal["yes", "no", "unknown"]],
+})
+
+ReviewBrief_Symbols = TypedDict("ReviewBrief_Symbols", {
+    "entries": List["ReviewBrief_Symbol"],
+    "residual": List["ReviewBrief_Symbols_residual_item"],
+    "unknown_files": List["ReviewBrief_Symbols_unknown_files_item"],
+})
+
+ReviewBrief_Symbols_residual_item = TypedDict("ReviewBrief_Symbols_residual_item", {
+    "after": int,
+    "before": int,
+    "reason": str,
+})
+
+ReviewBrief_Symbols_unknown_files_item = TypedDict("ReviewBrief_Symbols_unknown_files_item", {
+    "path": str,
+    "reason": str,
+})
+
+ReviewBrief_SyntaxEntry = TypedDict("ReviewBrief_SyntaxEntry", {
+    "case": Literal["changed", "added"],
+    "dialect": Literal["go", "javascript"],
+    "path": str,
+    "syntax_error_count": int,
+})
+
+ReviewBrief_TestPosition = TypedDict("ReviewBrief_TestPosition", {
+    "line": int,
+    "name": str,
+    "path": str,
+})
+
+ReviewBrief_Tests = TypedDict("ReviewBrief_Tests", {
+    "removed": List["ReviewBrief_TestPosition"],
+    "renamed": List["ReviewBrief_Tests_renamed_item"],
+    "skipped": List["ReviewBrief_TestPosition"],
+    "unknown": List["ReviewBrief_SectionUnknown"],
+    "weakened": List["ReviewBrief_Tests_weakened_item"],
+})
+
+ReviewBrief_Tests_renamed_item = TypedDict("ReviewBrief_Tests_renamed_item", {
+    "new": "ReviewBrief_TestPosition",
+    "old": "ReviewBrief_TestPosition",
+})
+
+ReviewBrief_Tests_weakened_item = TypedDict("ReviewBrief_Tests_weakened_item", {
+    "after": int,
+    "before": int,
+    "line": int,
+    "name": str,
+    "path": str,
+})
+
+ReviewBrief_Tree = TypedDict("ReviewBrief_Tree", {
+    "files": int,
+    "label": str,
+})
+
+ReviewBrief_Verdict: TypeAlias = Literal["yes", "no", "unknown"]
 
 Review_Changed = TypedDict("Review_Changed", {
     "new": NotRequired["Review_Side"],

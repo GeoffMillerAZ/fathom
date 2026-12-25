@@ -141,6 +141,7 @@ var schemaNames = []string{
 	"find",
 	"facts",
 	"closure",
+	"closure-brief",
 	"closure-go-packages",
 	"closure-rows",
 	"cycles",
@@ -149,6 +150,7 @@ var schemaNames = []string{
 	"deps-rows",
 	"deps-tree",
 	"review",
+	"review-brief",
 	"needs",
 	"needs-target",
 	"occurrences",
@@ -478,6 +480,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				}
 				// LP2-205: only a widened file that a chain of read arcs joins has the mark.
 				if tag == "reached" && s.def == "AffectedFile" {
+					optional = true
+				}
+				// LP2-211: only a graph of several roots names the root of a first position.
+				if tag == "first_root" && s.def == "Stop" {
 					optional = true
 				}
 				if optional && contains(required, tag) {

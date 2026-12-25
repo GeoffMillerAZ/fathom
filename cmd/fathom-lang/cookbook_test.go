@@ -428,11 +428,13 @@ var schemaVerb = map[string]string{
 	"inventory":           "inventory",
 	"facts":               "facts",
 	"closure":             "closure",
+	"closure-brief":       "closure",
 	"closure-go-packages": "closure",
 	"closure-rows":        "closure",
 	"cycles":              "cycles",
 	"paths":               "paths",
 	"review":              "review",
+	"review-brief":        "review",
 	"needs":               "needs",
 	"needs-target":        "needs",
 	"annotate":            "annotate",
@@ -703,6 +705,8 @@ exit "$rc"
 		"deps-rows":       {0, "deps-rows", "jsonl", nil},
 		"closure-rows":    {0, "closure-rows", "jsonl", nil},
 		"extract-archive": {0, "archive", "jsonl", nil},
+		"closure-brief":   {0, "closure-brief", "json", nil},
+		"review-brief":    {0, "review-brief", "json", nil},
 		"closure-go-packages": {0, "closure-go-packages", "json", func(t *testing.T, out, _ string) {
 			var doc goPackageReport
 			if err := json.Unmarshal([]byte(out), &doc); err != nil {

@@ -39,6 +39,8 @@ type provenanceTree struct {
 	TreeDigest string             `json:"tree_digest,omitempty"`
 	Unknown    string             `json:"unknown,omitempty"`
 	Inputs     *[]provenanceInput `json:"inputs,omitempty"`
+	// InputCount stands for Inputs in a brief document.
+	InputCount *int `json:"input_count,omitempty"`
 }
 
 type provenanceInput struct {
@@ -65,12 +67,12 @@ var pinProvenance func(*provenance)
 // closure carry. flags are the verb's parsed flags.
 func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenanceSource) (*provenance, error) {
 	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif and
-	// sbom -statement choose the output format only.
+	// sbom -statement choose the output format only, as -brief does.
 	options := map[string]string{"verb": flags.Name()}
 	set := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	flags.VisitAll(func(f *flag.Flag) {
-		if (!isTreeBound(f.Name) || set[f.Name]) && f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && (f.Name != "crypto" || set[f.Name]) && f.Name != "supervised-child" && f.Name != "catalog" &&
+		if (!isTreeBound(f.Name) || set[f.Name]) && f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "brief" && (f.Name != "crypto" || set[f.Name]) && f.Name != "supervised-child" && f.Name != "catalog" &&
 			(flags.Name() != "review" && flags.Name() != "links" || f.Name != "base" && f.Name != "diff" && f.Name != "git") {
 			options[f.Name] = f.Value.String()
 		}

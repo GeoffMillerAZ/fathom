@@ -1448,6 +1448,24 @@ The workflow's push filter names `web/index.ts` only, so the `push` event reads 
 
 **Unknown here.** `skipped` rests on path filters only. `not_evaluated` names the branch, tag, type and job conditions. A workflow that was not read reads `unknown` with its `reason`, and the run exits 1.
 
+## Which answer is short enough to read
+
+`-brief` (provisional) on `closure`, `affected` and `review` gives the same answer without the bulk, as its own document marked `brief`. Each input list is an `input_count` beside the tree digest. Stoppers are one row per code with its count of files and first position. `affected` lists the reached widened files and counts the others in `widened_unreached`. `review` leaves out the row of a file changed on both sides and read complete, and each symbol entry keeps its path, kind, name, owner, heading path, lines and `signature_changed`. Exit codes do not change.
+
+```sh recipe=closure-brief
+fathom-lang closure -brief -reverse web/lib.ts
+```
+
+```sh recipe=affected-brief
+fathom-lang affected -brief web/lib.ts
+```
+
+```sh recipe=review-brief
+old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && tar --exclude=.git -cf - . | tar -x -C "$new" && printf 'package pkg\n\nfunc C() {}\n' > "$new/pkg/c.go" && rm "$new/svc/svc.go" && fathom-lang review -brief -old-label HEAD -new-label tree "$old" "$new"; code=$?; rm -rf "$old" "$new"; exit $code
+```
+
+**Unknown here.** A count says how much was cut, not what. Run the verb without `-brief` to see every file, stop and record.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

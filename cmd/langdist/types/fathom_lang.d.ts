@@ -21,6 +21,78 @@ export interface Affected {
   "widened": Affected_AffectedFile[];
 }
 
+export interface AffectedBrief {
+  "brief": true;
+  "changed": string[];
+  "core": AffectedBrief_AffectedFile[];
+  "deps_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
+  "files_read": number;
+  "go_config"?: string;
+  "go_packages"?: AffectedBrief_GoPackage[];
+  "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
+  "not_in_tree"?: string[];
+  "outside_build"?: string[];
+  "schema_version": 1;
+  "skipped": AffectedBrief_Skip[];
+  "stoppers": AffectedBrief_Stop[];
+  "test_inputs"?: AffectedBrief_TestInputs;
+  "trusted": string[];
+  "unfollowed_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
+  "unread_feeders": ("build-context" | "deps" | "image-name" | "links" | "order")[];
+  "unvouched_kinds": ("build-context" | "build-input" | "config-ref" | "embed" | "exec" | "image-name" | "import" | "include" | "links" | "order")[];
+  "widened": AffectedBrief_AffectedFile[];
+  "widened_unreached": number;
+}
+
+// Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
+export interface AffectedBrief_AffectedFile {
+  "path": string;
+  "reached"?: boolean;
+  "role": "" | "generated" | "vendored" | "test" | "fixture" | "example" | "docs" | "source";
+  "role_unknown": string;
+}
+
+export interface AffectedBrief_GoPackage {
+  "depth": number | null;
+  "import_path": string;
+  "path": string;
+  "test_only": boolean;
+}
+
+export interface AffectedBrief_Skip {
+  "path": string;
+  "reason": string;
+  "subtree"?: boolean;
+}
+
+export interface AffectedBrief_Stop {
+  "code": string;
+  "files": number;
+  "first_line": number;
+  "first_path": string;
+  "first_root"?: string;
+}
+
+export interface AffectedBrief_TestInputArc {
+  "changed": string;
+  "package": string;
+  "read": string;
+  "source": "declared" | "observed";
+}
+
+export interface AffectedBrief_TestInputEnv {
+  "names": string[];
+  "package": string;
+}
+
+export interface AffectedBrief_TestInputs {
+  "arcs": AffectedBrief_TestInputArc[];
+  "env": AffectedBrief_TestInputEnv[];
+  "env_ignored": string[];
+  "not_seen": string[];
+  "observed_commit": string;
+}
+
 export interface AffectedKeys {
   "files_read": number;
   "go_config"?: string;
@@ -834,6 +906,88 @@ export interface Closure {
   "stoppers": Closure_Stopper[];
   "tree_complete": boolean;
   "trusted": string[];
+}
+
+export interface ClosureBrief {
+  "arcs": ClosureBrief_Arc[];
+  "brief": true;
+  "complete": boolean;
+  "deps_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
+  "depth": number;
+  "depth_cut": boolean;
+  "files_read": number;
+  "go_config"?: "darwin/amd64/cgo0" | "darwin/amd64/cgo1" | "darwin/arm64/cgo0" | "darwin/arm64/cgo1" | "linux/amd64/cgo0" | "linux/amd64/cgo1" | "linux/arm64/cgo0" | "linux/arm64/cgo1" | "windows/amd64/cgo0" | "windows/amd64/cgo1";
+  "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
+  "nodes": ClosureBrief_Node[];
+  "provenance"?: ClosureBrief_Provenance;
+  "reverse": boolean;
+  "schema_version": 1;
+  "seeds": string[];
+  "skipped": ClosureBrief_Skip[];
+  "stoppers": ClosureBrief_Stop[];
+  "tree_complete": boolean;
+  "trusted": string[];
+}
+
+export interface ClosureBrief_Arc {
+  "build_tagged"?: true;
+  "candidate"?: boolean;
+  "detail": string;
+  "from": string;
+  "kind": "deps" | "links" | "order" | "contains" | "build-context" | "image-name";
+  "line": number;
+  "pin"?: string;
+  "to": string;
+  "version_match"?: "unknown";
+}
+
+export interface ClosureBrief_Node {
+  "depth": number;
+  "id": string;
+  "key": string;
+  "kind": "file" | "directory" | "symbol" | "external";
+  "name": string;
+  "package_urls"?: string[];
+  "package_withheld"?: ("ecosystem-unmeasured" | "target-shape" | "unpinned")[];
+  "path": string;
+  "root"?: string;
+}
+
+export interface ClosureBrief_Provenance {
+  "binary_digest"?: string;
+  "binary_digest_unknown"?: string;
+  "reader_identity": ClosureBrief_ReaderIdentity;
+  "trees": ClosureBrief_ProvenanceTree[];
+}
+
+export interface ClosureBrief_ProvenanceTree {
+  "input_count"?: number;
+  "name"?: string;
+  "tree_digest"?: string;
+  "unknown"?: string;
+}
+
+export interface ClosureBrief_ReaderIdentity {
+  "capability_matrix_digest"?: string;
+  "catalog_digest"?: string;
+  "digest"?: string;
+  "library_version"?: string;
+  "options_digest"?: string;
+  "unknown"?: string;
+}
+
+export interface ClosureBrief_Skip {
+  "path": string;
+  "reason": string;
+  "subtree"?: boolean;
+}
+
+export interface ClosureBrief_Stop {
+  "code": string;
+  "files": number;
+  "first_line": number;
+  "first_path": string;
+  "first_root"?: string;
 }
 
 export interface ClosureGoPackages {
@@ -3088,6 +3242,367 @@ export interface Review {
   "syntax": Review_SyntaxEntry[];
   "tests": Review_Tests;
 }
+
+export interface ReviewBrief {
+  "brief": true;
+  "changed_files": ReviewBrief_Changed[];
+  "files": ReviewBrief_Files;
+  "graph"?: ReviewBrief_Graph;
+  "hazards": ReviewBrief_Hazards;
+  "header": ReviewBrief_Header;
+  "inputs": ReviewBrief_Input[];
+  "inputs_unknown": ReviewBrief_SectionUnknown[];
+  "properties": ReviewBrief_Properties;
+  "provenance"?: ReviewBrief_Provenance;
+  "resources": ReviewBrief_Resource[];
+  "resources_unknown": ReviewBrief_SectionUnknown[];
+  "schema_version": 1;
+  "settings": ReviewBrief_Setting[];
+  "symbols": ReviewBrief_Symbols;
+  "syntax": ReviewBrief_SyntaxEntry[];
+  "tests": ReviewBrief_Tests;
+}
+
+export interface ReviewBrief_Changed {
+  "new"?: ReviewBrief_Side;
+  "old"?: ReviewBrief_Side;
+  "path": string;
+  "status": "added" | "removed" | "changed";
+}
+
+export interface ReviewBrief_ClassMatch {
+  "class": "test" | "generated" | "vendored";
+  "rule": string;
+}
+
+export interface ReviewBrief_Failure {
+  "path"?: string;
+  "reason": string;
+  "side": "old" | "new";
+  "source": "deps" | "resources" | "syntax";
+}
+
+export interface ReviewBrief_FileClass {
+  "conflict"?: boolean;
+  "conflict_unknown"?: boolean;
+  "matches"?: ReviewBrief_ClassMatch[];
+  "negations"?: ReviewBrief_ClassMatch[];
+  "primary"?: "test" | "generated" | "vendored" | "undecided";
+  "unknown"?: string[];
+}
+
+export interface ReviewBrief_Files {
+  "added": string[];
+  "changed": string[];
+  "groups": ReviewBrief_Files_groups_item[];
+  "moved": ReviewBrief_Files_moved_item[];
+  "removed": string[];
+  "residuals": ReviewBrief_Files_residuals_item[];
+}
+
+export interface ReviewBrief_Files_groups_item {
+  "added": string[];
+  "identity": ReviewBrief_Identity;
+  "removed": string[];
+  "unchanged": number;
+  "unenumerated"?: boolean;
+}
+
+export interface ReviewBrief_Files_moved_item {
+  "from": string;
+  "identity": ReviewBrief_Identity;
+  "to": string;
+}
+
+export interface ReviewBrief_Files_residuals_item {
+  "path": string;
+  "reason": string;
+  "side": "old" | "new" | "both";
+}
+
+// Narrowed: oneOf {"required":["nodes","arcs","coverage"]} | {"required":["unknown"]}
+export interface ReviewBrief_Graph {
+  "arcs"?: ReviewBrief_GraphArc[];
+  "coverage"?: ReviewBrief_GraphCoverage[];
+  "nodes"?: ReviewBrief_GraphNode[];
+  "unknown"?: string;
+}
+
+export interface ReviewBrief_GraphArc {
+  "change": "added" | "removed" | "unknown";
+  "detail": string;
+  "from": string;
+  "kind": string;
+  "line": number;
+  "reasons"?: string[];
+  "side": "old" | "new";
+  "to": string;
+}
+
+export interface ReviewBrief_GraphCoverage {
+  "family": string;
+  "grounds": string[] | null;
+  "scope": string;
+  "state": string;
+}
+
+export interface ReviewBrief_GraphNode {
+  "change": "added" | "removed" | "unknown";
+  "id": string;
+  "reasons"?: string[];
+  "side": "old" | "new";
+}
+
+export type ReviewBrief_HazardClass = "permission-widened" | "pin-weakened" | "replacement-forecast" | "suppression-added";
+
+export interface ReviewBrief_Hazards {
+  "findings": ReviewBrief_Hazards_findings_item[];
+  "new_jobs": ReviewBrief_Hazards_new_jobs_item[];
+  "replacements": ReviewBrief_Replacement[];
+  "semver": ReviewBrief_SemverCandidate[];
+  "unknown": ReviewBrief_Hazards_unknown_item[];
+}
+
+export interface ReviewBrief_Hazards_findings_item {
+  "class": ReviewBrief_HazardClass;
+  "job": string;
+  "new_line": number;
+  "old_line": number;
+  "path": string;
+  "rule"?: string;
+  "tool"?: "nolint" | "type-ignore" | "noqa" | "eslint-disable" | "ts-ignore" | "ts-expect-error" | "checkov-skip" | "tfsec-ignore" | "trivy-ignore";
+  "ungraded"?: true;
+}
+
+export interface ReviewBrief_Hazards_new_jobs_item {
+  "job": string;
+  "line": number;
+  "path": string;
+}
+
+export interface ReviewBrief_Hazards_unknown_item {
+  "class": ReviewBrief_HazardClass;
+  "job": string;
+  "new_line": number;
+  "old_line": number;
+  "path": string;
+  "reason": string;
+}
+
+export interface ReviewBrief_Header {
+  "ambiguous_moves": number;
+  "canceled": boolean;
+  "complete": boolean;
+  "failures": ReviewBrief_Failure[];
+  "limits_hit": string[];
+  "new": ReviewBrief_Tree;
+  "old": ReviewBrief_Tree;
+  "refused": ReviewBrief_Header_refused;
+  "skipped": ReviewBrief_Skip[];
+  "trust": string[];
+}
+
+export interface ReviewBrief_Header_refused {
+  "new": string;
+  "old": string;
+}
+
+export interface ReviewBrief_Identity {
+  "executable"?: boolean;
+  "kind": "file" | "link";
+  "sha256": string;
+}
+
+export interface ReviewBrief_Input {
+  "entity": string;
+  "fact": string;
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
+  "occurrence": number;
+  "path": string;
+  "pin_after"?: string;
+  "pin_before"?: string;
+  "status": "added" | "removed" | "changed";
+  "weakened"?: ReviewBrief_Verdict;
+}
+
+export interface ReviewBrief_Properties {
+  "dependency_edges": ReviewBrief_Verdict;
+  "external_inputs": ReviewBrief_Verdict;
+  "new_syntax_error": ReviewBrief_Verdict;
+  "signature_text": ReviewBrief_Verdict;
+  "symbol_set": ReviewBrief_Verdict;
+}
+
+export interface ReviewBrief_Provenance {
+  "binary_digest"?: string;
+  "binary_digest_unknown"?: string;
+  "reader_identity": ReviewBrief_ReaderIdentity;
+  "trees": ReviewBrief_ProvenanceTree[];
+}
+
+export interface ReviewBrief_ProvenanceTree {
+  "input_count"?: number;
+  "name"?: string;
+  "tree_digest"?: string;
+  "unknown"?: string;
+}
+
+export interface ReviewBrief_ReaderIdentity {
+  "capability_matrix_digest"?: string;
+  "catalog_digest"?: string;
+  "digest"?: string;
+  "library_version"?: string;
+  "options_digest"?: string;
+  "unknown"?: string;
+}
+
+export interface ReviewBrief_Replacement {
+  "class": "replacement-forecast";
+  "field": "createOnlyProperties" | "conditionalCreateOnlyProperties" | "UpdateType" | "";
+  "forecast": "replaces" | "may-replace" | "in-place" | "unknown";
+  "new_line": number;
+  "old_line": number;
+  "path": string;
+  "property": string;
+  "reason": string;
+  "resource": string;
+  "type": string;
+}
+
+export interface ReviewBrief_Resource {
+  "attrs": ReviewBrief_Resource_attrs_item[];
+  "mode": string;
+  "name": string;
+  "occurrence": number;
+  "path": string;
+  "provider": string;
+  "status": "added" | "removed" | "changed";
+  "tool": string;
+  "type": string;
+}
+
+export interface ReviewBrief_Resource_attrs_item {
+  "class_after": string;
+  "class_before": string;
+  "path": string;
+}
+
+export interface ReviewBrief_SectionUnknown {
+  "path": string;
+  "reason": string;
+  "side": "old" | "new";
+}
+
+export interface ReviewBrief_SemverCandidate {
+  "added": ReviewBrief_SurfaceName[];
+  "answer": "major" | "minor" | "unknown" | "none" | "out-of-scope";
+  "changed": ReviewBrief_SurfaceName[];
+  "class": "semver-candidate";
+  "package": string;
+  "path": string;
+  "reasons": string[];
+  "removed": ReviewBrief_SurfaceName[];
+}
+
+export interface ReviewBrief_Setting {
+  "key": string;
+  "path": string;
+  "readers": ReviewBrief_SettingReader[];
+  "unknown"?: string;
+}
+
+export interface ReviewBrief_SettingReader {
+  "line": number;
+  "path": string;
+}
+
+export interface ReviewBrief_Side {
+  "complete": boolean;
+  "dialect": string;
+  "file_class"?: ReviewBrief_FileClass;
+  "skipped"?: string;
+}
+
+export interface ReviewBrief_Skip {
+  "path": string;
+  "reason": string;
+  "side": "old" | "new";
+}
+
+export interface ReviewBrief_SurfaceName {
+  "line": number;
+  "name": string;
+  "path": string;
+}
+
+export interface ReviewBrief_Symbol {
+  "heading_path"?: string[];
+  "kind": "added" | "removed" | "changed";
+  "name": string;
+  "new_line"?: number;
+  "old_line"?: number;
+  "owner"?: string;
+  "path": string;
+  "signature_changed"?: "yes" | "no" | "unknown";
+}
+
+export interface ReviewBrief_Symbols {
+  "entries": ReviewBrief_Symbol[];
+  "residual": ReviewBrief_Symbols_residual_item[];
+  "unknown_files": ReviewBrief_Symbols_unknown_files_item[];
+}
+
+export interface ReviewBrief_Symbols_residual_item {
+  "after": number;
+  "before": number;
+  "reason": string;
+}
+
+export interface ReviewBrief_Symbols_unknown_files_item {
+  "path": string;
+  "reason": string;
+}
+
+export interface ReviewBrief_SyntaxEntry {
+  "case": "changed" | "added";
+  "dialect": "go" | "javascript";
+  "path": string;
+  "syntax_error_count": number;
+}
+
+export interface ReviewBrief_TestPosition {
+  "line": number;
+  "name": string;
+  "path": string;
+}
+
+export interface ReviewBrief_Tests {
+  "removed": ReviewBrief_TestPosition[];
+  "renamed": ReviewBrief_Tests_renamed_item[];
+  "skipped": ReviewBrief_TestPosition[];
+  "unknown": ReviewBrief_SectionUnknown[];
+  "weakened": ReviewBrief_Tests_weakened_item[];
+}
+
+export interface ReviewBrief_Tests_renamed_item {
+  "new": ReviewBrief_TestPosition;
+  "old": ReviewBrief_TestPosition;
+}
+
+export interface ReviewBrief_Tests_weakened_item {
+  "after": number;
+  "before": number;
+  "line": number;
+  "name": string;
+  "path": string;
+}
+
+export interface ReviewBrief_Tree {
+  "files": number;
+  "label": string;
+}
+
+export type ReviewBrief_Verdict = "yes" | "no" | "unknown";
 
 export interface Review_Changed {
   "new"?: Review_Side;

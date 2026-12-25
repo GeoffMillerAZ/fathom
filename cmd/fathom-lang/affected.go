@@ -19,7 +19,7 @@ import (
 const affectedUsage = `usage:
   fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
-                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...
+                       [-observed DIR] [-declared FILE] [-max-memory SIZE] [-brief] PATH...
   fathom-lang affected -keys [-toolchain VALUE] [-observed DIR] [-declared FILE]
                        [-root DIR] [-go-config GOOS/GOARCH/cgo0|cgo1] [-max-memory SIZE]
 
@@ -36,6 +36,10 @@ aside, joins to a changed file, so run its tests first. An unmarked file means n
 read arc, not that it cannot be reached. A changed file that is not in the tree
 marks nothing. The Go answer of written imports marks no file, since every chain
 it reads is already in core.
+
+-brief (provisional, schema affected-brief) lists the reached widened files,
+counts the others in "widened_unreached" and gives each stop code once, with its
+count of files and first position.
 
 Each file has its "role" (see roles), test for a test file. A generated,
 vendored or fixture file has that role even when it is a test. An empty role has
@@ -126,11 +130,11 @@ var _ = registerVerb(verbRecord{
 	Name: "affected",
 	Usage: `  fathom-lang affected [-root DIR] [-kinds deps,links,order] [-deps-kinds LIST]
                        [-go-config GOOS/GOARCH/cgo0|cgo1] [-trust-unmeasured ID]
-                       [-observed DIR] [-declared FILE] [-max-memory SIZE] PATH...
+                       [-observed DIR] [-declared FILE] [-max-memory SIZE] [-brief] PATH...
   fathom-lang affected -keys [-toolchain VALUE] [-observed DIR] [-declared FILE]
                        [-root DIR] [-go-config GOOS/GOARCH/cgo0|cgo1] [-max-memory SIZE]`,
 	Run:         cmdAffected,
-	Schemas:     []string{"affected", "affected-keys"},
+	Schemas:     []string{"affected", "affected-brief", "affected-keys"},
 	Provisional: true,
 })
 
@@ -141,6 +145,7 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	declared := flags.String("declared", "", "file of declared test inputs")
 	keys := flags.Bool("keys", false, "print one input key for each test package")
 	toolchain := flags.String("toolchain", "", "name of the Go toolchain, for -keys")
+	brief := flags.Bool("brief", false, "print the answer without the bulk (provisional)")
 	if help, err := parseGraphFlags(flags, args, affectedUsage, out); help || err != nil {
 		return err
 	}
@@ -153,6 +158,15 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	}
 	if !*keys && flags.NArg() == 0 {
 		return usageError{errors.New("affected needs at least one PATH")}
+	}
+	if *keys && *brief {
+		return usageError{errors.New("-brief does not apply to -keys")}
+	}
+	write := func(report affectedReport) error {
+		if *brief {
+			return writeBriefAffected(out, report)
+		}
+		return writeJSON(out, report)
 	}
 	run, err := common.run()
 	if err != nil {
@@ -189,10 +203,10 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		if err != nil {
 			return err
 		}
-		return affectedGo(ctx, run.root, *goConfig, flags.Args(), inputs, out)
+		return affectedGo(ctx, run.root, *goConfig, flags.Args(), inputs, write)
 	}
 	if named == nil && affectedGoPaths(ctx, flags, run.root) {
-		return affectedGo(ctx, run.root, *goConfig, flags.Args(), nil, out)
+		return affectedGo(ctx, run.root, *goConfig, flags.Args(), nil, write)
 	}
 	if *goConfig != "" {
 		return usageError{errors.New("-go-config needs PATHs that Go imports and embed patterns answer, one root and no -kinds or -deps-kinds")}
@@ -220,7 +234,7 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if report.Trusted == nil {
 		report.Trusted = []string{}
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := write(report); err != nil {
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped, answer.Changed...)
@@ -299,7 +313,7 @@ func affectedGoPaths(ctx context.Context, flags *flag.FlagSet, root string) bool
 	return err == nil && !slices.ContainsFunc(others, func(p string) bool { return !slices.Contains(matched, p) })
 }
 
-func affectedGo(ctx context.Context, root, goConfig string, paths []string, inputs *compose.TestInputs, out io.Writer) error {
+func affectedGo(ctx context.Context, root, goConfig string, paths []string, inputs *compose.TestInputs, write func(affectedReport) error) error {
 	repo, err := os.OpenRoot(root)
 	if err != nil {
 		return errors.New("cannot open the graph root")
@@ -318,7 +332,7 @@ func affectedGo(ctx context.Context, root, goConfig string, paths []string, inpu
 	if err != nil {
 		return inputUsage(err)
 	}
-	if err := writeJSON(out, affectedReport{
+	if err := write(affectedReport{
 		SchemaVersion: schemaVersion, Kinds: []string{"deps"}, DepsKinds: []string{"import"},
 		Affected: answer.Affected, GoPackages: answer.GoPackages, NotInTree: answer.NotInTree,
 		GoConfig: answer.GoConfig, OutsideBuild: answer.OutsideBuild,

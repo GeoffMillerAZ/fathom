@@ -208,3 +208,5 @@ checks exact identity and log integrity (exit 0 accepted, 1 refused).
 These are local CLI operations; no MCP tool, transport or store table is added.
 See [configuration and the default-off pre-push snippet](configuration.md#gate-receipts-gate)
 and [the use-case guide](use-cases/spec-verification.md#local-gate-evidence-and-record-ids).
+
+`fathom-lang closure -brief`, `affected -brief` and `review -brief` (provisional) print the answer without input lists, records and repeated stops. They have no MCP tool.

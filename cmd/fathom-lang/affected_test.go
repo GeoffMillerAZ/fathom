@@ -20,8 +20,15 @@ var _ = registerVerbTest(verbTest{
 		if got := affectedNames(d.Core); !slices.Equal(got, []string{"web/index.ts", "web/lib.ts"}) || len(d.Stoppers) == 0 || len(d.Widened) == 0 {
 			t.Errorf("affected recipe: %s", out)
 		}
-	}}},
-	Schemas: map[string][]verbShape{"affected": {
+	}}, "affected-brief": {0, "affected-brief", "json", nil}},
+	Schemas: map[string][]verbShape{"affected-brief": {
+		{"AffectedFile", jsonTags(compose.AffectedFile{})},
+		{"Stop", jsonTags(briefStop{})},
+		{"GoPackage", jsonTags(compose.AffectedGoPackage{})},
+		{"TestInputs", jsonTags(compose.TestInputsUsed{})},
+		{"TestInputArc", jsonTags(compose.TestInputArc{})},
+		{"TestInputEnv", jsonTags(compose.TestInputEnv{})},
+	}, "affected": {
 		{"AffectedFile", jsonTags(compose.AffectedFile{})},
 		{"Stopper", jsonTags(compose.StopperOut{})},
 		{"GoPackage", jsonTags(compose.AffectedGoPackage{})},

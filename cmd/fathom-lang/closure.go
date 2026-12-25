@@ -227,6 +227,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	rows := flags.Bool("rows", false, "print JSON Lines graph rows (provisional)")
 	anyBuild := flags.Bool("any-build", false, "read every Go build at once and mark the arcs only some builds have (provisional)")
 	goPackages := flags.Bool("go-packages", false, "with -reverse, print the Go packages a Go file can reach (provisional)")
+	brief := flags.Bool("brief", false, "print the answer without the bulk (provisional)")
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
@@ -240,6 +241,8 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{fmt.Errorf("-format %q: want json or dot", *format)}
 	case *rows && *format == "dot":
 		return usageError{errors.New("-rows does not apply to -format dot")}
+	case *brief && (*rows || *format == "dot"):
+		return usageError{errors.New("-brief does not apply to -rows or -format dot")}
 	case *goPackages:
 		return cmdClosureGoPackages(ctx, flags, *reverse, *common.roots, out)
 	}
@@ -342,7 +345,15 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		if report.Provenance, err = newProvenance(ctx, flags, sources...); err != nil {
 			return err
 		}
-		if err := writeJSON(out, report); err != nil {
+		var rootNames []string
+		for _, n := range named {
+			rootNames = append(rootNames, n.name)
+		}
+		write := func() error { return writeJSON(out, report) }
+		if *brief {
+			write = func() error { return writeBriefGraph(out, report, rootNames) }
+		}
+		if err := write(); err != nil {
 			return err
 		}
 	}

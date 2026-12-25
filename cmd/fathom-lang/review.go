@@ -52,6 +52,7 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of OLD and NEW (provisional)")
 	catalogPath := flags.String("catalog", "", "CloudFormation catalog (catalog import -region) for replacement forecasts in hazards (provisional)")
 	gitDir := flags.String("git", "", "repository holding OLD and NEW as revisions (provisional)")
+	brief := flags.Bool("brief", false, "print the answer without the bulk (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -65,6 +66,8 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	}
 	patched := *base != "" || *diff != ""
 	switch {
+	case *brief && *sarif:
+		return usageError{errors.New("review -brief prints JSON, without -sarif")}
 	case *gitDir != "" && (patched || *graph):
 		return usageError{errors.New("review -git takes OLD and NEW revisions, without -base, -diff or -graph")}
 	case *graph && (patched || *sarif):
@@ -142,8 +145,13 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	} else {
 		hazards := change.ReadHazards(in2, catalog)
 		hazards.Semver = semver
-		err = writeJSON(out, reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
-			Hazards: hazards, Graph: graphed, Provenance: header})
+		report := reviewReport{SchemaVersion: view.ReviewSchemaVersion, ReviewDoc: doc,
+			Hazards: hazards, Graph: graphed, Provenance: header}
+		if *brief {
+			err = writeBriefReview(out, report)
+		} else {
+			err = writeJSON(out, report)
+		}
 	}
 	if err != nil {
 		return err
