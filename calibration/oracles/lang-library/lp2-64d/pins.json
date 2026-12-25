@@ -1,0 +1,7 @@
+[
+ {"project": "helm/helm", "head": "b7d816c989077db831c8a6b7f80bd7f4fe7fd71b"},
+ {"project": "beego/beego", "head": "939cfde380bb9f15844ad633b84f037f7da21584"},
+ {"project": "urfave/cli", "head": "7756aea9065cf8fbf46957908e5a1eba42356317"},
+ {"project": "jackc/pgx", "head": "a1bdfe326385ac9613b15e913d943f5d05f585b8"},
+ {"project": "gogf/gf", "head": "a39b53c75863855b4d2f9ce1cc77e88220924bc5"}
+]

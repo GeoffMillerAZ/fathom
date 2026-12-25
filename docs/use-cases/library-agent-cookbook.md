@@ -1307,6 +1307,33 @@ In a Python file the symbols are functions and classes, with their decorators an
 
 **Unknown here.** `splice` reads one file. It does not see a name or a signature that the other side changed in another file. Build and test the merged tree before you keep it.
 
+### As a git merge driver
+
+Git can call `splice` for every Go file that both sides changed. Save this script as `splice-driver` on `PATH` and make it executable.
+
+```sh driver=script
+#!/bin/sh
+# git calls: splice-driver %O %A %B %P (base, ours, theirs, path). The result goes into ours.
+out=$(mktemp) || exit 255
+if fathom-lang splice -path "$4" "$1" "$2" "$3" >"$out" 2>/dev/null; then
+	mv "$out" "$2"
+else
+	rm -f "$out"
+	exec git merge-file --diff-algorithm=histogram -L ours -L base -L theirs "$2" "$1" "$3"
+fi
+```
+
+Then name the driver in one clone:
+
+```sh driver=setup
+git config merge.splice.driver 'splice-driver %O %A %B %P'
+echo '*.go merge=splice' >>"$(git rev-parse --git-path info/attributes)"
+```
+
+The `*.go merge=splice` line also works in a committed `.gitattributes`, but each clone still needs the `git config` line.
+
+On a refusal the script falls back to `git merge-file`, which writes the usual conflict markers. `--diff-algorithm=histogram` is the diff git uses in its own merge. It needs git 2.44 or later. Git calls the driver for a file that has no conflict too, so a clean merge can get other bytes than before. Build and test the result of every merge.
+
 ## Which files and tests a change may reach
 
 `affected` (provisional) takes the changed files and prints two lists. `core` is reached only through files that were read whole. `widened` is what the unread or partly read files add. Together they are the superset, so run the tests in both. When every PATH is a Go file the go command builds or a file that `//go:embed` matches, and no kind flag is given, written Go imports and embed patterns answer instead: `go_packages` lists the package folders, a test file reaches only the tests of its folder, and a deleted file is listed in `not_in_tree`. An embedded file seeds the folder that embeds it, only its tests when a test file embeds it. The answer covers every build. `-go-config linux/amd64/cgo0` limits it to one build, names it in `go_config` and lists in `outside_build` the PATHs that reach nothing there. In Go, call `compose.AffectedGoBuild`.
