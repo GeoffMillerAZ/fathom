@@ -446,3 +446,27 @@ func TestPathrulesClosure(t *testing.T) {
 		}
 	}
 }
+
+// LP2-121: pkg/lang/templ links the templ parser and pkg/lang/view, which
+// does not link the templ module itself.
+func TestTemplClosure(t *testing.T) {
+	const self = "github.com/geoffmilleraz/fathom/pkg/lang/templ"
+	pkgs := goListDeps(t, "./templ", self)
+	forbidden, _ := forbiddenProblems(pkgs)
+	for _, problem := range forbidden {
+		t.Error(problem)
+	}
+	allowed := map[string]bool{self: true, "github.com/a-h/templ/parser/v2": true}
+	for _, p := range goListDeps(t, "./view", "github.com/geoffmilleraz/fathom/pkg/lang/view") {
+		if p.ImportPath == "github.com/a-h/templ/parser/v2" {
+			t.Error("pkg/lang/view links the templ parser")
+		}
+		allowed[p.ImportPath] = true
+	}
+	for _, p := range pkgs {
+		if !p.Standard && !allowed[p.ImportPath] && !strings.HasPrefix(p.ImportPath, "github.com/a-h/parse") &&
+			!strings.HasPrefix(p.ImportPath, "github.com/a-h/templ/parser/v2/") {
+			t.Errorf("pkg/lang/templ reaches %s, which is not in the allowed set", p.ImportPath)
+		}
+	}
+}

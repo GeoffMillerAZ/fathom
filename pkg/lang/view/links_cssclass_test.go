@@ -147,9 +147,9 @@ func TestCSSClassLinks(t *testing.T) {
 		{"component", map[string]string{"b.tsx": ""},
 			[]string{"a.css declares idle unknown unread-style-source", linked, "a.html uses gone unknown unread-style-source"}},
 		{"templ", map[string]string{"b.templ": ""},
-			[]string{"a.css declares idle unknown unread-style-source", linked, "a.html uses gone unknown unread-style-source"}},
+			[]string{"a.css declares idle unmatched", linked, "a.html uses gone unmatched"}},
 		{"go template", map[string]string{"b.tmpl": ""},
-			[]string{"a.css declares idle unknown unread-style-source", linked, "a.html uses gone unknown unread-style-source"}},
+			[]string{"a.css declares idle unmatched", linked, "a.html uses gone unmatched"}},
 		{"remote sheet", map[string]string{"b.html": `<link rel=stylesheet href="//example.com/x.css">`},
 			[]string{"a.css declares idle unmatched", linked, "a.html uses gone unknown outside-sheet"}},
 	} {

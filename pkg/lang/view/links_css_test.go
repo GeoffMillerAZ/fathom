@@ -135,7 +135,7 @@ func TestCSSVarLinks(t *testing.T) {
 		{"astro", "a.astro", "", "unread-style-source"},
 		{"svg style", "a.svg", "<svg><style>:root{--n:1}</style></svg>", "unread-style-source"},
 		{"svg attribute", "a.svg", `<svg style="--n:1"/>`, "unread-style-source"},
-		{"go template", "a.tmpl", "<style>:root{--n:1}</style>", "unread-style-source"},
+		{"go template", "a.tmpl", "<style>:root{--n:1}</style>", ""},
 		{"plain svg", "a.svg", "<!-- icon --><svg><path d=\"M0\"/></svg>", ""},
 		{"template", "a.html", "<style>:root{--{{ .Name }}: 1}</style>", "template-action"},
 		{"escaped", "a.css", `:root{--\6e: 1}`, "escaped-name"},
@@ -143,6 +143,10 @@ func TestCSSVarLinks(t *testing.T) {
 		want := []string{missing}
 		if c.reason != "" {
 			want = []string{"u.css:1 --n unknown " + c.reason}
+		}
+		// LP2-121 reads a Go template, so its definition is a candidate.
+		if c.name == "go template" {
+			want = []string{"u.css:1  candidate a.tmpl#--n"}
 		}
 		if got := cssRows(map[string]string{"u.css": "a{b:var(--n)}", c.file: c.src}); !slices.Equal(got, want) {
 			t.Errorf("%s: got %q want %q", c.name, got, want)

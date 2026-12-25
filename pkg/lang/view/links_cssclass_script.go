@@ -8,7 +8,7 @@ import (
 )
 
 // classHole stands for a part of a script value that is known at run time.
-const classHole = "\x00"
+const classHole = BuiltName
 
 // scriptToken is a name, a string or one punctuation byte. A string holds its
 // text, with classHole for each substitution of a template.

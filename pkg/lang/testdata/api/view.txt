@@ -386,6 +386,9 @@ const (
 )
     The Snap values of a WindowPlan.
 
+const BuiltName = "\x00"
+    BuiltName stands for a part of markup that only a run of the program knows.
+
 const MaxMCPConfigBytes = 1 << 20
     MaxMCPConfigBytes is the largest configuration file ReadMCPServers reads.
 
@@ -484,6 +487,10 @@ func ReadNPMLicence(fields map[string]any) (expression, state string)
     ReadNPMLicence classes the license field of a decoded package.json or
     npm lockfile entry. The expression is set only when the state is listed,
     and no other written text is returned.
+
+func RegisterTemplReader(r TemplReader)
+    RegisterTemplReader links the reader of .templ files. Call it from an init.
+    Without one a .templ file is an unread source.
 
 func ReviewSyntaxAdmitted() []string
     ReviewSyntaxAdmitted returns the dialects E3 decides, sorted.
@@ -2569,6 +2576,24 @@ type TaskChange struct {
 }
     TaskChange is a task that a change reaches or may reach. Path is one changed
     path and PatternLine the line of the pattern that decides or blocks it.
+
+type TemplAttr struct{ Name, Value string }
+    TemplAttr is one attribute of a templ element. Value holds BuiltName for
+    each part that the source does not spell.
+
+type TemplReader interface {
+	ReadTempl(src []byte) ([]TemplTag, error)
+}
+    TemplReader reads the markup of a .templ file.
+
+type TemplTag struct {
+	Tag      string
+	Attrs    []TemplAttr
+	Line     int
+	Body     []byte
+	BodyLine int
+}
+    TemplTag is one element of a templ file, in the shape the HTML reader gives.
 
 type TestAssertions struct {
 	TestPosition

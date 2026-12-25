@@ -48,7 +48,7 @@ func cssClassLinks(files []FileResult, byPath map[string][]FileResult, out []Lin
 		if strings.HasPrefix(path.Base(file.Path), "tailwind.config.") {
 			t.tailwind = true
 		}
-		scanned := cssSheet(file.Path) || cssScript(file.Path) || htmlPage(file.Path) || cssMarkup(file.Path)
+		scanned := cssSheet(file.Path) || cssScript(file.Path) || htmlPage(file.Path) || cssMarkup(file.Path) || templateSource(file)
 		switch {
 		case file.Err == "vcs-metadata" || file.Err == lang.SkipFolder:
 		case file.Err != "" || (scanned && file.Src == nil):
@@ -56,14 +56,19 @@ func cssClassLinks(files []FileResult, byPath map[string][]FileResult, out []Lin
 			if cssSheet(file.Path) {
 				out = append(out, classLink("uses", file.Path, "", 0, "unknown", "unreadable"))
 			}
-		case cssUnreadSource(file.Path) || strings.EqualFold(path.Ext(file.Path), ".templ") ||
-			(goTemplateExt(file.Path) && !htmlPage(file.Path)) ||
+		case cssUnreadSource(file.Path) ||
 			(cssMarkup(file.Path) && (cssStyled(file.Src) || bytes.Contains(file.Src, []byte("class=")))):
 			t.css.gaps["unread-style-source"] = true
 		case cssSheet(file.Path):
 			t.sheet(file.Path, file.Src, 1)
 		case cssScript(file.Path):
 			t.script(file.Path, file.Src, 1)
+		case templateSource(file):
+			if elements, ok := serverMarkup(file); ok {
+				t.elements(file.Path, elements)
+			} else {
+				t.css.gaps["unread-style-source"] = true
+			}
 		case htmlPage(file.Path):
 			t.page(file.Path, file.Src)
 		}
@@ -159,7 +164,10 @@ func (t *classTree) page(name string, src []byte) {
 	if slices.ContainsFunc(templateMarks, func(mark string) bool { return bytes.Contains(src, []byte(mark)) }) {
 		t.css.gaps["template-action"] = true
 	}
-	elements := readMarkup(src)
+	t.elements(name, readMarkup(src))
+}
+
+func (t *classTree) elements(name string, elements []markupElement) {
 	based := slices.ContainsFunc(elements, func(e markupElement) bool {
 		_, ok := e.attr("href")
 		return ok && e.Tag == "base"
@@ -167,6 +175,10 @@ func (t *classTree) page(name string, src []byte) {
 	for _, e := range elements {
 		switch e.Tag {
 		case "style":
+			// An action in a style element may declare or use any class.
+			if bytes.Contains(e.Body, []byte(BuiltName)) {
+				t.css.gaps["template-action"] = true
+			}
 			t.sheet(name, e.Body, e.BodyLine)
 		case "script":
 			if src, ok := e.attr("src"); ok {
@@ -192,9 +204,7 @@ func (t *classTree) page(name string, src []byte) {
 			case a.Name == "class" && unreadValue(a.Value) != "":
 				t.build(name, e.Line, classBuilt{})
 			case a.Name == "class":
-				for _, class := range htmlList(a.Value) {
-					first(t.uses, name, class, e.Line)
-				}
+				t.names(name, a.Value, e.Line)
 			case a.Name == ":class" || a.Name == "x-bind:class" || a.Name == "ng-class":
 				t.build(name, e.Line, classBuilt{})
 			case strings.HasPrefix(a.Name, "on"):

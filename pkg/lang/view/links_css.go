@@ -42,9 +42,7 @@ func cssUnreadSource(name string) bool {
 
 // cssMarkup reports a file that defines names only when it holds a style or a
 // script, so its bytes decide.
-func cssMarkup(name string) bool {
-	return strings.EqualFold(path.Ext(name), ".svg") || (goTemplateExt(name) && !htmlPage(name))
-}
+func cssMarkup(name string) bool { return strings.EqualFold(path.Ext(name), ".svg") }
 
 // cssStyled reports markup with a style element, a script or a style attribute
 // that spells a custom property.
@@ -82,7 +80,7 @@ var cssGaps = []string{"unreadable", "unread-style-source", "computed-property",
 func cssVarLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	t := cssTree{byPath: byPath, defs: map[string]map[string]bool{}, loads: map[string][]string{}, gaps: map[string]bool{}}
 	for _, file := range files {
-		scanned := cssSheet(file.Path) || cssScript(file.Path) || htmlPage(file.Path) || cssMarkup(file.Path)
+		scanned := cssSheet(file.Path) || cssScript(file.Path) || htmlPage(file.Path) || cssMarkup(file.Path) || templateSource(file)
 		switch {
 		case file.Err == "vcs-metadata" || file.Err == lang.SkipFolder:
 		case file.Err != "" || (scanned && file.Src == nil):
@@ -98,6 +96,12 @@ func cssVarLinks(files []FileResult, byPath map[string][]FileResult, out []Link)
 			t.sheet(file.Path, file.Src, 1)
 		case cssScript(file.Path):
 			t.script(file.Path, file.Src)
+		case templateSource(file):
+			if elements, ok := serverMarkup(file); ok {
+				t.elements(file.Path, elements)
+			} else {
+				t.gaps["unread-style-source"] = true
+			}
 		case htmlPage(file.Path):
 			t.page(file.Path, file.Src)
 		}
@@ -193,8 +197,9 @@ func (t *cssTree) load(from, href string) {
 	t.gaps["outside-sheet"] = true
 }
 
-func (t *cssTree) page(name string, src []byte) {
-	elements := readMarkup(src)
+func (t *cssTree) page(name string, src []byte) { t.elements(name, readMarkup(src)) }
+
+func (t *cssTree) elements(name string, elements []markupElement) {
 	based := slices.ContainsFunc(elements, func(e markupElement) bool {
 		_, ok := e.attr("href")
 		return ok && e.Tag == "base"
@@ -202,6 +207,10 @@ func (t *cssTree) page(name string, src []byte) {
 	for _, e := range elements {
 		switch e.Tag {
 		case "style":
+			// An action in a style element may define or use any name.
+			if bytes.Contains(e.Body, []byte(BuiltName)) {
+				t.gaps["template-action"] = true
+			}
 			t.sheet(name, e.Body, e.BodyLine)
 		case "script":
 			t.script(name, e.Body)
@@ -220,7 +229,14 @@ func (t *cssTree) page(name string, src []byte) {
 		for _, a := range e.Attrs {
 			switch {
 			case a.Name == "style":
+				found := len(t.uses)
 				t.sheet(name, []byte(a.Value), e.Line)
+				if strings.Contains(a.Value, BuiltName) {
+					t.gaps["computed-property"] = true
+					if !slices.ContainsFunc(t.uses[found:], func(u cssUse) bool { return u.name == "" }) {
+						t.uses = append(t.uses, cssUse{path: name, line: e.Line})
+					}
+				}
 				// An attribute has one line, that of its tag.
 				for i := len(t.uses) - 1; i >= 0 && t.uses[i].path == name && t.uses[i].line > e.Line; i-- {
 					t.uses[i].line = e.Line
@@ -431,7 +447,7 @@ func (t *cssTree) script(file string, src []byte) {
 			case "cssText":
 				t.gaps["computed-property"] = true
 			case "setProperty":
-				if name, ok := scriptArgument(src, end); ok && strings.HasPrefix(name, "--") {
+				if name, ok := scriptArgument(src, end); ok && strings.HasPrefix(name, "--") && !strings.Contains(name, BuiltName) {
 					t.define(file, name)
 				} else {
 					t.gaps["computed-property"] = true

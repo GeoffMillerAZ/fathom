@@ -1,0 +1,70 @@
+package templsite
+
+css tone(c string) {
+	color: var(--c0);
+	background: { c };
+	--from-css: 1;
+}
+
+templ Page(on bool, extra string, attrs templ.Attributes) {
+	<style>.in-page { color: var(--c1) }</style>
+	<p class="s0 t0">x</p>
+	<p class="s1 t1">x</p>
+	<p class="s2 t2">x</p>
+	<p class="s3 t3">x</p>
+	<p class="s4 t4">x</p>
+	<p class="s5 t5">x</p>
+	<p class="s6 t6">x</p>
+	<p class="s7 t7">x</p>
+	<p class="s8 t8">x</p>
+	<p class="s9 t9">x</p>
+	<p class="s10 t10">x</p>
+	<p class="s11 t11">x</p>
+	<p class="s12 t12">x</p>
+	<p class="s13 t13">x</p>
+	<p class="s14 t14">x</p>
+	<p class="s15 t15">x</p>
+	<p class="s16 t16">x</p>
+	<p class="s17 t17">x</p>
+	<p class="s18 t18">x</p>
+	<p class="s19 t19">x</p>
+	<p class={ "lit0", "lit1 lit2", templ.KV("kv0", on), templ.KV("kv1", !on) }></p>
+	<p class={ "pre-" + extra }></p>
+	<p class={ tone("red") }></p>
+	<div style="margin: var(--c2); --d0: 1"></div>
+	<div style={ "padding: var(--c3)" }></div>
+	<div { attrs... }></div>
+	<span
+		if on {
+			class="cond0"
+		} else {
+			class="cond1"
+		}
+	></span>
+	if on {
+		<i class="br0"></i>
+	} else if extra != "" {
+		<i class="br1"></i>
+	} else {
+		<i class="br2"></i>
+	}
+	switch extra {
+	case "x":
+		<b class="sw0"></b>
+	default:
+		<b class="sw1"></b>
+	}
+	for range 2 {
+		<u class="loop0" data-x="&amp;"></u>
+	}
+	@wrap() {
+		<em class="child0 amp&amp;x"></em>
+	}
+	<script>document.body.classList.add("js0")</script>
+}
+
+templ wrap() {
+	<section class="wrap0">
+		{ children... }
+	</section>
+}
