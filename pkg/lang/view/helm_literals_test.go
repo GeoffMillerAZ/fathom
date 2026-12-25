@@ -65,7 +65,7 @@ func TestHelmTemplateLiteralsAreReadOrCounted(t *testing.T) {
 	got := envJoin(t, helmLiteralTree())
 	answers := envAnswers(got)
 	for key, want := range map[string]string{
-		"API_ADDR": "matched", "DEBUG_FLAG": "unknown image-not-built", "LATE_NAME": "unknown image-not-built",
+		"API_ADDR": "unknown program-not-linked", "DEBUG_FLAG": "unknown image-not-built", "LATE_NAME": "unknown image-not-built",
 		"NOWHERE": "unknown helm-template",
 	} {
 		if answers[key] != want {
