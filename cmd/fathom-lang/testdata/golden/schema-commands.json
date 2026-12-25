@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fathom.invalid/schema/fathom-lang/commands.schema.json",
   "title": "fathom-lang commands document (provisional)",
-  "x-tier": "experimental",
-  "description": "Experimental. The share of native commands in files not marked partial is under its bar, mostly for Make.",
+  "x-tier": "provisional",
+  "description": "Provisional. The fields of -calls and -functions are experimental.",
   "type": "object",
   "properties": {
     "schema_version": {
@@ -258,6 +258,10 @@
         "path": {
           "type": "string",
           "minLength": 1
+        },
+        "vendored": {
+          "type": "boolean",
+          "description": "The file is under a directory named vendor."
         },
         "tool": {
           "enum": [

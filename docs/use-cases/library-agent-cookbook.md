@@ -1196,7 +1196,7 @@ Each command names its tool, the file and line that declare it, the file the too
 
 The output validates against `fathom-lang schema commands`.
 
-The verb is experimental. On pinned public projects 0.69 of native commands lay in files not marked partial, under the 0.80 bar, mostly because of Make ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
+A Make target or `.PHONY` word built with `$(V)` or `${V}` is expanded when `V` is literal and assigned once, outside every condition, with `=`, `:=` or `::=`. A file under a `vendor` directory is marked `vendored`. On pinned public projects 0.84 of native commands outside vendored files lay in files not marked partial ([reading](../bench/readings/library-platform/lp2-74a-commands.md)).
 
 `fathom-lang commands -changed PATH` (repeatable) says which tasks have a changed file in their `sources`, so a runner knows what to run again. It follows go-task: patterns in order with `exclude` entries, from the task's folder, and a deleted path still matches. `changed` has each task that is `affected`, with the path and the pattern's line, or `unknown` with a reason. A task with `sources` that is not in `changed` holds none of the paths. `always_run` has the tasks with no `sources`, though a `status` check can still skip one. No pattern text is printed. Unknown: a templated pattern or folder, a pattern that leaves the root, `use_gitignore`, syntax that is not read and a partial Taskfile. Matching is on the path string, so symbolic links and a file system that ignores case are not followed.
 

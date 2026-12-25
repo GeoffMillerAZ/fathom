@@ -73,8 +73,10 @@ type CommandInclude struct {
 
 // CommandFile is one file a tool is started on.
 type CommandFile struct {
-	Path     string           `json:"path"`
-	Tool     string           `json:"tool"`
+	Path string `json:"path"`
+	Tool string `json:"tool"`
+	// Vendored is true for a file under a directory named vendor.
+	Vendored bool             `json:"vendored,omitempty"`
 	Status   string           `json:"status"`
 	Gaps     []CommandGap     `json:"gaps"`
 	Includes []CommandInclude `json:"includes"`
@@ -264,7 +266,7 @@ func readCommandTree(ctx context.Context, fsys fs.FS, opts TreeOptions, also fun
 			report.NotRead = append(report.NotRead, UnreadCommandFile{Kind: "shadowed-" + tool, Path: name})
 			continue
 		}
-		entry := CommandFile{Path: name, Tool: tool, Status: CommandFileRead, Gaps: []CommandGap{}, Includes: []CommandInclude{}}
+		entry := CommandFile{Path: name, Tool: tool, Vendored: slices.Contains(strings.Split(dir, "/"), "vendor"), Status: CommandFileRead, Gaps: []CommandGap{}, Includes: []CommandInclude{}}
 		var commands []Command
 		src, reason := source.read(name)
 		switch {

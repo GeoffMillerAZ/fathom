@@ -25,13 +25,27 @@ type makeRule struct {
 	line                int
 }
 
+// makeTargets is one rule line, expanded after every file is read.
+type makeTargets struct {
+	file          string
+	line, at      int
+	conditional   bool
+	targets, rest string
+}
+
 type makeWalk struct {
-	source   *commandSource
-	entry    *CommandFile
-	dir      string
-	reads    int
-	stack    []string
-	rules    []makeRule
+	source *commandSource
+	entry  *CommandFile
+	dir    string
+	reads  int
+	stack  []string
+	rules  []makeRule
+	lines  []makeTargets
+	// at counts the logical lines read, in the order make reads them.
+	at   int
+	vars map[string]makeVariable
+	// noExpand is set when a line may assign a variable that was not seen.
+	noExpand bool
 	phony    map[string]bool
 	phonyGap bool
 	// condPhony holds the names a .PHONY inside a condition lists.
@@ -45,14 +59,15 @@ func (w *makeWalk) gap(file string, line int, reason string) {
 }
 
 // readMakeCommands reads the rule targets of a Makefile and of the files it
-// includes. It evaluates no variable, function or condition, and names a gap
-// where one could add or remove a target.
+// includes. It expands literal variables and evaluates no function or
+// condition, and names a gap where one could add or remove a target.
 func readMakeCommands(source *commandSource, entry *CommandFile, src []byte) []Command {
-	walk := &makeWalk{source: source, entry: entry, dir: path.Dir(entry.Path), phony: map[string]bool{}, condPhony: map[string]bool{}, suffixes: map[string]bool{}}
+	walk := &makeWalk{source: source, entry: entry, dir: path.Dir(entry.Path), phony: map[string]bool{}, vars: map[string]makeVariable{}, condPhony: map[string]bool{}, suffixes: map[string]bool{}}
 	for _, suffix := range makeSuffixes {
 		walk.suffixes[suffix] = true
 	}
 	walk.file(entry.Path, src)
+	walk.resolve()
 	var out []Command
 	seen := map[string]bool{}
 	for _, rule := range walk.rules {
@@ -139,6 +154,11 @@ func (w *makeWalk) file(name string, src []byte) {
 			text = text[:len(text)-1] + " " + strings.TrimLeft(lines[i], " \t")
 		}
 		words := strings.Fields(text)
+		w.at++
+		// eval can assign any variable, also from a define or a value.
+		if !recipe && (strings.Contains(text, "$(eval") || strings.Contains(text, "${eval")) {
+			w.noExpand = true
+		}
 		if defines > 0 {
 			if len(words) > 0 && words[0] == "endef" {
 				defines--
@@ -157,13 +177,27 @@ func (w *makeWalk) file(name string, src []byte) {
 		if len(words) == 0 {
 			continue
 		}
+		if computedAssignment(text) {
+			// It can assign any variable, and it declares no rule.
+			inRule = false
+			w.gap(name, number, "generated-rules")
+			continue
+		}
+		w.assign(text, conditions > 0)
 		first := words[0]
 		for len(words) > 1 && (first == "override" || first == "export" || first == "private") {
 			words = words[1:]
 			first = words[0]
 		}
 		switch first {
-		case "define":
+		case "define", "undefine":
+			if len(words) > 1 {
+				w.spoil(words[1])
+			}
+			if first == "undefine" {
+				inRule = false
+				continue
+			}
 			defines, inRule = 1, false
 			continue
 		case "ifeq", "ifneq", "ifdef", "ifndef":
@@ -181,7 +215,7 @@ func (w *makeWalk) file(name string, src []byte) {
 			}
 			w.include(name, number, strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(text), first)))
 			continue
-		case "export", "unexport", "override", "private", "vpath", "undefine", "load", "-load":
+		case "export", "unexport", "override", "private", "vpath", "load", "-load":
 			inRule = false
 			continue
 		}
@@ -213,58 +247,77 @@ func (w *makeWalk) file(name string, src []byte) {
 		if makeAssignment.MatchString(rest) {
 			continue // a target-specific variable declares no rule
 		}
-		for _, target := range makeWords(targets) {
-			switch {
-			case target == ".PHONY":
-				if conditions > 0 {
-					w.gap(name, number, "conditional-rule")
-				}
-				for _, phony := range makeWords(rest) {
-					if strings.ContainsAny(phony, "$*?") {
-						// Each expanded name is a target.
-						w.phonyGap = true
-						w.gap(name, number, "variable-phony")
-						continue
-					}
-					if conditions > 0 {
-						w.condPhony[phony] = true
-					} else {
-						w.phony[phony] = true
-					}
-					w.rules = append(w.rules, makeRule{name: phony, file: name, line: number})
-				}
-				continue
-			case target == ".SUFFIXES":
-				// An empty list clears the known suffixes.
-				words := makeWords(rest)
-				if len(words) == 0 {
-					clear(w.suffixes)
-				}
-				for _, suffix := range words {
-					w.suffixGap = w.suffixGap || strings.Contains(suffix, "$")
-					w.suffixes[suffix] = true
-				}
-				continue
-			case makeSpecial.MatchString(target):
-				continue
-			}
-			if conditions > 0 {
+		w.lines = append(w.lines, makeTargets{file: name, line: number, at: w.at, conditional: conditions > 0, targets: targets, rest: rest})
+	}
+}
+
+// resolve reads the targets of each rule line.
+func (w *makeWalk) resolve() {
+	for _, gap := range w.entry.Gaps {
+		// An unread file or a generated line can assign a variable again.
+		if strings.Contains(gap.Reason, "include") || gap.Reason == "generated-rules" || gap.Reason == "recipe-prefix" {
+			w.noExpand = true
+		}
+	}
+	for _, rule := range w.lines {
+		w.targets(rule)
+	}
+}
+
+func (w *makeWalk) targets(line makeTargets) {
+	name, number, rest := line.file, line.line, line.rest
+	for _, target := range w.expandWords(line.targets, line.at) {
+		switch {
+		case target == ".PHONY":
+			if line.conditional {
 				w.gap(name, number, "conditional-rule")
 			}
-			rule := makeRule{name: strings.TrimPrefix(target, "./"), file: name, line: number}
-			switch {
-			case target == "%":
-				// It makes a target of any name another rule asks for.
-				w.gap(name, number, "match-anything-rule")
-			case strings.Contains(target, "$"):
-				rule.name, rule.unknown = "", "variable"
-				w.gap(name, number, "variable-name")
-			case strings.ContainsAny(target, `*?[\`):
-				rule.name, rule.unknown = "", "wildcard"
-				w.gap(name, number, "wildcard-name")
+			for _, phony := range w.expandWords(rest, line.at) {
+				if strings.ContainsAny(phony, "$*?") {
+					// Each expanded name is a target.
+					w.phonyGap = true
+					w.gap(name, number, "variable-phony")
+					continue
+				}
+				phony = strings.TrimPrefix(phony, "./")
+				if line.conditional {
+					w.condPhony[phony] = true
+				} else {
+					w.phony[phony] = true
+				}
+				w.rules = append(w.rules, makeRule{name: phony, file: name, line: number})
 			}
-			w.rules = append(w.rules, rule)
+			continue
+		case target == ".SUFFIXES":
+			// An empty list clears the known suffixes.
+			words := makeWords(rest)
+			if len(words) == 0 {
+				clear(w.suffixes)
+			}
+			for _, suffix := range words {
+				w.suffixGap = w.suffixGap || strings.Contains(suffix, "$")
+				w.suffixes[suffix] = true
+			}
+			continue
+		case makeSpecial.MatchString(target):
+			continue
 		}
+		if line.conditional {
+			w.gap(name, number, "conditional-rule")
+		}
+		rule := makeRule{name: strings.TrimPrefix(target, "./"), file: name, line: number}
+		switch {
+		case target == "%":
+			// It makes a target of any name another rule asks for.
+			w.gap(name, number, "match-anything-rule")
+		case strings.Contains(target, "$"):
+			rule.name, rule.unknown = "", "variable"
+			w.gap(name, number, "variable-name")
+		case strings.ContainsAny(target, `*?[\`):
+			rule.name, rule.unknown = "", "wildcard"
+			w.gap(name, number, "wildcard-name")
+		}
+		w.rules = append(w.rules, rule)
 	}
 }
 

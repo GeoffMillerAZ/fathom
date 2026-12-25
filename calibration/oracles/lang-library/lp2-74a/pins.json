@@ -9,6 +9,7 @@
   ["goreleaser/goreleaser", "86390a980a60a3b4cef4ddf5cbdb848c17bbafdf"],
   ["helm/helm", "bf2843abef4710c16ef9550a912b6fa988d64f6a"],
   ["junegunn/fzf", "9438a918fbdefe05b1ead1fcfe598d906c3011f1"],
+  ["kubernetes-sigs/controller-runtime", "2d47743cb31c055d319b7d84e71babc85a0b52e6"],
   ["prometheus/alertmanager", "448acfea2e7a9ac15e4b2d678a7e5e6e552e1700"],
   ["redpanda-data/console", "95ff7df65a5609ef46095ea0e0e592fe24543654"],
   ["sveltejs/svelte", "f5d22b3b5ca4bdfe007313e8af4d6db586afd8bd"],

@@ -24,7 +24,7 @@ MAKEFILES = ["GNUmakefile", "makefile", "Makefile"]
 SPECIAL = re.compile(r"^\.[A-Z_]+$")
 PER_TOOL = 40
 # The share measured for the reading. It is a regression floor, not the bar of the row.
-FLOOR = 0.6856
+FLOOR = 0.8371
 
 WORK = ""
 
@@ -188,7 +188,7 @@ def grade(a):
     pins = json.load(open(a.pins))
     totals = {t: {"native": 0, "clean": 0, "include": 0, "below_root": 0, "files": 0, "partial": 0, "unlisted": 0,
                   "missing": 0, "extra": 0, "internal_wrong": 0, "dir_checked": 0, "dir_wrong": 0,
-                  "dir_unrun": 0} for t in ("npm", "task", "make")}
+                  "dir_unrun": 0, "vendored": 0, "vendored_wrong": 0} for t in ("npm", "task", "make")}
     differences, rows, digest = [], [], hashlib.sha256()
     for repo, sha in pins:
         name = repo.replace("/", "__")
@@ -209,21 +209,30 @@ def grade(a):
         listing, callable_tasks, _ = native(root, scratch)
         status = {(f["tool"], f["path"]): f["status"] for f in report["files"]}
         row = {t: 0 for t in totals}
+        for f in report["files"]:
+            if f.get("vendored", False) != ("vendor" in f["path"].split("/")[:-1]):
+                totals[f["tool"]]["vendored_wrong"] += 1
+                differences.append([repo, "vendored", f["path"]])
         for (tool, path), names in sorted(listing.items()):
             total = totals[tool]
             total["files"] += 1
+            # A vendored file is checked like any other and left out of the counts and the share.
+            vendored = "vendor" in path.split("/")[:-1]
             if names is None:
                 total["unlisted"] += 1
                 continue
             ours = [c for c in report["commands"] if c["tool"] == tool and c["entry"] == path]
-            total["native"] += len(names)
-            row[tool] += len(names)
-            total["include"] += sum(1 for c in ours if "namespace" in c and c.get("name") in names)
-            total["below_root"] += len(names) if os.path.dirname(path) else 0
+            if vendored:
+                total["vendored"] += len(names)
+            else:
+                total["native"] += len(names)
+                row[tool] += len(names)
+                total["include"] += sum(1 for c in ours if "namespace" in c and c.get("name") in names)
+                total["below_root"] += len(names) if os.path.dirname(path) else 0
             if status.get((tool, path)) != "read":
                 total["partial"] += 1
                 continue
-            total["clean"] += len(names)
+            total["clean"] += 0 if vendored else len(names)
             got = {c["name"] for c in ours if "name" in c}
             missing, extra = sorted(set(names) - got), sorted(got - set(names))
             total["missing"] += len(missing)
@@ -241,7 +250,8 @@ def grade(a):
         for tool, total in totals.items():
             done = 0
             usable = [c for c in report["commands"] if c["tool"] == tool and c["callable"] and "name" in c
-                      and "dir" in c and status.get((tool, c["entry"])) == "read"]
+                      and "dir" in c and status.get((tool, c["entry"])) == "read"
+                      and "vendor" not in c["entry"].split("/")[:-1]]
             for command in pick(usable)[:PER_TOOL * 3]:
                 if done >= PER_TOOL // 2:
                     break

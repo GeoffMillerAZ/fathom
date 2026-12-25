@@ -756,8 +756,10 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
     returns no script text.
 
 type CommandFile struct {
-	Path     string           `json:"path"`
-	Tool     string           `json:"tool"`
+	Path string `json:"path"`
+	Tool string `json:"tool"`
+	// Vendored is true for a file under a directory named vendor.
+	Vendored bool             `json:"vendored,omitempty"`
 	Status   string           `json:"status"`
 	Gaps     []CommandGap     `json:"gaps"`
 	Includes []CommandInclude `json:"includes"`

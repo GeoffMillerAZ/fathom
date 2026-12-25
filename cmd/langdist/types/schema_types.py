@@ -1082,6 +1082,7 @@ Commands_File = TypedDict("Commands_File", {
     "path": str,
     "status": Literal["read", "partial", "unknown"],
     "tool": Literal["make", "npm", "task"],
+    "vendored": NotRequired[bool],
 })
 
 Commands_Gap = TypedDict("Commands_Gap", {

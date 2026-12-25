@@ -1079,6 +1079,7 @@ export interface Commands_File {
   "path": string;
   "status": "read" | "partial" | "unknown";
   "tool": "make" | "npm" | "task";
+  "vendored"?: boolean;
 }
 
 export interface Commands_Gap {
