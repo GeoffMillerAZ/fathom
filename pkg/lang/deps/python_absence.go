@@ -54,9 +54,10 @@ func (i *pythonAbsenceInventory) outside(ctx context.Context, repo repositoryFS,
 	return !i.refused && !i.stems[strings.ToLower(name)]
 }
 
-// load walks the whole view under the inventory bounds. It returns false
-// when a global blocker applies: any symlink, Git link, .pth entry or
-// archive file (E3), a root __init__ with a suffix in L (the view is then a
+// load walks the whole view under the inventory bounds. A symbolic link is
+// never followed: it blocks its own stem only. load returns false when a
+// global blocker applies: any .pth entry, archive file or link with an
+// archive suffix (E3), a root __init__ with a suffix in L (the view is then a
 // package importable under its directory's name, which the view does not
 // carry), any non-ASCII stem (E2c), and any unlisted directory, unreadable
 // entry, path the view cannot carry or reached limit (E4). It records each folded
@@ -88,17 +89,25 @@ func (i *pythonAbsenceInventory) load(ctx context.Context, repo repositoryFS) bo
 			full := path.Join(dir, name)
 			stem, _, _ := strings.Cut(name, ".")
 			suffix := strings.ToLower(path.Ext(name))
-			if !validTreePath(full) || strings.EqualFold(name, ".git") || !pythonASCII(stem) || suffix == ".pth" ||
-				entry.Type()&fs.ModeSymlink != 0 {
+			if !validTreePath(full) || strings.EqualFold(name, ".git") || !pythonASCII(stem) || suffix == ".pth" {
 				return false
 			}
-			info, err := entry.Info()
-			if err != nil || info.Mode()&fs.ModeSymlink != 0 {
-				return false
+			link := entry.Type()&fs.ModeSymlink != 0
+			if !link {
+				info, err := entry.Info()
+				if err != nil {
+					return false
+				}
+				link = info.Mode()&fs.ModeSymlink != 0
 			}
-			if info.IsDir() {
+			rootInit := dir == "." && strings.EqualFold(stem, "__init__") && pythonAbsenceSuffixes[suffix]
+			if link {
+				if pythonAbsenceArchives[suffix] || rootInit {
+					return false
+				}
+			} else if entry.IsDir() {
 				dirs = append(dirs, full)
-			} else if pythonAbsenceArchives[suffix] || dir == "." && strings.EqualFold(stem, "__init__") && pythonAbsenceSuffixes[suffix] {
+			} else if pythonAbsenceArchives[suffix] || rootInit {
 				return false
 			} else if !pythonAbsenceSuffixes[suffix] {
 				continue

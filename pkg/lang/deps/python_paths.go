@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"path"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -15,6 +16,7 @@ type pythonPaths struct {
 	repo         repositoryFS
 	directories  map[string]pythonDirectory
 	declarations map[string]map[string]bool
+	roots        map[string]string // folder -> declared package root
 	fromLists    []pythonImportSite
 }
 
@@ -51,6 +53,7 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 	dir := path.Dir(out.Path)
 	module := strings.TrimLeft(raw, ".")
 	relative := len(raw) - len(module)
+	declaredRoot := p.pythonDeclaredRoot(dir)
 	if relative > 0 {
 		for depth := 0; depth < relative; depth++ {
 			if dir == "." {
@@ -65,7 +68,8 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 		}
 		// Even a regular leaf package can sit inside a namespace. Its
 		// relative binding needs the surrounding package identity as well.
-		for ancestor := path.Dir(dir); ancestor != "."; ancestor = path.Dir(ancestor) {
+		// A declared package root ends the walk: nothing above it is a parent.
+		for ancestor := path.Dir(dir); ancestor != "." && ancestor != declaredRoot; ancestor = path.Dir(ancestor) {
 			ok, uncertain := p.initializer(ancestor, true)
 			gap = gap || !ok || uncertain
 		}
@@ -102,14 +106,42 @@ func (p *pythonPaths) resolve(ctx context.Context, out *result, raw, member stri
 				alternateRoots = append(alternateRoots, dir)
 			}
 		}
+		if declaredRoot != "" {
+			// The project folder can be started from too, so it competes.
+			for _, extra := range []string{declaredRoot, path.Dir(declaredRoot)} {
+				if extra != "." && !slices.Contains(alternateRoots, extra) {
+					alternateRoots = append(alternateRoots, extra)
+				}
+			}
+		}
+		var declaredBinding *pythonBinding
+		others := len(root.edges) != 0 || root.found || root.gap || root.incomplete
 		for _, alternate := range alternateRoots {
 			candidate := p.lookup(alternate, module)
-			if candidate.found || len(candidate.edges) != 0 {
+			supplies := candidate.found || len(candidate.edges) != 0
+			if alternate == declaredRoot && supplies {
+				declaredBinding = &candidate
+				continue
+			}
+			if supplies {
+				others = true
 				candidate.gap = true
 				bindings = append(bindings, candidate)
 			}
 			gap = gap || candidate.gap
 			incomplete = incomplete || candidate.incomplete
+		}
+		if declaredBinding != nil {
+			// The declared root binds alone only when nothing else supplies
+			// the name. An interpreter or standard name can load ahead of it.
+			if !others && !pythonRuntimeModule(head) && !pythonStandardModule(head) {
+				bindings = bindings[:0]
+			} else {
+				declaredBinding.gap = true
+			}
+			bindings = append(bindings, *declaredBinding)
+			gap = gap || declaredBinding.gap
+			incomplete = incomplete || declaredBinding.incomplete
 		}
 	}
 	found := false
@@ -374,13 +406,15 @@ func (p *pythonPaths) declarativePackage(ctx context.Context, dir string) map[st
 	}
 	var declarations map[string]bool
 	parent, name := path.Dir(dir), path.Base(dir)
+	// A declared package root holds top-level packages, as the view root does.
+	top := parent == "." || parent == p.pythonDeclaredRoot(parent)
 	contents := p.directory(parent)
 	entry := contents.entries[name]
 	regular, gap := p.initializer(dir, false)
-	if pythonIdentifier(name) && (parent != "." || !pythonRuntimeModule(name)) && entry != nil && entry.IsDir() && contents.complete && regular && !gap &&
+	if pythonIdentifier(name) && (!top || !pythonRuntimeModule(name)) && entry != nil && entry.IsDir() && contents.complete && regular && !gap &&
 		p.directory(dir).complete &&
 		!contents.hasImportCandidate(name, name) && !p.directory(dir).hasImportCandidate("__init__", "__init__.py") &&
-		(parent == "." || p.declarativePackage(ctx, parent) != nil) {
+		(top || p.declarativePackage(ctx, parent) != nil) {
 		if src, code := readSource(p.repo, path.Join(dir, "__init__.py")); code == "" {
 			declarations = pythonDeclarations(ctx, src)
 		}
