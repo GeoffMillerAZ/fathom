@@ -1,0 +1,8 @@
+services:
+  inc:
+    image: a
+    env_file: [inc.env]
+    secrets: [inctok]
+secrets:
+  inctok:
+    file: ./inc.token

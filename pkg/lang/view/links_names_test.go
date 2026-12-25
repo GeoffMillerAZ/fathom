@@ -140,6 +140,11 @@ secrets: {token: {external: true}}
 `)}, []string{
 			"4 depends_on web Cache missing name-not-declared",
 			"4 depends_on web db missing name-not-declared",
+			"5 reads web unknown needs-render",
+			"5 reads web unknown outside-tree",
+			"5 reads web unknown outside-tree",
+			"5 reads web unknown target-not-in-tree",
+			"5 reads web unknown target-not-in-tree",
 			"5 uses_volume web unknown computed-name",
 			"5 uses_volume web data linked",
 			"5 uses_volume web gone missing name-not-declared",
@@ -165,7 +170,7 @@ services:
   a: {<<: *a, depends_on: [b]}
 `)}, []string{"3 depends_on a unknown merged-configuration"}},
 		{"unparsed", []FileResult{namesFile("compose.yaml", "docker-compose", "services: [\n")},
-			[]string{"1 depends_on unknown parse-error"}},
+			[]string{"1 depends_on unknown parse-error", "1 reads unknown parse-error"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := namesRows(Links(tc.files))

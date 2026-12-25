@@ -1,0 +1,58 @@
+[
+ {
+  "from": "cfg",
+  "path": "conf/nginx.conf"
+ },
+ {
+  "from": "inc",
+  "path": "sub/inc.env"
+ },
+ {
+  "from": "inctok",
+  "path": "sub/inc.token"
+ },
+ {
+  "from": "job",
+  "path": "common.env"
+ },
+ {
+  "from": "tok",
+  "path": "secrets/token"
+ },
+ {
+  "from": "web",
+  "path": "conf"
+ },
+ {
+  "from": "web",
+  "path": "conf/nginx.conf"
+ },
+ {
+  "from": "web",
+  "path": "data"
+ },
+ {
+  "from": "web",
+  "path": "web.env"
+ },
+ {
+  "from": "web",
+  "path": "web.labels"
+ },
+ {
+  "from": "worker",
+  "path": "."
+ },
+ {
+  "from": "worker",
+  "path": "absent.env"
+ },
+ {
+  "from": "worker",
+  "path": "web.env"
+ },
+ {
+  "from": "worker",
+  "path": "web.labels"
+ }
+]

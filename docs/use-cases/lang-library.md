@@ -682,6 +682,15 @@ path is evaluated from its declared build context. Inline Dockerfiles
 have no separate file endpoint. Links to unreadable or absent files carry
 an unknown reason.
 
+The `reads` edges name the files a service reads: `env_file`, `label_file`,
+the `file` of a top-level config or secret, and the source of a bind mount.
+A path is relative to the Compose file's folder. A bind source folder links to
+the folder. An absent required file reads `missing`. An interpolated path, an
+entry that an override file may replace, a file an `include` reads under
+another project directory, an absent bind source and an absent optional env
+file are unknown. A file layered with `-f` is not detected
+(`docs/bench/readings/library-platform/lp2-168-compose-reads.md`).
+
 ## Rego rules limited to a type (provisional)
 
 The `rego.type` facts are experimental. `fathom-lang extract` and `facts` give

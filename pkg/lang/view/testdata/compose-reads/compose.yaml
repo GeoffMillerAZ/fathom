@@ -1,0 +1,38 @@
+include:
+  - sub/inc.yaml
+x-defaults: &defaults
+  env_file: common.env
+services:
+  web:
+    image: a
+    env_file: web.env
+    label_file: web.labels
+    volumes:
+      - ./data:/data
+      - ./conf/nginx.conf:/etc/nginx.conf:ro
+      - named:/var/lib
+      - /var/cache
+      - type: bind
+        source: ./conf
+        target: /conf
+    configs: [cfg]
+    secrets: [tok]
+  worker:
+    image: a
+    env_file:
+      - web.env
+      - path: absent.env
+        required: false
+    label_file: [web.labels]
+    volumes: [".:/src"]
+  job:
+    <<: *defaults
+    image: a
+configs:
+  cfg:
+    file: ./conf/nginx.conf
+secrets:
+  tok:
+    file: secrets/token
+volumes:
+  named:
