@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: guards
+data:
+  {{- if .Values.flag.off }}
+  a: {{ .Values.body.a }}
+  {{- include "guards.body" . | nindent 2 }}
+  {{- else }}
+  b: {{ .Values.body.b }}
+  {{- end }}
+  {{- if not .Values.flag.on }}
+  c: {{ .Values.body.c }}
+  {{- end }}
+  {{- if and .Values.flag.on .Values.count }}
+  d: {{ .Values.body.d }}
+  {{- end }}
+  {{- if or .Values.flag.on .Values.list }}
+  e: {{ .Values.body.e }}
+  {{- end }}
+  {{- if eq .Values.mode "full" }}
+  f: {{ .Values.body.f }}
+  {{- else if ne .Values.mode "basic" }}
+  g: {{ .Values.body.g }}
+  {{- else }}
+  h: {{ .Values.body.h }}
+  {{- end }}
+  {{- with .Values.empty }}
+  i: {{ $.Values.body.i }}
+  {{- end }}
+  {{- if .Values.missing }}
+  j: {{ .Values.body.j }}
+  {{- end }}
+  {{- with .Values.body }}
+  {{- if $.Values.flag.off }}
+  k: {{ .k }}
+  {{- end }}
+  {{- end }}
+  {{- if .Values.flag.off }}
+  m: {{ .Values.body.m }}
+  {{- end }}
+  again: {{ .Values.body.m }}

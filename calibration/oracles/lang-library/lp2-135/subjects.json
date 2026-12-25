@@ -1,0 +1,8 @@
+[
+ {"subject": "podinfo", "repository": "stefanprodan/podinfo", "revision": "22cc9488154ed7ab702cb3977d833e484edc4f81", "chart": "charts/podinfo"},
+ {"subject": "metrics-server", "repository": "kubernetes-sigs/metrics-server", "revision": "2f7a5eb5f36fdfcea2f8c6bc191e0985684cc557", "chart": "charts/metrics-server"},
+ {"subject": "ingress-nginx", "repository": "kubernetes/ingress-nginx", "revision": "dbb11b92ddb77bee9c35e462479129354c84f939", "chart": "charts/ingress-nginx"},
+ {"subject": "traefik", "repository": "traefik/traefik-helm-chart", "revision": "8f9a2cc94f36c75daaff20480e6d6fc70fcbb0e9", "chart": "traefik"},
+ {"subject": "prometheus-node-exporter", "repository": "prometheus-community/helm-charts", "revision": "a9355cc30d3e3b3b5e32738831a84de4bae5d51b", "chart": "charts/prometheus-node-exporter"},
+ {"subject": "cert-manager", "repository": "cert-manager/cert-manager", "revision": "e78baee94bc99aadd981746dbdf7ca412281d07b", "chart": "deploy/charts/cert-manager"}
+]

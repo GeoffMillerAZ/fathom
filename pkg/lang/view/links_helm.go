@@ -42,11 +42,14 @@ func helmTemplate(name string) bool {
 //
 // The family is experimental. A link means that the template writes this read,
 // not that a change to the key renders differently. A condition can turn the
-// read off, and guards are not evaluated (LP2-135). A declared key is therefore
-// a candidate, never linked.
+// read off. A link is marked off_by_default where every site of its key in that
+// file sits under a condition that the chart's default values make false. A
+// condition that they do not decide marks nothing. A declared key is a
+// candidate, never linked.
 func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	parsed := map[string]map[string]*parse.Tree{}
 	defines := map[string]map[string][]*parse.Tree{} // by chart
+	defaults := map[string]*helmDefaults{}           // by chart
 	for _, file := range files {
 		if !helmTemplate(file.Path) {
 			continue
@@ -57,8 +60,9 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 		}
 		if defines[chart] == nil {
 			defines[chart] = helmDefines(chart, files, parsed)
+			defaults[chart] = helmChartDefaults(chart, files, byPath, defines[chart], parsed)
 		}
-		w := &helmWalk{file: file.Path, src: file.Src, defines: defines[chart], seen: map[helmSite]bool{}, walked: map[helmVisit]int{}}
+		w := &helmWalk{file: file.Path, src: file.Src, defines: defines[chart], seen: map[helmSite]bool{}, walked: map[helmVisit]int{}, defaults: defaults[chart], live: map[string]bool{}}
 		w.valuesFile, w.declared, w.reason = helmValues(path.Join(chart, "values.yaml"), byPath)
 		w.parents = helmParents(chart, byPath)
 		switch {
@@ -67,7 +71,7 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 		case file.Src != nil:
 			w.parse(parsed)
 		}
-		out = append(out, w.out...)
+		out = append(out, helmGuardMarks(w.out, w.live, w.hidden, w.opaque)...)
 	}
 	return out
 }
@@ -233,6 +237,7 @@ type helmVisit struct {
 	kind       helmKind
 	line       int
 	used       *bool
+	off, blind bool
 }
 
 type helmSite struct {
@@ -254,6 +259,12 @@ type helmWalk struct {
 	at         int               // the line of the include being followed, or 0
 	walked     map[helmVisit]int // the least depth each body was walked at
 	out        []Link
+	defaults   *helmDefaults
+	off        bool // the defaults turn off the place being walked
+	blind      bool // the dot is a guess, so no condition is decided
+	live       map[string]bool
+	hidden     []string // keys a body that was not followed may read
+	opaque     bool     // a live read of this file may reach any key
 }
 
 // add records one link. An empty reason asks for the key to be looked up.
@@ -309,6 +320,7 @@ func (w *helmWalk) record(line int, key, reason string, to *LinkEnd) {
 	if to != nil {
 		site.to = *to
 	}
+	w.live[key] = w.live[key] || !w.off
 	if w.seen[site] {
 		return
 	}
@@ -348,6 +360,7 @@ func (w *helmWalk) parse(parsed map[string]map[string]*parse.Tree) {
 	for _, name := range names {
 		// A define's argument is taken to be the root, as it is by convention.
 		root := helmValue{kind: helmRoot}
+		w.blind = name != ""
 		w.walk(trees[name].Root, root, &helmScope{vars: map[string]helmValue{"$": root}})
 	}
 }
@@ -369,6 +382,15 @@ func (w *helmWalk) include(pos parse.Pos, args []parse.Node, dot helmValue, scop
 	if reason == "" {
 		return
 	}
+	if !w.off {
+		name := ""
+		if len(args) > 0 {
+			if n, ok := args[0].(*parse.StringNode); ok {
+				name = n.Text
+			}
+		}
+		w.hide(name)
+	}
 	w.add(line, "include", reason)
 	for i, v := range values {
 		w.use(v, args[i].Position())
@@ -386,7 +408,7 @@ func (w *helmWalk) follow(name string, line int, dot helmValue) string {
 	case dot.kind == helmOther || dot.kind == helmMixed || len(w.stack) >= helmIncludeLimit || slices.Contains(w.stack, name):
 		return "needs-render"
 	}
-	visit := helmVisit{name: name, path: strings.Join(dot.path, "\x00"), kind: dot.kind, line: line, used: dot.used}
+	visit := helmVisit{name: name, path: strings.Join(dot.path, "\x00"), kind: dot.kind, line: line, used: dot.used, off: w.off, blind: w.blind}
 	if depth, ok := w.walked[visit]; ok && depth <= len(w.stack) {
 		return ""
 	}
@@ -411,6 +433,8 @@ type helmValue struct {
 	kind helmKind
 	path []string
 	used *bool // set when a with's subject is read in its body
+	// element marks an element of the list at path, not the list.
+	element bool
 }
 
 func (v helmValue) field(names []string) helmValue {
@@ -423,7 +447,7 @@ func (v helmValue) field(names []string) helmValue {
 	case v.kind == helmRoot && names[0] == "Values":
 		return helmValue{kind: helmPath, path: names[1:]}
 	case v.kind == helmPath && len(v.path)+len(names) <= helmPathLimit:
-		return helmValue{kind: helmPath, path: append(slices.Clip(v.path), names...), used: v.used}
+		return helmValue{kind: helmPath, path: append(slices.Clip(v.path), names...), used: v.used, element: v.element}
 	}
 	return helmValue{}
 }
@@ -476,7 +500,7 @@ func (a helmVars) join(b helmVars) (helmVars, bool) {
 	out, changed := helmVars{}, false
 	for ref, v := range a {
 		other := b[ref]
-		if v.kind != other.kind || !slices.Equal(v.path, other.path) {
+		if v.kind != other.kind || v.element != other.element || !slices.Equal(v.path, other.path) {
 			changed = changed || v.kind != helmMixed
 			v = helmValue{kind: helmMixed}
 		}
@@ -494,6 +518,23 @@ func (w *helmWalk) branch(scope *helmScope, first, second func()) {
 	second()
 	joined, _ := after.join(scope.save())
 	joined.restore()
+}
+
+// choose is branch where the defaults may settle which body runs. The other
+// body is walked turned off, and what it assigns is dropped.
+func (w *helmWalk) choose(scope *helmScope, on helmTruth, first, second func()) {
+	before := scope.save()
+	w.under(on == helmFalse, first)
+	after := scope.save()
+	before.restore()
+	w.under(on == helmTrue, second)
+	switch on {
+	case helmTrue:
+		after.restore()
+	case helmUndecided:
+		joined, _ := after.join(scope.save())
+		joined.restore()
+	}
 }
 
 // repeat walks a body that runs any number of times, until the variables it
@@ -542,7 +583,8 @@ func (w *helmWalk) walk(node parse.Node, dot helmValue, scope *helmScope) {
 	case *parse.IfNode:
 		inner := scope.child()
 		w.use(w.pipe(n.Pipe, dot, inner), n.Pipe.Position())
-		w.branch(inner,
+		on := w.decide(n.Pipe, dot, inner)
+		w.choose(inner, on,
 			func() { w.walk(n.List, dot, inner.child()) },
 			func() { w.walk(n.ElseList, dot, inner.child()) })
 	case *parse.WithNode:
@@ -554,11 +596,16 @@ func (w *helmWalk) walk(node parse.Node, dot helmValue, scope *helmScope) {
 		for _, decl := range n.Pipe.Decl {
 			inner.vars[decl.Ident[0]] = bound
 		}
-		w.branch(inner, func() {
+		on, outer := w.decide(n.Pipe, dot, inner), w.off
+		w.choose(inner, on, func() {
 			w.walk(n.List, bound, inner.child())
-			// A body that reads nothing of its subject still depends on it.
-			if !used {
+			// A body that reads nothing of its subject still depends on it,
+			// and so does a body that the subject turns off.
+			if !used || on == helmFalse {
+				off := w.off
+				w.off = outer
 				w.use(v, n.Pipe.Position())
+				w.off = off
 			}
 		}, func() { w.walk(n.ElseList, dot, inner.child()) })
 	case *parse.RangeNode:
@@ -573,6 +620,9 @@ func (w *helmWalk) walk(node parse.Node, dot helmValue, scope *helmScope) {
 			func() { w.walk(n.ElseList, dot, inner.child()) })
 	case *parse.TemplateNode:
 		w.add(w.line(n.Position()), "template", "needs-render")
+		if !w.off {
+			w.hide(n.Name)
+		}
 		if n.Pipe != nil {
 			w.use(w.pipe(n.Pipe, dot, scope), n.Pipe.Position())
 		}
@@ -619,6 +669,10 @@ func (w *helmWalk) command(cmd *parse.CommandNode, dot helmValue, scope *helmSco
 		return helmValue{}
 	case "tpl":
 		w.add(w.line(name.Position()), name.Ident, "needs-render")
+		// A default that holds a template may read any key through tpl.
+		if !w.off && (w.defaults == nil || w.defaults.templated) {
+			w.opaque = true
+		}
 	case "index", "hasKey":
 		// hasKey with a literal key reads that key, not the whole map.
 		if len(args) > 0 && (name.Ident == "index" || len(args) == 2 && args[1].Type() == parse.NodeString) {
@@ -630,9 +684,15 @@ func (w *helmWalk) command(cmd *parse.CommandNode, dot helmValue, scope *helmSco
 			return v
 		}
 	}
+	// An and or an or stops at the operand that settles it.
+	off := w.off
 	for _, a := range args {
 		w.use(w.arg(a, dot, scope), a.Position())
+		if on := w.decide(a, dot, scope); name.Ident == "and" && on == helmFalse || name.Ident == "or" && on == helmTrue {
+			w.off = true
+		}
 	}
+	w.off = off
 	return helmValue{}
 }
 
@@ -647,7 +707,7 @@ func (w *helmWalk) index(pos parse.Pos, args []parse.Node, dot helmValue, scope 
 				v = v.field([]string{key.Text})
 			}
 		case *parse.NumberNode:
-			element = true
+			element, v.element = true, true
 		default:
 			w.use(w.arg(a, dot, scope), a.Position())
 			if v.kind == helmPath {

@@ -1,0 +1,21 @@
+flag:
+  off: false
+  "on": true
+mode: basic
+list: []
+empty: {}
+count: 0
+body:
+  a: one
+  b: two
+  c: three
+  d: four
+  e: five
+  f: six
+  g: seven
+  h: eight
+  i: nine
+  j: ten
+  k: eleven
+  l: twelve
+  m: thirteen

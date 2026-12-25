@@ -157,7 +157,8 @@ func pinnedChart(t *testing.T, subject, repository, revision, chart string) stri
 // A link means that the template writes this read, not that a change renders
 // differently. The pinned charts are held to the two coverage bars of LP2-46e.
 // The share of claimed pairs that change the render is below the 0.80 first
-// asked. It is only a regression floor here, and guard evaluation is LP2-135.
+// asked. It is only a regression floor here. The marks of LP2-135 are graded by
+// TestHelmGuardMarksAgreeWithRender.
 func TestHelmValuesLinksAgreeWithRender(t *testing.T) {
 	reader, err := lang.New()
 	if err != nil {
@@ -223,9 +224,10 @@ func TestHelmValuesLinksAgreeWithRender(t *testing.T) {
 	})
 }
 
-// Measured on the pinned charts when the family landed. LP2-135 starts here.
+// Measured on the pinned charts, marked links included. A with whose subject is
+// off records the subject as read, which LP2-135 added.
 const (
-	lp2135ClaimedPairs = 2756
-	lp2135ChangedFloor = 869
-	lp2135EitherFloor  = 1189
+	lp2135ClaimedPairs = 2760
+	lp2135ChangedFloor = 871
+	lp2135EitherFloor  = 1191
 )

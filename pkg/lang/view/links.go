@@ -55,6 +55,9 @@ type Link struct {
 	Fragment bool              `json:"fragment,omitempty"`
 	// Target is the path a missing link looked for. Only a missing link has it.
 	Target *LinkEnd `json:"target,omitempty"`
+	// OffByDefault reports a read that the chart's default values turn off.
+	// Only the helm-values family sets it.
+	OffByDefault bool `json:"off_by_default,omitempty"`
 }
 
 // LinkOperand is one operand of a link. Role is path (an include, an

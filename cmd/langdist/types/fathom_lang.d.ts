@@ -2280,6 +2280,7 @@ export interface Links_Link {
   "fragment"?: boolean;
   "from": Links_Endpoint;
   "line": number;
+  "off_by_default"?: true;
   "operands"?: Links_Operand[];
   "range"?: Links_Range;
   "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error" | "runtime-path" | "site-route" | "not-markdown" | "line-anchor" | "anchor-not-in-file" | "template-set-not-read" | "template-not-defined" | "receiver-not-traced" | "computed-name" | "computed-pattern" | "computed-file-system" | "working-directory-not-known" | "pattern-matches-directory" | "bad-pattern" | "property-not-defined" | "fallback" | "computed-property" | "outside-sheet" | "unread-style-source" | "escaped-name" | "too-many-definitions" | "template-action" | "utility-or-unknown" | "external-script";

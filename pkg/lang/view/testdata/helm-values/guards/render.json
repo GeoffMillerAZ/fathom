@@ -1,0 +1,3 @@
+[
+{"subject":"fixture","renders":true,"unstable_files":[],"leaves":19,"null_leaves":0,"leaves_that_fail_to_render":0,"native":9,"native_claimed":9,"native_unknown_only":0,"unmarked_pairs":9,"unmarked_pairs_that_change":9,"marked_pairs":10,"marked_pairs_that_change":[],"missed_pairs":[],"files":["templates/configmap.yaml"],"leaves_compared":["body.a","body.b","body.c","body.d","body.e","body.f","body.g","body.h","body.i","body.j","body.k","body.l","body.m","count","empty","flag.off","flag.on","list","mode"],"changes":{"templates/configmap.yaml":[1,4,7,12,13,14,15,16,18]}}
+]
