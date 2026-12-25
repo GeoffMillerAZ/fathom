@@ -40,7 +40,7 @@ func addIDL(res *DocResult, entity, key, value string, line int) {
 // standalone door.
 func (p *ProtoExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
 	def, reason := parseProto(src)
-	nodes, incomplete := protoNodes(service, relPath, def, reason)
+	nodes, incomplete := protoNodes(service, relPath, src, def, reason)
 	res := DocResult{Nodes: nodes, Incomplete: incomplete}
 	if incomplete != "" {
 		// No declaration is listed, and the empty list is not an empty surface.

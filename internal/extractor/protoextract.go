@@ -34,7 +34,7 @@ func (p *ProtoExtractor) Extract(service, relPath string, src []byte) ([]core.Sy
 // (ReportingExtractor).
 func (p *ProtoExtractor) ExtractReport(service, relPath string, src []byte) ([]core.SymbolNode, string, error) {
 	def, reason := parseProto(src)
-	nodes, reason := protoNodes(service, relPath, def, reason)
+	nodes, reason := protoNodes(service, relPath, src, def, reason)
 	return nodes, reason, nil
 }
 
@@ -51,12 +51,13 @@ func parseProto(src []byte) (*proto.Proto, string) {
 	return def, ""
 }
 
-func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]core.SymbolNode, string) {
+func protoNodes(service, relPath string, src []byte, def *proto.Proto, reason string) ([]core.SymbolNode, string) {
 	pkg := pkgFromPath(relPath)
 	var nodes []core.SymbolNode
 	if def == nil {
 		return nodes, reason
 	}
+	endLine := protoDeclEnds(src)
 
 	proto.Walk(
 		def,
@@ -68,6 +69,7 @@ func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]cor
 				Kind:     core.KindProtoMessage,
 				FilePath: relPath,
 				Line:     m.Position.Line,
+				EndLine:  endLine(m.Position.Offset),
 				Tier:     core.TierVerified,
 			})
 		}),
@@ -79,6 +81,7 @@ func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]cor
 				Kind:     core.KindProtoService,
 				FilePath: relPath,
 				Line:     s.Position.Line,
+				EndLine:  endLine(s.Position.Offset),
 				Tier:     core.TierVerified,
 			})
 		}),
@@ -90,6 +93,7 @@ func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]cor
 				Kind:      core.KindProtoRPC,
 				FilePath:  relPath,
 				Line:      r.Position.Line,
+				EndLine:   endLine(r.Position.Offset),
 				Signature: r.RequestType + " -> " + r.ReturnsType,
 				Tier:      core.TierVerified,
 			})
@@ -102,6 +106,7 @@ func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]cor
 				Kind:     core.KindProtoEnum,
 				FilePath: relPath,
 				Line:     e.Position.Line,
+				EndLine:  endLine(e.Position.Offset),
 				Tier:     core.TierVerified,
 			})
 		}),
@@ -114,4 +119,56 @@ func protoNodes(service, relPath string, def *proto.Proto, reason string) ([]cor
 		return nodes[i].Name < nodes[j].Name
 	})
 	return nodes, reason
+}
+
+// protoDeclEnds returns a lookup from the byte offset of a declaration's first
+// word to the line its source ends on: the brace that closes its body, or an
+// rpc's ";". It answers 0 when src does not close the declaration. It reads the
+// original bytes, whose offsets blankProtoConstructs keeps.
+func protoDeclEnds(src []byte) func(offset int) int {
+	tokens := protoTokens(src)
+	closes := map[int]int{} // token index of "{" -> of its "}"
+	var open []int
+	for i, t := range tokens {
+		switch t.text {
+		case "{":
+			open = append(open, i)
+		case "}":
+			if n := len(open); n > 0 {
+				closes[open[n-1]] = i
+				open = open[:n-1]
+			}
+		}
+	}
+	var newlines []int
+	for i, b := range src {
+		if b == '\n' {
+			newlines = append(newlines, i)
+		}
+	}
+	line := func(i int) int { return sort.SearchInts(newlines, tokens[i].start) + 1 }
+	return func(offset int) int {
+		i := sort.Search(len(tokens), func(i int) bool { return tokens[i].start >= offset })
+		if i == len(tokens) || tokens[i].start != offset {
+			return 0
+		}
+		rpc := tokens[i].text == "rpc"
+		for j := i + 1; j < len(tokens); j++ {
+			switch tokens[j].text {
+			case "{":
+				if end, ok := closes[j]; ok {
+					return line(end)
+				}
+				return 0
+			case ";":
+				if rpc {
+					return line(j)
+				}
+				return 0
+			case "}":
+				return 0
+			}
+		}
+		return 0
+	}
 }
