@@ -36,6 +36,7 @@
             },
             "maxItems": 50
           },
+          "structure": { "$ref": "#/$defs/Structure" },
           "incomplete": {
             "type": "boolean"
           },
@@ -83,6 +84,16 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Structure": {
+      "description": "What breaks the shape required of a file that parses. It is no syntax error. Absent when nothing was found or nothing is judged.",
+      "type": "object",
+      "properties": {
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/SyntaxError" }, "maxItems": 50 },
+        "count": { "type": "integer", "minimum": 1 },
+        "unfinished": { "const": true }
+      },
+      "additionalProperties": false
+    },
     "SyntaxError": {
       "type": "object",
       "properties": {

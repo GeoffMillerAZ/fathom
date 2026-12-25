@@ -57,7 +57,7 @@ var kitTables = []kitTable{
 		colAs("reader_failed", "incomplete", kitBool), col("has_result", kitBool),
 	}, Omit: []string{"row", "null_arrays",
 		// The syntax count stays in rows_raw; rows_syntax_error lists the positions.
-		"syntax_error_count",
+		"syntax_error_count", "structure",
 		// LX-54s: the typed engine stop stays in rows_raw.
 		"stop"}},
 	{Name: "rows_symbol", Kind: view.KindSymbol, Cols: []kitColumn{

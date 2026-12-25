@@ -239,7 +239,7 @@ type reviewRequest struct {
 // list the JSON dropped is restored when the reading ran a syntax check.
 func reviewAlone(r lang.Result, syntaxRead bool) lang.Result {
 	alone := lang.Result{Dialect: r.Dialect, Skipped: r.Skipped, Incomplete: r.Incomplete, Notes: r.Notes,
-		SyntaxErrors: r.SyntaxErrors, SyntaxErrorCount: r.SyntaxErrorCount}
+		SyntaxErrors: r.SyntaxErrors, SyntaxErrorCount: r.SyntaxErrorCount, Structure: r.Structure}
 	if syntaxRead && alone.SyntaxErrors == nil {
 		alone.SyntaxErrors = []lang.SyntaxError{}
 	}

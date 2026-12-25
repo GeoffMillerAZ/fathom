@@ -12,16 +12,26 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// documentSyntax adds what GitHub requires of a workflow to the YAML check.
-// Action metadata files and YAML below a folder of .github/workflows are not
-// judged.
-func (x *GitHubActionsDocExtractor) documentSyntax(relPath string, src []byte) SyntaxReport {
-	r := x.DocExtractor.documentSyntax(relPath, src)
-	dir := "/" + path.Dir(relPath)
-	if r.Positions == nil || r.Count != 0 || !strings.HasSuffix(dir, "/.github/workflows") {
-		return r
+// documentStructure judges a workflow's shape, apart from the YAML check: a
+// structure error is no syntax error. It is false for action metadata files and
+// YAML below a folder of .github/workflows, which are not judged.
+func (x *GitHubActionsDocExtractor) documentStructure(relPath string, src []byte) (SyntaxReport, bool) {
+	if !strings.HasSuffix("/"+path.Dir(relPath), "/.github/workflows") {
+		return SyntaxReport{}, false
 	}
-	return workflowStructure(src)
+	return workflowStructure(src), true
+}
+
+// ReadNativeStructure reports the places a parsed file's shape breaks what its
+// reader requires. It is false for a file no reader judges. A report with nil
+// positions is a check that did not finish.
+func ReadNativeStructure(e Extractor, relPath string, src []byte) (SyntaxReport, bool) {
+	if x, ok := e.(interface {
+		documentStructure(string, []byte) (SyntaxReport, bool)
+	}); ok {
+		return x.documentStructure(relPath, src)
+	}
+	return SyntaxReport{}, false
 }
 
 // ghaVisitLimit bounds the nodes one check visits, since aliases can repeat a

@@ -391,6 +391,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 			}
 		}
 		res.fillSyntax(syntax)
+		if res.SyntaxErrors != nil && res.SyntaxErrorCount == 0 {
+			res.fillStructure(extractor.ReadNativeStructure(ex.Extractor, path, f.Src))
+		}
 	}
 	if res.Dialect == "bash" {
 		res.fillShellFileUses(f.Src)
@@ -468,6 +471,19 @@ func (res *Result) fillSyntax(report extractor.SyntaxReport) {
 		res.SyntaxErrors[i] = SyntaxError(p)
 	}
 	res.SyntaxErrorCount = report.Count
+}
+
+func (res *Result) fillStructure(report extractor.SyntaxReport, judged bool) {
+	switch {
+	case !judged:
+	case report.Positions == nil:
+		res.Structure = &Structure{Unfinished: true}
+	case report.Count > 0:
+		res.Structure = &Structure{Count: report.Count}
+		for _, p := range report.Positions {
+			res.Structure.Errors = append(res.Structure.Errors, SyntaxError(p))
+		}
+	}
 }
 
 // route reads f through the router. A panic in a built-in extractor is the

@@ -114,6 +114,12 @@ type Result struct {
 	// SyntaxErrorCount is the number of places the dialect's grammar could
 	// not fit, including any positions omitted from SyntaxErrors.
 	SyntaxErrorCount int `json:"syntax_error_count,omitempty"`
+	// Structure holds what breaks the shape a dialect requires of a file that
+	// parses, today a GitHub Actions workflow. It is no syntax error, and the
+	// facts above are read all the same. Nil means nothing was found or the
+	// dialect or path has no such check. A file the parser could not read is
+	// not checked. Omitted when nil.
+	Structure *Structure `json:"structure,omitempty"`
 	// Joins holds exact positions and position-indexed body token counts
 	// for the row export. It is not part of the JSON document: a Result
 	// decoded from JSON, or built by hand, has none. Nil when the Reader
@@ -125,6 +131,17 @@ type Result struct {
 	// crossed a process as JSON has lost both.
 	MarkdownLinks  []MarkdownLink `json:"-"`
 	MarkdownImages int            `json:"-"`
+}
+
+// Structure is what a structure check found. It is never empty.
+type Structure struct {
+	// Errors gives the positions Count counts, up to 50.
+	Errors []SyntaxError `json:"errors,omitempty"`
+	// Count is the number of places found, including any omitted from Errors.
+	Count int `json:"count,omitempty"`
+	// Unfinished is true when the check did not finish: the file's shape is
+	// unknown, not clean.
+	Unfinished bool `json:"unfinished,omitempty"`
 }
 
 // MarkdownLink is one local Markdown link. Target is repository-relative and

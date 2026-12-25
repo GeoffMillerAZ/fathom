@@ -120,6 +120,8 @@ func workflowEntries(r view.FileResult, src []byte) ([]EntryPoint, []string) {
 	switch {
 	case r.Err != "" || r.Result.Skipped != "" || r.Result.Incomplete || r.Result.SyntaxErrorCount > 0 || r.Result.Dialect != "github-actions":
 		return nil, []string{"workflow not read in full"}
+	case r.Result.Structure != nil:
+		return nil, []string{"workflow structure not accepted"}
 	case bytes.Contains(src, []byte("<<:")):
 		return nil, []string{"a merge key may add needs"}
 	}

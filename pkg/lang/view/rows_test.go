@@ -127,24 +127,26 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 		case "file":
 			flush()
 			var f struct {
-				Path             string   `json:"path"`
-				Error            string   `json:"error"`
-				HasResult        bool     `json:"has_result"`
-				Dialect          string   `json:"dialect"`
-				Language         string   `json:"language"`
-				Skipped          string   `json:"skipped"`
-				Level            string   `json:"level"`
-				Incomplete       bool     `json:"incomplete"`
-				SyntaxErrorCount int      `json:"syntax_error_count"`
-				Stop             string   `json:"stop"`
-				NullArrays       []string `json:"null_arrays"`
+				Path             string `json:"path"`
+				Error            string `json:"error"`
+				HasResult        bool   `json:"has_result"`
+				Dialect          string `json:"dialect"`
+				Language         string `json:"language"`
+				Skipped          string `json:"skipped"`
+				Level            string `json:"level"`
+				Incomplete       bool   `json:"incomplete"`
+				SyntaxErrorCount int    `json:"syntax_error_count"`
+				Stop             string `json:"stop"`
+
+				Structure  *lang.Structure `json:"structure"`
+				NullArrays []string        `json:"null_arrays"`
 			}
 			if err := json.Unmarshal([]byte(line), &f); err != nil {
 				t.Fatal(err)
 			}
 			e := nestedEntry{Path: f.Path, Error: f.Error}
 			if f.HasResult {
-				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete, SyntaxErrorCount: f.SyntaxErrorCount, Stop: f.Stop,
+				e.Result = &lang.Result{Dialect: f.Dialect, Language: f.Language, Skipped: f.Skipped, Level: f.Level, Incomplete: f.Incomplete, SyntaxErrorCount: f.SyntaxErrorCount, Stop: f.Stop, Structure: f.Structure,
 					Symbols: []lang.Symbol{}, References: []lang.Reference{}, Unresolved: []lang.Unresolved{}, Facts: []lang.Fact{}, Notes: []string{}}
 			}
 			null = map[string]bool{}
@@ -442,7 +444,8 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 	}
 	r.SyntaxErrorCount = 1
 	r.SyntaxErrors = []lang.SyntaxError{{Line: 3, Column: 4, EndLine: 3, Kind: "missing", Expected: ")"}}
-	r.Incomplete, r.Stop = true, lang.StopMemory // LX-54s: stop is omitted when empty, so the file row shows it only when set
+	r.Incomplete, r.Stop = true, lang.StopMemory    // LX-54s: stop is omitted when empty, so the file row shows it only when set
+	r.Structure = &lang.Structure{Unfinished: true} // omitted when nil, so set as stop is
 	rows := linesOf(t, view.Rows("a.go", "", r))
 	keysByKind := map[string]map[string]bool{}
 	for _, line := range rows {

@@ -1022,6 +1022,8 @@ type FileRow struct {
 	NullArrays       []string
 	SyntaxErrorCount int
 	Stop             string // the Result's Stop (LX-54s); omitted from the row when empty
+	// Structure is the Result's Structure; omitted from the row when nil.
+	Structure *lang.Structure
 }
     FileRow is the per-file row: what the nested document holds for a file apart
     from its arrays, and what is needed to rebuild the nested entry exactly.

@@ -415,7 +415,7 @@ func defOf(t *testing.T, doc map[string]any, name string) (props map[string]any,
 // property of the schemas, in the nested shape and in the rows. A new field fails here until a schema carries it.
 func TestSchemasCoverEveryJSONTag(t *testing.T) {
 	resultScalars := []string{"dialect", "language", "skipped", "level", "incomplete"}
-	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "stop", "syntax_errors", "syntax_error_count"}) {
+	if got := jsonTags(lang.Result{}); !reflect.DeepEqual(got, []string{"dialect", "language", "skipped", "symbols", "references", "unresolved", "facts", "level", "incomplete", "notes", "stop", "syntax_errors", "syntax_error_count", "structure"}) {
 		t.Errorf("lang.Result's JSON tags changed to %v: extend the schemas, the rows and this guard", got)
 	}
 	check := func(which string, doc map[string]any, shapes []verbShape) {
@@ -433,6 +433,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					tag == "syntax_errors" && s.def == "Result" ||
 					tag == "stop" && (s.def == "Result" || s.def == "FileRow") || // LX-54s: omitted unless an engine budget ended the read
 
+					tag == "structure" && (s.def == "Result" || s.def == "FileRow") || // omitted when nothing was found
 					tag == "syntax_error_count" && (s.def == "Result" || s.def == "FileRow" || s.def == "Outline")
 				// LX-53b N-D6: the outline's unfit count is omitted when 0 and for every dialect but TypeScript and JavaScript.
 				// LX-6: the doc span is additive and omitted when 0 (none or unknown).
@@ -500,7 +501,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"SiteRow", []string{"row", "path", "i", "reference_i", "line"}},
 		{"SyntaxErrorRow", append(append([]string{}, rowKey...), jsonTags(lang.SyntaxError{})...)},
 		{"HeaderRow", []string{"row", "rows_version", "schema_version"}},
-		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count", "stop")},
+		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count", "stop", "structure")},
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.
 	check("at", loadSchemaDoc(t, "at"), []verbShape{{"Symbol", jsonTags(lang.Symbol{})}})

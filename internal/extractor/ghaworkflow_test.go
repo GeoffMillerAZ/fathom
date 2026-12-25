@@ -10,13 +10,25 @@ import (
 
 const actionlintCases = "../../calibration/oracles/lang-library/lp2-85/cases.json"
 
+// judged is the YAML check, then the structure check of a file that parses.
+func judged(x *GitHubActionsDocExtractor, path string, src []byte) SyntaxReport {
+	r := x.documentSyntax(path, src)
+	if r.Positions == nil || r.Count != 0 {
+		return r
+	}
+	if s, ok := ReadNativeStructure(x, path, src); ok {
+		return s
+	}
+	return r
+}
+
 func TestWorkflowStructureAgreesWithActionlint(t *testing.T) {
 	x, err := NewGitHubActionsDocExtractor()
 	if err != nil {
 		t.Fatal(err)
 	}
 	read := func(src []byte) int {
-		r := x.documentSyntax(".github/workflows/m.yml", src)
+		r := judged(x, ".github/workflows/m.yml", src)
 		if r.Positions == nil {
 			t.Fatal("check did not finish")
 		}
@@ -96,7 +108,7 @@ func TestWorkflowStructureCases(t *testing.T) {
 		if c.path == "" {
 			c.path = ".github/workflows/m.yml"
 		}
-		r := x.documentSyntax(c.path, []byte(c.src))
+		r := judged(x, c.path, []byte(c.src))
 		if c.errors < 0 {
 			if r.Positions != nil && r.Count == 0 {
 				t.Errorf("%s: read clean", c.name)

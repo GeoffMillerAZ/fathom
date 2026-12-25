@@ -23,6 +23,7 @@ type checkObservation struct {
 	SyntaxErrorCount int                `json:"syntax_error_count"`
 	SyntaxErrors     []lang.SyntaxError `json:"syntax_errors"`
 	Incomplete       bool               `json:"incomplete"`
+	Structure        *lang.Structure    `json:"structure,omitempty"`
 }
 
 type checkFile struct {
@@ -198,7 +199,7 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 	}
 	checked := r.Skipped == "" && r.SyntaxErrors != nil && state != "ceiling"
 	incomplete := r.Incomplete || !checked
-	clean := !incomplete && r.SyntaxErrorCount == 0
+	clean := !incomplete && r.SyntaxErrorCount == 0 && r.Structure == nil
 	positions := r.SyntaxErrors
 	if positions == nil {
 		positions = []lang.SyntaxError{}
@@ -212,7 +213,7 @@ func observeSyntax(r lang.Result, capability lang.FactCapability) checkObservati
 	return checkObservation{
 		Checked: checked, CheckState: state, Advisory: state != "proven" && !clean, Reason: reason,
 		Dialect: r.Dialect, Clean: clean,
-		SyntaxErrorCount: count, SyntaxErrors: positions, Incomplete: incomplete,
+		SyntaxErrorCount: count, SyntaxErrors: positions, Incomplete: incomplete, Structure: r.Structure,
 	}
 }
 

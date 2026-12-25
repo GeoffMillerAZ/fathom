@@ -98,6 +98,31 @@
             ]
           }
         },
+        "structure": {
+          "description": "What breaks the shape required of a file that parses, as the nested result's structure. Absent when the nested result has none.",
+          "type": "object",
+          "properties": {
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line": { "type": "integer", "minimum": 0 },
+                  "column": { "type": "integer", "minimum": 0 },
+                  "end_line": { "type": "integer", "minimum": 0 },
+                  "kind": { "enum": ["error", "missing"] },
+                  "expected": { "type": "string" }
+                },
+                "required": ["line", "column", "end_line", "kind"],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            },
+            "count": { "type": "integer", "minimum": 1 },
+            "unfinished": { "const": true }
+          },
+          "additionalProperties": false
+        },
         "syntax_error_count": {
           "type": "integer",
           "minimum": 0
