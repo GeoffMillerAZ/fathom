@@ -1042,3 +1042,18 @@ func TestReviewPythonTestConservationSection(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+// The tests section holds Jest and Vitest tests too, with no title, and with a
+// move into an unchanged file.
+func TestReviewScriptTestConservationSection(t *testing.T) {
+	const home = "it('c', () => { check(2) })\n"
+	got := reviewTestsOf(t,
+		map[string]string{"x.test.ts": "it('a', () => { check(1) })\nit('b', () => { check(2) })\n", "y.test.ts": home},
+		map[string]string{"x.test.ts": "", "y.test.ts": home})
+	removed := []view.TestPosition{{Path: "x.test.ts", Line: 1}}
+	renamed := []view.TestMove{{Old: view.TestPosition{Path: "x.test.ts", Line: 2},
+		New: view.TestPosition{Path: "y.test.ts", Line: 1}}}
+	if !slices.Equal(got.Removed, removed) || !slices.Equal(got.Renamed, renamed) || len(got.Unknown) != 0 {
+		t.Errorf("got %+v", got)
+	}
+}

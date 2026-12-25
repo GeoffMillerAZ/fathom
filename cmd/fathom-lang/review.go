@@ -109,6 +109,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	}
 	if err == nil {
 		view.AddReviewPythonTests(ctx, &doc, in2, testContext)
+		view.AddReviewScriptTests(ctx, &doc, in2, testContext)
 	}
 	var semver []change.SurfaceChange
 	if err == nil && !*sarif {
@@ -335,6 +336,7 @@ func review(ctx context.Context, oldPath, newPath, oldLabel, newLabel string, me
 	}
 	doc := view.Review(in)
 	view.AddReviewPythonTests(ctx, &doc, in, testContext)
+	view.AddReviewScriptTests(ctx, &doc, in, testContext)
 	return doc, nil
 }
 
@@ -432,14 +434,15 @@ func reviewFrom(ctx context.Context, oldPath string, newSource reviewSource, old
 }
 
 // reviewTestContext reads what the test section needs beside the reviewed
-// files for a change to Python files: pytest's configs, as raw bytes of each
-// side, and the new tree's unchanged test files a removed test's body may be
-// in.
+// files: pytest's configs for a change to Python files, as raw bytes of each
+// side, and the new tree's unchanged Python or script test files a removed
+// test's body may be in.
 func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []view.TestSource {
-	python, tests := false, false
+	python, tests, scripts := false, false, false
 	changed := func(name string, old bool) {
 		python = python || strings.HasSuffix(name, ".py")
 		tests = tests || old && view.PythonTestFile(name)
+		scripts = scripts || old && view.ScriptTestFile(name)
 	}
 	for _, e := range delta.Entries {
 		changed(e.Path, e.Old != nil)
@@ -447,7 +450,7 @@ func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []v
 	for _, m := range delta.Moves {
 		changed(m.From, true)
 	}
-	if !python {
+	if !python && !scripts {
 		return nil
 	}
 	read := func(t *reviewTree, name string) ([]byte, string) {
@@ -466,7 +469,7 @@ func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []v
 	}
 	var out []view.TestSource
 	for _, e := range delta.Entries {
-		if !view.PytestConfigFile(e.Path) {
+		if !python || !view.PytestConfigFile(e.Path) {
 			continue
 		}
 		s := view.TestSource{Path: e.Path}
@@ -479,7 +482,7 @@ func reviewTestContext(oldSide, newSide *reviewTree, delta view.DeltaResult) []v
 		out = append(out, s)
 	}
 	for _, name := range delta.New.Unchanged {
-		if view.PytestConfigFile(name) || tests && view.PythonTestFile(name) {
+		if python && view.PytestConfigFile(name) || tests && view.PythonTestFile(name) || scripts && view.ScriptTestFile(name) {
 			s := view.TestSource{Path: name}
 			s.New, s.NewUnread = read(newSide, name)
 			out = append(out, s)

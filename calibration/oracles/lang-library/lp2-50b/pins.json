@@ -1,0 +1,7 @@
+[
+ {"name": "honojs/hono", "commit": "4e045df87f25992af6ec0be559f1e372ca10a382", "runner": "vitest", "language": "typescript", "install": "pnpm@10 install --ignore-scripts", "other": 100},
+ {"name": "vuejs/core", "commit": "cb2be66e95121a26a3ed27eda0810cd397b95ac5", "runner": "vitest", "language": "typescript", "install": "pnpm@12 install --ignore-scripts, then entities@4.5.0 in place of the entities of packages/compiler-core, for old commits", "other": 100},
+ {"name": "webpack/webpack-dev-server", "commit": "7ce415a6b11f293c81f5c57ce5b896e106552745", "runner": "jest", "language": "javascript", "install": "npm ci --ignore-scripts && npm install --no-save --ignore-scripts uuid@8 strip-ansi@6 internal-ip@6 execa@5 get-port@5"},
+ {"name": "webpack-contrib/css-loader", "commit": "be04ec290ee57bafbc75f5936c1f6a2532681b49", "runner": "jest", "language": "javascript", "install": "npm ci --ignore-scripts"},
+ {"name": "webpack/webpack-cli", "commit": "2e3781a5fa9bc54b9223cd9b618d92c0c5b2c777", "runner": "jest", "language": "javascript", "install": "npm ci --ignore-scripts && npm install --no-save --ignore-scripts ts-jest@29 typescript@5 concat-stream@2 jest-watch-typeahead@3 execa@5 rimraf@3", "other": 0}
+]

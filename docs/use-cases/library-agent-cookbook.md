@@ -735,6 +735,8 @@ fathom-lang paths web/index.ts util.py
 old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && tar --exclude=.git -cf - . | tar -x -C "$new" && printf 'package pkg\n\nfunc C() {}\n' > "$new/pkg/c.go" && rm "$new/svc/svc.go" && fathom-lang review -old-label HEAD -new-label tree "$old" "$new"; code=$?; rm -rf "$old" "$new"; exit $code
 ```
 
+The `tests` section of `review` lists tests that were removed or renamed, added skips and lost assertions, for Go, pytest, and Jest or Vitest. A TypeScript or JavaScript test has an empty name, because its title is source text. Read the lists as complete only when `unknown` is empty. The bounds are in the [LP2-50b reading](../bench/readings/library-platform/lp2-50b-script-tests.md).
+
 With `-sarif` (provisional) it prints SARIF 2.1.0 instead: syntax errors and weakened pins are warnings, and what the review could not decide is a result of kind `open`. Other changes stay in the JSON document only.
 
 What it states exactly, each checked against a byte or parser comparison of the two trees:

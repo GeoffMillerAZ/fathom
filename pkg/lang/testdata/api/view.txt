@@ -294,6 +294,30 @@ const (
     a Go file.
 
 const (
+	// TestsTitleComputed is a test or group whose title is not written out: a
+	// computed title, an each table, or a call inside a function that is not a
+	// describe callback.
+	TestsTitleComputed = "title-computed"
+	// TestsTitleRepeated is a title used twice in one block, so the two sides
+	// cannot be paired.
+	TestsTitleRepeated = "title-repeated"
+	// TestsBindingUnread is a test, it or describe that the file declares or
+	// imports from a module that is not Jest's or Vitest's.
+	TestsBindingUnread = "binding-unread"
+	// TestsDeclaredElsewhere is a call of a function imported from a file
+	// beside this one, outside any test, which may declare tests.
+	TestsDeclaredElsewhere = "declared-elsewhere"
+	// TestsDeclaredConditionally is a test under an if that is gone, which may
+	// never have been declared.
+	TestsDeclaredConditionally = "declared-conditionally"
+	// TestsCallbackUnread is a test or group whose callback is not written as
+	// a function: a wrapper call or, for a group, a name.
+	TestsCallbackUnread = "callback-unread"
+)
+    Reasons a TypeScript or JavaScript test file is unknown to test
+    conservation, beside those of a Go or Python file.
+
+const (
 	DeltaAdded   = "added"
 	DeltaRemoved = "removed"
 	DeltaChanged = "changed"
@@ -347,6 +371,13 @@ func AddReviewPythonTests(ctx context.Context, doc *ReviewDoc, in ReviewInput, u
     not touch, where a removed test's body may be. Review alone reads Go tests
     only.
 
+func AddReviewScriptTests(ctx context.Context, doc *ReviewDoc, in ReviewInput, unchanged []TestSource)
+    AddReviewScriptTests adds to the tests section what the change in did to the
+    TypeScript and JavaScript tests written with test and it. unchanged holds
+    the new tree's test files that the change does not touch, where a removed
+    test's body may be. The positions carry no name, because a test's title is a
+    string of the source.
+
 func AddressPath(address string) (string, error)
     AddressPath returns the path a symbol address names, or an error when the
     address is not spelled as lang.FormatSymbolAddress spells one.
@@ -397,6 +428,10 @@ func ReviewWeakened(kind InputKind, before, after string) string
     ReviewWeakened compares two pin classes of one input family: yes when the
     new class ranks below the old one, no when it does not, unknown when either
     class is unknown or the family is unranked.
+
+func ScriptTestFile(name string) bool
+    ScriptTestFile says whether the path is named as Jest or Vitest tests
+    usually are.
 
 func SegmentAdmits(dialect string) bool
     SegmentAdmits reports whether SegmentFile partitions files of dialect by
