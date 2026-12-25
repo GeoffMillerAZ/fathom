@@ -791,13 +791,24 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	rules := variant.rules
 	written := src
 	swapped := false
+	step := rules.preprocess
+	if step != nil && rules.keepWrittenSyntax {
+		// A clean file, or one the step rewrites nothing in, keeps its tree and the one error run below (LX-53b N-D2a).
+		var texts [][]byte
+		if flagged, err := tree.RootErrorFlag(); flagged || err != nil {
+			texts = step(src)
+		}
+		if step = nil; len(texts) > 0 {
+			step = func([]byte) [][]byte { return texts }
+		}
+	}
 	asWritten := tsErrorRun{p: p, tree: tree, src: written}
-	if rules.keepWrittenSyntax && out != nil && out.Want.Syntax {
+	if step != nil && rules.keepWrittenSyntax && out != nil && out.Want.Syntax {
 		_, _ = asWritten.run() // before the step closes the tree; a failure is read again below
 	}
-	if rules.preprocess != nil {
+	if step != nil {
 		raw := tree
-		if tree, src, err = tsPreprocessed(p, tree, src, rules.preprocess, rules.preprocessLenient); err != nil {
+		if tree, src, err = tsPreprocessed(p, tree, src, step, rules.preprocessLenient); err != nil {
 			e.noteFault(l)
 			return nil, nil, fmt.Errorf("tsextract[%s] %s: preprocess: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
 		}
