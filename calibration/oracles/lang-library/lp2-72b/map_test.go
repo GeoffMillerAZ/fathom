@@ -57,9 +57,32 @@ func check(t *testing.T, got []change, want []string) {
 	}
 }
 
+// A new package prefix is one native change. The changes that are only the
+// prefix are marked, and the package row of the delta accounts for them.
+func TestPackageRule(t *testing.T) {
+	file := func(pkg string, kind descriptorpb.FieldDescriptorProto_Type) *descriptorpb.FileDescriptorProto {
+		return &descriptorpb.FileDescriptorProto{Package: proto.String(pkg), MessageType: []*descriptorpb.DescriptorProto{
+			{Name: proto.String("N")},
+			{Name: proto.String("M"), Field: []*descriptorpb.FieldDescriptorProto{
+				{Name: proto.String("n"), Type: descriptorpb.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String("." + pkg + ".N")},
+				{Name: proto.String("a"), Type: kind.Enum()}}}}}
+	}
+	native := protoChanges(file("p", descriptorpb.FieldDescriptorProto_TYPE_INT32), file("q.r", descriptorpb.FieldDescriptorProto_TYPE_INT64))
+	rows := []row{{Key: "idl.package", Change: "changed"}, {Entity: "s.M", Key: "idl.fieldtype.a", Change: "changed"}}
+	if v := compare(native, rows, nil, "s"); v.Missed != 0 || len(v.Wrong) != 0 {
+		t.Errorf("with the package row: %+v", v)
+	}
+	if v := compare(native, rows[1:], nil, "s"); v.Missed == 0 {
+		t.Errorf("without the package row nothing accounts for the prefix: %+v", v)
+	}
+	if v := compare(protoChanges(file("p", 5), file("p", 5)), rows[:1], nil, "s"); len(v.Wrong) != 1 {
+		t.Errorf("a package row on an equal package is wrong: %+v", v)
+	}
+}
+
 func TestCompare(t *testing.T) {
-	native := []change{{"field", "M", []string{"idl.field.a", "idl.fieldtype.a"}, "added"},
-		{"field", "M", []string{"idl.fieldtype.b"}, "changed"}, {"type", "N", []string{"idl.type"}, "added"}}
+	native := []change{{"field", "M", []string{"idl.field.a", "idl.fieldtype.a"}, "added", false},
+		{"field", "M", []string{"idl.fieldtype.b"}, "changed", false}, {"type", "N", []string{"idl.type"}, "added", false}}
 	got := compare(native, []row{{Entity: "f.M", Key: "idl.field.a", Change: "added"}, {Entity: "f.M", Key: "idl.field.x", Change: "added"}},
 		[]row{{Template: "idl.fieldtype.*"}}, "f")
 	if got.Found != 0 || got.Unknown != 2 || got.Missed != 1 || len(got.Wrong) != 1 {

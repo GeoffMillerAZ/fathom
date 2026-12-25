@@ -184,6 +184,12 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		}
 		return true
 	})
+	unread := [2]bool{idlUnread(pair[0]), idlUnread(pair[1])}
+	for i, side := range []string{"old", "new"} {
+		if unread[i] {
+			d.out.Unknown = append(d.out.Unknown, FactUnknown{Path: path, Template: "idl.*", Reason: "idl-unread-" + side})
+		}
+	}
 	d.out.Unknown = append(d.out.Unknown, gaps...)
 	// Where both sides leave as many stages unread, the stages that were read
 	// are still compared. factGroups holds the unread ones out.
@@ -196,7 +202,16 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		if covered(gaps, group) {
 			continue
 		}
+		// Markers and imports say how to read the facts. They are none themselves.
+		if group.key == "idl.unread" || group.key == "idl.import" {
+			continue
+		}
 		before, after := sides[0][group], sides[1][group]
+		idl := strings.HasPrefix(group.key, "idl.")
+		// Nothing is absent from a side that was not read whole.
+		if idl && group.key != "idl.package" && (len(before) == 0 && unread[0] || len(after) == 0 && unread[1]) {
+			continue
+		}
 		template := group.key
 		if group.key != imageGroup {
 			entry, ok := d.catalog.Lookup(coverage.SurfaceFact, dialectOf(pair), strings.ReplaceAll(group.key, "[]", ".0"))
@@ -213,6 +228,14 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 			d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, template, "value-withheld"})
 			continue
 		}
+		if idl && len(before) == 1 && len(after) == 1 {
+			if reason := idlUncompared(pair, before[0].value, after[0].value); reason != "" {
+				if reason != idlSame {
+					d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, group.key, reason})
+				}
+				continue
+			}
+		}
 		removed, added := unmatched(before, after)
 		// The last Dockerfile stage ships and each container runs its own
 		// image, so the images that stayed must also keep their order.
@@ -223,6 +246,17 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 			d.out.Changes = append(d.out.Changes, FactChange{path, group.entity, template, key, change, oldLine, newLine})
 		}
 		changed := len(removed) == 1 && len(added) == 1
+		// A file on both sides that gains or loses its package changed it.
+		if group.key == "idl.package" && pair[0] != nil && pair[1] != nil && len(removed)+len(added) == 1 {
+			was, is := 0, 0
+			if len(removed) == 1 {
+				was = removed[0].line
+			} else {
+				is = added[0].line
+			}
+			row(group.key, template, DeltaChanged, was, is)
+			continue
+		}
 		if group.key != imageGroup {
 			if changed {
 				row(group.key, template, DeltaChanged, removed[0].line, added[0].line)
@@ -515,4 +549,59 @@ func covered(gaps []FactUnknown, group factGroup) bool {
 		}
 		return gap.Template == group.key
 	})
+}
+
+// idlUnread reports whether an IDL file says that some of it was not read.
+func idlUnread(file *FileResult) bool {
+	return file != nil && slices.ContainsFunc(file.Result.Facts, func(f lang.Fact) bool { return f.Key == "idl.unread" })
+}
+
+const idlSame = "same"
+
+// idlUncompared reads two values of one IDL fact that the plain comparison
+// would get wrong. It returns idlSame for no change, the reason they cannot be
+// compared, and "" to compare them as written.
+func idlUncompared(pair *[2]*FileResult, was, is string) string {
+	unknown := func(v string) bool { return v == "unknown" || strings.Contains(v, "<unknown>") }
+	switch a, b := unknown(was), unknown(is); {
+	case a && !b:
+		return "value-unread-old"
+	case b && !a:
+		return "value-unread-new"
+	}
+	const mark = "unresolved "
+	wasShape, wasName, okWas := strings.Cut(was, mark)
+	isShape, isName, okIs := strings.Cut(is, mark)
+	if !okWas || !okIs {
+		return ""
+	}
+	wasName, wasMap := strings.CutSuffix(wasName, ">")
+	isName, isMap := strings.CutSuffix(isName, ">")
+	if wasShape != isShape || wasMap != isMap {
+		return ""
+	}
+	last := func(name string) string { return name[strings.LastIndexByte(name, '.')+1:] }
+	switch {
+	case wasName == isName && slices.Equal(idlContext(pair[0]), idlContext(pair[1])):
+		return idlSame
+	case last(wasName) == last(isName):
+		return "type-name-unresolved"
+	}
+	return ""
+}
+
+// idlContext is what an unresolved name is read against: the package and the
+// set of imports.
+func idlContext(file *FileResult) []string {
+	out := []string{}
+	if file == nil {
+		return out
+	}
+	for _, f := range file.Result.Facts {
+		if f.Key == "idl.package" || f.Key == "idl.import" {
+			out = append(out, f.Key+" "+f.Value)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }

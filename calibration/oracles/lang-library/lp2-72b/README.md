@@ -34,6 +34,10 @@ Entity is the name without the protobuf package or the file stem.
 | required-ness of a field on both sides differs | `idl.field.<n>` changed | required-ness |
 | rpc or `METHOD path` added or removed | `idl.operation` | operation |
 
+Package rule, added for the second reading: when the protobuf package differs, the delta gives one changed
+`idl.package` row. That row accounts for every native change of the file that is only the new prefix. Such a change
+is one that vanishes when the old names carry the new prefix. Without the row it is absent.
+
 - protobuf: the file's descriptor on each side, source info dropped, paired by full name. The declared type is the
   kind, the type name, `repeated` and the key and value of a map. Required is the `required` label or
   `LEGACY_REQUIRED`. Extension fields are outside the family.

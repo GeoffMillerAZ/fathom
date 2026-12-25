@@ -1,0 +1,1 @@
+A `.proto` file states `idl.package` and one `idl.import` per imported file. The `idl.fieldtype` of a message or enum the file declares is its full name without the package, and any other is its written name after `unresolved `. Re-extract previously indexed protobuf files.

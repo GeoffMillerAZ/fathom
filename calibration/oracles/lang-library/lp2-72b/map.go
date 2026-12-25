@@ -3,6 +3,8 @@ package main
 
 import (
 	"cmp"
+	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -15,6 +17,7 @@ type change struct {
 	Entity   string
 	Keys     []string
 	Change   string
+	Prefix   bool // only the new package prefix
 }
 
 // surface is one side of a file: type kinds, operations, and fields.
@@ -93,6 +96,57 @@ func protoSurface(fd *descriptorpb.FileDescriptorProto) surface {
 	return s
 }
 
+var fullName = regexp.MustCompile(`\.[A-Za-z0-9_.]+`)
+
+// repackaged is the old side with the names it declares under the new package.
+func repackaged(s surface, pkg string) surface {
+	rename := func(name string) string {
+		if _, ok := s.types[name]; !ok {
+			return name
+		}
+		return strings.TrimPrefix(pkg+"."+strings.TrimPrefix(name, s.pkg+"."), ".")
+	}
+	out := surface{pkg, map[string]string{}, map[string]bool{}, map[[2]string]field{}}
+	for name, kind := range s.types {
+		out.types[rename(name)] = kind
+	}
+	for name := range s.ops {
+		at := strings.LastIndex(name, ".")
+		out.ops[rename(name[:at])+name[at:]] = true
+	}
+	for at, f := range s.fields {
+		f.kind = fullName.ReplaceAllStringFunc(f.kind, func(ref string) string { return "." + rename(ref[1:]) })
+		out.fields[[2]string{rename(at[0]), at[1]}] = f
+	}
+	return out
+}
+
+// protoChanges is diff with the package rule. When the package differs, the
+// changes that vanish once the old names carry the new prefix are marked.
+func protoChanges(a, b *descriptorpb.FileDescriptorProto) []change {
+	old, next := protoSurface(a), protoSurface(b)
+	out := diff(old, next)
+	if old.pkg == next.pkg {
+		return out
+	}
+	id := func(c change) string { return c.Entity + " " + c.Keys[0] + " " + c.Change }
+	moved, plain := map[string]change{}, map[string]bool{}
+	for _, c := range diff(repackaged(old, next.pkg), next) {
+		moved[id(c)] = c
+	}
+	for i, c := range out {
+		plain[id(c)] = true
+		_, stays := moved[id(c)]
+		out[i].Prefix = !stays
+	}
+	for _, key := range slices.Sorted(maps.Keys(moved)) {
+		if !plain[key] {
+			out = append(out, moved[key])
+		}
+	}
+	return append(out, change{Category: "package", Keys: []string{"idl.package"}, Change: "changed"})
+}
+
 func diff(old, next surface) []change {
 	out := []change{}
 	oldPkg, newPkg := old.pkg, next.pkg
@@ -101,43 +155,43 @@ func diff(old, next surface) []change {
 		is, ok := next.types[name]
 		switch {
 		case !ok:
-			out = append(out, change{"type", rel(name, oldPkg), []string{"idl.type"}, "removed"})
+			out = append(out, change{"type", rel(name, oldPkg), []string{"idl.type"}, "removed", false})
 		case is != kind:
-			out = append(out, change{"type", rel(name, newPkg), []string{"idl.type"}, "changed"})
+			out = append(out, change{"type", rel(name, newPkg), []string{"idl.type"}, "changed", false})
 		}
 	}
 	for name := range next.types {
 		if _, ok := old.types[name]; !ok {
-			out = append(out, change{"type", rel(name, newPkg), []string{"idl.type"}, "added"})
+			out = append(out, change{"type", rel(name, newPkg), []string{"idl.type"}, "added", false})
 		}
 	}
 	for name := range old.ops {
 		if !next.ops[name] {
-			out = append(out, change{"operation", rel(name, oldPkg), []string{"idl.operation"}, "removed"})
+			out = append(out, change{"operation", rel(name, oldPkg), []string{"idl.operation"}, "removed", false})
 		}
 	}
 	for name := range next.ops {
 		if !old.ops[name] {
-			out = append(out, change{"operation", rel(name, newPkg), []string{"idl.operation"}, "added"})
+			out = append(out, change{"operation", rel(name, newPkg), []string{"idl.operation"}, "added", false})
 		}
 	}
 	both := func(n string) []string { return []string{"idl.field." + n, "idl.fieldtype." + n} }
 	for at, was := range old.fields {
 		is, ok := next.fields[at]
 		if !ok {
-			out = append(out, change{"field", rel(at[0], oldPkg), both(at[1]), "removed"})
+			out = append(out, change{"field", rel(at[0], oldPkg), both(at[1]), "removed", false})
 			continue
 		}
 		if is.kind != was.kind {
-			out = append(out, change{"field", rel(at[0], newPkg), []string{"idl.fieldtype." + at[1]}, "changed"})
+			out = append(out, change{"field", rel(at[0], newPkg), []string{"idl.fieldtype." + at[1]}, "changed", false})
 		}
 		if is.required != was.required {
-			out = append(out, change{"required-ness", rel(at[0], newPkg), []string{"idl.field." + at[1]}, "changed"})
+			out = append(out, change{"required-ness", rel(at[0], newPkg), []string{"idl.field." + at[1]}, "changed", false})
 		}
 	}
 	for at := range next.fields {
 		if _, ok := old.fields[at]; !ok {
-			out = append(out, change{"field", rel(at[0], newPkg), both(at[1]), "added"})
+			out = append(out, change{"field", rel(at[0], newPkg), both(at[1]), "added", false})
 		}
 	}
 	return out
@@ -201,7 +255,7 @@ func typeDiffers(d any) bool {
 func openAPIChanges(full, old, next map[string]any) []change {
 	out := []change{}
 	add := func(category, entity, how string, keys ...string) {
-		out = append(out, change{category, entity, keys, how})
+		out = append(out, change{category, entity, keys, how, false})
 	}
 	schemas := at(full, "components", "schemas")
 	for _, side := range []struct {
@@ -305,8 +359,21 @@ func compare(native []change, changes, unknown []row, stem string) verdict {
 				(u.Template == "" || u.Template == key || wild && strings.HasPrefix(key, prefix))
 		})
 	}
+	repackage := ours[" idl.package changed"]
 	for _, n := range native {
+		if n.Category == "package" {
+			// The row of the delta is no native change of its own.
+			if !repackage {
+				v.Missed++
+				v.Absent = append(v.Absent, " idl.package changed")
+			}
+			continue
+		}
 		v.Native[n.Category]++
+		if n.Prefix && repackage {
+			v.Found++
+			continue
+		}
 		unread, missed := false, false
 		for _, k := range n.Keys {
 			switch {

@@ -43,6 +43,7 @@ service S {
 		t.Fatalf("err %v incomplete %q", err, got.Incomplete)
 	}
 	want := []string{
+		"2  idl.package p",
 		"3 Outer idl.type message",
 		"4 Outer idl.field.a required",
 		"5 Outer idl.field.b optional",

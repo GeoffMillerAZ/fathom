@@ -1,5 +1,61 @@
 LP2-72b verdict: MISS
 
+# LP2-72b: the second and last reading, after the repair
+
+Read 2026-12-25 with the same oracles, commit rule, bar and subjects, on the product with the five causes below
+repaired. Two projects were added and pinned before the run: grpc/grpc (Apache-2.0) and twilio/twilio-oai (MIT).
+The change table gained the package rule only. 1540 cases, one at a time, all graded. Full report SHA-256:
+c8d8d449429e163148a5fa86a2ee3775eb505d9631ecc926eaa14a9fff84d652.
+
+## Result against the bar
+
+| | protobuf | OpenAPI | Bar |
+|---|---|---|---|
+| native changes | 3513 | 3079 | 100, three projects |
+| types | 766 | 655 | 15 |
+| fields | 2599 | 2203 | 15 |
+| required-ness | 52 (two projects) | 47 | 15 |
+| operations | 93 | 174 | 15 |
+| equal commits | 151 | 160 | 50 |
+| delta change rows | 5848 | 308 | |
+| rows that disagree | **2** | 0 | 0 |
+| native changes absent with no unknown | 0 | 0 | 0 |
+| unknown share | 0.012 (41) | **0.916** (2821) | at most 0.10 |
+| equal commits with a row | 0 | 0 | 0 |
+
+The delta does not pass. OpenAPI is far worse on the unknown share than in the first reading.
+
+## Causes
+
+1. **A file-wide marker hides most OpenAPI changes.** A side with `idl.unread` now makes the whole `idl` family of
+   its file unknown, so nothing is reported as added to or removed from that side. Of 621 graded files, 530 have an
+   `idl-unread` row on each side. An inline or composed schema anywhere in a document is enough. The marker names an
+   entity, and the ruled repair does not use it.
+2. **A type moved to an imported file reads as changed** (both wrong rows). temporalio/api 9ff74a709456
+   `common/replication.proto`, `HistoryTaskV2Attributes.events` and `.newRunEvents`. `DataBlob` moves to
+   `common/common.proto` and keeps its full name. One side resolves it in the file and the other cannot, and the
+   delta calls a resolved name against an unresolved one a change.
+3. **Large files are still not read.** No flag raises the per-file limit for one call, and none was added. The limit
+   is 2 MiB (2097152 bytes). 56 `oversize` rows are OpenAPI and 2 are protobuf.
+
+## Unknown rows
+
+OpenAPI: 530 `idl-unread-old`, 530 `idl-unread-new`, 56 `oversize`, 422 `type-unread`. protobuf: 1943
+`type-name-unresolved`, 11 `idl-unread-new`, 10 `idl-unread-old`, 2 `oversize`. The harness reads one file without
+its imports, so every imported type is unresolved.
+
+## Left out
+
+Imports do not resolve: grpc/grpc-proto 18, apache/mesos 4, grpc/grpc 2, googleapis/googleapis 1. protoc refused:
+grpc/grpc-proto 7, open-telemetry/opentelemetry-proto 1, temporalio/api 1. Not OpenAPI 3: ory/hydra 28,
+ory/kratos 6. The YAML reader refused: twilio/twilio-oai 13. oasdiff refused: qdrant/qdrant 1.
+
+---
+
+# The first reading, before the repair
+
+LP2-72b verdict: MISS
+
 # LP2-72b: the fact delta on the IDL surface, against protoc and oasdiff
 
 Read 2026-12-25 with protoc 29.3 and oasdiff v1.46.0. The harness, the commit rule and the change table are in

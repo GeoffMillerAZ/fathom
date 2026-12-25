@@ -18,6 +18,12 @@ import (
 //     for a composed or inline one
 //   - idl.operation on an rpc or on "METHOD path": declared
 //   - idl.unread: why the facts of an entity may be short
+//   - idl.package and idl.import on a protobuf file: the package it states and
+//     each file it imports
+//
+// The type of a protobuf field that the file declares is its full name without
+// the package. Any other message or enum keeps its written name after
+// "unresolved ".
 //
 // A default, an example and any other value is never read into a fact.
 const (
@@ -26,6 +32,11 @@ const (
 	idlFieldType = "idl.fieldtype."
 	idlOperation = "idl.operation"
 	idlUnread    = "idl.unread"
+	idlPackage   = "idl.package"
+	idlImport    = "idl.import"
+
+	// idlUnresolved marks a type name that the file does not declare.
+	idlUnresolved = "unresolved "
 
 	idlOptional = "optional"
 	idlRequired = "required"
@@ -49,9 +60,95 @@ func (p *ProtoExtractor) ExtractDoorDoc(service, relPath string, src []byte) (Do
 	}
 	if def != nil {
 		protoSurface(&res, "", def.Elements, false)
+		protoResolve(&res, protoHeader(&res, def.Elements))
 		sortObsData(&res)
 	}
 	return res, nil
+}
+
+// protoHeader states the package and the imports, and returns the package.
+func protoHeader(res *DocResult, elements []proto.Visitee) string {
+	pkg := ""
+	for _, element := range elements {
+		switch e := element.(type) {
+		case *proto.Package:
+			pkg = e.Name
+			addIDL(res, "", idlPackage, e.Name, e.Position.Line)
+		case *proto.Import:
+			addIDL(res, "", idlImport, e.Filename, e.Position.Line)
+		}
+	}
+	return pkg
+}
+
+var protoScalars = []string{"bool", "bytes", "double", "fixed32", "fixed64", "float", "group", "int32", "int64",
+	"sfixed32", "sfixed64", "sint32", "sint64", "string", "uint32", "uint64"}
+
+// protoResolve rewrites the type name of every field fact as protoc's scope
+// rules read it inside this file.
+func protoResolve(res *DocResult, pkg string) {
+	declared := map[string]bool{}
+	for _, f := range res.Facts {
+		if f.Key == idlType && f.Value != "service" {
+			declared[f.Entity] = true
+		}
+	}
+	for i, f := range res.Facts {
+		if !strings.HasPrefix(f.Key, idlFieldType) {
+			continue
+		}
+		// The name is the last word: of "repeated T", "map<K,T>" or "T".
+		start := strings.LastIndexAny(f.Value, " ,") + 1
+		name, isMap := f.Value[start:], strings.HasPrefix(f.Value, "map<")
+		if isMap {
+			name = strings.TrimSuffix(name, ">")
+		}
+		if slices.Contains(protoScalars, name) {
+			continue
+		}
+		full, ok := protoTypeName(declared, pkg, f.Entity, name)
+		if !ok {
+			full = idlUnresolved + name
+		}
+		if isMap {
+			full += ">"
+		}
+		res.Facts[i].Value = f.Value[:start] + full
+	}
+}
+
+// protoTypeName is the name without the package of a type written in the
+// message scope, when the file declares it. The innermost scope that knows the
+// first part of the name decides.
+func protoTypeName(declared map[string]bool, pkg, scope, written string) (string, bool) {
+	join := func(a, b string) string { return strings.Trim(a+"."+b, ".") }
+	local := func(full string) (string, bool) {
+		if pkg != "" {
+			var ok bool
+			if full, ok = strings.CutPrefix(full, pkg+"."); !ok {
+				return "", false
+			}
+		}
+		return full, declared[full]
+	}
+	if full, ok := strings.CutPrefix(written, "."); ok {
+		return local(full)
+	}
+	first, _, dotted := strings.Cut(written, ".")
+	for outer := join(pkg, scope); ; outer = outer[:max(strings.LastIndexByte(outer, '.'), 0)] {
+		head := join(outer, first)
+		if _, ok := local(head); ok {
+			return local(join(outer, written))
+		}
+		if head == pkg || strings.HasPrefix(pkg, head+".") {
+			if name, ok := local(join(outer, written)); ok || dotted {
+				return name, ok
+			}
+		}
+		if outer == "" {
+			return "", false
+		}
+	}
 }
 
 // protoPresenceSet reports whether a scope's options set a presence default

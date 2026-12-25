@@ -167,6 +167,8 @@ func TestIDLSurfaceAgreesWithBufAndOasdiff(t *testing.T) {
 		ours := map[idlKey]string{}
 		for _, f := range got.Facts {
 			switch {
+			case f.Key == idlPackage, f.Key == idlImport:
+				// buf's listing is of declarations.
 			case f.Key == idlUnread:
 				unread[f.Entity] = true
 			case strings.HasPrefix(f.Key, idlFieldType):

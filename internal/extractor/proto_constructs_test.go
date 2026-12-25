@@ -15,7 +15,7 @@ func TestProtobufConstructsTheParserRefuses(t *testing.T) {
 		want      []string
 	}{
 		{"option import", "edition = \"2024\";\nimport option \"a.proto\";\nmessage M {\n  int32 a = 1;\n}\n",
-			[]string{"3 M idl.type message", "4 M idl.field.a optional"}},
+			[]string{"2  idl.import a.proto", "3 M idl.type message", "4 M idl.field.a optional"}},
 		{"symbol visibility", "edition = \"2024\";\nlocal message M {\n  export enum E { Z = 0; }\n  local message N { int32 n = 1; }\n}\nexport message O {}\n",
 			[]string{"2 M idl.type message", "3 M.E idl.type enum", "4 M.N idl.type message", "4 M.N idl.field.n optional", "6 O idl.type message"}},
 		{"comment in an extensions statement", "syntax = \"proto2\";\nmessage M {\n  extensions 3\n  // [a = {\n  // }]\n  ;\n  optional int32 a = 1;\n  extensions 5 to 9 [declaration = { number: 5; full_name: \";}\" }]; optional int32 b = 2;\n}\n",

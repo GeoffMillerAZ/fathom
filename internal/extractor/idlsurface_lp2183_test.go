@@ -61,7 +61,7 @@ components:
 		want      []string
 	}{
 		{"a.proto", proto, NewProtoExtractor().ExtractDoorDoc, []string{
-			"M g repeated group", "M id string", "M many repeated .a.B", "M raw bytes", "M tags map<string,int32>"}},
+			"M g repeated group", "M id string", "M many repeated unresolved .a.B", "M raw bytes", "M tags map<string,int32>"}},
 		{"a.yaml", yaml, openapi.ExtractDoc, []string{
 			"A all unknown", "A anys array<unknown>", "A bare null|string", "A dict unknown", "A either null|string",
 			"A free object", "A inline unknown", "A link unknown", "A list array<#B>", "A none unknown",

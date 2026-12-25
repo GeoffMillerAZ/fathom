@@ -48,6 +48,9 @@ var projects = []project{
 	{"4174065ffb052799890f7480f5360a877a67ffc1", "ory/hydra", "openapi", []string{"spec/api.json"}, nil, 60, false},
 	{"59dc45d1027ff33546093a6448b28a53d719544b", "qdrant/qdrant", "openapi", []string{"docs/redoc/master/openapi.json"}, nil, 60, false},
 	{"f8fc52c04da30d6a4862554adf53178bdba72402", "kubernetes/kubernetes", "openapi", []string{"api/openapi-spec/v3/*.json"}, nil, 60, false},
+	// Added for the last reading, pinned before its run.
+	{"e460b7c8eacfbc42b2e66590c75aba57dd925d5a", "grpc/grpc", "protobuf", []string{"src/proto/*.proto"}, []string{""}, 60, false},
+	{"a3e114330c3a24cf88118553ce9d4c69b7c0b67c", "twilio/twilio-oai", "openapi", []string{"spec/json/*.json"}, nil, 60, false},
 }
 
 const perCommit = 5
@@ -330,7 +333,7 @@ func native(p project, u unit, old, next []byte) ([]change, error) {
 		if err != nil {
 			return nil, err
 		}
-		return diff(protoSurface(a), protoSurface(b)), nil
+		return protoChanges(a, b), nil
 	}
 	a, b := filepath.Join(work, "old.json"), filepath.Join(work, "new.json")
 	oldDoc, err := spec(old, a)
