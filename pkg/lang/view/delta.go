@@ -182,6 +182,11 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	javascript := javaScriptDeltaDocument(path, before.Dialect, after.Dialect)
 	cuelang := cueDeltaDocument(before.Dialect, after.Dialect)
+	// The Java grammar reports a syntax error only as a count, and may lose a
+	// declaration to it.
+	for _, side := range []lang.Result{before, after} {
+		doc.Partial = doc.Partial || side.Dialect == "java" && side.SyntaxErrorCount != 0
+	}
 	record := ""
 	switch {
 	case python, javascript:
@@ -235,7 +240,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "cue", "go", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
+	case "bash", "cue", "go", "java", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
 		"terraform":
 		return true
 	default:
@@ -450,6 +455,10 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 		scopes = goDeltaScopes(src)
 	}
 	for _, symbol := range result.Symbols {
+		// An import is no declaration, so it is neither compared nor unread.
+		if symbol.Kind == "JavaImport" {
+			continue
+		}
 		if result.Dialect == "" || symbol.Kind == "" || symbol.Name == "" || symbol.Package == "" ||
 			symbol.Key != symbol.Package+"."+symbol.Name {
 			snapshot.unknown++
@@ -474,6 +483,8 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 		return observation
 	}
 	switch dialect {
+	case "java":
+		return deltaReadJavaOccurrence(s)
 	case "python":
 		return deltaReadPythonOccurrence(s)
 	case "cue":
@@ -527,6 +538,22 @@ func deltaReadPythonOccurrence(s lang.Symbol) deltaObservation {
 	if s.Node != nil && s.Node.StartByte >= 0 && s.Node.EndByte > s.Node.StartByte &&
 		s.FingerprintWithheld == "" && deltaFingerprint.MatchString(s.SignatureFingerprint) &&
 		deltaFingerprint.MatchString(s.BodyFingerprint) && deltaFingerprint.MatchString(s.ContextFingerprint) {
+		observation.span = deltaSpan{s.Node.StartByte, s.Node.EndByte}
+		observation.exact, observation.reason = true, ""
+	}
+	return observation
+}
+
+// deltaReadJavaOccurrence admits a declaration with no body value, which an
+// abstract or interface method has. The signature text is dropped: it can
+// hold annotation arguments.
+func deltaReadJavaOccurrence(s lang.Symbol) deltaObservation {
+	s.Signature = ""
+	observation := deltaObservation{symbol: s, reason: "no-fingerprint"}
+	if s.Node != nil && s.Node.StartByte >= 0 && s.Node.EndByte > s.Node.StartByte &&
+		s.FingerprintWithheld == "" && deltaFingerprint.MatchString(s.SignatureFingerprint) &&
+		(s.BodyFingerprint == "" || deltaFingerprint.MatchString(s.BodyFingerprint)) &&
+		deltaFingerprint.MatchString(s.ContextFingerprint) {
 		observation.span = deltaSpan{s.Node.StartByte, s.Node.EndByte}
 		observation.exact, observation.reason = true, ""
 	}
@@ -593,15 +620,34 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
-		for i := range max(len(old), len(new)) {
-			id.Occurrence = i + 1
-			var left, right *deltaObservation
-			var leftCount, rightCount int
-			if i < len(old) {
-				left, leftCount = &old[i], 1
+		var pairs []deltaPair
+		if id.Dialect == "java" && (len(old) > 1 || len(new) > 1) {
+			var unpairedOld, unpairedNew int
+			pairs, unpairedOld, unpairedNew = pairDeclarationOverloads(old, new)
+			if unpairedOld+unpairedNew != 0 {
+				add("unknown-occurrence", unpairedOld, unpairedNew)
 			}
-			if i < len(new) {
-				right, rightCount = &new[i], 1
+		} else {
+			for i := range max(len(old), len(new)) {
+				pair := deltaPair{occurrence: i + 1}
+				if i < len(old) {
+					pair.old = &old[i]
+				}
+				if i < len(new) {
+					pair.new = &new[i]
+				}
+				pairs = append(pairs, pair)
+			}
+		}
+		for _, pair := range pairs {
+			id.Occurrence = pair.occurrence
+			left, right := pair.old, pair.new
+			var leftCount, rightCount int
+			if left != nil {
+				leftCount = 1
+			}
+			if right != nil {
+				rightCount = 1
 			}
 			entry, reason := compareDeltaOccurrence(id, left, right)
 			if reason != "" {
@@ -624,6 +670,85 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 	for reason, counts := range residuals {
 		doc.residual("symbol", reason, counts.before, counts.after)
 	}
+}
+
+type deltaPair struct {
+	old, new   *deltaObservation
+	occurrence int
+}
+
+// pairDeclarationOverloads matches the exact declarations of one repeated
+// name, each side in source order. Declarations with all three values equal
+// pair first, then a signature value that one declaration of each side has,
+// then the last one of each side. When one side has none left, the rest are
+// added or removed. Anything else is counted as unpaired. A pair has the
+// ordinal of its new declaration. A removed one is numbered after them.
+func pairDeclarationOverloads(old, new []deltaObservation) (pairs []deltaPair, unpairedOld, unpairedNew int) {
+	match := make([]int, len(new)) // one-based index into old, or zero
+	used := make([]bool, len(old))
+	join := func(i, j int) { match[j], used[i] = i+1, true }
+	type values struct{ signature, body, context string }
+	all := func(s lang.Symbol) values {
+		return values{s.SignatureFingerprint, s.BodyFingerprint, s.ContextFingerprint}
+	}
+	same := map[values][]int{}
+	for i, o := range old {
+		same[all(o.symbol)] = append(same[all(o.symbol)], i)
+	}
+	for j, n := range new {
+		if rows := same[all(n.symbol)]; len(rows) != 0 {
+			join(rows[0], j)
+			same[all(n.symbol)] = rows[1:]
+		}
+	}
+	left, right := map[string][]int{}, map[string][]int{}
+	for i, o := range old {
+		if !used[i] {
+			left[o.symbol.SignatureFingerprint] = append(left[o.symbol.SignatureFingerprint], i)
+		}
+	}
+	for j, n := range new {
+		if match[j] == 0 {
+			right[n.symbol.SignatureFingerprint] = append(right[n.symbol.SignatureFingerprint], j)
+		}
+	}
+	for signature, rows := range right {
+		if len(rows) == 1 && len(left[signature]) == 1 {
+			join(left[signature][0], rows[0])
+		}
+	}
+	var restOld, restNew []int
+	for i := range old {
+		if !used[i] {
+			restOld = append(restOld, i)
+		}
+	}
+	for j := range new {
+		if match[j] == 0 {
+			restNew = append(restNew, j)
+		}
+	}
+	if len(restOld) == 1 && len(restNew) == 1 {
+		join(restOld[0], restNew[0])
+		restOld, restNew = nil, nil
+	}
+	ambiguous := len(restOld) != 0 && len(restNew) != 0
+	for j := range new {
+		pair := deltaPair{new: &new[j], occurrence: j + 1}
+		if match[j] != 0 {
+			pair.old = &old[match[j]-1]
+		} else if ambiguous {
+			continue
+		}
+		pairs = append(pairs, pair)
+	}
+	if ambiguous {
+		return pairs, len(restOld), len(restNew)
+	}
+	for k, i := range restOld {
+		pairs = append(pairs, deltaPair{old: &old[i], occurrence: len(new) + k + 1})
+	}
+	return pairs, 0, 0
 }
 
 func compareDeltaOccurrence(id DeltaIdentity, before, after *deltaObservation) (DeltaDocEntry, string) {

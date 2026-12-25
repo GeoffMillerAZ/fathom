@@ -683,7 +683,7 @@ func Review(in ReviewInput) ReviewDoc {
 // reviewsDeltaDialect reports whether review lists a dialect's Delta entries.
 func reviewsDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "go", "python", "cue", "javascript", "bash", "markdown":
+	case "go", "java", "python", "cue", "javascript", "bash", "markdown":
 		return true
 	default:
 		return reviewsBlockDialect(dialect)

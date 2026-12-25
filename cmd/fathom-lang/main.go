@@ -164,6 +164,8 @@ workflow jobs, Kubernetes resources and Terraform blocks in OLD and NEW (the las
 Dockerfiles a change outside every block is counted as outside-blocks. Use
 -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
+Java classes and members are compared too (provisional). Overloads pair by equal signature, and a pair
+that cannot be told reads unknown-occurrence.
 JavaScript (.js, .cjs, .mjs; provisional) symbols with unique names are compared too. The document then adds
 "carried", the unchanged symbol spans, and "residue", every other byte named by its region.
 -parameters (experimental) adds the parameters of Python, JavaScript and TypeScript functions and methods
