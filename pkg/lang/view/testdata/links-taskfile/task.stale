@@ -1,0 +1,22 @@
+t01: top.go top.txt
+t02: a/one.go
+t03: a/.dot.go a/.h/six.go a/b/c/five.go a/b/three.go a/one.go a/two.go
+t04: .hid.go run/m.go run/sub/o.go top.go
+t05: a/note.md a/one.go a/two.go
+t06: a/note.md docs/api/s.md docs/r.md lib/x.js lib/x.ts
+t07: a/b/c/five.go a/b/three.go a/one.go a/two.go run/m.go
+t08: lib/deep/z.js lib/x.js
+t09: top.go
+t10: Taskfile.yml a/b/c/five.go a/b/four.txt a/b/three.go a/note.md a/one.go a/two.go docs/api/s.md docs/r.md lib/deep/z.js lib/x.js lib/x.ts lib/y.css run/m.go run/n.sh run/sub/o.go top.go top.txt
+t11: a/b/four.txt a/b/three.go
+t12: a/b/c/five.go docs/api/s.md docs/r.md
+t13: lib/x.ts lib/y.css run/m.go run/n.sh
+t14: .hid.go a/.dot.go a/.h/six.go
+t15: a/b/c/five.go a/b/four.txt a/b/three.go a/two.go
+t16: a/one.go a/two.go
+t17: Taskfile.yml top.go top.txt
+t18: a/b/c/five.go a/one.go docs/api/s.md docs/r.md
+t19: a/b/four.txt a/b/three.go lib/deep/z.js lib/x.js lib/x.ts
+t20: a/.dot.go a/.h/six.go a/b/c/five.go a/b/four.txt a/b/three.go
+t21: run/m.go run/n.sh top.txt
+t22: a/b/four.txt a/note.md

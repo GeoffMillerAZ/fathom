@@ -1,0 +1,120 @@
+version: "3"
+tasks:
+  t01:
+    sources:
+      - '*.go'
+      - '*.txt'
+    cmds: ['true']
+  t02:
+    sources:
+      - 'a/*.go'
+      - exclude: 'a/two.go'
+    cmds: ['true']
+  t03:
+    sources:
+      - 'a/**/*.go'
+    cmds: ['true']
+  t04:
+    sources:
+      - '**/*.go'
+      - exclude: 'a/**/*.go'
+    cmds: ['true']
+  t05:
+    sources:
+      - 'a/**'
+      - exclude: 'a/b/**'
+    cmds: ['true']
+  t06:
+    sources:
+      - '**/*.md'
+      - 'lib/*.{js,ts}'
+    cmds: ['true']
+  t07:
+    sources:
+      - '{a,run}/**/*.go'
+      - exclude: '**/sub/*.go'
+    cmds: ['true']
+  t08:
+    sources:
+      - 'lib/**/*.js'
+      - exclude: 'lib/deep/*'
+      - 'lib/deep/z.js'
+    cmds: ['true']
+  t09:
+    sources:
+      - exclude: 'top.go'
+      - '*.go'
+    cmds: ['true']
+  t10:
+    sources:
+      - '**'
+    cmds: ['true']
+  t11:
+    sources:
+      - 'a/*/*.go'
+      - 'a/**/b/*.txt'
+    cmds: ['true']
+  t12:
+    sources:
+      - 'a/**/c/**/*.go'
+      - 'docs/**/*'
+    cmds: ['true']
+  t13:
+    sources:
+      - 'lib/{x.js,nope.js}'
+      - 'lib/{x.ts,y.css}'
+      - 'run/?.*'
+    cmds: ['true']
+  t14:
+    sources:
+      - 'a/.*.go'
+      - 'a/.h/*'
+      - '.*.go'
+    cmds: ['true']
+  t15:
+    sources:
+      - '**/?wo.go'
+      - 'a/b/**'
+    cmds: ['true']
+  t16:
+    sources:
+      - '*/*'
+      - exclude: '*/*.md'
+      - exclude: '{lib,run}/*'
+    cmds: ['true']
+  t17:
+    sources:
+      - '*'
+      - 'docs'
+      - 'gone.go'
+      - 'top.go'
+    cmds: ['true']
+  t18:
+    sources:
+      - '**/{one,five}.go'
+      - '**/[a-z].md'
+    cmds: ['true']
+  t19:
+    sources:
+      - 'a/{b,q}*/*'
+      - 'lib/**/{x,z}.*'
+    cmds: ['true']
+  t20:
+    sources:
+      - 'a/**/*.go'
+      - exclude: 'a/**'
+      - 'a/b/**/*'
+    cmds: ['true']
+  t21:
+    dir: run
+    sources:
+      - '*.go'
+      - '../top.txt'
+      - '**/*.sh'
+    cmds: ['true']
+  t22:
+    dir: a
+    sources:
+      - '**/*'
+      - exclude: '**/*.go'
+    cmds: ['true']

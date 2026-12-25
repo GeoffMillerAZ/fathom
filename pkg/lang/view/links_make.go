@@ -39,6 +39,9 @@ type runSite struct {
 	same bool
 	// optional marks an include that may name no file.
 	optional bool
+	// sources is a task's sources list, and ignores its use_gitignore.
+	sources *yaml.Node
+	ignores bool
 }
 
 func makefileLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
@@ -153,6 +156,7 @@ func runLinks(family, ownStrategy string, named func(string) bool, parseFile fun
 			spread(name, path.Dir(name), hidden)
 		}
 	}
+	var tree *sourceTree
 	for _, name := range order {
 		f := read[name]
 		base, strategy, baseReason := path.Dir(name), ownStrategy, ""
@@ -169,6 +173,25 @@ func runLinks(family, ownStrategy string, named func(string) bool, parseFile fun
 			link := Link{Family: family, Edge: s.edge, From: LinkEnd{Path: name, Key: s.key}, Strategy: strategy, Line: s.line, Status: "unknown"}
 			if s.strategy != "" {
 				link.Strategy = s.strategy
+			}
+			if s.sources != nil {
+				dir := path.Join(base, s.dir)
+				switch {
+				case baseReason != "":
+					link.Reason = baseReason
+				case wordReason(s.dir, false) != "":
+					link.Reason = wordReason(s.dir, false)
+				case rootedComposeInclude(s.dir) || !fs.ValidPath(dir):
+					link.Reason = "outside-tree"
+				default:
+					if tree == nil {
+						tree = newSourceTree(byPath)
+					}
+					out = append(out, tree.links(link, dir, s)...)
+					continue
+				}
+				out = append(out, link)
+				continue
 			}
 			switch {
 			case s.reason != "":
@@ -189,7 +212,7 @@ func runLinks(family, ownStrategy string, named func(string) bool, parseFile fun
 					slices.Contains(makefileNames, path.Base(name))
 				lookedUp := s.edge != "runs" || s.makeDir || s.taskDir || scriptSuffix(target) ||
 					isMakefileName(target) || isTaskfileName(target)
-				if ownDir && lookedUp && !s.optional && !(family == makefileFamily && madeByRule(read, s.target, target)) {
+				if ownDir && lookedUp && !s.optional && s.edge != readsEdge && !(family == makefileFamily && madeByRule(read, s.target, target)) {
 					link.missingIfAbsent(byPath, target)
 				}
 			}
@@ -404,6 +427,7 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 		for i := 1; i < len(includes.Content); i += 2 {
 			if value := includes.Content[i]; value.Kind == yaml.MappingNode {
 				if file := yamlValue(value, "taskfile"); file != nil {
+					includeDirs[includes.Content[i-1].Line] = yamlValue(value, "dir")
 					includeDirs[file.Line] = yamlValue(value, "dir")
 					flag := yamlValue(value, "optional")
 					// The reference is on the include's name or on its taskfile.
@@ -458,6 +482,7 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 			}
 		}
 	}
+	sites = append(sites, taskReadSites(file, root)...)
 	variables("", "", root)
 	tasks := yamlValue(root, "tasks")
 	if tasks == nil || tasks.Kind != yaml.MappingNode {
