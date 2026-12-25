@@ -146,6 +146,87 @@
     "files_read": {
       "type": "integer",
       "minimum": 0
+    },
+    "module_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "module": {
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "enum": [
+              "unknown-argument",
+              "missing-input",
+              "missing-output"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "path",
+          "line",
+          "module",
+          "class",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "module_unknown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "module": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "enum": [
+              "remote-source",
+              "computed-source",
+              "outside-tree",
+              "no-module",
+              "unread-folder",
+              "duplicate-name",
+              "whole-module-read",
+              "old-not-read",
+              "override-file",
+              "json-syntax",
+              "syntax-error",
+              "not-regular",
+              "malformed-block"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -155,7 +236,9 @@
     "unknown",
     "not_judged",
     "skipped",
-    "files_read"
+    "files_read",
+    "module_rows",
+    "module_unknown"
   ],
   "additionalProperties": false
 }

@@ -560,11 +560,28 @@ export interface Bisect_Summary {
 export interface Callfit {
   "complete": boolean;
   "files_read": number;
+  "module_rows": Callfit_module_rows_item[];
+  "module_unknown": Callfit_module_unknown_item[];
   "not_judged": Callfit_not_judged;
   "rows": Callfit_rows_item[];
   "schema_version": 1;
   "skipped": Callfit_skipped_item[];
   "unknown": Callfit_unknown_item[];
+}
+
+export interface Callfit_module_rows_item {
+  "class": "unknown-argument" | "missing-input" | "missing-output";
+  "line": number;
+  "module": string;
+  "name": string;
+  "path": string;
+}
+
+export interface Callfit_module_unknown_item {
+  "line"?: number;
+  "module"?: string;
+  "path": string;
+  "reason": "remote-source" | "computed-source" | "outside-tree" | "no-module" | "unread-folder" | "duplicate-name" | "whole-module-read" | "old-not-read" | "override-file" | "json-syntax" | "syntax-error" | "not-regular" | "malformed-block";
 }
 
 export interface Callfit_not_judged {

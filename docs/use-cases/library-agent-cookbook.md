@@ -1373,6 +1373,8 @@ The two arguments are the old tree and the new tree. Name two checkouts. One tre
 
 **Unknown here.** `unknown` lists calls that were not judged: `*args` or `**kwargs` at the call, a decorated, rebound or overloaded function, a receiver that is not an imported module, a name bound twice and an import that does not name one file. Methods and constructors are not judged and `not_judged` counts the changed ones. A changed function reached through another name, such as an assigned alias or a renamed re-export, reads `rebound` or `re-exported`. One passed on as a value, such as in a list or through `partial`, is not found. `complete` false and exit 1 mean that a file of one tree was not read.
 
+**Terraform module calls.** `callfit` also reads each `module` block of the new tree with a `./` or `../` source, and the folder it names. `module_rows` lists `unknown-argument`, `missing-input` and `missing-output`, only where the old tree did not already have the same misfit in the same file. `module_unknown` lists what was not judged: a remote or computed source, a folder that is missing or not wholly read, override and `.tf.json` files, and a module passed on whole after it lost an output. `.git` and `.terraform` folders are not walked. Types and provider requirements are not checked.
+
 ## A tree too large for the default limits
 
 A read that stops early keeps its reason under `skipped` and exits 1. The error names the flag that raises the limit. Verbs that read a whole tree take `-max-entries` (200000), `-max-files` (65536), `-max-bytes` (512MiB) and `-deadline` (10m).

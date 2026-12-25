@@ -76,6 +76,25 @@ const (
     Why a module interface is partial.
 
 const (
+	CallUnknownArgument = "unknown-argument"
+	CallMissingInput    = "missing-input"
+	CallMissingOutput   = "missing-output"
+)
+    How a module call does not fit the module it calls.
+
+const (
+	CallRemoteSource    = "remote-source"
+	CallComputedSource  = "computed-source"
+	CallOutsideTree     = "outside-tree"
+	CallNoModule        = "no-module"
+	CallUnreadFolder    = "unread-folder"
+	CallDuplicateModule = "duplicate-name"
+	CallWholeModuleRead = "whole-module-read"
+	CallOldNotRead      = "old-not-read"
+)
+    Why a module call was not judged, beside the Gap reasons of an interface.
+
+const (
 	ToolTerraform      = "terraform"
 	ToolCloudFormation = "cloudformation"
 	ToolPulumi         = "pulumi"
@@ -604,6 +623,56 @@ const (
 	KindEphemeral  Kind = "ephemeral_resource"
 )
     The kinds a catalog holds.
+
+type ModuleCallLimits struct {
+	MaxEntries, MaxFiles   int
+	MaxBytes, MaxFileBytes int64
+	Timeout                time.Duration
+}
+    ModuleCallLimits bounds the read of each tree. A zero field is not bounded
+    here; MaxFileBytes and the module limits of ReadModuleInterface always hold.
+
+type ModuleCallMisfit struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line"`
+	Module string `json:"module"`
+	Class  string `json:"class"`
+	Name   string `json:"name"`
+}
+    ModuleCallMisfit is a local module call, or a read of its output, that the
+    module no longer fits. Name is the argument, input or output.
+
+type ModuleCallReport struct {
+	Complete  bool
+	Rows      []ModuleCallMisfit
+	Unknown   []ModuleCallUnknown
+	Skipped   []ModuleCallSkip
+	FilesRead int
+}
+    ModuleCallReport lists the misfits the new tree has and the old one did not.
+    It is complete when Skipped is empty.
+
+func ReadModuleCallMisfits(ctx context.Context, oldTree, newTree fs.FS, limits ModuleCallLimits) ModuleCallReport
+    ReadModuleCallMisfits reads the module blocks and module output reads of
+    both trees and compares each local call with the interface of the folder it
+    names. It does not walk .git or .terraform folders.
+
+type ModuleCallSkip struct {
+	Tree    string
+	Path    string
+	Reason  string
+	Subtree bool
+}
+    ModuleCallSkip is a path of one tree, "old" or "new", that was not read.
+
+type ModuleCallUnknown struct {
+	Path   string `json:"path"`
+	Line   int    `json:"line,omitempty"`
+	Module string `json:"module,omitempty"`
+	Reason string `json:"reason"`
+}
+    ModuleCallUnknown is a call, or a whole file when Module is empty, that was
+    not judged.
 
 type ModuleInput struct {
 	Name string `json:"name"`

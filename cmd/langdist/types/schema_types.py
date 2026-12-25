@@ -563,11 +563,28 @@ Bisect_Summary = TypedDict("Bisect_Summary", {
 Callfit = TypedDict("Callfit", {
     "complete": bool,
     "files_read": int,
+    "module_rows": List["Callfit_module_rows_item"],
+    "module_unknown": List["Callfit_module_unknown_item"],
     "not_judged": "Callfit_not_judged",
     "rows": List["Callfit_rows_item"],
     "schema_version": Literal[1],
     "skipped": List["Callfit_skipped_item"],
     "unknown": List["Callfit_unknown_item"],
+})
+
+Callfit_module_rows_item = TypedDict("Callfit_module_rows_item", {
+    "class": Literal["unknown-argument", "missing-input", "missing-output"],
+    "line": int,
+    "module": str,
+    "name": str,
+    "path": str,
+})
+
+Callfit_module_unknown_item = TypedDict("Callfit_module_unknown_item", {
+    "line": NotRequired[int],
+    "module": NotRequired[str],
+    "path": str,
+    "reason": Literal["remote-source", "computed-source", "outside-tree", "no-module", "unread-folder", "duplicate-name", "whole-module-read", "old-not-read", "override-file", "json-syntax", "syntax-error", "not-regular", "malformed-block"],
 })
 
 Callfit_not_judged = TypedDict("Callfit_not_judged", {
