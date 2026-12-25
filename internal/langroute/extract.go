@@ -51,6 +51,8 @@ type Extraction struct {
 	// file, "" when it did. Only ExtractFileDoc sets it; the product's
 	// ExtractFile never does, so its behavior and node output are unchanged.
 	Incomplete string
+	// Unlisted says why a name the file declares is in no node, when the rest of the file was read.
+	Unlisted []string
 }
 
 // ExtractFile runs ingest's gates (binary, size cap, the dialect gate) and
@@ -125,7 +127,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 	var callLines []extractor.CallLines
 	var fingerprints []extractor.NodeFingerprint
 	var docSpans []extractor.DocSpan
-	var visibility []string
+	var visibility, unlisted []string
 	var err error
 	var doc *extractor.DocResult
 	var incomplete string
@@ -150,7 +152,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 		var out extractor.DoorOut
 		nodes, out, incomplete, err = de.ExtractDoor(serviceID, relPath, content, extractor.DoorWant{CallLines: true, Fingerprints: true, DocSpans: true, Syntax: true, Visibility: true})
 		callLines, fingerprints, docSpans, syntax = out.CallLines, out.Fingerprints, out.DocSpans, out.Syntax
-		visibility = out.Visibility
+		visibility, unlisted = out.Visibility, out.Unlisted
 	} else if re, located := e.(extractor.CallLineExtractor); wantDoc && located {
 		nodes, callLines, incomplete, err = re.ExtractCallLines(serviceID, relPath, content)
 	} else if re, reports := e.(extractor.ReportingExtractor); wantDoc && reports {
@@ -163,7 +165,7 @@ func (r *Router) extractFile(step func() error, with extractor.Extractor, servic
 			return Extraction{}, serr
 		}
 	}
-	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, DocSpans: docSpans, Visibility: visibility, Syntax: syntax, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, RouteDialect: routeDialect}
+	out := Extraction{Nodes: nodes, CallLines: callLines, Fingerprints: fingerprints, DocSpans: docSpans, Visibility: visibility, Syntax: syntax, ToolKind: tk, Extractor: e, Doc: doc, PackDialect: packDialect, Incomplete: incomplete, Unlisted: unlisted, RouteDialect: routeDialect}
 	if counts {
 		out.TypeRefs = int(tr.TypeRefs() - before)
 	}

@@ -39,14 +39,13 @@ var patternSteps = []string{
 
 const unreadPattern = "a declaration binds through a pattern form that was not read"
 
-const (
-	unreadNamespace = "a namespace declaration's name is not listed"
-	unreadStatement = "a declaration was read as an expression, so its names are not listed"
-)
+const unreadStatement = "a declaration was read as an expression, so its names are not listed"
+
+const unlistedNamespace = "a namespace declaration's name is not listed"
 
 // A var in a block or a loop head binds a module name, and no definition names
 // it (a binding in a block is none, LB-F382).
-const unreadHoisted = "a var inside a block or a loop head binds a module name that is not listed"
+const unlistedHoisted = "a var inside a block or a loop head binds a module name that is not listed"
 
 // Every var, the ones a definition is read for, and what keeps a var from the
 // module's scope. A grammar without a node skips it.
@@ -119,7 +118,7 @@ var namespaceDeclarations = []string{
 	`(module name: (nested_identifier) @name)`,
 }
 
-// scriptUnread is why a name the file declares may be in no definition.
+// scriptUnread is why the file was not read whole.
 func scriptUnread(p *tsengine.Parser, tree *tsengine.Tree, src []byte) (string, error) {
 	statements, err := captureRows(p, tree, "script-misread", misreadStatements)
 	if err != nil {
@@ -133,17 +132,24 @@ func scriptUnread(p *tsengine.Parser, tree *tsengine.Tree, src []byte) (string, 
 			return unreadStatement, nil
 		}
 	}
-	if hidden, err := hiddenVar(p, tree); err != nil || hidden {
-		if err != nil {
-			return "", err
-		}
-		return unreadHoisted, nil
+	return "", nil
+}
+
+// scriptUnlisted is why a name the file declares is in no definition though the
+// file was read whole. One loop variable must not make the whole file uncertain.
+func scriptUnlisted(p *tsengine.Parser, tree *tsengine.Tree) (why []string, err error) {
+	hidden, err := hiddenVar(p, tree)
+	if err != nil {
+		return nil, err
+	}
+	if hidden {
+		why = append(why, unlistedHoisted)
 	}
 	namespaces, err := captureRows(p, tree, "script-namespaces", namespaceDeclarations)
-	if err != nil || len(namespaces) == 0 {
-		return "", err
+	if len(namespaces) > 0 {
+		why = append(why, unlistedNamespace)
 	}
-	return unreadNamespace, nil
+	return why, err
 }
 
 type patternNode struct {

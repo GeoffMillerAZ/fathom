@@ -156,7 +156,6 @@ func TestScriptBindingUnlistedNamesReadIncomplete(t *testing.T) {
 	}
 	defer e.Close()
 	for _, c := range []struct{ path, src, why string }{
-		{"a.ts", "namespace N {}\n", unreadNamespace},
 		{"a.js", "let // note\n  x = 1;\n", unreadStatement},
 		{"a.ts", "using x = open();\n", unreadStatement},
 		{"a.ts", "await using x = open();\n", unreadStatement},
@@ -164,8 +163,6 @@ func TestScriptBindingUnlistedNamesReadIncomplete(t *testing.T) {
 		{"a.js", "function f() { if (x) { var a } }\nconst g = () => { for (var b of c) {} };\n", ""},
 		{"a.js", "class C { static { var a } m() { { var b } } }\n", ""},
 		{"a.ts", "declare global { var a: number }\n", ""},
-		{"a.ts", "export declare namespace A.B {}\n", unreadNamespace},
-		{"a.ts", "module M { export const a = 1; }\n", unreadNamespace},
 		{"a.ts", "declare module \"m\" {}\ndeclare global {}\n", ""},
 	} {
 		_, why, err := e.ExtractReport("s", c.path, []byte(c.src))
@@ -182,9 +179,30 @@ func TestScriptBindingUsingDeclaration(t *testing.T) {
 	}
 }
 
-// A var in a block or a loop head binds a module name that no definition
-// names, so the file reads incomplete.
-func TestScriptBindingHoistedVarsReadIncomplete(t *testing.T) {
+// A namespace name and a var in a block or a loop head are in no definition. The file says so and stays whole.
+func TestScriptBindingUnlistedNamesAreSaid(t *testing.T) {
+	e, err := NewTSExtractor("typescript")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	for src, want := range map[string][]string{
+		"namespace N {}\n":                                 {unlistedNamespace},
+		"export declare namespace A.B {}\n":                {unlistedNamespace},
+		"module M { export const a = 1; }\n":               {unlistedNamespace},
+		"for (var i = 0; i < 1; i++) {}\nnamespace N {}\n": {unlistedHoisted, unlistedNamespace},
+		"declare module \"m\" {}\ndeclare global {}\n":     nil,
+		"function f() { for (var i of []) {} }\n":          nil,
+	} {
+		_, out, why, err := e.ExtractDoor("s", "a.ts", []byte(src), DoorWant{})
+		if err != nil || why != "" || !slices.Equal(out.Unlisted, want) {
+			t.Errorf("%q: unlisted %q, incomplete %q, err %v, want %q", src, out.Unlisted, why, err, want)
+		}
+	}
+}
+
+// Every form of a var in a block or a loop head is said to be unlisted.
+func TestScriptBindingHoistedVarsAreSaid(t *testing.T) {
 	templates := []string{
 		"for (var %s of source) {}", "for (var %s in source) {}", "for (var %s = source; ; ) {}",
 		"if (ok) { var %s = source; }", "if (ok) var %s = source;", "{ { var %s = source; } }",
@@ -210,9 +228,9 @@ func TestScriptBindingHoistedVarsReadIncomplete(t *testing.T) {
 				src.WriteString(strings.Replace(template, "%s", form, 1) + "\n")
 			}
 			slices.Sort(want)
-			_, why, err := e.ExtractReport("s", c.path, []byte(src.String()))
-			if err != nil || why != unreadHoisted {
-				t.Errorf("%s %q: why = %q, err = %v", c.dialect, template, why, err)
+			_, out, why, err := e.ExtractDoor("s", c.path, []byte(src.String()), DoorWant{})
+			if err != nil || why != "" || !slices.Equal(out.Unlisted, []string{unlistedHoisted}) {
+				t.Errorf("%s %q: unlisted %q, incomplete %q, err = %v", c.dialect, template, out.Unlisted, why, err)
 			}
 			t.Run(c.path+" "+template, func(t *testing.T) {
 				compareNames(t, "compiler", runTypeScript(t, typeScriptBindings, c.path, src.String()), want)

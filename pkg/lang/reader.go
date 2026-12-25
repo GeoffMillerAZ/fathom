@@ -364,6 +364,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		res.Notes = append(res.Notes, "incomplete: "+scrubNote(ex.Incomplete))
 		res.Incomplete = true
 	}
+	for _, why := range ex.Unlisted {
+		res.Notes = append(res.Notes, "names-not-listed: "+scrubNote(why))
+	}
 	seed := res.fill(ex, r.canonicalKind(ex.PackDialect != ""))
 	ext := strings.ToLower(filepath.Ext(path))
 	isTemplate := (res.Dialect == "helm" || ext == ".yaml" || ext == ".yml") &&

@@ -69,7 +69,7 @@ func TestTraceMovedSymbolsJavaScript(t *testing.T) {
 		"this own":                 same("a.js", "b.js", "export function f() { return this.k; }\n", "moved"),
 		"export reads a file name": same("a.js", "b.js", "import f from './f.js';\nexports.f = (x) => f(x);\n", "outside-name"),
 		"for of block":             same("a.js", "b.js", "for (const K of [1]) { function f() { return K; } }\n", "outside-name"),
-		"for var head":             same("a.js", "b.js", "for (var K of [1]) {}\nexport function f() { return K; }\n", "unread-file"), // LP2-204: a hoisted var reads incomplete
+		"for var head":             same("a.js", "b.js", "for (var K of [1]) {}\nexport function f() { return K; }\n", "outside-name"),
 		"for in head":              same("a.js", "b.js", "for (let K in {}) { function f() { return K; } }\n", "outside-name"),
 		"catch parameter":          same("a.js", "b.js", "try {} catch (K) { function f() { return K; } }\n", "outside-name"),
 		"arguments of a file":      same("a.js", "b.js", "export const f = () => arguments[0];\n", "outside-name"),

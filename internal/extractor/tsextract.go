@@ -893,6 +893,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		if unread != "" {
 			e.noteReadFault(unread)
 		}
+		if out != nil {
+			if out.Unlisted, err = scriptUnlisted(p, tree); err != nil {
+				e.noteFault(l)
+				return nil, nil, fmt.Errorf("tsextract[%s] %s: unlisted names: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+			}
+		}
 		if methods = append(append(methods, assigned...), bound...); len(methods) > 0 {
 			defs = append(defs, methods...)
 			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })

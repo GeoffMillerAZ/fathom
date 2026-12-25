@@ -1,1 +1,1 @@
-JavaScript and TypeScript list every name a module-level declaration binds through a pattern: nested, exported and ambient. A pattern form that was not read makes the file incomplete. Re-extract previously indexed JavaScript and TypeScript files.
+JavaScript and TypeScript list every name a module-level declaration binds through a pattern: nested, exported and ambient. A pattern form that was not read makes the file incomplete. A namespace name, and a `var` in a block or a loop head, are not listed. Re-extract previously indexed JavaScript and TypeScript files.

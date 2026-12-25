@@ -34,6 +34,8 @@ type DoorOut struct {
 	// Visibility marks are "public", "private", "unknown:<reason>" or ""
 	// for a node that declares no name of its own (an import, a package).
 	Visibility []string
+	// Unlisted says why a name the file declares is in no node, when the rest of the file was read.
+	Unlisted []string
 }
 
 func (o *DoorOut) wantsCallLines() bool    { return o != nil && o.Want.CallLines }
