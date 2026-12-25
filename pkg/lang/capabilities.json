@@ -5910,9 +5910,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-200-cfamily-occurrences.md",
+        "reason": "LP2-200: 2,984 of 2,984 read files of three projects had exactly the Clang raw token identifier ranges. The rules were fitted on these projects and no held-out repository was graded."
       }
     ],
     "cloudformation": [
@@ -5964,9 +5963,8 @@
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-200-cfamily-occurrences.md",
+        "reason": "LP2-200: 2,428 of 2,428 read files of three projects had exactly the Clang raw token identifier ranges. The rules were fitted on these projects and no held-out repository was graded."
       }
     ],
     "csharp": [

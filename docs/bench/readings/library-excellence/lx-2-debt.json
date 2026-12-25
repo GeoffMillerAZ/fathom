@@ -467,17 +467,7 @@
     "row": "LX-67f"
   },
   {
-    "dialect": "c",
-    "view": "occurrences",
-    "row": "LX-55"
-  },
-  {
     "dialect": "cloudformation",
-    "view": "occurrences",
-    "row": "LX-55"
-  },
-  {
-    "dialect": "cpp",
     "view": "occurrences",
     "row": "LX-55"
   },

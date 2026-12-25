@@ -55,13 +55,14 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 const SkipDottedName = "dotted-name"
 
 // ReadOccurrences finds exact identifier spellings in a bounded tree of Go,
-// CUE, Python, Rust, Java, C#, TypeScript, JavaScript, bash, Terraform and PostgreSQL sources and reports files outside its
+// CUE, Python, Rust, Java, C#, C, C++, TypeScript, JavaScript, bash, Terraform and PostgreSQL sources and reports files outside its
 // lexical scope as skips. In Terraform a dotted name such as var.x or module.m.out matches the
 // references of expressions, and a name is scoped to the directory of its file. A context name such
 // as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
 // action files, without case.
-// Go, CUE, Python, Rust, Java, C#, TypeScript and JavaScript files are skipped for a dotted name, which no
+// Go, CUE, Python, Rust, Java, C#, C, C++, TypeScript and JavaScript files are skipped for a dotted name, which no
 // identifier of theirs can equal, with reason dotted-name. CUE files are read only when the program links pkg/lang/cue.
+// C and C++ files are read with their directives and the blocks the preprocessor would skip. A .h file reads as C.
 // In SQL files an unquoted word matches without case and a quoted one exactly, a dotted name matches words joined
 // by dots, and a spelling in a dollar quoted body or written as a keyword is unknown.
 // The tree uses the same inventory, time and data bounds as ReadTree.
@@ -71,7 +72,7 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 	skipFile := func(file string) string {
 		// An identifier of these dialects holds no dot, so a dotted name cannot be searched there.
 		dialect := searchedDialect(file, asContext)
-		if dotted && slices.Contains([]string{"go", "cue", "python", "rust", "java", "csharp", "typescript", "javascript"}, dialect) {
+		if dotted && slices.Contains([]string{"go", "cue", "python", "rust", "java", "csharp", "c", "cpp", "typescript", "javascript"}, dialect) {
 			return SkipDottedName
 		}
 		if dialect == "" || dialect == "cue" && cueOccurrences() == nil {
@@ -98,6 +99,8 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
 				return readJavaOccurrences(ctx, file.Src, name)
 			case "csharp":
 				return readCSharpOccurrences(ctx, file.Src, name)
+			case "c", "cpp":
+				return readCFamilyOccurrences(ctx, file.Src, name)
 			case "typescript", "javascript":
 				return readScriptOccurrences(ctx, file, name)
 			case "terraform":
@@ -142,6 +145,10 @@ func occurrenceDialect(name string) string {
 		return "java"
 	case ".cs":
 		return "csharp"
+	case ".c", ".h":
+		return "c"
+	case ".cc", ".cpp", ".cxx", ".hpp":
+		return "cpp"
 	case ".rs":
 		return "rust"
 	case ".sql":
