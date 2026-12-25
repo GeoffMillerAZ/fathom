@@ -115,7 +115,8 @@ func runtimeOfDialect(dialect, to string) bool {
 		return goruntime.ContainsTarget(to)
 	case "rust":
 		return rustruntime.ContainsTarget(to)
-	case "javascript", "typescript":
+	case "javascript", "typescript", "html":
+		// A page holds the imports of its inline modules.
 		return nodeRuntimeTarget(to)
 	}
 	return false
@@ -154,6 +155,10 @@ type result struct {
 	// buildTagged marks every edge added from here on: the source file is one
 	// that not every build includes.
 	buildTagged bool
+	// into, when set, takes what is read from a script inside a page, at its
+	// lines there. base is the line of the script, and line 0 means that line.
+	into *result
+	base int
 }
 
 func newResult(file, dialect string) result {
@@ -161,6 +166,11 @@ func newResult(file, dialect string) result {
 }
 
 func (f *result) addEdge(e Edge) {
+	if f.into != nil {
+		e.Line = f.base + max(e.Line, 1) - 1
+		f.into.addEdge(e)
+		return
+	}
 	switch e.Provenance {
 	case ProvenanceBuiltin, ProvenancePack, ProvenanceExtension, ProvenanceDeclared:
 	default:
@@ -197,6 +207,11 @@ func (f *result) addUnknown(u Unknown) {
 }
 
 func (f *result) addUnknownFrom(u Unknown, site unknownSite) {
+	if f.into != nil {
+		u.Line = f.base + max(u.Line, 1) - 1
+		f.into.addUnknownFrom(u, site)
+		return
+	}
 	// Track every emission, including unknowns a later pass removes or deduplicates.
 	f.unknownSites |= site
 	u.From, u.Line = f.Path, max(0, u.Line)

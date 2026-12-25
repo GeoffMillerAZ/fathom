@@ -11,10 +11,12 @@ import (
 func TestDependencyDialects(t *testing.T) {
 	want := []DialectInfo{
 		{ID: "c", Kinds: []Kind{KindInclude}},
+		{ID: "css", Kinds: []Kind{KindImport}},
 		{ID: "cue", Measured: true, Kinds: []Kind{KindBuildInput, KindImport}},
 		{ID: "dockerfile", Kinds: []Kind{KindBuildInput, KindConfigRef}},
 		{ID: "go", Measured: true, Kinds: []Kind{KindBuildInput, KindConfigRef, KindEmbed, KindImport}},
 		{ID: "godot", Measured: true, Kinds: []Kind{KindImport}},
+		{ID: "html", Kinds: []Kind{KindImport}},
 		{ID: "java", Kinds: []Kind{KindImport}},
 		{ID: "javascript", Measured: true, Kinds: []Kind{KindConfigRef, KindImport}},
 		{ID: "json", Measured: true, Kinds: []Kind{KindEmbed, KindImport}},

@@ -17,10 +17,12 @@ type DialectInfo struct {
 
 var builtinDependencyKinds = map[string][]Kind{
 	"c":          {KindInclude},
+	"css":        {KindImport},
 	"cue":        {KindBuildInput, KindImport},
 	"dockerfile": {KindBuildInput, KindConfigRef},
 	"go":         {KindBuildInput, KindConfigRef, KindEmbed, KindImport},
 	"godot":      {KindImport},
+	"html":       {KindImport},
 	"java":       {KindImport},
 	"javascript": {KindConfigRef, KindImport},
 	"json":       {KindEmbed, KindImport},

@@ -171,6 +171,8 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		readDockerfileDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "godot":
 		readGodotScene(ctx, repo, src, r.resolvers[f.Dialect], &f)
+	case "html", "css":
+		readPageDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "cue":
 		readCUEDependencies(ctx, repo, src, r.resolvers[f.Dialect], &f)
 	case "c":
@@ -304,6 +306,10 @@ func inferDialect(file, dialect string) string {
 		return "cue"
 	case ".tscn", ".tres", ".scn", ".res":
 		return "godot"
+	case ".html", ".htm":
+		return "html"
+	case ".css":
+		return "css"
 	}
 	if dockerfileName.MatchString(path.Base(file)) {
 		return "dockerfile"

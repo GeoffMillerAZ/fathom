@@ -128,6 +128,12 @@ func inferTSJSDialect(ext string) string {
 }
 
 func readTSJSDependencies(ctx context.Context, repo repositoryFS, src []byte, override Resolver, out *result) {
+	readTSJSScreened(ctx, repo, src, override, nil, out)
+}
+
+// readTSJSScreened is the reader for a script inside a page: screen names the
+// requests the page does not let it resolve.
+func readTSJSScreened(ctx context.Context, repo repositoryFS, src []byte, override Resolver, screen func(string) UnknownCode, out *result) {
 	g := tsjsRead{ctx: ctx, repo: repo, out: out}
 	syntax, ok := g.syntax(src)
 	if !ok {
@@ -154,6 +160,12 @@ func readTSJSDependencies(ctx context.Context, repo repositoryFS, src []byte, ov
 	for _, req := range syntax.requests {
 		if ctx.Err() != nil {
 			return
+		}
+		if screen != nil {
+			if code := screen(req.raw); code != "" {
+				g.unknown(code, req.raw, req.line, DecideToolchain)
+				continue
+			}
 		}
 		if override != nil {
 			out.resolveExtension(ctx, override, ResolveRequest{Repo: repo, From: out.Path, Raw: req.raw, Kind: KindImport, Line: req.line})

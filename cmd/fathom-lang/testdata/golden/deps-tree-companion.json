@@ -24,6 +24,13 @@
       ]
     },
     {
+      "id": "css",
+      "measured": false,
+      "kinds": [
+        "import"
+      ]
+    },
+    {
       "id": "cue",
       "measured": true,
       "kinds": [
@@ -52,6 +59,13 @@
     {
       "id": "godot",
       "measured": true,
+      "kinds": [
+        "import"
+      ]
+    },
+    {
+      "id": "html",
+      "measured": false,
       "kinds": [
         "import"
       ]
