@@ -18,6 +18,7 @@ type pythonPaths struct {
 	declarations map[string]map[string]bool
 	roots        map[string]string // folder -> declared package root
 	fromLists    []pythonImportSite
+	mayChange    map[string]bool // folder -> its initializer can move modules
 }
 
 type pythonDirectory struct {
@@ -322,8 +323,16 @@ func (p *pythonPaths) initializer(dir string, inspect bool) (regular, gap bool) 
 		return false, gap
 	}
 	if inspect {
-		source, code := readSource(p.repo, path.Join(dir, "__init__.py"))
-		gap = gap || code != "" || pythonPackagePathMayChange(string(source))
+		changes, seen := p.mayChange[dir]
+		if !seen {
+			source, code := readSource(p.repo, path.Join(dir, "__init__.py"))
+			changes = code != "" || pythonInitializerCheck(source, path.Base(dir))
+			if p.mayChange == nil {
+				p.mayChange = make(map[string]bool)
+			}
+			p.mayChange[dir] = changes
+		}
+		gap = gap || changes
 	}
 	return true, gap
 }
@@ -350,16 +359,6 @@ func (p *pythonPaths) ownInitializer(dir string) (regular, gap bool) {
 		f.Close()
 	}
 	return regular, gap
-}
-
-func pythonPackagePathMayChange(src string) bool {
-	for _, token := range []string{"__path__", "__spec__", "__package__", "declare_namespace", "extend_path",
-		"meta_path", "path_hooks", "__import__", "importlib", "exec", "eval", "getattr", "setattr", "globals", "sys"} {
-		if strings.Contains(src, token) {
-			return true
-		}
-	}
-	return false
 }
 
 func pythonSymlink(entry fs.DirEntry) bool {
