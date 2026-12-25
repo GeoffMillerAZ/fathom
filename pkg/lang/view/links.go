@@ -111,6 +111,7 @@ func (j linkJoiner) appendLinks(files []FileResult, byPath map[string][]FileResu
 }
 
 var linkJoiners = [...]linkJoiner{
+	{family: ansibleFamily, joinTree: ansibleLinks},
 	{family: "bash", joinTree: shellLinks},
 	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
