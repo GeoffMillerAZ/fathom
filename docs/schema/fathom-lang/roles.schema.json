@@ -51,6 +51,13 @@
             "$ref": "#/$defs/Entry"
           }
         },
+        "test_unit": {
+          "$ref": "#/$defs/TestUnit"
+        },
+        "test_unit_unknown": {
+          "type": "string",
+          "minLength": 1
+        },
         "entry_unknown": {
           "type": "array",
           "minItems": 1,
@@ -176,6 +183,31 @@
       "required": [
         "path",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "TestUnit": {
+      "type": "object",
+      "properties": {
+        "runner": {
+          "enum": [
+            "pytest",
+            "jest"
+          ]
+        },
+        "dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "runner",
+        "dir",
+        "config"
       ],
       "additionalProperties": false
     },

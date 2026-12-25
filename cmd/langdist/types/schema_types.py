@@ -3453,6 +3453,8 @@ Roles_File = TypedDict("Roles_File", {
     "row": Literal["file"],
     "rule": NotRequired[str],
     "schema_version": Literal[1],
+    "test_unit": NotRequired["Roles_TestUnit"],
+    "test_unit_unknown": NotRequired[str],
     "unknown": NotRequired[str],
 })
 
@@ -3471,6 +3473,12 @@ Roles_Summary = TypedDict("Roles_Summary", {
     "row": Literal["summary"],
     "schema_version": Literal[1],
     "skipped": List["Roles_Skip"],
+})
+
+Roles_TestUnit = TypedDict("Roles_TestUnit", {
+    "config": str,
+    "dir": str,
+    "runner": Literal["pytest", "jest"],
 })
 
 Rows: TypeAlias = Union["Rows_HeaderRow", "Rows_FileRow", "Rows_SymbolRow", "Rows_ReferenceRow", "Rows_UnresolvedRow", "Rows_FactRow", "Rows_NoteRow", "Rows_SiteRow", "Rows_SyntaxErrorRow"]

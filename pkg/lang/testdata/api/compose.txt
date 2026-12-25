@@ -63,6 +63,13 @@ func AddBuildArcs(b *Graph, results []view.FileResult, builds []Build)
 func DepsKindNames() []string
     DepsKindNames is the closed set of deps.Kind wire values, sorted.
 
+func FindTestUnits(ctx context.Context, fsys fs.FS, files []view.FileRole, maxFileBytes int64) map[string]TestMembership
+    FindTestUnits reads the pytest unit of Python files and the jest unit of
+    TypeScript files, by path. A file is a member only when the configuration
+    that would collect it was read in full. A file that may be a test but is not
+    proven one is unknown. Other files have no entry. No configuration is run.
+    Provisional.
+
 func GoEmbeddedPaths(ctx context.Context, repo *os.Root, paths []string, limits Limits) ([]string, error)
     GoEmbeddedPaths gives the paths, of those given, that a go:embed pattern of
     the tree matches. A path need not exist. Provisional.
@@ -874,6 +881,20 @@ type TestInputsUsed struct {
 	NotSeen []string `json:"not_seen"`
 }
     TestInputsUsed is what the test inputs added to an answer. Provisional.
+
+type TestMembership struct {
+	Unit    *TestUnit
+	Unknown string
+}
+    TestMembership is the unit of one file, or the reason it was not decided.
+
+type TestUnit struct {
+	Runner string `json:"runner"`
+	Dir    string `json:"dir"`
+	Config string `json:"config"`
+}
+    TestUnit is the runner configuration that collects a test file. Dir is where
+    the runner starts and Config is the file that configures it.
 
 type Tree struct {
 	Inventory        []string            // regular files, sorted

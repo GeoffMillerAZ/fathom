@@ -3450,6 +3450,8 @@ export interface Roles_File {
   "row": "file";
   "rule"?: string;
   "schema_version": 1;
+  "test_unit"?: Roles_TestUnit;
+  "test_unit_unknown"?: string;
   "unknown"?: string;
 }
 
@@ -3468,6 +3470,12 @@ export interface Roles_Summary {
   "row": "summary";
   "schema_version": 1;
   "skipped": Roles_Skip[];
+}
+
+export interface Roles_TestUnit {
+  "config": string;
+  "dir": string;
+  "runner": "pytest" | "jest";
 }
 
 export type Rows = Rows_HeaderRow | Rows_FileRow | Rows_SymbolRow | Rows_ReferenceRow | Rows_UnresolvedRow | Rows_FactRow | Rows_NoteRow | Rows_SiteRow | Rows_SyntaxErrorRow;

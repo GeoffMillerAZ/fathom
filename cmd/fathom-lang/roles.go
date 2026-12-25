@@ -15,10 +15,12 @@ type roleFileRow struct {
 	SchemaVersion int    `json:"schema_version"`
 	Row           string `json:"row"`
 	view.FileRole
-	EntryPoints  []compose.EntryPoint `json:"entry_points,omitempty"`
-	EntryUnknown []string             `json:"entry_unknown,omitempty"`
-	FanIn        *int                 `json:"fan_in,omitempty"`
-	FanInRank    int                  `json:"fan_in_rank,omitempty"`
+	TestUnit        *compose.TestUnit    `json:"test_unit,omitempty"`
+	TestUnitUnknown string               `json:"test_unit_unknown,omitempty"`
+	EntryPoints     []compose.EntryPoint `json:"entry_points,omitempty"`
+	EntryUnknown    []string             `json:"entry_unknown,omitempty"`
+	FanIn           *int                 `json:"fan_in,omitempty"`
+	FanInRank       int                  `json:"fan_in_rank,omitempty"`
 }
 
 type rolesSummaryRow struct {
@@ -66,10 +68,12 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 	for _, file := range ranks.Files {
 		fanIn[file.Path] = file
 	}
+	units := compose.FindTestUnits(readCtx, repo.FS(), report.Files, limits.fileBytes)
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
 		row := roleFileRow{
 			SchemaVersion: schemaVersion, Row: "file", FileRole: file,
+			TestUnit: units[file.Path].Unit, TestUnitUnknown: units[file.Path].Unknown,
 			EntryPoints: entries[file.Path].Entries, EntryUnknown: entries[file.Path].Unknown,
 		}
 		if count, ok := fanIn[file.Path]; ok {
