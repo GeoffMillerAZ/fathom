@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -30,11 +31,14 @@ type commandsDocument struct {
 	// The changed tasks are present with -changed.
 	Changed   *[]view.TaskChange  `json:"changed,omitempty"`
 	AlwaysRun *[]view.CommandTask `json:"always_run,omitempty"`
+	// The shell calls are present with -functions.
+	ShellCalls *[]view.ShellCall  `json:"shell_calls,omitempty"`
+	ShellGaps  *[]view.CommandGap `json:"shell_gaps,omitempty"`
 }
 
 var _ = registerVerb(verbRecord{
 	Name:        "commands",
-	Usage:       "  fathom-lang commands [-root DIR] [-calls] [-changed PATH]...",
+	Usage:       "  fathom-lang commands [-root DIR] [-calls] [-functions] [-changed PATH]...",
 	Schemas:     []string{"commands"},
 	Provisional: true,
 	Run:         cmdCommands,
@@ -47,6 +51,10 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	calls := flags.Bool("calls", false, "also say which command each CI step, package script, task, lefthook command, shell script and instruction file runs; "+
 		"a file with no extension is read only under .githooks, .husky, .lefthook, scripts or bin with a sh or bash shebang. "+
 		"Of Markdown only AGENTS.md, CLAUDE.md, GEMINI.md, README.md, CONTRIBUTING.md and agent rule files are read")
+	functions := flags.Bool("functions", false, "also say for each name a shell file calls whether it is defined by the file or a file it sources, "+
+		"not-sourced (only another file defines it), outside (no read file does: a program on PATH or a missing function) or unknown. "+
+		"Builtins and computed names are left out. The argument of trap is a call. The words after command, env and exec name programs and are not listed. "+
+		"A call before its definition reads defined. The words after time and coproc are not listed")
 	var changed []string
 	flags.Func("changed", "also say which tasks have this changed file in their sources; "+
 		"a path relative to the root, which need not exist. Repeat it for more files", func(value string) error {
@@ -84,6 +92,15 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	}
 	document.SchemaVersion, document.KindsRead, document.Files = schemaVersion, report.KindsRead, report.Files
 	document.Commands, document.NotRead, document.FilesRead = report.Commands, report.NotRead, report.FilesRead
+	if *functions {
+		shell := view.ReadShellCalls(ctx, repo.FS(), opts)
+		document.ShellCalls, document.ShellGaps = &shell.Calls, &shell.Gaps
+		report.Skipped = append(report.Skipped, shell.Skipped...)
+		slices.SortFunc(report.Skipped, func(a, b view.TreeSkip) int {
+			return cmp.Or(cmp.Compare(a.Path, b.Path), cmp.Compare(a.Reason, b.Reason))
+		})
+		report.Skipped = slices.Compact(report.Skipped)
+	}
 	document.Skipped = treeSkipDisplay(report.Skipped)
 	if len(changed) != 0 {
 		tasks := report.ChangedTasks(changed)

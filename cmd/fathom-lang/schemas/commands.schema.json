@@ -73,6 +73,20 @@
         "$ref": "#/$defs/Task"
       }
     },
+    "shell_calls": {
+      "type": "array",
+      "description": "With -functions: each name a shell file calls, builtins and computed names left out. An outside name is a program on PATH or a missing function.",
+      "items": {
+        "$ref": "#/$defs/ShellCall"
+      }
+    },
+    "shell_gaps": {
+      "type": "array",
+      "description": "With -functions: the shell files that were not read whole.",
+      "items": {
+        "$ref": "#/$defs/Gap"
+      }
+    },
     "unmatched": {
       "type": "array",
       "items": {
@@ -91,6 +105,20 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "ShellCall": {
+      "type": "object",
+      "properties": {
+        "file": {"type": "string", "minLength": 1},
+        "line": {"type": "integer", "minimum": 1},
+        "name": {"type": "string", "minLength": 1},
+        "status": {"enum": ["defined", "not-sourced", "outside", "unknown"]},
+        "target_file": {"type": "string", "minLength": 1},
+        "target_line": {"type": "integer", "minimum": 1},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["file", "line", "name", "status"],
+      "additionalProperties": false
+    },
     "Command": {
       "type": "object",
       "properties": {

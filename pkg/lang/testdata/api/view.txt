@@ -77,6 +77,14 @@ const (
     The places ReadCommandCalls reads calls from.
 
 const (
+	ShellCallDefined    = "defined"
+	ShellCallNotSourced = "not-sourced"
+	ShellCallOutside    = "outside"
+	ShellCallUnknown    = "unknown"
+)
+    The status of one called name.
+
+const (
 	TaskAffected = "affected"
 	TaskUnknown  = "unknown"
 )
@@ -2309,6 +2317,31 @@ func SegmentFile(path string, src []byte, r lang.Result) Segmentation
     A symbol whose span is unknown or runs past the file gives a gap with its
     name, never a symbol region. One that starts on no line of the file is named
     in the reason "span-unplaced:NAME". Provisional.
+
+type ShellCall struct {
+	File       string `json:"file"`
+	Line       int    `json:"line"`
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	TargetFile string `json:"target_file,omitempty"`
+	TargetLine int    `json:"target_line,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+}
+    ShellCall is one name a shell file calls. TargetFile and TargetLine place
+    the function for defined and not-sourced. Reason says why it is unknown.
+
+type ShellCallsReport struct {
+	Calls   []ShellCall  `json:"calls"`
+	Gaps    []CommandGap `json:"gaps"`
+	Skipped []TreeSkip   `json:"skipped"`
+}
+    ShellCallsReport lists the calls of a tree's shell files. Gaps names the
+    shell files that were not read whole.
+
+func ReadShellCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) ShellCallsReport
+    ReadShellCalls says for each name a shell file calls whether the file or a
+    file it sources declares it. It reads .sh and .bash files and sh or bash
+    scripts in the script folders. It runs nothing.
 
 type SiteRow struct {
 	Reference int

@@ -893,6 +893,8 @@ export interface Commands {
   "kinds_read": ("make" | "npm" | "task")[];
   "not_read": Commands_NotRead[];
   "schema_version": 1;
+  "shell_calls"?: Commands_ShellCall[];
+  "shell_gaps"?: Commands_Gap[];
   "skipped": Commands_Skip[];
   "unmatched"?: Commands_Unmatched[];
 }
@@ -954,6 +956,16 @@ export interface Commands_Include {
 export interface Commands_NotRead {
   "kind": string;
   "path": string;
+}
+
+export interface Commands_ShellCall {
+  "file": string;
+  "line": number;
+  "name": string;
+  "reason"?: string;
+  "status": "defined" | "not-sourced" | "outside" | "unknown";
+  "target_file"?: string;
+  "target_line"?: number;
 }
 
 export interface Commands_Skip {

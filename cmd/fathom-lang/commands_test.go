@@ -62,4 +62,14 @@ func TestCommandsVerb(t *testing.T) {
 	if _, _, code := runCmd(t, "commands", "x"); code != 2 {
 		t.Errorf("a PATH exits %d, want 2", code)
 	}
+	root = t.TempDir()
+	write("a.sh", "f() { echo SECRETTEXT; }\ng() { f; gone 'SECRETTEXT'; }\n")
+	out, stderr, code = runCmd(t, "commands", "-functions", "-root", root)
+	if code != 0 || strings.Contains(out, "SECRETTEXT") || !strings.Contains(out, `"status": "defined"`) ||
+		!strings.Contains(out, `"status": "outside"`) {
+		t.Fatalf("exit %d: %s\n%s", code, stderr, out)
+	}
+	if err := validator(t, "commands")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
 }

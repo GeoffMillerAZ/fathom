@@ -896,6 +896,8 @@ Commands = TypedDict("Commands", {
     "kinds_read": List[Literal["make", "npm", "task"]],
     "not_read": List["Commands_NotRead"],
     "schema_version": Literal[1],
+    "shell_calls": NotRequired[List["Commands_ShellCall"]],
+    "shell_gaps": NotRequired[List["Commands_Gap"]],
     "skipped": List["Commands_Skip"],
     "unmatched": NotRequired[List["Commands_Unmatched"]],
 })
@@ -957,6 +959,16 @@ Commands_Include = TypedDict("Commands_Include", {
 Commands_NotRead = TypedDict("Commands_NotRead", {
     "kind": str,
     "path": str,
+})
+
+Commands_ShellCall = TypedDict("Commands_ShellCall", {
+    "file": str,
+    "line": int,
+    "name": str,
+    "reason": NotRequired[str],
+    "status": Literal["defined", "not-sourced", "outside", "unknown"],
+    "target_file": NotRequired[str],
+    "target_line": NotRequired[int],
 })
 
 Commands_Skip = TypedDict("Commands_Skip", {

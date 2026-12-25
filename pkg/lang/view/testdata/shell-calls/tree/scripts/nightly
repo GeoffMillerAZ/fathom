@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+. "$(dirname "${BASH_SOURCE[0]}")/../lib/fs.sh"
+late() { . "$(dirname "${BASH_SOURCE[0]}")/../lib/str.sh"; }
+late
+nightly() {
+  fs_stamp
+  log_info night
+  str_join a b
+  helper
+  docker ps
+}
+helper() { find . -name '*.log' | xargs rm; }
