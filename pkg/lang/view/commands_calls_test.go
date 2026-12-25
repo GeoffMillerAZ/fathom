@@ -171,3 +171,40 @@ func TestReadCommandCallsLeavesAGapForWhatItCannotRead(t *testing.T) {
 		t.Errorf("gaps: %q", gaps)
 	}
 }
+
+func TestCommandCallsMapACheckoutPathAndNameACatchAll(t *testing.T) {
+	job := func(name, checkout, steps string) string {
+		return "  " + name + ":\n    steps:\n" + checkout + steps
+	}
+	own := "      - uses: actions/checkout@v4\n        with: {path: src/x}\n"
+	report := view.ReadCommandCalls(context.Background(), commandTree(map[string]string{
+		"Makefile":      "a:\n",
+		"part/Makefile": "b:\n%:\n",
+		"both/Makefile": "include $(X)\n%:\n",
+		"some/Makefile": "%.o:\n%:\n",
+		"star/Makefile": ".PHONY: *\n%:\n",
+		"star/here":     "",
+		"open/Makefile": ".PHONY: $(X)\n%:\n",
+		".github/workflows/w.yaml": "jobs:\n" +
+			job("a", own, "      - run: make a\n        working-directory: ./src/x\n"+
+				"      - run: make b gone\n        working-directory: src/x/part\n"+
+				"      - run: cd src/x && make a\n      - run: make a\n") +
+			job("b", own+"      - uses: actions/checkout@v4\n", "      - run: make two\n") +
+			job("c", "      - uses: actions/checkout@v4\n        with: {path: x, repository: o/r}\n", "      - run: make other\n") +
+			job("d", "      - uses: actions/checkout@v4\n        with: {path: '${{ matrix.p }}'}\n", "      - run: make expr\n") +
+			job("e", "", "      - run: make -C both gone\n      - run: make -C some x.o\n      - run: make -C star gone here\n      - run: make -C open gone\n"),
+	}), view.TreeOptions{})
+	var got []string
+	for _, c := range report.Calls {
+		got = append(got, strings.Join([]string{c.Name, c.Dir, c.Status, c.Reason}, " "))
+	}
+	want := []string{
+		"a . linked ", "b part linked ", "gone part unknown catch-all", "a . linked ", "a  unknown checkout-elsewhere",
+		"two  unknown checkout-elsewhere", "other  unknown checkout-elsewhere", "expr  unknown checkout-elsewhere",
+		"gone both unknown partial-list", "x.o some unknown partial-list",
+		"gone star unknown catch-all", "here star unknown partial-list", "gone open unknown partial-list",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("calls:\n%s", strings.Join(got, "\n"))
+	}
+}

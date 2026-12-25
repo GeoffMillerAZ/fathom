@@ -43,14 +43,22 @@ for (const [file, action] of files) {
     const run = find(find(node, "defaults"), "run");
     return { dir: text(find(run, "working-directory")) ?? base.dir, shell: text(find(run, "shell")) ?? base.shell };
   };
-  const steps = (seq, base) => {
+  const checkouts = (seq) =>
+    items(seq)
+      .filter((step) => text(find(step, "uses"))?.startsWith("actions/checkout@"))
+      .map((step) => {
+        const input = find(step, "with");
+        return { path: text(find(input, "path")), repository: text(find(input, "repository")) };
+      });
+  const steps = (seq, base, checkout) => {
     for (const step of items(seq)) {
-      steps(find(step, "parallel"), base);
+      steps(find(step, "parallel"), base, checkout);
       const run = find(step, "run");
       if (!run) continue;
       const own = text(find(step, "working-directory"));
       out.steps.push({
         file,
+        checkout,
         text: text(run),
         line: run.range.start.line,
         column: run.range.start.column,
@@ -61,10 +69,10 @@ for (const [file, action] of files) {
     }
   };
   const none = { dir: null, shell: null };
-  if (action) steps(find(find(root, "runs"), "steps"), none);
+  if (action) steps(find(find(root, "runs"), "steps"), none, []);
   else {
     const workflow = defaults(root, none);
-    for (const { value: job } of items(find(root, "jobs"))) steps(find(job, "steps"), defaults(job, workflow));
+    for (const { value: job } of items(find(root, "jobs"))) steps(find(job, "steps"), defaults(job, workflow), checkouts(find(job, "steps")));
   }
 }
 process.stdout.write(JSON.stringify(out) + "\n");

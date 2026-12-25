@@ -17,5 +17,6 @@
   ["arduino/arduino-lint", "2b0ddd793ff9af966047693849382511ee34b742"],
   ["arduino/tooling-project-assets", "e7345cd772ae06338f9286783f1fe8aa86e68640"],
   ["hatchet-dev/hatchet", "a73c76f369d0a284a96444c5270a3ff06459bd92"],
-  ["Azure/azure-service-operator", "918f8b15d610f1aaf3836280fe0989c5656cae37"]
+  ["Azure/azure-service-operator", "918f8b15d610f1aaf3836280fe0989c5656cae37"],
+  ["goreleaser/nfpm", "849f51b387a6b61e72229c688d22c336488dc8e3"]
 ]

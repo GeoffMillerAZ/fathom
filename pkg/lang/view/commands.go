@@ -83,6 +83,10 @@ type CommandFile struct {
 	// absent holds the names an optional include that is not in the tree could
 	// declare. One ending in ":" or empty is a prefix.
 	absent []string
+	// phonyGlobs are the glob words of .PHONY lines, and openPhony says a
+	// .PHONY line holds a word that could be any name.
+	phonyGlobs []string
+	openPhony  bool
 }
 
 // UnreadCommandFile is a file that may declare commands and was not read as

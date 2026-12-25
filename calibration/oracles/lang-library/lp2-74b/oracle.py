@@ -27,6 +27,10 @@ base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 
 SEEDS = 40
+# The calls no reader could resolve. They are counted apart and left out of the unknown share.
+APART = ("shell-not-sh", "computed-word", "catch-all")
+# The calls of other sources are counted apart and not graded.
+GRADED = ("actions", "npm-script")
 TOOLS = ("make", "task", "npm", "pnpm", "yarn")
 BUILTIN = {
     "pnpm": "add approve-builds audit bin cache ci config create dedupe deploy dlx doctor env exec fetch i import init "
@@ -146,6 +150,27 @@ def joined(start, dirs):
     return start
 
 
+def checked_out(checkouts):
+    """The one folder of the workspace that holds this tree, "." when no path is set, or None."""
+    found = set()
+    for c in checkouts:
+        written = c["path"]
+        at = "." if written is None else posixpath.normpath(written)
+        if c["repository"] is not None or "$" in at or at.startswith(("/", "~", "../")) or at == "..":
+            return None
+        found.add(at)
+    return None if len(found) > 1 else next(iter(found), ".")
+
+
+def in_tree(where, at):
+    """Map a folder of the workspace to a folder of the tree."""
+    if where is None or at == ".":
+        return where
+    if where == at:
+        return "."
+    return where[len(at) + 1:] if at is not None and where.startswith(at + "/") else None
+
+
 def lines_of(source, step):
     """Return (byte offset in the run text, line in the file) of each word, found in order in the source."""
     src = source.encode()
@@ -183,7 +208,7 @@ def scripts(root, tools):
             computed = "$" in written or "`" in written or written.startswith(("/", "~"))
             start = None if computed else posixpath.normpath(written)
         out.append({"file": step["file"], "source": "actions", "text": step["text"], "dir": start, "own": step["own"],
-                    "lines": lines_of(source, step)})
+                    "at": checked_out(step["checkout"]), "lines": lines_of(source, step)})
     for d, dirs, files in os.walk(root):
         dirs[:] = sorted(x for x in dirs if x not in (".git", "node_modules"))
         full = os.path.join(d, "package.json")
@@ -201,7 +226,7 @@ def scripts(root, tools):
             if isinstance(text, str) and key:
                 line = source.count("\n", 0, key.start()) + 1
                 out.append({"file": rel, "source": "npm-script", "text": text, "dir": posixpath.dirname(rel) or ".",
-                            "own": False, "lines": [(0, line)]})
+                            "own": False, "at": ".", "lines": [(0, line)]})
     return out
 
 
@@ -220,6 +245,7 @@ def native_calls(root, a, listing):
                 continue
             tool, names, dirs, file = hit
             where = joined(command["dir"], dirs)
+            where = None if script["at"] is None else in_tree(where, script["at"])
             family = tool if tool in ("make", "task") else "npm"
             wanted = {"make": base.MAKEFILES, "task": base.TASKFILES, "npm": ["package.json"]}[family]
             entry = None
@@ -318,10 +344,13 @@ def one(a, repo, sha):
     listing = listings(root, scratch)
     native, unparsed = native_calls(root, a, listing)
     report, digest = read(a, root)
-    matched, missing, extra = compare(native, report["calls"])
+    matched, missing, extra = compare(native, [c for c in report["calls"] if c["source"] in GRADED])
     family = lambda tool: tool if tool in ("make", "task") else "npm"
     row = {"calls": {t: 0 for t in ("make", "task", "npm")}, "own_dir": 0, "linked": {t: 0 for t in ("make", "task", "npm")},
-           "literal": 0, "unknown": 0, "ungraded": 0, "reasons": {}, "unparsed": unparsed, "wrong": [], "digest": digest}
+           "literal": 0, "unknown": 0, "ungraded": 0, "reasons": {}, "unparsed": unparsed, "wrong": [], "digest": digest, "apart": 0, "other_sources": {}}
+    for c in report["calls"]:
+        if c["source"] not in GRADED:
+            row["other_sources"][c["source"]] = row["other_sources"].get(c["source"], 0) + 1
     for n, c in matched:
         if not n["name"]:
             continue
@@ -332,6 +361,7 @@ def one(a, repo, sha):
             row["ungraded"] += 1
         elif c["status"] == "unknown":
             row["unknown"] += 1
+            row["apart"] += c["reason"] in APART
             row["reasons"][c["reason"]] = row["reasons"].get(c["reason"], 0) + 1
         elif c["status"] == n["status"]:
             row["linked"][family(n["tool"])] += c["status"] == "linked"
@@ -356,14 +386,15 @@ def grade(a):
             json.dump(row, open(saved + ".part", "w"))
             os.replace(saved + ".part", saved)
         rows.append([repo, sha, json.load(open(saved))])
-    total = {k: sum(r[k] for _, _, r in rows) for k in ("literal", "own_dir", "unknown", "ungraded", "seeded", "seeded_missing", "unparsed")}
+    total = {k: sum(r[k] for _, _, r in rows) for k in ("literal", "own_dir", "unknown", "apart", "ungraded", "seeded", "seeded_missing", "unparsed")}
     for key in ("calls", "linked"):
         total[key] = {t: sum(r[key][t] for _, _, r in rows) for t in ("make", "task", "npm")}
-    total["reasons"] = {}
-    for _, _, r in rows:
-        for reason, n in r["reasons"].items():
-            total["reasons"][reason] = total["reasons"].get(reason, 0) + n
-    total["unknown_share"] = round(total["unknown"] / max(total["literal"], 1), 4)
+    for key in ("reasons", "other_sources"):
+        total[key] = {}
+        for _, _, r in rows:
+            for k, n in r[key].items():
+                total[key][k] = total[key].get(k, 0) + n
+    total["unknown_share"] = round((total["unknown"] - total["apart"]) / max(total["literal"] - total["apart"], 1), 4)
     total["wrong"] = sum(len(r["wrong"]) for _, _, r in rows)
     print(json.dumps({"total": total, "repositories": rows}, indent=1, sort_keys=True))
     bar = (len(rows) >= 5 and total["literal"] >= 200 and min(total["calls"].values()) >= 40 and total["own_dir"] >= 30

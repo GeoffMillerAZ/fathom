@@ -80,7 +80,8 @@ type scriptSite struct {
 	// from is the calling task. A templated text is a Taskfile's.
 	from      string
 	templated bool
-	// mapped gives the tree folder of a folder of a Dockerfile's image.
+	// mapped gives the tree folder of a folder of a Dockerfile's image or of a
+	// workflow's workspace.
 	mapped func(string) taskDir
 }
 
@@ -271,7 +272,7 @@ func (r *callReader) workflow(name string, src []byte) {
 		return
 	}
 	if actionFile(name) && !workflowFile(name) {
-		r.steps(name, src, r.field(r.field(root, "runs"), "steps"), runDefaults{}, "", "", 0)
+		r.steps(name, src, r.field(r.field(root, "runs"), "steps"), runDefaults{}, "", ".", "", 0)
 		return
 	}
 	workflow := r.defaults(runDefaults{}, r.field(r.field(root, "defaults"), "run"))
@@ -284,7 +285,8 @@ func (r *callReader) workflow(name string, src []byte) {
 			mentions(runner, "${{", &r.budget) && mentions(r.field(job, "strategy"), "windows", &r.budget) {
 			shell = "pwsh"
 		}
-		r.steps(name, src, r.field(job, "steps"), defaults, shell, r.checkout(r.field(job, "steps")), 0)
+		at, elsewhere := r.checkout(r.field(job, "steps"))
+		r.steps(name, src, r.field(job, "steps"), defaults, shell, at, elsewhere, 0)
 	}
 }
 
@@ -301,29 +303,51 @@ func mentions(node *yaml.Node, word string, budget *int) bool {
 	return slices.ContainsFunc(node.Content, func(child *yaml.Node) bool { return mentions(child, word, budget) })
 }
 
-// checkout is why the job's folders may not be the folders of this tree.
-func (r *callReader) checkout(steps *yaml.Node) string {
+// checkout gives the folder of the workspace that the job checks this tree out
+// into, or why the job's folders may not be the folders of this tree.
+func (r *callReader) checkout(steps *yaml.Node) (at, reason string) {
 	if steps == nil {
-		return ""
+		return ".", ""
 	}
 	for _, step := range steps.Content {
 		uses := r.field(step, "uses")
-		if uses != nil && strings.HasPrefix(uses.Value, "actions/checkout@") {
-			with := r.field(step, "with")
-			if r.field(with, "path") != nil || r.field(with, "repository") != nil {
-				return "checkout-elsewhere"
+		if uses == nil || !strings.HasPrefix(uses.Value, "actions/checkout@") {
+			continue
+		}
+		with, into := r.field(step, "with"), "."
+		if written := r.field(with, "path"); written != nil {
+			into = path.Clean(written.Value)
+			if writtenPath(written.Value) != "" || into == ".." || strings.HasPrefix(into, "../") {
+				return "", "checkout-elsewhere"
 			}
 		}
+		if r.field(with, "repository") != nil || at != "" && at != into {
+			return "", "checkout-elsewhere"
+		}
+		at = into
 	}
-	return ""
+	return cmp.Or(at, "."), ""
 }
 
-func (r *callReader) steps(name string, src []byte, steps *yaml.Node, defaults runDefaults, platform, elsewhere string, depth int) {
+// inCheckout gives the tree folder of a folder of the workspace.
+func inCheckout(at string) func(string) taskDir {
+	return func(dir string) taskDir {
+		if dir == at {
+			return taskDir{path: ".", rooted: true}
+		}
+		if below, ok := strings.CutPrefix(dir, at+"/"); ok {
+			return taskDir{path: below, rooted: true}
+		}
+		return taskDir{unknown: "checkout-elsewhere"}
+	}
+}
+
+func (r *callReader) steps(name string, src []byte, steps *yaml.Node, defaults runDefaults, platform, at, elsewhere string, depth int) {
 	if steps == nil || steps.Kind != yaml.SequenceNode || depth > maxTaskDepth {
 		return
 	}
 	for _, node := range steps.Content {
-		r.steps(name, src, r.field(node, "parallel"), defaults, platform, elsewhere, depth+1)
+		r.steps(name, src, r.field(node, "parallel"), defaults, platform, at, elsewhere, depth+1)
 		run := r.field(node, "run")
 		if run == nil || run.Kind != yaml.ScalarNode {
 			continue
@@ -348,6 +372,8 @@ func (r *callReader) steps(name string, src []byte, steps *yaml.Node, defaults r
 		}
 		if elsewhere != "" {
 			site.dir = taskDir{unknown: elsewhere}
+		} else if at != "." {
+			site.mapped = inCheckout(at)
 		}
 		r.script(site)
 	}
@@ -502,7 +528,7 @@ func (r *callReader) match(call *CommandCall, asked calledName, entry CommandFil
 			return wildcardName(declared, "*", asked.name)
 		}):
 			other = "wildcard-task"
-		case tool == ToolMake && c.Kind == MakePattern && wildcardName(c.Name, "%", asked.name):
+		case tool == ToolMake && c.Kind == MakePattern && c.Name != "%" && wildcardName(c.Name, "%", asked.name):
 			other = "pattern-target"
 		}
 	}
@@ -514,6 +540,9 @@ func (r *callReader) match(call *CommandCall, asked calledName, entry CommandFil
 		call.Reason = "ambiguous-alias"
 	case entry.Status != CommandFileRead:
 		call.Reason = "partial-list"
+		if other == "" && tool == ToolMake && r.onlyCatchAll(entry, asked.name) {
+			call.Reason = "catch-all"
+		}
 	case other != "":
 		call.Reason = other
 	case tool == ToolTask && absentName(entry.absent, asked.name):
@@ -525,6 +554,28 @@ func (r *callReader) match(call *CommandCall, asked calledName, entry CommandFil
 	default:
 		call.Status = CallMissing
 	}
+}
+
+// onlyCatchAll reports a Makefile's list where only a catch-all rule keeps name
+// open. A .PHONY glob keeps a name open when a file of that name exists.
+func (r *callReader) onlyCatchAll(entry CommandFile, name string) bool {
+	at := path.Join(path.Dir(entry.Path), name)
+	if (r.source.listed[at] || r.dirs[at]) && slices.ContainsFunc(entry.phonyGlobs, func(glob string) bool {
+		ok, err := path.Match(glob, name)
+		return ok || err != nil
+	}) {
+		return false
+	}
+	catchAll := false
+	for _, gap := range entry.Gaps {
+		switch {
+		case gap.Reason == "match-anything-rule":
+			catchAll = true
+		case gap.Reason != "variable-phony" || entry.openPhony:
+			return false
+		}
+	}
+	return catchAll
 }
 
 // absentName reports whether a file that is not in the tree could declare name.

@@ -276,6 +276,12 @@ func (w *makeWalk) targets(line makeTargets) {
 				if strings.ContainsAny(phony, "$*?") {
 					// Each expanded name is a target.
 					w.phonyGap = true
+					// A glob names only files that exist.
+					if strings.Contains(phony, "$") {
+						w.entry.openPhony = true
+					} else {
+						w.entry.phonyGlobs = append(w.entry.phonyGlobs, phony)
+					}
 					w.gap(name, number, "variable-phony")
 					continue
 				}
