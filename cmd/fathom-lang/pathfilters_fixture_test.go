@@ -235,12 +235,23 @@ func TestPathFiltersDependencyTargets(t *testing.T) {
 		root := setupPathFilterRepo(t, map[string]string{
 			"coverage.json":            pathFilterTestMap,
 			".github/workflows/ci.yml": workflow,
-			"src/app.ts":               "import 'node:fs';",
+			"src/app.ts":               "import 'left-pad';",
 		})
 		doc, code, _ := runPathFilterTest(t, context.Background(), root)
 		if code != 1 || len(doc.Results) != 1 || doc.Results[0].Verdict != "unverified" ||
 			!hasPathFilterUnknown(doc.Results[0], "external-unpinned") || !slices.Equal(doc.Results[0].Paths, []string{"src/app.ts"}) {
 			t.Fatalf("external dependency crossed into the checkout graph: exit %d, %+v", code, doc)
+		}
+	})
+	t.Run("Node built-in", func(t *testing.T) {
+		root := setupPathFilterRepo(t, map[string]string{
+			"coverage.json":            pathFilterTestMap,
+			".github/workflows/ci.yml": workflow,
+			"src/app.ts":               "import 'node:fs';",
+		})
+		doc, code, _ := runPathFilterTest(t, context.Background(), root)
+		if code != 0 || len(doc.Results) != 1 || doc.Results[0].Verdict != "covered" || !slices.Equal(doc.Results[0].Paths, []string{"src/app.ts"}) {
+			t.Fatalf("a built-in needs no file of the checkout: exit %d, %+v", code, doc)
 		}
 	})
 }
