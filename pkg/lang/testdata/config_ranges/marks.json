@@ -1,0 +1,19 @@
+[
+ {"file": ".gitlab-ci.yml", "dialect": "gitlab-ci", "marks": [["GitLabCIJob", 1, 2], ["GitLabCIJob", 4, 9], ["GitLabCIJob", 12, 14], ["GitLabCITemplate", 1, 2], ["GitLabCITemplate", 4, 9], ["GitLabCITemplate", 12, 14]]},
+ {"file": "Makefile", "dialect": "makefile", "marks": [["MakeTarget", 3, 0], ["MakeTarget", 7, 0], ["MakeTarget", 10, 0], ["MakeVariable", 1, 0]]},
+ {"file": "alertmanager.yml", "dialect": "alertmanager", "marks": [["AlertmanagerConfig", 1, 15], ["AlertmanagerInhibitRule", 14, 15], ["AlertmanagerReceiver", 9, 9], ["AlertmanagerReceiver", 10, 12], ["AlertmanagerRoute", 1, 6], ["AlertmanagerRoute", 4, 6]]},
+ {"file": "composition.yaml", "dialect": "crossplane", "marks": [["CrossplaneComposedResource", 10, 13], ["CrossplaneComposedResource", 15, 17], ["CrossplaneResource", 1, 17]]},
+ {"file": "envoy.yaml", "dialect": "envoy", "marks": [["EnvoyCluster", 7, 8], ["EnvoyCluster", 10, 11], ["EnvoyConfig", 1, 11], ["EnvoyListener", 3, 5]]},
+ {"file": "flux.yaml", "dialect": "flux", "marks": [["FluxResource", 1, 9], ["FluxResource", 11, 16]]},
+ {"file": "gatekeeper.yaml", "dialect": "gatekeeper", "marks": [["GatekeeperConstraint", 1, 15], ["GatekeeperConstraintTemplate", 1, 15], ["GatekeeperSuite", 1, 15], ["GatekeeperTarget", 11, 15]]},
+ {"file": "kyverno.yaml", "dialect": "kyverno", "marks": [["KyvernoPolicy", 1, 15], ["KyvernoPolicyException", 1, 15], ["KyvernoRule", 7, 10], ["KyvernoRule", 11, 15], ["KyvernoTest", 1, 15]]},
+ {"file": "nginx.conf", "dialect": "nginx", "marks": [["NginxConfig", 1, 10], ["NginxLocation", 7, 9], ["NginxServer", 5, 10], ["NginxUpstream", 1, 3], ["NginxUpstreamServer", 2, 2]]},
+ {"file": "openapi.yaml", "dialect": "openapi", "marks": [["OpenAPIDocument", 1, 17], ["OpenAPIOperation", 7, 12], ["OpenAPISchema", 16, 17]]},
+ {"file": "otel-collector.yaml", "dialect": "otel-collector", "marks": [["OtelConfig", 1, 15], ["OtelExporter", 8, 8], ["OtelPipeline", 12, 15], ["OtelProcessor", 6, 6], ["OtelReceiver", 2, 4]]},
+ {"file": "playbook.yml", "dialect": "ansible", "marks": [["AnsibleFile", 1, 16], ["AnsibleHandler", 15, 16], ["AnsibleInclude", 1, 1], ["AnsibleInclude", 2, 3], ["AnsibleInclude", 4, 13], ["AnsibleInclude", 5, 5], ["AnsibleInclude", 6, 9], ["AnsibleInclude", 12, 12], ["AnsibleInclude", 13, 13], ["AnsibleInclude", 14, 16], ["AnsibleInclude", 15, 15], ["AnsibleInclude", 16, 16], ["AnsibleRole", 1, 1], ["AnsibleRole", 2, 3], ["AnsibleRole", 4, 13], ["AnsibleRole", 5, 5], ["AnsibleRole", 6, 9], ["AnsibleRole", 12, 12], ["AnsibleRole", 13, 13], ["AnsibleRole", 14, 16], ["AnsibleRole", 15, 15], ["AnsibleRole", 16, 16], ["AnsibleTask", 1, 16], ["AnsibleTask", 5, 9], ["AnsibleTask", 12, 13], ["AnsibleVar", 1, 16], ["AnsibleVar", 3, 3]]},
+ {"file": "rules.yml", "dialect": "prometheus", "marks": [["PrometheusAlertingRule", 4, 8], ["PrometheusAlertingRule", 10, 11], ["PrometheusFile", 1, 11], ["PrometheusRecordingRule", 4, 8], ["PrometheusRecordingRule", 10, 11], ["PrometheusRuleGroup", 2, 11]]},
+ {"file": "template.yaml", "dialect": "cloudformation", "marks": [["CFNMetric", 6, 9], ["CFNOutput", 13, 16], ["CFNParameter", 3, 4], ["CFNResource", 6, 9], ["CFNTemplate", 1, 16], ["TelemetryIdentity", 6, 9]]},
+ {"file": "thing.proto", "dialect": "protobuf", "marks": [["ProtoEnum", 6, 8], ["ProtoMessage", 5, 11], ["ProtoMessage", 9, 9], ["ProtoMessage", 10, 10], ["ProtoRPC", 14, 14], ["ProtoRPC", 15, 17], ["ProtoService", 13, 18]]},
+ {"file": "traefik.yml", "dialect": "traefik", "marks": [["TraefikConfig", 1, 14], ["TraefikEntryPoint", 2, 3], ["TraefikRouter", 7, 9], ["TraefikService", 11, 14]]},
+ {"file": "workflow.yaml", "dialect": "argo", "marks": [["ArgoContainer", 14, 17], ["ArgoResource", 1, 17], ["ArgoStep", 10, 11], ["ArgoTemplate", 8, 11], ["ArgoTemplate", 13, 17]]}
+]

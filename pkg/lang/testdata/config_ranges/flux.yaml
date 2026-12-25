@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: one
+spec:
+  path: ./a
+  sourceRef:
+    kind: GitRepository
+    name: repo
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: repo
+spec:
+  url: https://example.com/r.git
+
+# end

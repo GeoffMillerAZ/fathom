@@ -1,0 +1,18 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Parameters:
+  Env:
+    Type: String
+Resources:
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "q-${Env}"
+      # a comment after the value
+
+Outputs:
+  QueueArn:
+    Value: !GetAtt
+      - Queue
+      - Arn
+
+# trailing comment

@@ -107,7 +107,13 @@ func (x *NginxExtractor) ExtractDoc(service, relPath string, src []byte) (DocRes
 	}
 	w := &confWalk{service: service, relPath: relPath, pkg: pkgFromPath(relPath), repairs: fixes, what: "nginx parse"}
 	root := path.Base(relPath)
-	w.node(root, kindNginxConfig, "", 1, confLastLine(src))
+	// The file symbol ends with its last token, not with the blank lines and
+	// comments after it.
+	end := 1
+	if toks, _ := confLex(src, nginxSyntax); len(toks) > 0 {
+		end = toks[len(toks)-1].line
+	}
+	w.node(root, kindNginxConfig, "", 1, end)
 	w.res.Roots = append(w.res.Roots, root)
 	n := &nginxWalk{confWalk: w, root: root, upstreams: map[string]bool{}}
 	n.collectUpstreams(tree)

@@ -1,0 +1,14 @@
+.base:
+  image: alpine
+
+build:
+  extends: .base
+  script:
+    - |
+      echo one
+      echo two
+
+# between jobs
+test:
+  script: [a,
+    b]

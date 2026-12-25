@@ -1,0 +1,8 @@
+{
+  "dialect": "protobuf",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 81167,
+    "range_eligible": 81338
+  }
+}

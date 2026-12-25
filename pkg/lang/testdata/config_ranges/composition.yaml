@@ -1,0 +1,17 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: c
+spec:
+  compositeTypeRef:
+    apiVersion: example.org/v1
+    kind: XThing
+  resources:
+    - name: bucket
+      base:
+        apiVersion: s3.example.org/v1
+        kind: Bucket
+
+    - name: queue
+      base: {apiVersion: sqs.example.org/v1,
+             kind: Queue}

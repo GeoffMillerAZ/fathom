@@ -1,0 +1,8 @@
+{
+  "dialect": "makefile",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 3877,
+    "range_eligible": 5289
+  }
+}

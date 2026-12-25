@@ -1,0 +1,16 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: p
+spec:
+  rules:
+    - name: first
+      match:
+        resources:
+          kinds: [Pod]
+    - name: second
+      match:
+        resources:
+          kinds:
+            - Pod
+# end

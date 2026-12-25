@@ -144,6 +144,9 @@
     }
   ],
   "evidence": [
+    {"dialects": ["cloudformation"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "15192 symbols of 4 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-cloudformation.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
+    {"dialects": ["makefile"], "name": "span", "state": "partial", "reason": "3877 of 5289 symbols start where GNU make places them: make names starts only, names no place for 902 symbols, another line for 321 and timed out on 189.", "scope": "5289 symbols of 33 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-makefile.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
+    {"dialects": ["protobuf"], "name": "span", "state": "partial", "reason": "81167 of 81338 symbols start where protoc places them: 171 symbols sit in 20 files protoc does not compile. All 81167 ends that could be graded agree.", "scope": "81338 symbols of 20 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-protobuf.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
     {
       "dialects": ["cue"],
       "name": "deps",

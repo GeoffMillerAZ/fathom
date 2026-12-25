@@ -387,10 +387,13 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 			t.Errorf("%s/docspan: state %q", id, f.State)
 		}
 	}
-	for _, id := range strings.Fields("cloudformation gitlab-ci ansible") {
+	for _, id := range strings.Fields("gitlab-ci ansible") {
 		if f := cell(id, "span"); f.State != "unmeasured" {
 			t.Errorf("%s/span: state %q", id, f.State)
 		}
+	}
+	if f := cell("cloudformation", "span"); f.State != "proven" {
+		t.Errorf("cloudformation/span: state %q", f.State)
 	}
 	for _, id := range strings.Fields("helm terraform taskfile justfile protobuf") {
 		if f := cell(id, "docspan"); f.State == "not-applicable" {

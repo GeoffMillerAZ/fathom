@@ -1,0 +1,12 @@
+static_resources:
+  listeners:
+    - name: l
+      address:
+        socket_address: {address: 0.0.0.0, port_value: 80}
+  clusters:
+    - name: one
+      connect_timeout: 1s
+
+    - name: two
+      connect_timeout: 1s
+# end

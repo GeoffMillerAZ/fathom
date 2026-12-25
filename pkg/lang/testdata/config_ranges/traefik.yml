@@ -1,0 +1,15 @@
+entryPoints:
+  web:
+    address: ":80"
+
+http:
+  routers:
+    r:
+      rule: Host(`a.example.com`)
+      service: s
+  services:
+    s:
+      loadBalancer:
+        servers:
+          - url: http://example.com
+# end

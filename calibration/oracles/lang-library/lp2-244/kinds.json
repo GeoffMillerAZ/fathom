@@ -1,0 +1,321 @@
+{
+ "alertmanager": {
+  "AlertmanagerConfig": [
+   "$"
+  ],
+  "AlertmanagerInhibitRule": [
+   "$.inhibit_rules[*]"
+  ],
+  "AlertmanagerReceiver": [
+   "$.receivers[*]"
+  ],
+  "AlertmanagerRoute": [
+   "$.route",
+   "$.route..routes[*]"
+  ],
+  "AlertmanagerTemplate": [
+   "$.templates[*]"
+  ],
+  "AlertmanagerTimeInterval": [
+   "$.time_intervals[*]",
+   "$.mute_time_intervals[*]"
+  ]
+ },
+ "ansible": {
+  "AnsibleFile": [
+   "$"
+  ],
+  "AnsibleGroup": [
+   "$..children.*"
+  ],
+  "AnsibleHandler": [
+   "$[*].handlers[*]"
+  ],
+  "AnsibleHost": [
+   "$..hosts.*"
+  ],
+  "AnsibleInclude": [
+   "$[*].*",
+   "$[*].tasks[*].*",
+   "$[*].pre_tasks[*].*",
+   "$[*].post_tasks[*].*",
+   "$..block[*].*",
+   "$..rescue[*].*",
+   "$..always[*].*",
+   "$[*].handlers[*].*"
+  ],
+  "AnsibleRole": [
+   "$[*].roles[*]",
+   "$.dependencies[*]",
+   "$[*].*",
+   "$[*].tasks[*].*",
+   "$[*].pre_tasks[*].*",
+   "$[*].post_tasks[*].*",
+   "$..block[*].*",
+   "$..rescue[*].*",
+   "$..always[*].*",
+   "$[*].handlers[*].*"
+  ],
+  "AnsibleTask": [
+   "$[*]",
+   "$[*].tasks[*]",
+   "$[*].pre_tasks[*]",
+   "$[*].post_tasks[*]",
+   "$..block[*]",
+   "$..rescue[*]",
+   "$..always[*]"
+  ],
+  "AnsibleVar": [
+   "$.*",
+   "$[*].vars.*"
+  ]
+ },
+ "argo": {
+  "ArgoContainer": [
+   "$..container",
+   "$..script",
+   "$..containers[*]",
+   "$..sidecars[*]",
+   "$..initContainers[*]"
+  ],
+  "ArgoResource": [
+   "$"
+  ],
+  "ArgoStep": [
+   "$..steps[*][*]"
+  ],
+  "ArgoTask": [
+   "$..dag.tasks[*]"
+  ],
+  "ArgoTemplate": [
+   "$..templates[*]"
+  ]
+ },
+ "cloudformation": {
+  "CFNCondition": [
+   "$.Conditions.*"
+  ],
+  "CFNMapping": [
+   "$.Mappings.*"
+  ],
+  "CFNMetric": [
+   "$.Resources.*"
+  ],
+  "CFNOutput": [
+   "$.Outputs.*"
+  ],
+  "CFNParameter": [
+   "$.Parameters.*"
+  ],
+  "CFNResource": [
+   "$.Resources.*"
+  ],
+  "CFNTemplate": [
+   "$"
+  ],
+  "TelemetryIdentity": [
+   "$.Resources.*"
+  ]
+ },
+ "crossplane": {
+  "CrossplaneClaimKind": [
+   "$.spec.claimNames"
+  ],
+  "CrossplaneComposedResource": [
+   "$.spec.resources[*]",
+   "$.spec.pipeline[*].input.resources[*]"
+  ],
+  "CrossplaneCompositeKind": [
+   "$.spec.names"
+  ],
+  "CrossplaneResource": [
+   "$"
+  ],
+  "CrossplaneStep": [
+   "$.spec.pipeline[*]"
+  ],
+  "CrossplaneVersion": [
+   "$.spec.versions[*]"
+  ]
+ },
+ "envoy": {
+  "EnvoyCluster": [
+   "$.static_resources.clusters[*]",
+   "$.resources[*]"
+  ],
+  "EnvoyConfig": [
+   "$"
+  ],
+  "EnvoyListener": [
+   "$.static_resources.listeners[*]",
+   "$.resources[*]"
+  ],
+  "EnvoyRoute": [
+   "$..routes[*]"
+  ],
+  "EnvoyRouteConfiguration": [
+   "$..route_config",
+   "$.resources[*]"
+  ],
+  "EnvoyVirtualHost": [
+   "$..virtual_hosts[*]"
+  ]
+ },
+ "flux": {
+  "FluxResource": [
+   "$"
+  ]
+ },
+ "gatekeeper": {
+  "GatekeeperConstraint": [
+   "$"
+  ],
+  "GatekeeperConstraintTemplate": [
+   "$"
+  ],
+  "GatekeeperSuite": [
+   "$"
+  ],
+  "GatekeeperTarget": [
+   "$.spec.targets[*]"
+  ]
+ },
+ "gitlab-ci": {
+  "GitLabCIJob": [
+   "$.*"
+  ],
+  "GitLabCITemplate": [
+   "$.*"
+  ]
+ },
+ "kyverno": {
+  "KyvernoPolicy": [
+   "$"
+  ],
+  "KyvernoPolicyException": [
+   "$"
+  ],
+  "KyvernoRule": [
+   "$.spec.rules[*]"
+  ],
+  "KyvernoTest": [
+   "$"
+  ]
+ },
+ "openapi": {
+  "OpenAPIDocument": [
+   "$"
+  ],
+  "OpenAPIHeader": [
+   "$.components.headers.*"
+  ],
+  "OpenAPIOperation": [
+   "$.paths.*.*",
+   "$.webhooks.*.*"
+  ],
+  "OpenAPIParameter": [
+   "$.components.parameters.*",
+   "$.parameters.*"
+  ],
+  "OpenAPIRequestBody": [
+   "$.components.requestBodies.*"
+  ],
+  "OpenAPIResponse": [
+   "$.components.responses.*",
+   "$.responses.*"
+  ],
+  "OpenAPISchema": [
+   "$.components.schemas.*",
+   "$.definitions.*"
+  ],
+  "OpenAPISecurityScheme": [
+   "$.components.securitySchemes.*",
+   "$.securityDefinitions.*"
+  ]
+ },
+ "otel-collector": {
+  "OtelConfig": [
+   "$"
+  ],
+  "OtelConnector": [
+   "$.connectors.*"
+  ],
+  "OtelDerivedMetric": [
+   "$.connectors.*"
+  ],
+  "OtelExporter": [
+   "$.exporters.*"
+  ],
+  "OtelExtension": [
+   "$.extensions.*"
+  ],
+  "OtelPipeline": [
+   "$.service.pipelines.*"
+  ],
+  "OtelProcessor": [
+   "$.processors.*"
+  ],
+  "OtelReceiver": [
+   "$.receivers.*"
+  ],
+  "TelemetryIdentity": [
+   "$.processors.*.attributes[*]",
+   "$.processors.*.actions[*]"
+  ]
+ },
+ "prometheus": {
+  "PrometheusAlertingRule": [
+   "$.groups[*].rules[*]"
+  ],
+  "PrometheusFile": [
+   "$"
+  ],
+  "PrometheusRecordingRule": [
+   "$.groups[*].rules[*]"
+  ],
+  "PrometheusRuleGroup": [
+   "$.groups[*]"
+  ],
+  "PrometheusScrapeJob": [
+   "$.scrape_configs[*]"
+  ],
+  "PromtoolTest": [
+   "$.tests[*]"
+  ],
+  "TelemetryIdentity": [
+   "$.scrape_configs[*]"
+  ]
+ },
+ "traefik": {
+  "TraefikConfig": [
+   "$"
+  ],
+  "TraefikEntryPoint": [
+   "$.entryPoints.*"
+  ],
+  "TraefikMiddleware": [
+   "$.http.middlewares.*"
+  ],
+  "TraefikRouter": [
+   "$.http.routers.*"
+  ],
+  "TraefikService": [
+   "$.http.services.*"
+  ],
+  "TraefikTCPMiddleware": [
+   "$.tcp.middlewares.*"
+  ],
+  "TraefikTCPRouter": [
+   "$.tcp.routers.*"
+  ],
+  "TraefikTCPService": [
+   "$.tcp.services.*"
+  ],
+  "TraefikUDPRouter": [
+   "$.udp.routers.*"
+  ],
+  "TraefikUDPService": [
+   "$.udp.services.*"
+  ]
+ }
+}

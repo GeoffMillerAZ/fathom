@@ -1,0 +1,15 @@
+route:
+  receiver: a
+  routes:
+    - receiver: b
+      matchers:
+        - severity="page"
+
+receivers:
+  - name: a
+  - name: b
+    webhook_configs:
+      - url: http://example.com
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    equal: [alertname]

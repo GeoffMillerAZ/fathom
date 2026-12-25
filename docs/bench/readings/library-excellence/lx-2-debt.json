@@ -42,11 +42,6 @@
   },
   {
     "dialect": "cloudformation",
-    "capability": "span",
-    "row": "LX-28"
-  },
-  {
-    "dialect": "cloudformation",
     "capability": "unit",
     "row": "LX-41"
   },

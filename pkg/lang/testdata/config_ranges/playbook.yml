@@ -1,0 +1,16 @@
+- hosts: web
+  vars:
+    port: 80
+  tasks:
+    - name: one
+      debug:
+        msg: >
+          folded
+          text
+
+    # comment
+    - name: two
+      include_tasks: other.yml
+  handlers:
+    - name: restart
+      service: {name: x, state: restarted}

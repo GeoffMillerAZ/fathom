@@ -1,0 +1,12 @@
+groups:
+  - name: g
+    rules:
+      - alert: Down
+        expr: |
+          up == 0
+          and on() vector(1)
+        for: 5m
+
+      - record: job:up:sum
+        expr: sum by (job) (up)
+# end

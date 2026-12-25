@@ -1,0 +1,18 @@
+syntax = "proto3";
+package p;
+
+// A thing.
+message Thing {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+  }
+  message Inner { string a = 1; }
+  Kind kind = 1;
+}
+
+service Things {
+  rpc Get(Thing) returns (Thing);
+  rpc Put(Thing)
+      returns (Thing) {
+  }
+}
