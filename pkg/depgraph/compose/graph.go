@@ -124,6 +124,8 @@ type Tree struct {
 	FilesRead        int
 	// goTaggedMembers is nil without AnyGoBuild.
 	goTaggedMembers map[string]bool
+	// implied lists the Compose dependencies no depends_on entry writes.
+	implied map[string][]impliedDep
 }
 
 type graphNodeInfo struct {
@@ -133,6 +135,9 @@ type graphNodeInfo struct {
 // Graph accumulates a Digraph and the facts the engine does not carry:
 // node descriptions, arc details and stop reasons.
 type Graph struct {
+	// results and implied are the order reading OrderClosure asks again.
+	results []view.FileResult
+	implied map[string][]impliedDep
 	// skippedFolders are the folders the tree read did not walk.
 	skippedFolders map[string]bool
 	g              depgraph.Digraph
@@ -717,6 +722,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 	}
 	if kinds.Order {
 		b.addOrder(tree.Results)
+		b.results, b.implied = tree.Results, tree.implied
 		for _, fr := range tree.Results {
 			keys := map[string]int{}
 			for _, s := range fr.Result.Symbols {
@@ -1056,6 +1062,9 @@ func ReadTree(ctx context.Context, repo *os.Root, opts ReadOptions) (Tree, error
 	if kinds.readsSources() {
 		results, skipped, filesRead := opts.Sources(ctx, paths, invSkipped)
 		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead
+		if kinds.Order {
+			tree.implied = readImplied(fsys, results)
+		}
 	}
 	if kinds.BuildContext {
 		if opts.Reader == nil {

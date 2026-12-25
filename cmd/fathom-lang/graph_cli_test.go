@@ -194,17 +194,8 @@ func TestClosureOrderEdges(t *testing.T) {
 	if !slices.Contains(d.nodeIDs(), "s:.github/workflows/ci.yml#ci.build") {
 		t.Errorf("needs edge not followed: %v", d.nodeIDs())
 	}
-	if d.Complete {
-		t.Error("order edges are unmeasured in the capability matrix: the closure must say so")
-	}
-	var codes []string
-	for _, s := range d.Stoppers {
-		for _, st := range s.Stops {
-			codes = append(codes, st.Code)
-		}
-	}
-	if !slices.Contains(codes, "capability-unmeasured") {
-		t.Errorf("stop codes %v", codes)
+	if !d.Complete || len(d.Stoppers) != 0 {
+		t.Errorf("needs is a proven order name: %+v", d.Stoppers)
 	}
 }
 

@@ -283,7 +283,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	}
 	tree.StopSeeds(b, seeds)
 	opts := depgraph.WalkOptions{Reverse: *reverse, Depth: *depth}
-	reach, err := depgraph.Closure(b.Digraph(), seeds, opts)
+	reach, err := b.OrderClosure(seeds, opts)
 	if err != nil {
 		return err
 	}

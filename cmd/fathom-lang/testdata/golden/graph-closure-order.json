@@ -36,35 +36,10 @@
       "line": 10
     }
   ],
-  "complete": false,
-  "tree_complete": false,
+  "complete": true,
+  "tree_complete": true,
   "depth_cut": false,
-  "stoppers": [
-    {
-      "id": "s:.github/workflows/ci.yml#ci.build",
-      "class": "may",
-      "stops": [
-        {
-          "code": "capability-unmeasured",
-          "line": 0,
-          "reason": "unresolved fact is unmeasured for github-actions",
-          "inward": true
-        }
-      ]
-    },
-    {
-      "id": "s:.github/workflows/ci.yml#ci.test",
-      "class": "may",
-      "stops": [
-        {
-          "code": "capability-unmeasured",
-          "line": 0,
-          "reason": "unresolved fact is unmeasured for github-actions",
-          "inward": true
-        }
-      ]
-    }
-  ],
+  "stoppers": [],
   "trusted": [],
   "files_read": 10,
   "skipped": [],

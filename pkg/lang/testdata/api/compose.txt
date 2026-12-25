@@ -374,6 +374,13 @@ func (b *Graph) Digraph() depgraph.Digraph
 func (b *Graph) Node(id string, depth int) NodeOut
     Node describes one node at a depth.
 
+func (b *Graph) OrderClosure(seeds []string, o depgraph.WalkOptions) (depgraph.Reach, error)
+    OrderClosure is depgraph.Closure of the graph. When the graph holds
+    order edges alone and every seed is in a file of a proven dialect,
+    the capability stops of those dialects are dropped, a stop counts only where
+    orderStopApplies, and what the readers could not see in a seed's file or a
+    joined file is a stopper. Provisional.
+
 func (b *Graph) Seed(arg string) (string, error)
     Seed parses PATH[#KEY] into a node ID. It does not change the graph.
     A symbol of a file that was read is already a node (BuildGraph declared it,
