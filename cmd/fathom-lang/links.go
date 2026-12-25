@@ -12,6 +12,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
@@ -92,6 +93,7 @@ var linksDeadline = lang.DefaultTreeBounds().Deadline
 func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("links", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
+	jobs := treeJobsFlag(flags)
 	root := flags.String("root", ".", "repository root")
 	family := flags.String("family", "", "only emit links of one implemented family (provisional)")
 	broken := flags.Bool("broken", false, "list only missing references; exit 1 when one is listed, 3 when a file was not read (provisional)")
@@ -102,7 +104,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx = jobs(bounds(ctx))
 	if flags.NArg() != 0 {
 		return usageError{errors.New("links takes no PATH")}
 	}
@@ -330,16 +332,44 @@ func readTreeFilesWith(ctx context.Context, load loadFile, paths []string, skipp
 	if len(paths) == 0 {
 		return nil, skipped, 0
 	}
-	filesRead := 0
-	skippedPaths := skipped
-	sup := newTreeSupervisor(memory, paths)
-	defer sup.kill()
-	results := make([]view.FileResult, 0, len(paths))
+	jobs := min(treeJobs(ctx), len(paths))
+	children := parallelTreeRead(ctx, jobs, memory)
+	defer children.close()
+	ask := func(request, name string) (entry[*linkChildResult], error) {
+		return children.read(paths, request, name)
+	}
+	results := make([]view.FileResult, len(paths))
+	reasons := make([]string, len(paths))
+	read := make([]bool, len(paths))
+	store := func(i int, result *lang.Result, src []byte, reason string) {
+		file := view.FileResult{Path: paths[i], Src: src}
+		if result == nil {
+			file.Err = reason
+		} else {
+			file.Result, read[i] = *result, true
+		}
+		results[i], reasons[i] = file, reason
+	}
+	type job struct {
+		index   int
+		src     []byte
+		request string
+	}
+	// The workers and the queue hold at most 2*jobs loaded sources.
+	queue := make(chan job, jobs-1)
+	var workers sync.WaitGroup
+	for range jobs {
+		workers.Go(func() {
+			for j := range queue {
+				result, src, reason := parseLoaded(ctx, ask, paths[j.index], j.src, j.request)
+				store(j.index, result, src, reason)
+			}
+		})
+	}
+	// Files are admitted here, in path order, so a limit cuts at the same file whatever jobs is.
 	budget := linkByteBudget{remaining: limits.bytes, perFile: limits.fileBytes}
 	for i, name := range paths {
-		var result *lang.Result
 		var reason string
-		file := view.FileResult{Path: name}
 		switch {
 		case ctx.Err() != nil:
 			reason = treeContextReason(ctx)
@@ -348,18 +378,26 @@ func readTreeFilesWith(ctx context.Context, load loadFile, paths []string, skipp
 		case budget.remaining == 0:
 			reason = "byte-limit"
 		default:
-			result, file.Src, reason = readLoadedResult(ctx, load, name, &budget, &sup)
+			var src []byte
+			var request string
+			if src, request, reason = loadRequest(ctx, load, name, &budget); reason == "" {
+				queue <- job{i, src, request}
+				continue
+			}
 		}
-		if result == nil {
-			file.Err = reason
-		} else {
-			file.Result = *result
+		store(i, nil, nil, reason)
+	}
+	close(queue)
+	workers.Wait()
+	filesRead := 0
+	skippedPaths := skipped
+	for i, name := range paths {
+		if read[i] {
 			filesRead++
 		}
-		if reason != "" {
-			skippedPaths = append(skippedPaths, linkSkip{Path: name, Reason: reason})
+		if reasons[i] != "" {
+			skippedPaths = append(skippedPaths, linkSkip{Path: name, Reason: reasons[i]})
 		}
-		results = append(results, file)
 	}
 	for _, skip := range skipped {
 		results = append(results, view.FileResult{Path: skip.Path, Err: skip.Reason})
@@ -377,23 +415,39 @@ func readLinkResult(ctx context.Context, repo *os.Root, name string, budget *lin
 }
 
 func readLoadedResult(ctx context.Context, load loadFile, name string, budget *linkByteBudget, sup *supervisor[*linkChildResult]) (*lang.Result, []byte, string) {
+	src, request, reason := loadRequest(ctx, load, name, budget)
+	if reason != "" {
+		return nil, nil, reason
+	}
+	ask := func(request, name string) (entry[*linkChildResult], error) { return sup.readInput(ctx, request, name) }
+	return parseLoaded(ctx, ask, name, src, request)
+}
+
+// loadRequest loads one file and makes the child's request for it, or says why it cannot.
+func loadRequest(ctx context.Context, load loadFile, name string, budget *linkByteBudget) ([]byte, string, string) {
 	src, err := load(budget, name)
 	switch {
 	case ctx.Err() != nil:
-		return nil, nil, treeContextReason(ctx)
+		return nil, "", treeContextReason(ctx)
 	case errors.Is(err, errLinksByteLimit):
-		return nil, nil, "byte-limit"
+		return nil, "", "byte-limit"
 	case errors.Is(err, errPathFilterSize):
-		return nil, nil, "file-byte-limit"
+		return nil, "", "file-byte-limit"
 	case err != nil:
-		return nil, nil, "unreadable"
+		return nil, "", "unreadable"
 	}
 	src = view.WithoutByteOrderMark(name, src)
 	request, err := json.Marshal(linkSource{Path: name, Src: src})
 	if err != nil {
-		return nil, nil, "unreadable"
+		return nil, "", "unreadable"
 	}
-	entry, err := sup.readInput(ctx, string(request), name)
+	return src, string(request), ""
+}
+
+// parseLoaded has a child read one loaded file.
+func parseLoaded(ctx context.Context, ask func(request, name string) (entry[*linkChildResult], error),
+	name string, src []byte, request string) (*lang.Result, []byte, string) {
+	entry, err := ask(request, name)
 	if err != nil && ctx.Err() != nil {
 		return nil, nil, treeContextReason(ctx)
 	}

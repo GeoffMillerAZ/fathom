@@ -33,6 +33,7 @@ func treeSkipDisplay(skipped []linkSkip) []treeSkipWire { return view.TreeSkipDi
 func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("find", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
+	jobs := treeJobsFlag(flags)
 	root := flags.String("root", ".", "directory to read")
 	kind := flags.String("kind", "", "only symbols with this canonical kind")
 	dialect := flags.String("dialect", "", "only results from this dialect")
@@ -40,7 +41,7 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx = jobs(bounds(ctx))
 	if flags.NArg() != 1 || flags.Arg(0) == "" {
 		return usageError{errors.New("find needs one nonempty name pattern")}
 	}
@@ -68,8 +69,17 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	if tree == nil {
 		tree = repo.FS()
 	}
+	memory, err := parseSize(defaultMaxMemory)
+	if err != nil {
+		return err
+	}
+	ctx, stop := supervisedInterrupt(ctx)
+	defer stop()
+	children := parallelTreeRead(ctx, treeJobs(ctx), memory)
+	defer children.close()
+	// ReadTree admits the files in path order and keeps at most as many waiting as it has workers.
 	report := view.ReadTree(ctx, tree, view.TreeOptions{
-		Workers: 1, MaxEntries: limits.entries, MaxFiles: limits.files,
+		Workers: treeJobs(ctx), Read: children.extract, MaxEntries: limits.entries, MaxFiles: limits.files,
 		MaxBytes: limits.bytes, MaxFileBytes: limits.fileBytes, Timeout: limits.timeout(),
 	})
 	found := view.Find(report, view.FindOptions{Pattern: pattern, Kind: *kind, Dialect: *dialect, Max: *max})

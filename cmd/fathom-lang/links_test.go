@@ -173,7 +173,7 @@ func TestLinksDeadlineDisclosesStalledParser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	var out, stderr bytes.Buffer
-	code := run(ctx, []string{"links", "-root", root}, strings.NewReader(""), &out, &stderr)
+	code := run(ctx, []string{"links", "-root", root, "-jobs", "1"}, strings.NewReader(""), &out, &stderr)
 	var report linksReport
 	if err := json.Unmarshal(out.Bytes(), &report); err != nil || code != 1 || report.FilesRead != 1 ||
 		len(report.Skipped) != 2 || report.Skipped[0].linkSkip != (linkSkip{Path: "fault-hang.txt", Reason: "time-limit"}) ||

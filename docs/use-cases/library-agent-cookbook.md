@@ -282,6 +282,8 @@ fathom-lang find -kind function -dialect go -max 10 A
 
 Check the last row for skipped paths and truncation. With `-dialect go`, as here, that row never holds `unfit`, because the list names only files the `-dialect` filter admits. Without the filter, or with `-dialect typescript` or `-dialect javascript`, `unfit` lists each TypeScript, TSX or JavaScript file the search read whose grammar could not fit part of it (reason `unfit-syntax`). Its matches are printed, but the reader may have missed declarations in it, so a name not found there is not shown absent, and the run exits 1.
 
+`find` and `links` parse in several child processes, the smaller of 4 and the cores. `-jobs N` sets the number, from 1 to 16, and the output does not depend on it. Each child keeps its own memory limit. A file that ends its child is the only one lost, and it reads `unreadable`.
+
 ## Which files depend on this file, and which could not be decided
 
 `deps -rows` (provisional) prints the direct dependencies of [recipe `deps`](#4-what-a-file-depends-on-and-what-is-unknown) as JSON Lines, one `file` row per file with `complete`, `measured` and `trusted`, one `edge` row per edge and one `unknown` row per unknown, so a cross-file question is one SQL join.

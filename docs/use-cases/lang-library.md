@@ -86,13 +86,13 @@ fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process]
 fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
                     [-max-memory SIZE] [-in-process] PATH...
-fathom-lang links [-root DIR] [-family ID]
+fathom-lang links [-root DIR] [-jobs N] [-family ID]
 fathom-lang inventory [-root DIR]
 fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
 fathom-lang facts [-root DIR] [-values]
 fathom-lang sbom [-root DIR]
 fathom-lang treedelta [-symbols] [-facts] [-graph] OLD NEW
-fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 fathom-lang closure [-root DIR] [-reverse] [-depth N] [-kinds deps,links,order] [-deps-kinds LIST] [-go-config GOOS/GOARCH/cgo0|cgo1]
                     [-trust-unmeasured ID] [-format json|dot] [-max-memory SIZE] [-any-build] PATH[#KEY]...
 fathom-lang closure -root NAME=DIR [-root NAME=DIR]... [flags] NAME:PATH[#KEY]...

@@ -11,10 +11,10 @@
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
-//	fathom-lang links [-root DIR] [-family ID] [-broken [-base OLD] [-sarif]]
+//	fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]]
 //	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
-//	fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+//	fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
 //	fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE] (provisional)
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
@@ -106,14 +106,14 @@ const usage = `usage:
                       [-max-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-family ID] [-broken [-base OLD] [-sarif]]
+  fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]]
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR] [-statement] [-crypto]
   fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
   fathom-lang annotate [-root DIR]
-  fathom-lang find [-root DIR] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+  fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
@@ -345,6 +345,9 @@ retain the input and carry an error. Any unresolved record results in a diagnost
 fathom-lang find (provisional) emits name matches in JSON Lines, followed by one summary with read and
 skip counts, skipped paths and whether -max limited the output. A name is matched exactly or as a prefix,
 unless it contains shell glob syntax. Quote glob patterns to pass them to find. The default -max is 1000.
+find, links and the other commands that read a whole tree parse in several child processes, the smaller of 4 and the
+cores by default. find and links take -jobs N, from 1 to 16. The output does not depend on it. Each child keeps its
+own memory limit. serve answers one request at a time, so it runs at most one request's children at once.
 fathom-lang closure, cycles and paths (provisional) answer graph questions over the whole tree. closure walks from
 PATH or PATH#KEY (a symbol) along dependency arcs, or with -reverse to what depends on it, and prints the reached
 set as JSON (or Graphviz DOT with -format dot). Its set is a lower bound unless "complete" is true: every stopper is
