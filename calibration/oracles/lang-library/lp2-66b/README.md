@@ -2,6 +2,9 @@
 
 `pins.json` names the subjects. It was written before any run. None of them is
 graded by LP2-66a.
+A subject with `"round": 2` is of the second reading. It adds TypeScript
+subjects only, pinned before its runs. Every step reads the latest round, and
+`report` keeps the stored results of the earlier one.
 
 Run from this folder, with `node`, `npm` and `jq` present:
 

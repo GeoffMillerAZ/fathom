@@ -239,5 +239,117 @@
   },
   "counts": {},
   "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "es-toolkit",
+  "gate": {
+   "diagnostics": 77,
+   "codes": [
+    "TS2304",
+    "TS2339",
+    "TS2552",
+    "TS2578",
+    "TS2591",
+    "TS7006"
+   ]
+  },
+  "targets": {
+   "typescript": 1571
+  },
+  "complete": {
+   "typescript": 1455
+  },
+  "completeWithSource": {
+   "typescript": 1136
+  },
+  "stoppers": {
+   "typescript parse-error": 68,
+   "typescript unsupported-construct": 115
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "valibot",
+  "gate": {
+   "diagnostics": 26,
+   "codes": [
+    "TS2554"
+   ]
+  },
+  "targets": {
+   "typescript": 1124
+  },
+  "complete": {
+   "typescript": 1124
+  },
+  "completeWithSource": {
+   "typescript": 1105
+  },
+  "stoppers": {},
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "remeda",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "typescript": 591
+  },
+  "complete": {
+   "typescript": 548
+  },
+  "completeWithSource": {
+   "typescript": 491
+  },
+  "stoppers": {
+   "typescript parse-error": 3,
+   "typescript unsupported-construct": 42
+  },
+  "counts": {
+   "typescript": {
+    "built": 50,
+    "withSource": 40,
+    "sameFiles": 50,
+    "sameDiagnostics": 50,
+    "detected": 40,
+    "errors": 0
+   }
+  },
+  "digest": "0706cbe2d7283cddd1ca44559b8d75fb50f1fe97ce958f56886593f6b6343324"
+ },
+ {
+  "subject": "typebox",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "typescript": 1277
+  },
+  "complete": {
+   "typescript": 363
+  },
+  "completeWithSource": {
+   "typescript": 321
+  },
+  "stoppers": {
+   "typescript parse-error": 912,
+   "typescript unsupported-construct": 5
+  },
+  "counts": {
+   "typescript": {
+    "built": 50,
+    "withSource": 40,
+    "sameFiles": 50,
+    "sameDiagnostics": 50,
+    "detected": 40,
+    "errors": 0
+   }
+  },
+  "digest": "5d6f7fc3d5c1881d23526319e27479211bb37736123fd7517739c49e244c7bb4"
  }
 ]

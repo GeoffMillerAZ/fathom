@@ -101,6 +101,56 @@
     "src/"
    ],
    "project": "tsconfig.json"
+  },
+  {
+   "name": "es-toolkit",
+   "url": "https://github.com/toss/es-toolkit.git",
+   "commit": "e37c4e76296699ac43204c732acedf4cd23ad1ba",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "src/"
+   ],
+   "project": "tsconfig.json",
+   "round": 2
+  },
+  {
+   "name": "valibot",
+   "url": "https://github.com/open-circle/valibot.git",
+   "commit": "80bf019bae6d60ddf3325678ea5278cfc3fe002c",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "library/src/"
+   ],
+   "project": "library/tsconfig.json",
+   "round": 2
+  },
+  {
+   "name": "remeda",
+   "url": "https://github.com/remeda/remeda.git",
+   "commit": "800d4e823054b7ee999bc8b7c061f65b6be5805a",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "packages/remeda/src/",
+    "packages/remeda/test/"
+   ],
+   "project": "packages/remeda/tsconfig.json",
+   "round": 2
+  },
+  {
+   "name": "typebox",
+   "url": "https://github.com/sinclairzx81/typebox.git",
+   "commit": "4efe25552d37d4b807438e7c526f6ecd1b4ed9b3",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "src/",
+    "test/"
+   ],
+   "project": "tsconfig.json",
+   "round": 2
   }
  ]
 }

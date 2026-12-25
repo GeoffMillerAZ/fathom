@@ -13,7 +13,7 @@ mkdir -p "$work/tools"
 (cd "$work/tools" && npm install --ignore-scripts --no-audit --no-fund pnpm@12 @yarnpkg/cli-dist@4.19.0 >/dev/null)
 (cd "$work/ts" && npm pack -q typescript@6.0.3 >/dev/null && tar xzf typescript-6.0.3.tgz)
 
-jq -r '.subjects[] | "\(.name) \(.url) \(.commit)"' "$here/pins.json" | while read -r name url commit; do
+jq -r '([.subjects[].round // 0] | max) as $r | .subjects[] | select((.round // 0) == $r) | "\(.name) \(.url) \(.commit)"' "$here/pins.json" | while read -r name url commit; do
 	for dir in "$work/subjects/$name" "$work/installed/$name"; do
 		[ -d "$dir/.git" ] || git init -q "$dir"
 		git -C "$dir" rev-parse -q --verify "$commit^{commit}" >/dev/null || git -C "$dir" fetch -q --depth=1 "$url" "$commit"

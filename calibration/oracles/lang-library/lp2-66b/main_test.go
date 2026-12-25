@@ -73,6 +73,22 @@ func TestGradeIsolatedBuild(t *testing.T) {
 			t.Errorf("sample depends on the input order: %q %q", a, b)
 		}
 	})
+	t.Run("rounds", func(t *testing.T) {
+		p := pins{Subjects: []subject{{Name: "a"}, {Name: "b", Round: 2}}}
+		if got := current(p); len(got) != 1 || got[0].Name != "b" {
+			t.Errorf("current round %+v", got)
+		}
+		if got := current(pins{Subjects: p.Subjects[:1]}); len(got) != 1 {
+			t.Errorf("first round %+v", got)
+		}
+		kept, err := earlier(p, []result{{Subject: "a", Digest: "x"}, {Subject: "b"}})
+		if err != nil || len(kept) != 1 || kept[0].Digest != "x" {
+			t.Errorf("earlier %+v %v", kept, err)
+		}
+		if _, err := earlier(p, nil); err == nil {
+			t.Error("a missing earlier result passed")
+		}
+	})
 	t.Run("bar", func(t *testing.T) {
 		pass := func() []result {
 			one := func() *tally {

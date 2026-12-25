@@ -49,6 +49,36 @@ type subject struct {
 	Language string   `json:"language"`
 	Prefixes []string `json:"prefixes"`
 	Project  string   `json:"project"`
+	// Round is zero for the first reading. Only the latest round is run.
+	Round int `json:"round,omitempty"`
+}
+
+func latest(p pins) int {
+	round := 0
+	for _, s := range p.Subjects {
+		round = max(round, s.Round)
+	}
+	return round
+}
+
+func current(p pins) []subject {
+	return slices.DeleteFunc(slices.Clone(p.Subjects), func(s subject) bool { return s.Round != latest(p) })
+}
+
+// earlier is the stored results of the rounds before the latest, in pin order.
+func earlier(p pins, stored []result) ([]result, error) {
+	out := []result{}
+	for _, s := range p.Subjects {
+		if s.Round == latest(p) {
+			continue
+		}
+		i := slices.IndexFunc(stored, func(r result) bool { return r.Subject == s.Name })
+		if i < 0 {
+			return nil, fmt.Errorf("%s: no stored result of its round", s.Name)
+		}
+		out = append(out, stored[i])
+	}
+	return out, nil
 }
 
 type set struct {
@@ -604,7 +634,7 @@ func run(ctx context.Context, phase, work string) error {
 	}
 	switch phase {
 	case "sets":
-		for _, s := range p.Subjects {
+		for _, s := range current(p) {
 			got, err := needed(ctx, filepath.Join(work, "subjects", s.Name), s)
 			if err != nil {
 				return fmt.Errorf("%s: %w", s.Name, err)
@@ -620,7 +650,7 @@ func run(ctx context.Context, phase, work string) error {
 		if err != nil {
 			return err
 		}
-		for _, s := range p.Subjects {
+		for _, s := range current(p) {
 			n, codes, err := compiles(ctx, c, filepath.Join(work, "installed", s.Name), s)
 			if err != nil {
 				return fmt.Errorf("%s: %w", s.Name, err)
@@ -680,7 +710,7 @@ func grade(ctx context.Context, work string, p pins) error {
 		set     set
 	}
 	jobs := []job{}
-	for _, s := range p.Subjects {
+	for _, s := range current(p) {
 		list, _, _, err := cases(work, p, s)
 		if err != nil {
 			return err
@@ -727,8 +757,16 @@ func grade(ctx context.Context, work string, p pins) error {
 }
 
 func report(work string, p pins) error {
-	results := []result{}
-	for _, s := range p.Subjects {
+	var stored []result
+	if err := readJSON("results.json", &stored); err != nil {
+		return err
+	}
+	// Rounds are pinned in order, so the stored results come first.
+	results, err := earlier(p, stored)
+	if err != nil {
+		return err
+	}
+	for _, s := range current(p) {
 		list, g, sets, err := cases(work, p, s)
 		if err != nil {
 			return err
