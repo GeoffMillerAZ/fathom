@@ -187,6 +187,8 @@ const (
 	TraceNoBody        = "no-body"         // the declaration has no body value
 	TraceNoFingerprint = "no-fingerprint"  // the signature or context value is absent
 	TraceUnreadFile    = "unread-file"     // a file of the dialect was not read in full
+	TraceOutsideName   = "outside-name"    // JavaScript: may read a name bound outside itself
+	TraceModuleSystem  = "module-system"   // JavaScript: CommonJS or ESM differs or is unknown
 
 	// Reasons only a rename in one file gives.
 	TraceBodyTooSmall = "body-too-small" // short bodies repeat by chance
@@ -1667,10 +1669,11 @@ func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOpti
     name such as var.x or module.m.out matches the references of expressions,
     and a name is scoped to the directory of its file. A context name such
     as secrets.X or needs.J.outputs.O also matches the expressions of GitHub
-    Actions workflows and action files, without case. Go and CUE files are
-    skipped for a dotted name, which no identifier of theirs can equal.
-    CUE files are read only when the program links pkg/lang/cue. The tree uses
-    the same inventory, time and data bounds as ReadTree.
+    Actions workflows and action files, without case. Go, CUE, Python, Java,
+    TypeScript and JavaScript files are skipped for a dotted name, which no
+    identifier of theirs can equal. CUE files are read only when the program
+    links pkg/lang/cue. The tree uses the same inventory, time and data bounds
+    as ReadTree.
 
 type OccurrenceUnknown struct {
 	Range  lang.SourceRange `json:"range"`
@@ -2517,16 +2520,17 @@ type SymbolTrace struct {
 	// Unread names what was not read in full. Symbols only there are not listed.
 	Unread []SymbolUnread `json:"unread"`
 }
-    SymbolTrace says which Go and Python symbols moved between files of two
-    trees, or changed their name inside one. It never reads a symbol as deleted.
-    ListUnmeasured names the files of other code dialects, whose symbols it does
-    not compare.
+    SymbolTrace says which Go, Python and JavaScript symbols moved between files
+    of two trees, and which Go and Python symbols changed their name inside one.
+    It never reads a symbol as deleted. ListUnmeasured names the files of other
+    code dialects, whose symbols it does not compare.
 
 func TraceRenamedSymbols(old, new []FileResult) SymbolTrace
     TraceRenamedSymbols traces the symbols of old that their file in new no
     longer declares: moves first, then the ones the same file declares under a
     new name. Each side is the reading of a whole tree, unread paths included.
-    A rename needs the Src of the changed files.
+    A rename and a JavaScript move need the Src of the changed files, and a
+    JavaScript move reads the module type from the Src of package.json.
 
 func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult)
     ListUnmeasured names as unread, on each side that holds it, every file the

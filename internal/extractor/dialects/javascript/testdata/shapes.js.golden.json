@@ -185,8 +185,28 @@
       "package": "shapes",
       "line": 52,
       "end_line": 57,
+      "tier": "verified"
+    },
+    {
+      "name": "obj.method",
+      "kind": "JSMethod",
+      "package": "shapes",
+      "line": 53,
+      "end_line": 55,
+      "signature": "method()",
       "calls": [
-        "inner",
+        "inner"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "obj.prop",
+      "kind": "JSMethod",
+      "package": "shapes",
+      "line": 56,
+      "end_line": 56,
+      "signature": "prop: () =>",
+      "calls": [
         "other"
       ],
       "tier": "verified"

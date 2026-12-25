@@ -73,7 +73,7 @@
  },
  {
   "key": "shapes.Widget",
-  "line": 34,
+  "line": 33,
   "doc_line": 32,
   "doc_end_line": 32,
   "shape": "decorator-in-lead",
@@ -97,7 +97,7 @@
  },
  {
   "key": "shapes.Widget.decorated",
-  "line": 43,
+  "line": 42,
   "doc_line": 41,
   "doc_end_line": 41,
   "shape": "member-decorator-in-lead",
@@ -105,7 +105,7 @@
  },
  {
   "key": "shapes.Widget.insidePrefix",
-  "line": 47,
+  "line": 45,
   "doc_line": 0,
   "doc_end_line": 0,
   "shape": "comment-inside-prefix",
@@ -297,7 +297,7 @@
  },
  {
   "key": "shapes.Indented.insidePrefix",
-  "line": 110,
+  "line": 108,
   "doc_line": 0,
   "doc_end_line": 0,
   "shape": "comment-inside-prefix-indented",

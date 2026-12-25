@@ -13,5 +13,5 @@ func readJavaOccurrences(ctx context.Context, src []byte, name string) (*Occurre
 	if reason != "" {
 		return nil, reason
 	}
-	return lexicalOccurrences(src, name, read.Names, read.Comments, read.Strings), ""
+	return lexicalOccurrences(src, name, asWritten, read.Names, read.Comments, read.Strings), ""
 }

@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -56,15 +57,16 @@ const SkipUnmeasuredDialect = "unmeasured-dialect"
 // references of expressions, and a name is scoped to the directory of its file. A context name such
 // as secrets.X or needs.J.outputs.O also matches the expressions of GitHub Actions workflows and
 // action files, without case.
-// Go and CUE files are skipped for a dotted name, which no identifier of theirs can equal. CUE
-// files are read only when the program links pkg/lang/cue.
+// Go, CUE, Python, Java, TypeScript and JavaScript files are skipped for a dotted name, which no
+// identifier of theirs can equal. CUE files are read only when the program links pkg/lang/cue.
 // The tree uses the same inventory, time and data bounds as ReadTree.
 func ReadOccurrences(ctx context.Context, fsys fs.FS, name string, opts TreeOptions) OccurrenceTreeResult {
 	asContext := actionsName(name)
 	dotted := strings.Contains(name, ".")
 	skipFile := func(file string) string {
-		// A Go identifier holds no dot, so a dotted name cannot be searched there.
-		if dialect := searchedDialect(file, asContext); dialect == "" || (dialect == "go" || dialect == "cue") && dotted ||
+		// An identifier of these dialects holds no dot, so a dotted name cannot be searched there.
+		dialect := searchedDialect(file, asContext)
+		if dialect == "" || dotted && slices.Contains([]string{"go", "cue", "python", "java", "typescript", "javascript"}, dialect) ||
 			dialect == "cue" && cueOccurrences() == nil {
 			return SkipUnmeasuredDialect
 		}

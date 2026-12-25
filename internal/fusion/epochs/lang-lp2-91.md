@@ -1,0 +1,1 @@
+JavaScript and TypeScript methods of an object literal bound at module scope are now symbols, and the calls inside them are theirs. A decorated Python, JavaScript or TypeScript symbol now starts at its first decorator, in its line and its node. Every such file read before holds the old extraction.

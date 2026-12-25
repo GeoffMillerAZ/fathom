@@ -3,6 +3,7 @@ package view
 import (
 	"bytes"
 	"cmp"
+	"encoding/json"
 	"go/scanner"
 	"go/token"
 	pathpkg "path"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
@@ -21,6 +23,8 @@ const (
 	TraceNoBody        = "no-body"         // the declaration has no body value
 	TraceNoFingerprint = "no-fingerprint"  // the signature or context value is absent
 	TraceUnreadFile    = "unread-file"     // a file of the dialect was not read in full
+	TraceOutsideName   = "outside-name"    // JavaScript: may read a name bound outside itself
+	TraceModuleSystem  = "module-system"   // JavaScript: CommonJS or ESM differs or is unknown
 
 	// Reasons only a rename in one file gives.
 	TraceBodyTooSmall = "body-too-small" // short bodies repeat by chance
@@ -32,9 +36,10 @@ const (
 // minRenameTokens is the fewest body tokens a rename is claimed for.
 const minRenameTokens = 20
 
-// SymbolTrace says which Go and Python symbols moved between files of two
-// trees, or changed their name inside one. It never reads a symbol as deleted. ListUnmeasured names the files of
-// other code dialects, whose symbols it does not compare.
+// SymbolTrace says which Go, Python and JavaScript symbols moved between files
+// of two trees, and which Go and Python symbols changed their name inside one.
+// It never reads a symbol as deleted. ListUnmeasured names the files of other
+// code dialects, whose symbols it does not compare.
 type SymbolTrace struct {
 	// Same and Changed count symbols their file still declares. Uncompared
 	// counts those with a value absent on either side.
@@ -90,6 +95,11 @@ type traceSymbol struct {
 	shape                    string // the signature without the declared name
 	count                    int    // body tokens, zero when not read
 	within                   string // the declarations around it, outermost first
+	// closed is false for a JavaScript declaration that may read a name bound
+	// outside itself, unsourced is true when its file's bytes did not answer
+	// that, and module is its CommonJS or ESM setting.
+	closed, unsourced bool
+	module            string
 }
 
 func (s traceSymbol) decl() traceDecl {
@@ -132,7 +142,8 @@ type traceSide struct {
 // TraceRenamedSymbols traces the symbols of old that their file in new no
 // longer declares: moves first, then the ones the same file declares under a new
 // name. Each side is the reading of a whole tree, unread paths included. A
-// rename needs the Src of the changed files.
+// rename and a JavaScript move need the Src of the changed files, and a
+// JavaScript move reads the module type from the Src of package.json.
 func TraceRenamedSymbols(old, new []FileResult) SymbolTrace {
 	out, before, after := traceMoved(old, new)
 	out.traceRenames(before, after, old, new)
@@ -167,6 +178,12 @@ func traceMoved(old, new []FileResult) (SymbolTrace, traceSide, traceSide) {
 			reason = TraceNoEqualTokens
 		case len(holders) != 1 || len(before.holders[s.tokens()]) != 1:
 			reason = TraceTie
+		case s.unsourced || holders[match].unsourced:
+			reason = TraceNoSource
+		case !s.closed || !holders[match].closed:
+			reason = TraceOutsideName
+		case s.module != holders[match].module || s.module == moduleUnknown:
+			reason = TraceModuleSystem
 		}
 		if reason != "" {
 			out.Unknown = append(out.Unknown, SymbolUnknown{From: s.at, Reason: reason})
@@ -201,7 +218,8 @@ func (out *SymbolTrace) traceRenames(before, after traceSide, old, new []FileRes
 	}
 	out.Unknown = slices.DeleteFunc(out.Unknown, func(u SymbolUnknown) bool {
 		s := gone[u.From]
-		if u.Reason != TraceNoEqualTokens {
+		// JavaScript names are not read, so no rename is claimed for them.
+		if u.Reason != TraceNoEqualTokens || s.at.Identity.Dialect == "javascript" {
 			return false
 		}
 		i := slices.IndexFunc(added[s.at.Path], func(o traceSymbol) bool {
@@ -402,7 +420,7 @@ func (out *SymbolTrace) ListUnmeasured(delta DeltaResult, old, new []FileResult)
 }
 
 // uncomparedName says whether a file name is of a programming language other
-// than Go and Python. Data, markup, style and configuration formats are not.
+// than Go, Python and JavaScript. Data, markup, style and configuration formats are not.
 func uncomparedName(name string) bool {
 	switch pathpkg.Base(name) {
 	case "Rakefile", "Jenkinsfile", "Tiltfile", "Makefile", "makefile", "GNUmakefile", "CMakeLists.txt",
@@ -415,7 +433,7 @@ func uncomparedName(name string) bool {
 		".cmake", ".cs", ".cu", ".cuh", ".dart", ".el", ".ex", ".exs", ".lisp", ".lsp", ".asd",
 		".glsl", ".vert", ".frag", ".comp", ".geom", ".tesc", ".tese", ".rgen", ".rchit", ".rmiss", ".rahit",
 		".rint", ".rcall", ".mesh", ".task", ".vsh", ".fsh", ".fs", ".hlsl", ".hlsli", ".fx", ".fxh",
-		".gradle", ".groovy", ".ipynb", ".java", ".jenkinsfile", ".js", ".jsx", ".mjs", ".cjs",
+		".gradle", ".groovy", ".ipynb", ".java", ".jenkinsfile",
 		".kt", ".kts", ".lua", ".luau", ".m", ".mm", ".mk", ".make", ".nix", ".php", ".pl", ".pm", ".t",
 		".ps1", ".psm1", ".psd1", ".r", ".rb", ".rake", ".ru", ".rego", ".rs", ".scala", ".sc", ".sol", ".sql",
 		".svelte", ".swift", ".tcl", ".tk", ".tm", ".ts", ".tsx", ".mts", ".cts", ".vhd", ".vhdl", ".vim",
@@ -429,7 +447,7 @@ func uncomparedName(name string) bool {
 // knows a script by its first line.
 func uncomparedDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "elixir", "javascript", "perl", "powershell", "r", "ruby":
+	case "bash", "elixir", "perl", "powershell", "r", "ruby":
 		return true
 	}
 	return false
@@ -477,6 +495,7 @@ func (out *SymbolTrace) compareInPlace(from, to []traceSymbol) {
 // readSide indexes one tree and records the dialects it could not read in full.
 func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[string]bool) traceSide {
 	read := traceSide{shapes: map[traceShape]int{}, decls: map[traceDecl][]traceSymbol{}, holders: map[traceTokens][]traceSymbol{}}
+	packages := packageTypes(files)
 	for _, file := range files {
 		if dialects, reason := traceUnread(file); len(dialects) != 0 {
 			for _, dialect := range dialects {
@@ -485,10 +504,15 @@ func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[st
 			out.Unread = append(out.Unread, SymbolUnread{Side: side, Path: file.Path, Reason: reason})
 		}
 		dialect := file.Result.Dialect
-		if dialect != "go" && dialect != "python" {
+		if dialect != "go" && dialect != "python" && dialect != "javascript" {
 			continue
 		}
 		symbols := file.Result.Symbols
+		var selfContained []lang.SourceRange
+		sourced := false
+		if dialect == "javascript" && file.Src != nil {
+			selfContained, sourced = extractor.ScriptSelfContained(file.Path, file.Src)
+		}
 		var counts []int
 		if joins := file.Result.Joins; joins != nil && len(joins.BodyTokenCounts) == len(symbols) {
 			counts = joins.BodyTokenCounts
@@ -501,7 +525,7 @@ func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[st
 		var around []traceSymbol
 		for _, i := range order {
 			s := symbols[i]
-			if s.Kind == "PythonModule" {
+			if s.Kind == "PythonModule" || s.Kind == "JSModule" {
 				continue // the file itself, not a declaration
 			}
 			row := traceSymbol{
@@ -510,7 +534,12 @@ func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[st
 					Path:     file.Path, Line: s.Line, EndLine: s.EndLine,
 				},
 				body: s.BodyFingerprint, signature: s.SignatureFingerprint, context: s.ContextFingerprint,
-				shape: s.SignatureShapeFingerprint,
+				shape:     s.SignatureShapeFingerprint,
+				closed:    dialect != "javascript" || s.Node != nil && slices.Contains(selfContained, *s.Node),
+				unsourced: dialect == "javascript" && !sourced,
+			}
+			if dialect == "javascript" {
+				row.module = moduleSystem(file.Path, packages)
 			}
 			if counts != nil {
 				row.count = counts[i]
@@ -538,6 +567,54 @@ func (out *SymbolTrace) readSide(side string, files []FileResult, blocked map[st
 	return read
 }
 
+const moduleUnknown = "unknown"
+
+// packageTypes is the module type of each directory that has a package.json.
+func packageTypes(files []FileResult) map[string]string {
+	out := map[string]string{}
+	for _, file := range files {
+		if pathpkg.Base(file.Path) == "package.json" {
+			out[pathpkg.Dir(file.Path)] = cmp.Or(packageType(file.Src), moduleUnknown)
+		}
+	}
+	return out
+}
+
+// packageType is how Node loads the .js files under a package.json, or "" when
+// the file does not say it plainly or its bytes are absent.
+func packageType(src []byte) string {
+	var fields map[string]any
+	if json.Unmarshal(src, &fields) != nil || fields == nil {
+		return ""
+	}
+	switch fields["type"] {
+	case "module":
+		return "module"
+	case nil, "commonjs":
+		return "commonjs"
+	}
+	return ""
+}
+
+// moduleSystem says how a JavaScript path is loaded. The extension decides it
+// for .mjs and .cjs, and the nearest package.json for the rest.
+func moduleSystem(path string, packages map[string]string) string {
+	switch strings.ToLower(pathpkg.Ext(path)) {
+	case ".mjs":
+		return "module"
+	case ".cjs":
+		return "commonjs"
+	}
+	for dir := pathpkg.Dir(path); ; dir = pathpkg.Dir(dir) {
+		if typ, ok := packages[dir]; ok {
+			return typ
+		}
+		if dir == "." || dir == "/" {
+			return "commonjs"
+		}
+	}
+}
+
 // traceUnread names the dialects a file may hold unread declarations of, and
 // why. A path the inventory or a limit left out follows the file move rule:
 // only the root .git entry is known to hide nothing. A file too large to read
@@ -551,36 +628,38 @@ func traceUnread(file FileResult) ([]string, string) {
 		byName = []string{"go"}
 	case ".py", ".pyi", ".pyw":
 		byName = []string{"python"}
+	case ".js", ".mjs", ".cjs", ".jsx":
+		byName = []string{"javascript"}
 	}
 	if ext == ".pyi" && (file.Err == "" || file.Err == "file-byte-limit") {
 		return nil, ""
 	}
-	both := []string{"go", "python"}
+	all := []string{"go", "python", "javascript"}
 	r := file.Result
 	switch {
 	case file.Err != "":
 		switch {
 		case file.Path == ".git":
 			return nil, ""
-		case byName != nil:
+		case byName != nil && byName[0] != "javascript":
 			return byName, file.Err
 		case file.Err == "file-byte-limit" && ext != "":
-			return nil, ""
+			return byName, file.Err
 		}
-		return both, file.Err
+		return all, file.Err
 	case r.Skipped == "" && !r.Incomplete && r.SyntaxErrorCount == 0:
 		return nil, ""
 	}
 	reason := cmp.Or(r.Skipped, "incomplete")
 	switch {
-	case r.Dialect == "go" || r.Dialect == "python":
+	case r.Dialect == "go" || r.Dialect == "python" || r.Dialect == "javascript":
 		return []string{r.Dialect}, reason
 	case byName != nil:
 		return byName, reason
 	case r.Skipped == lang.SkipUnclassified || r.Skipped == lang.SkipBinary:
-		return nil, "" // read, and no source of either dialect
+		return nil, "" // read, and no source of a traced dialect
 	case r.Dialect == "" && ext == "":
-		return both, reason
+		return all, reason
 	}
 	return nil, ""
 }

@@ -186,7 +186,7 @@
       "name": "Circle",
       "kind": "JSClass",
       "package": "shapes",
-      "line": 43,
+      "line": 42,
       "end_line": 47,
       "calls": [
         "Injectable"

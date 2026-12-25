@@ -32,7 +32,7 @@
       "name": "handler",
       "kind": "PythonFunc",
       "package": "module",
-      "line": 14,
+      "line": 13,
       "end_line": 15,
       "signature": "def handler(event):",
       "calls": [

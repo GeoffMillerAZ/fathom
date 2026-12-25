@@ -844,6 +844,18 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	defs = oneDefPerNode(defs)
+	script := rules.id == "javascript" || rules.id == "typescript"
+	if script {
+		methods, err := scriptObjectMethods(p, tree, src, rules.kinds["method"])
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: object methods: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+		if len(methods) > 0 {
+			defs = append(defs, methods...)
+			slices.SortStableFunc(defs, func(a, b *tsDef) int { return cmp.Compare(a.start, b.start) })
+		}
+	}
 	tsSignatureLeads(matches, defs)
 	comments, err := tsComments(p, tree)
 	if err != nil {
@@ -933,6 +945,12 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	if out.wantsVisibility() && !swapped {
 		visibility = readVisibilityFacts(p, tree, rules.id, src)
 	}
+	if script || rules.id == "python" {
+		if err := decoratedLines(p, tree, src, defs); err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: decorators: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+	}
 	nodes := make([]core.SymbolNode, 0, len(defs))
 	for _, d := range defs {
 		p := pkg
@@ -976,6 +994,10 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, rust.fingerprint(d))
 			case "java":
 				out.Fingerprints = append(out.Fingerprints, java.fingerprint(d))
+			}
+			if d.lead.EndByte != 0 {
+				fp := &out.Fingerprints[len(out.Fingerprints)-1]
+				fp.Node = startAtDecorator(fp.Node, src, d.lead)
 			}
 		}
 		if out.wantsDocSpans() {
@@ -1205,6 +1227,10 @@ type tsDef struct {
 	// `line` there double-counts the gap between the name and the
 	// definition's own start, both for group members after the first.
 	defLine int
+	// lead is the first decorator written before the definition node.
+	lead tsengine.Node
+	// member marks a method of an object literal.
+	member bool
 	// spanEnd extends the reported span without affecting lexical ownership.
 	spanEnd   uint32
 	parent    int    // index into the defs slice, -1 if none
@@ -1906,6 +1932,25 @@ func tsEndLine(src []byte, d *tsDef) int {
 	return d.defLine + bytes.Count(src[d.start:end-1], []byte{'\n'})
 }
 
+// signatureWithoutComments is src from start to end with each comment replaced
+// by one space. Comment text is never part of a signature. comments are the
+// file's comment nodes in source order.
+func signatureWithoutComments(src []byte, comments []tsengine.Node, start, end uint32) []byte {
+	var out []byte
+	at := start
+	first, _ := slices.BinarySearchFunc(comments, start, func(c tsengine.Node, b uint32) int { return cmp.Compare(c.StartByte, b) })
+	for _, c := range comments[first:] {
+		if c.StartByte >= end {
+			break
+		}
+		if c.StartByte >= at {
+			out = append(append(out, src[at:c.StartByte]...), ' ')
+			at = min(c.EndByte, end)
+		}
+	}
+	return append(out, src[at:end]...)
+}
+
 // tsSignature is a callable's signature (LB-F3, design §3.3): the
 // definition's source from its start (or its first @signature.lead,
 // tsSignatureLeads) to the start of its @body capture, or to the end of its
@@ -1925,20 +1970,7 @@ func tsSignature(src []byte, d *tsDef, maxChars int) string {
 	if d.hasSigStart && d.sigStart < start {
 		start = d.sigStart
 	}
-	// Comment text is never part of a signature.
-	var header []byte
-	at := start
-	first, _ := slices.BinarySearchFunc(d.comments, start, func(c tsengine.Node, b uint32) int { return cmp.Compare(c.StartByte, b) })
-	for _, c := range d.comments[first:] {
-		if c.StartByte >= end {
-			break
-		}
-		if c.StartByte >= at {
-			header = append(append(header, src[at:c.StartByte]...), ' ')
-			at = min(c.EndByte, end)
-		}
-	}
-	header = append(header, src[at:end]...)
+	header := signatureWithoutComments(src, d.comments, start, end)
 	sig := strings.Join(strings.Fields(string(header)), " ")
 	if maxChars <= 0 {
 		maxChars = 200

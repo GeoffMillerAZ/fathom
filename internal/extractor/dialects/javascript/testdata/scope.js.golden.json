@@ -7,9 +7,7 @@
       "line": 1,
       "end_line": 101,
       "calls": [
-        "assemble",
         "debugOnly",
-        "help",
         "hidden",
         "secret",
         "trace"
@@ -170,10 +168,65 @@
       "package": "scope",
       "line": 61,
       "end_line": 69,
+      "tier": "verified"
+    },
+    {
+      "name": "routes.index",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 62,
+      "end_line": 64,
+      "signature": "index()",
       "calls": [
-        "change",
-        "present",
         "render"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "routes.show",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 65,
+      "end_line": 65,
+      "signature": "show: () =>",
+      "calls": [
+        "present"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "routes.edit",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 66,
+      "end_line": 68,
+      "signature": "edit: function ()",
+      "calls": [
+        "change"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "build",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 72,
+      "end_line": 74,
+      "signature": "build()",
+      "calls": [
+        "assemble"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "helper",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 75,
+      "end_line": 75,
+      "signature": "helper: () =>",
+      "calls": [
+        "help"
       ],
       "tier": "verified"
     },

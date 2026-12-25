@@ -15,7 +15,7 @@ func readBashOccurrences(ctx context.Context, source []byte, name string) (*Occu
 	if reason != "" {
 		return nil, reason
 	}
-	out := lexicalOccurrences(source, name, read.Names, nil, nil)
+	out := lexicalOccurrences(source, name, asWritten, read.Names, nil, nil)
 	for _, span := range read.Comments {
 		out.CommentMatches += shellSpellingCount(string(source[span[0]:span[1]]), name)
 	}

@@ -87,16 +87,16 @@ func TestResolveFileEdges_TSJSModuleSymbol(t *testing.T) {
 		got[[2]string{e.FromSymbol, e.ToSymbol}] = true
 	}
 	want := [][2]string{
-		{mod("src/app.module"), mod("src/polyfill")},                      // import "./polyfill"
-		{mod("src/app.module"), mod("src/util")},                          // import * as util
-		{mod("src/app.module"), mod("src/index")},                         // the barrel it imports from
-		{mod("src/app.module"), fkey("src/util", "config")},               // the top-level call util.config()
-		{mod("src/app.module"), fkey("src/app.service", "AppService")},    // the decorator's argument
-		{fkey("src/app.module", "AppModule.run"), fkey("src/a", "fromA")}, // through the barrel, as before
-		{mod("src/index"), mod("src/a")},                                  // export * from "./a"
-		{mod("src/index"), mod("src/b")},                                  // export { B } from "./b"
-		{mod("lib/main"), mod("lib/helper")},                              // require("./helper"), both forms
-		{mod("lib/main"), fkey("lib/helper", "helper")},                   // the top-level call helper()
+		{mod("src/app.module"), mod("src/polyfill")},                                 // import "./polyfill"
+		{mod("src/app.module"), mod("src/util")},                                     // import * as util
+		{mod("src/app.module"), mod("src/index")},                                    // the barrel it imports from
+		{mod("src/app.module"), fkey("src/util", "config")},                          // the top-level call util.config()
+		{fkey("src/app.module", "AppModule"), fkey("src/app.service", "AppService")}, // the decorator's argument, inside the class
+		{fkey("src/app.module", "AppModule.run"), fkey("src/a", "fromA")},            // through the barrel, as before
+		{mod("src/index"), mod("src/a")},                                             // export * from "./a"
+		{mod("src/index"), mod("src/b")},                                             // export { B } from "./b"
+		{mod("lib/main"), mod("lib/helper")},                                         // require("./helper"), both forms
+		{mod("lib/main"), fkey("lib/helper", "helper")},                              // the top-level call helper()
 	}
 	for _, w := range want {
 		if !got[w] {

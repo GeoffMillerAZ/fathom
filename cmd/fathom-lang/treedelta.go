@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"slices"
 	"strings"
 
@@ -57,7 +58,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
-	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files and compare JavaScript symbols per file (provisional)")
+	symbols := flags.Bool("symbols", false, "also trace Go, Python and JavaScript symbols that moved between files (provisional)")
 	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
 	locks := flags.Bool("locks", false, "also list what changed in npm and Cargo lockfiles (provisional)")
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of the two trees (provisional)")
@@ -184,15 +185,18 @@ func readDeltaTrees(ctx context.Context, oldSide, newSide comparedTree, delta vi
 	return read(oldSide, delta.Old.Refused), read(newSide, delta.New.Refused), nil
 }
 
-// loadChangedSources gives the rename trace the bytes of each changed file that
-// was read. A file that does not load again stays without them.
+// loadChangedSources gives the symbol trace the bytes of each changed or moved
+// file that was read, and of each package.json. A file that does not load again stays without them.
 func loadChangedSources(side comparedTree, files []view.FileResult, delta view.DeltaResult) {
 	changed := map[string]bool{}
 	for _, entry := range delta.Entries {
 		changed[entry.Path] = true
 	}
+	for _, move := range delta.Moves {
+		changed[move.From], changed[move.To] = true, true
+	}
 	for i := range files {
-		if file := &files[i]; changed[file.Path] && file.Err == "" && file.Src == nil {
+		if file := &files[i]; (changed[file.Path] || path.Base(file.Path) == "package.json") && file.Err == "" && file.Src == nil {
 			if src, err := fs.ReadFile(side.fsys, file.Path); err == nil {
 				file.Src = src
 			}

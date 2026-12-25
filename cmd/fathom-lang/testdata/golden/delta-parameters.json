@@ -74,7 +74,7 @@
         "package": "new",
         "kind": "PythonFunc",
         "canonical": "function",
-        "line": 3,
+        "line": 2,
         "end_line": 3,
         "signature": "def h(a):",
         "tier": "verified",
@@ -83,9 +83,9 @@
         "signature_shape_fingerprint": "v1:sha256:6fc9d0d0ffc12c3877f023938c729f491e1627fcbbc8629ca69b731394abcc4a",
         "context": "v1:sha256:7535aa25994e2c13d0efd2ad225accc04eb8b24f5291e8a3704aa5381af49439",
         "node": {
-          "start_byte": 48,
+          "start_byte": 38,
           "end_byte": 62,
-          "line": 3,
+          "line": 2,
           "col": 1,
           "end_line": 3,
           "end_col": 15
@@ -98,7 +98,7 @@
         "package": "new",
         "kind": "PythonFunc",
         "canonical": "function",
-        "line": 3,
+        "line": 2,
         "end_line": 3,
         "signature": "def h():",
         "tier": "verified",
@@ -107,9 +107,9 @@
         "signature_shape_fingerprint": "v1:sha256:6a6ed30ca38d81b2597967b94fdf7da34a8f4b312052d2f78e153328aedfa85c",
         "context": "v1:sha256:7535aa25994e2c13d0efd2ad225accc04eb8b24f5291e8a3704aa5381af49439",
         "node": {
-          "start_byte": 51,
+          "start_byte": 41,
           "end_byte": 64,
-          "line": 3,
+          "line": 2,
           "col": 1,
           "end_line": 3,
           "end_col": 14

@@ -47,3 +47,26 @@ func TestTreeDeltaSymbolsRenamed(t *testing.T) {
 		t.Fatalf("symbols: %+v", got)
 	}
 }
+
+// The JavaScript facts cross the supervised read.
+func TestTreeDeltaSymbolsJavaScript(t *testing.T) {
+	const fn = "export function f(x) { return x; }\n"
+	const pkg = "file:{\"type\": \"module\"}\n"
+	oldRoot := deltaTree(t, map[string]string{"a.js": "file:" + fn, "b.js": "file:", "package.json": pkg})
+	newRoot := deltaTree(t, map[string]string{"a.js": "file:", "b.js": "file:" + fn, "package.json": pkg})
+	report, _ := runTreeDelta(t, oldRoot, newRoot, "-symbols")
+	got := report.Symbols
+	if got == nil || len(got.Moved) != 1 || got.Moved[0].To.Path != "b.js" || len(got.Unknown) != 0 {
+		t.Fatalf("symbols: %+v", got)
+	}
+}
+
+// An unchanged JavaScript file that was renamed reads as moved, not unread.
+func TestTreeDeltaSymbolsRenamedJavaScript(t *testing.T) {
+	const fn = "file:export function f(x) { return x; }\n"
+	report, _ := runTreeDelta(t, deltaTree(t, map[string]string{"a.js": fn}), deltaTree(t, map[string]string{"c.js": fn}), "-symbols")
+	got := report.Symbols
+	if got == nil || len(got.Moved) != 1 || got.Moved[0].To.Path != "c.js" || len(got.Unread) != 0 {
+		t.Fatalf("symbols: %+v", got)
+	}
+}

@@ -102,7 +102,7 @@ var legacyTypeScriptSymbols = map[string][]legacyJSTSSymbol{
 		{"Base.area", "JSMethod", 28},
 		{"Base.describe", "JSMethod", 30},
 		{"Base.#secret", "JSMethod", 37},
-		{"Circle", "JSClass", 43},
+		{"Circle", "JSClass", 42},
 		{"Circle.area", "JSMethod", 44},
 		{"create", "JSFunc", 49},
 		{"arrow", "JSFunc", 53},
@@ -231,13 +231,16 @@ func TestJavaScriptDialectScope(t *testing.T) {
 			"Server": "JSFunc", "listen": "JSMethod", "create": "JSFunc", "head": "JSFunc",
 			"Router": "JSClass", "Router.route": "JSMethod", "fixture": "JSFunc",
 			"<module>": "JSModule", // K18 (LB-F381)
-			"routes":   "JSConst",  // a module-level const (LB-F382); its object literal's keys are none
+			"routes":   "JSConst",  // a module-level const (LB-F382)
+			// The methods of an object literal bound at module scope (LP2-91).
+			"routes.index": "JSMethod", "routes.show": "JSMethod", "routes.edit": "JSMethod",
+			"build": "JSMethod", "helper": "JSMethod",
 			// A jest/mocha block, named by its quoted title (TQ-27).
 			`"server"`: "JSTest", `"server" "listens"`: "JSTest",
 		},
 		notDefs: []string{
 			"localArrow", "localExpr", "named", "reassigned", "handler", "onload",
-			"late", "match", "index", "show", "edit", "build", "helper",
+			"late", "match", "index", "show", "edit",
 			"setup", "check", "debugOnly", "hidden",
 		},
 		calls: map[string][]string{
@@ -258,7 +261,9 @@ func TestTypeScriptDialectScope(t *testing.T) {
 			"Service.cache": "JSField", // a class field (LB-F383)
 			"encode":        "JSFunc", "decode": "JSFunc",
 			"<module>": "JSModule", // K18 (LB-F381)
-			"handlers": "JSConst",  // an exported module-level const (LB-F382); its object literal's keys are none
+			"handlers": "JSConst",  // an exported module-level const (LB-F382)
+			// The methods of an object literal bound at module scope (LP2-91).
+			"handlers.create": "JSMethod", "handlers.remove": "JSMethod", "default.setup": "JSMethod",
 			// A jest block, named by its quoted title (TQ-27): describe('handle')
 			// is not the function handle a call resolves to.
 			`"handle"`: "JSTest", `"handle" "answers"`: "JSTest",

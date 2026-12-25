@@ -21,7 +21,7 @@ func lineageTree(t *testing.T, reader *lang.Reader, files map[string]string) []v
 		if err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, view.FileResult{Path: path, Result: result})
+		out = append(out, view.FileResult{Path: path, Result: result, Src: []byte(src)})
 	}
 	slices.SortFunc(out, func(a, b view.FileResult) int { return strings.Compare(a.Path, b.Path) })
 	return out
@@ -165,7 +165,7 @@ func TestListUnmeasuredNamesTheCodeFilesNotCompared(t *testing.T) {
 	want := []string{
 		"new a.ts unmeasured-dialect", "new new.kt unmeasured-dialect", "new run unmeasured-dialect",
 		"new to.rs unmeasured-dialect", "new x.sh unmeasured-dialect", "old Rakefile unmeasured-dialect",
-		"old a.ts unmeasured-dialect", "old from.rs unmeasured-dialect", "old gone.JS unmeasured-dialect",
+		"old a.ts unmeasured-dialect", "old from.rs unmeasured-dialect",
 		"old run unmeasured-dialect",
 	}
 	if !slices.Equal(got, want) {

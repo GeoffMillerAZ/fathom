@@ -7,7 +7,6 @@
       "line": 1,
       "end_line": 64,
       "calls": [
-        "init",
         "s.trim"
       ],
       "tier": "verified"
@@ -139,9 +138,41 @@
       "package": "scope",
       "line": 42,
       "end_line": 47,
+      "tier": "verified"
+    },
+    {
+      "name": "handlers.create",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 43,
+      "end_line": 45,
+      "signature": "create(input: string)",
       "calls": [
-        "drop",
         "persist"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "handlers.remove",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 46,
+      "end_line": 46,
+      "signature": "remove: (id: string) =>",
+      "calls": [
+        "drop"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "default.setup",
+      "kind": "JSMethod",
+      "package": "scope",
+      "line": 51,
+      "end_line": 53,
+      "signature": "setup()",
+      "calls": [
+        "init"
       ],
       "tier": "verified"
     },

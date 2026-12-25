@@ -10,8 +10,19 @@
         "BaseTransition",
         "MyCard",
         "RouterLink",
-        "format",
         "this.$emit"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "default.data",
+      "kind": "JSMethod",
+      "package": "options.vue",
+      "line": 18,
+      "end_line": 20,
+      "signature": "data()",
+      "calls": [
+        "format"
       ],
       "tier": "verified"
     },

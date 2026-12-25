@@ -52,7 +52,7 @@
       "name": "Model.label",
       "kind": "PythonFunc",
       "package": "upgrade",
-      "line": 13,
+      "line": 12,
       "end_line": 14,
       "signature": "def label(self):",
       "tier": "verified"
@@ -61,7 +61,7 @@
       "name": "Model.label",
       "kind": "PythonFunc",
       "package": "upgrade",
-      "line": 17,
+      "line": 16,
       "end_line": 18,
       "signature": "def label(self, value):",
       "tier": "verified"
@@ -70,7 +70,7 @@
       "name": "Model.handle",
       "kind": "PythonFunc",
       "package": "upgrade",
-      "line": 24,
+      "line": 20,
       "end_line": 25,
       "signature": "def handle(self):",
       "calls": [

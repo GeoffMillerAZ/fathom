@@ -33,7 +33,7 @@ func TestTSExtractRangesAndSignatures(t *testing.T) {
 def short(a): return a
 `, map[string]want{
 			"Base":       {1, 7, ""},
-			"Base.build": {3, 7, "def build( first, second, ):"},
+			"Base.build": {2, 7, "def build( first, second, ):"},
 			"short":      {9, 9, "def short(a):"},
 		}},
 		{"javascript", "m.js", `class Widget {

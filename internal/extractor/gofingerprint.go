@@ -66,6 +66,9 @@ type NodeFingerprint struct {
 	Context        string
 	Node           *core.SourceRange
 	Withheld       string
+	// SelfContained is set for a JavaScript declaration that reads no name its
+	// file or an enclosing function binds.
+	SelfContained bool
 }
 
 // FingerprintExtractor is the standalone door's optional exact-node read: the

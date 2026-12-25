@@ -39,8 +39,8 @@ func TestPythonFingerprintsThroughTheDoor(t *testing.T) {
 			}
 		}
 	}
-	if f := by["f"]; f.Node == nil || src[f.Node.StartByte:f.Node.EndByte] != inner {
-		t.Errorf("f must cover the inner def only: %+v", f.Node)
+	if f := by["f"]; f.Node == nil || src[f.Node.StartByte:f.Node.EndByte] != "@decorate(1)\n"+inner {
+		t.Errorf("f must cover its decorator and def only: %+v", f.Node)
 	}
 	if f := by["value"]; f.Node == nil || src[f.Node.StartByte:f.Node.EndByte] != "value: int = (1)" {
 		t.Errorf("assignment range: %+v", f.Node)
@@ -224,8 +224,12 @@ func TestPythonFingerprintExplicitContinuation(t *testing.T) {
 			}
 			f := before["sentinel"]
 			span := strings.ReplaceAll(tc.continued[f.Node.StartByte:f.Node.EndByte], "\r\n", "\n")
-			if span != sentinel {
-				t.Errorf("sentinel span = %q, want %q", span, sentinel)
+			want := sentinel
+			if tc.name == "decorator" { // the node starts at the decorator
+				want = strings.ReplaceAll(tc.continued, "\r\n", "\n")[:len(span)-len(sentinel)] + sentinel
+			}
+			if span != want || !strings.HasSuffix(span, sentinel) {
+				t.Errorf("sentinel span = %q, want %q", span, want)
 			}
 		})
 	}

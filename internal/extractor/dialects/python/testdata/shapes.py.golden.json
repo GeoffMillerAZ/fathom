@@ -70,7 +70,7 @@
       "name": "decorated",
       "kind": "PythonFunc",
       "package": "shapes",
-      "line": 25,
+      "line": 24,
       "end_line": 29,
       "signature": "def decorated( first, second, ):",
       "tier": "verified"
@@ -116,7 +116,7 @@
       "name": "Base.size",
       "kind": "PythonFunc",
       "package": "shapes",
-      "line": 40,
+      "line": 39,
       "end_line": 41,
       "signature": "def size(self):",
       "calls": [
@@ -128,7 +128,7 @@
       "name": "Base.build",
       "kind": "PythonFunc",
       "package": "shapes",
-      "line": 44,
+      "line": 43,
       "end_line": 45,
       "signature": "def build(*parts):",
       "calls": [

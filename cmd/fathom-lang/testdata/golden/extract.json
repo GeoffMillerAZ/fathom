@@ -212,7 +212,7 @@
             "package": "fingerprint",
             "kind": "PythonFunc",
             "canonical": "function",
-            "line": 6,
+            "line": 5,
             "end_line": 7,
             "signature": "def describe(cls, value: int) -\u003e str:",
             "tier": "verified",
@@ -221,9 +221,9 @@
             "signature_shape_fingerprint": "v1:sha256:42c620da8d52542df40f0e4d88b1a5e9b0c65f1e118171c26ed4319ffa22e033",
             "context": "v1:sha256:e8481d58014e8100d33b25a5a209d77f6cab070b0b13038e0661d0494cf92196",
             "node": {
-              "start_byte": 73,
+              "start_byte": 56,
               "end_byte": 139,
-              "line": 6,
+              "line": 5,
               "col": 5,
               "end_line": 7,
               "end_col": 29

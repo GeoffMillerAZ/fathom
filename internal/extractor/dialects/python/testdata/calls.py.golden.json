@@ -23,7 +23,7 @@
       "name": "cached",
       "kind": "PythonFunc",
       "package": "calls",
-      "line": 10,
+      "line": 9,
       "end_line": 16,
       "signature": "def cached(key):",
       "calls": [
@@ -59,7 +59,7 @@
       "name": "Service.build",
       "kind": "PythonFunc",
       "package": "calls",
-      "line": 24,
+      "line": 22,
       "end_line": 25,
       "signature": "def build(self):",
       "calls": [

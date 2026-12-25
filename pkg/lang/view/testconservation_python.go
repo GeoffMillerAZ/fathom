@@ -279,7 +279,11 @@ func readPythonTests(ctx context.Context, reader *lang.Reader, name string, src 
 			return pyTest{}, false
 		}
 		at, _ := index.Range(n.start, n.end)
-		t := pyTest{name: prefix + r.text(n.kids[0]), line: int(at.Line), body: bodies[n.start]}
+		start := n.start // a symbol's node starts at its first decorator
+		if len(decorators) > 0 {
+			start = decorators[0].start
+		}
+		t := pyTest{name: prefix + r.text(n.kids[0]), line: int(at.Line), body: bodies[start]}
 		for _, d := range decorators {
 			if len(d.kids) > 0 {
 				target := d.kids[0]
