@@ -1,26 +1,26 @@
 [
  {
-  "project": "prometheus/prometheus",
-  "head": "3633f9285bfd15eb22404b45e8875e5a92dae9fa"
+  "project": "hashicorp/consul",
+  "head": "f0d9b47d7afd4352f4a891ced1c6625fabac3f18"
  },
  {
-  "project": "nats-io/nats-server",
-  "head": "164418744058e704ded16bd015c6804e6c06b5c0"
+  "project": "caddyserver/caddy",
+  "head": "5d7ae8cad6598afddddab8fe68dcae058d67b0d6"
  },
  {
-  "project": "etcd-io/etcd",
-  "head": "f85a0b355cd1fc7a80dd6bc58e0ecde7e41262c1"
+  "project": "syncthing/syncthing",
+  "head": "3875bc41607eb4843d7d95deb607ac5fe5d6efde"
  },
  {
-  "project": "traefik/traefik",
-  "head": "65afa7ef5788e1bbbb4f2185d05ab6d473f06ee5"
+  "project": "grafana/loki",
+  "head": "15cd7ac5ecb0f53bedd140025ed40c940311b497"
  },
  {
-  "project": "lightningnetwork/lnd",
-  "head": "72260f13c613d2988460bea08ecdf7208531e024"
+  "project": "cli/cli",
+  "head": "0c8853fe5d5b5ec65e967daaf026b1f8ea130771"
  },
  {
-  "project": "containerd/containerd",
-  "head": "de9be17b6ec5d979581f52a1b21dc1b782965513"
+  "project": "minio/minio",
+  "head": "7aac2a2c5b7c882e68c1ce017d8256be2feea27f"
  }
 ]

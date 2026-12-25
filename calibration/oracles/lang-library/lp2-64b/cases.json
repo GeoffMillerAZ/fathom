@@ -1,1194 +1,738 @@
 {
-"prometheus/prometheus": {
-"8184e85e197bf12328d3d1a8e2647bd7cfc9dd50": {
-"scrape/manager_test.go": "clean"
-},
-"25687b532d364d5c0e4ccbe716267a75c6908297": {
-"tsdb/block_test.go": "clean",
-"tsdb/querier_test.go": "clean"
-},
-"13da215fbfc1a7e91b0db3af9e62559aa7d31deb": {
-"tsdb/block_test.go": "clean",
-"tsdb/querier.go": "clean",
-"tsdb/querier_test.go": "clean"
-},
-"58a93a37ca7ff380afce331c7b3461fe3da8ef9e": {
-"storage/remote/queue_manager.go": "clean",
-"storage/remote/queue_manager_shard_labels_test.go": "clean",
-"storage/remote/queue_manager_test.go": "clean"
-},
-"76c9547c9b9b2641fe486c2e7f23f95b867302ec": {
-"scrape/scrape.go": "clean",
-"scrape/scrape_test.go": "clean"
-},
-"dcbb71edf2157cc1f63e08c5feb16c2425f96ba0": {
-"tsdb/head_bench_test.go": "clean"
-},
-"4c7f3f7a5141e879144af2e08935410c06e6308a": {
-"storage/remote/codec_test.go": "clean",
-"storage/remote/queue_manager.go": "clean",
-"storage/remote/queue_manager_shard_labels_test.go": "clean",
-"storage/remote/queue_manager_test.go": "clean",
-"storage/remote/write_handler_test.go": "clean"
-},
-"6b30228e146b468546d0a52efc76d9d165a3f2c6": {
-"web/api/v1/search.go": "clean",
-"web/api/v1/search_test.go": "clean"
-},
-"d25543251b45d1a877eefca4ffe6152f192ee271": {
-"promql/functions.go": "clean"
-},
-"646552db48a98789cc54f85709b3fa9aebbf1631": {
-"cmd/promtool/main.go": "clean",
-"cmd/promtool/main_test.go": "clean"
-},
-"c696e942d256c46bd8533c99b8b2db0224168abc": {
-"promql/durations.go": "clean",
-"promql/durations_test.go": "clean",
-"promql/estimate_test.go": "clean"
-},
-"95abcb9bf2d0dbd5a4ef680c0a442cae72bcbe60": {
-"cmd/prometheus/main.go": "clean"
-},
-"c50088ffe0041069b2efd7dc3d24aa3a1d2df557": {
-"web/api/v1/api.go": "clean"
-},
-"6bb984de52e77c46f6ec6d677ae7e279213a6e5d": {
-"promql/durations.go": "conflict",
-"promql/durations_test.go": "clean"
-},
-"9a984390534a38bdc5d3e10fc850b0b6e635f01d": {
-"storage/interface.go": "clean"
-},
-"47317534cfecd122e8b3ec342cf6e52667cf112f": {
-"promql/functions.go": "clean",
-"scrape/scrape_test.go": "clean"
-},
-"4c448764783e313849e5be16c5354bc59beb6dbe": {
-"cmd/prometheus/main_test.go": "clean"
-},
-"0bfe73be648bf053b3993fad94817a37cc8bd3e9": {
-"web/api/v1/search.go": "clean",
-"web/api/v1/search_test.go": "clean"
-},
-"03bfb64967f3a24e87f8709cfec182500eb3875e": {
-"web/api/v1/search.go": "clean",
-"web/api/v1/search_test.go": "clean"
-},
-"4328b3cbc4f2befb2760355b22377670095b2be7": {
-"web/api/v1/search.go": "clean",
-"web/api/v1/search_test.go": "clean"
-},
-"06a2d991ef75a31ca2098612fc9e0f9a4aede070": {
-"storage/interface.go": "clean",
-"tsdb/querier.go": "clean"
-},
-"85782d1300bc0c9111c09e0d4fa7f8eaaaffb960": {
-"cmd/prometheus/features_test.go": "conflict",
-"cmd/prometheus/main.go": "conflict"
-},
-"170b88946182615cbab922221b32f61b99addbd6": {
-"cmd/prometheus/main.go": "conflict"
-},
-"f6beddd492fd04a7285c7ffd8b38aa818d8b5287": {
-"cmd/prometheus/features_test.go": "conflict",
-"cmd/prometheus/main.go": "conflict",
-"cmd/promtool/main.go": "conflict",
-"promql/engine_test.go": "conflict",
-"promql/parser/ast.go": "conflict",
-"promql/parser/features.go": "conflict",
-"promql/parser/lex.go": "conflict"
-},
-"636ead7947cf06ecc6a577296136de61f5389feb": {
-"documentation/examples/remote_storage/remote_storage_adapter/graphite/client.go": "conflict",
-"documentation/examples/remote_storage/remote_storage_adapter/influxdb/client.go": "conflict",
-"documentation/examples/remote_storage/remote_storage_adapter/opentsdb/client.go": "conflict",
-"notifier/alertmanager.go": "conflict",
-"tsdb/agent/db_test.go": "conflict"
-},
-"29946d1eb06e296eb19f35f0aa7c62677abb6522": {
-"cmd/prometheus/main_test.go": "conflict"
-},
-"656a8880c9584f2c630e9e22a2cf84889639472d": {
-"promql/engine.go": "conflict",
-"promql/functions.go": "conflict"
-},
-"8c4a80b7dab96790233a956940f60233405594cc": {
-"tsdb/head_read.go": "conflict",
-"tsdb/head_read_test.go": "conflict"
-},
-"a660c3db4a6926400669d63c4dc70102ae5e3120": {
-"tsdb/compact.go": "conflict"
-},
-"5e4c110c655dd8fdd661a63307c9c2d9cbb7cafe": {
-"storage/remote/codec_test.go": "conflict"
-},
-"a02e20d98e4c6d2e3d7806a940eb7c74281747ec": {
-"scrape/manager_test.go": "conflict"
-},
-"7e2b7e425c3583a32533bbaf5097fba21377ef71": {
-"cmd/prometheus/main.go": "conflict"
-},
-"c133a969af2373a763051ea9136d826f1279ac6f": {
-"storage/remote/queue_manager_test.go": "conflict"
-},
-"c4deef472ea6fa6f795144bc4c121523d60e2561": {
-"tsdb/head_test.go": "conflict"
-},
-"8f3a6020d89e0d3881f1c1a9fef033a039808f67": {
-"storage/remote/queue_manager_test.go": "conflict"
-},
-"da754cd240c2a5dfac4ef209f6f5a48f1f2b23c4": {
-"scrape/scrape_test.go": "conflict"
-},
-"fae20b73fffb6689aaeceee74eb1a989abd4b244": {
-"storage/remote/write_handler.go": "conflict",
-"storage/remote/write_handler_test.go": "conflict"
-},
-"b8192127eef295d3a921fb05f2df173aa26d3de1": {
-"storage/remote/queue_manager_test.go": "conflict"
-},
-"e752e733e12b2f51d0451131376062d32653673b": {
-"tsdb/head_test.go": "conflict"
-},
-"794c5459303a3f17dfa482e3fdd7502f7658f154": {
-"model/histogram/generic.go": "conflict"
-},
-"8350c23e7693cefdc09496f1d8c3dd7f33365ab8": {
-"discovery/aws/ec2_test.go": "conflict"
-},
-"36ec1e4fb0faa46ba33ff5d81c54043a2422066e": {
-"storage/remote/otlptranslator/prometheusremotewrite/helper.go": "conflict",
-"storage/remote/otlptranslator/prometheusremotewrite/metrics_to_prw.go": "conflict",
-"storage/remote/write_handler.go": "conflict"
-},
-"f418ea651c54b50f1efab076aecb5a003a677f50": {
-"cmd/prometheus/main.go": "conflict"
-},
-"638dc8dbdc94cbec2d5893ec3a013b536853f70f": {
-"cmd/prometheus/main_test.go": "conflict"
-},
-"ca416c580c3aa73997d98d508619b6ae42a88be7": {
-"model/labels/labels_stringlabels.go": "conflict"
-},
-"c6a102547b4eb66c728ca6659f8257d90222021a": {
-"config/config_test.go": "conflict",
-"scrape/helpers_test.go": "conflict",
-"scrape/scrape_test.go": "conflict"
-},
-"237139c99267cd6ba68e6317dfe80e497aa39eeb": {
-"rules/manager.go": "conflict"
-},
-"cddf729ca3e6991d8edee00b43899617534b8ae1": {
-"discovery/openstack/mock_test.go": "conflict"
-},
-"1e420ef373019841800020922b4433efe13890ee": {
-"tsdb/tsdbutil/histogram.go": "conflict"
-},
-"aa8e067f13bff461e0e9e648a8331a6ebefa98b6": {
-"scrape/scrape.go": "conflict"
-},
-"379304f60a30bddf15058409e9f6e65ff65ec358": {
-"scrape/scrape_test.go": "conflict",
-"storage/remote/read_handler.go": "conflict"
-},
-"6979b237b95a58a70d231a6c79ce7e9a0fce0832": {
-"promql/engine_test.go": "conflict"
-},
-"38fd48e6b54b5413b5281efbeeb989a44845be34": {
-"promql/functions.go": "conflict"
-},
-"8c1b5a62518fb55d93f48a470d13bf52c0438f47": {
-"config/config.go": "conflict",
-"scrape/scrape.go": "conflict"
-},
-"a846bf9a5ec659128e9d9214141e882347bc5843": {
-"cmd/prometheus/main.go": "conflict"
-},
-"c13585665deda0fd00b70ce745bfc13eeb389f5b": {
-"promql/promqltest/test.go": "conflict"
-},
-"5b2cfc5e45ffb47aa1011babf25907a3d9e95b3f": {
-"rules/alerting.go": "conflict",
-"rules/manager.go": "conflict"
-},
-"b87b88ddc2bb3e1b32bcd5472cdbe0fa585755ac": {
-"discovery/consul/consul.go": "conflict"
-},
-"ed2e7dc2582cf79221ad6bf4ad6d4437d6d4c58f": {
-"scrape/scrape.go": "conflict"
-},
-"71fd2d93a93da044a0468ae6a5c700558fecee68": {
-"config/config.go": "conflict",
-"scrape/scrape.go": "conflict"
-},
-"91608c002f08039c7c0f5a3fbebaf2cf78c3b1f2": {
-"scrape/scrape_test.go": "conflict"
-},
-"fa318711f4c5eb571b1fc34e39e5534af552931d": {
-"cmd/prometheus/main.go": "conflict"
-},
-"ad21ef3d76f11ba4c3cb06ae5cbd581e93f362d7": {
-"cmd/prometheus/main.go": "conflict"
-},
-"490eef6509a3144a6e15f379333019bd86bf7053": {
-"cmd/prometheus/main.go": "conflict"
-},
-"5dfbcc390efaf6d473cedf85369a6499a14cf51a": {
-"promql/engine_test.go": "conflict"
-},
-"00315ce15e339ce4c6d161cddc2870041bebedad": {
-"cmd/prometheus/main.go": "conflict",
-"promql/engine_test.go": "conflict"
-},
-"99204f23eead656474da8d22362009694e87a4bf": {
-"promql/engine_test.go": "conflict"
-},
-"4202be5e7968606e840d33f580f1513cfe9362f0": {
-"promql/engine.go": "conflict"
-},
-"c9a460d570a46e8291a534042ecfea268c51c661": {
-"cmd/prometheus/main.go": "conflict"
-},
-"5138922b0d521269ed33e0ccb6586dab7f130537": {
-"cmd/prometheus/main.go": "conflict"
-},
-"9af19ed85682fcca7e95bb619a392a72cf1f9eeb": {
-"tsdb/wlog/watcher.go": "conflict"
-},
-"646e1e847d08a009a7a6663b9ddfabbbfb814ebd": {
-"tsdb/wlog/watcher_test.go": "conflict"
-},
-"b4152309a4e931679000c8f40b3dedd6903f2301": {
-"promql/engine_test.go": "conflict"
-},
-"e8ae8cf01233cf3553707298b28ce4cc621f6e89": {
-"promql/engine_test.go": "conflict"
-},
-"6030407d257636f0d3b912d6de7a8b5a1b4f6b79": {
-"storage/merge_test.go": "conflict"
-},
-"14f8dded39638b5ca200219eef3e458357b1c0d0": {
-"promql/promqltest/test.go": "conflict"
-},
-"e57aac80845622f2be6b90ecdebbd428221077cf": {
-"rules/alerting_test.go": "conflict",
-"rules/manager_test.go": "conflict",
-"rules/recording_test.go": "conflict"
-},
-"24ef0000254141f68f5b02b3ac1877108a802796": {
-"promql/engine_test.go": "conflict"
-},
-"796b1bbfde9d4c04fa3b4929d736c11b814534f6": {
-"promql/engine_test.go": "conflict"
-},
-"759ca8b207c4c4d544d9f0881483690eb4e6e0f7": {
-"storage/remote/otlptranslator/prometheusremotewrite/helper.go": "conflict"
-},
-"bcafa5f1f9ebe5d83f131097820a8913df33a36b": {
-"promql/engine.go": "conflict",
-"promql/test.go": "conflict"
-},
-"5827772f69a831e47a2ccb946acfc34ff9966c49": {
-"cmd/prometheus/main.go": "conflict"
-},
-"e1a5886c88ad347afa84531321981ac9a4589aa9": {
-"scrape/scrape_test.go": "conflict"
-},
-"080d440bf87fcaf3004365dff8d635e1a48344ff": {
-"tsdb/querier.go": "conflict",
-"tsdb/querier_test.go": "conflict"
-},
-"db3544c552ea67050d3e179940586ce9ef2013fc": {
-"discovery/azure/azure.go": "conflict"
-},
-"928d07e3bd5701efa9e4875fb5bf31f141dd5925": {
-"model/histogram/float_histogram.go": "conflict"
-},
-"74cd1b6a096a7b2b65209633e0de36e83ef1a4e2": {
-"cmd/promtool/unittest.go": "conflict"
-},
-"5dca994f64f724fbeec185aecc7e03ea33b3323b": {
-"scrape/scrape.go": "conflict",
-"scrape/scrape_test.go": "conflict"
-},
-"e3e22abadb7e8cd0fe8d6be3bd8fee8735541596": {
-"model/histogram/float_histogram_test.go": "conflict"
-},
-"ca450a6d79bba259fec150ca5bd7947646fc8dd1": {
-"cmd/promtool/tsdb.go": "conflict",
-"promql/functions.go": "conflict",
-"util/annotations/annotations.go": "conflict"
-}
-},
-"nats-io/nats-server": {
-"a46044961ecde6ae63d625c8903392ea42cf3fa9": {
-"server/consumer.go": "clean"
-},
-"a62908a9f63b0641214e992d372ee8ccc59b86cd": {
-"server/auth.go": "clean",
-"server/client.go": "clean",
-"server/routes_test.go": "clean",
-"server/server.go": "clean"
-},
-"e0a4e9944e0cf9c80c1c4f4ecbe0d7d963752944": {
-"server/consumer.go": "clean"
-},
-"5bae4c0d31464b8728cf079dd2869aa0920359f4": {
-"server/client.go": "clean"
-},
-"e6b5c4f781d5c0fe8a415328dfe116f59a0eef8a": {
-"server/opts.go": "clean",
-"server/reload.go": "clean",
-"server/server.go": "clean"
-},
-"6cdf62e8f35289d8655caed914b134ebe2afbcd4": {
-"server/ocsp.go": "clean",
-"server/opts.go": "clean",
-"server/opts_test.go": "clean",
-"test/ocsp_test.go": "clean"
-},
-"bdba2d0c21ed57a808f92bcc904d6a5e00163ea9": {
-"server/accounts.go": "clean",
-"server/jwt_test.go": "clean",
-"server/reload.go": "clean",
-"server/reload_test.go": "clean"
-},
-"6aa8e0572f21f1c08de0e128c5831ca6e0ac26c2": {
-"server/consumer.go": "clean"
-},
-"0ae3b673df9e6cc43f3f28e1fd713fdc392d589e": {
-"server/consumer.go": "clean"
-},
-"eb880abba51145ece4d16c140a1d6f443e90a41b": {
-"server/consumer.go": "clean"
-},
-"d207509710d6be3d0e4658d5937973da71e97f83": {
-"server/consumer.go": "clean"
-},
-"0b2faaed25bc25bacc5eed1406de4ce77c4dd842": {
-"server/stream.go": "clean"
-},
-"302f713377df3f8c8090da4f027b99acb9ad67ef": {
-"server/consumer.go": "clean",
-"server/jetstream_cluster_4_test.go": "clean",
-"server/memstore.go": "clean",
-"server/store.go": "clean"
-},
-"08f7bd21cee8839f67f622d4404b98baf8b0e550": {
-"server/accounts.go": "clean",
-"server/accounts_test.go": "clean",
-"server/server.go": "clean"
-},
-"0d4956f3b4b6e9ddfc889d390874e7bb067982fa": {
-"server/accounts.go": "clean"
-},
-"89e1f329e29ca54ad38ff5098d58ce9990abf458": {
-"server/jetstream.go": "clean"
-},
-"01bcdc842cde7f672b0a712baac0c7120c6dd582": {
-"server/jetstream.go": "clean"
-},
-"20266181ccd4851d66703edbd301f02150d155c5": {
-"server/consumer.go": "clean"
-},
-"0d754e1c757c895ffb004b9eaf826c15c7b75550": {
-"server/consumer.go": "clean",
-"server/jetstream_cluster_4_test.go": "clean",
-"server/memstore.go": "conflict"
-},
-"bf30e1a1d159a0c88ba03ef59bbfdee496b72fd7": {
-"server/raft.go": "clean",
-"server/raft_test.go": "clean",
-"server/stream.go": "clean"
-},
-"be2e938bf5845b425e410759e54e9de6f3b4b27a": {
-"server/raft.go": "clean"
-},
-"fc051d2928bd655317aacb4cfb6e186f3f97d051": {
-"server/consumer.go": "conflict"
-},
-"bc89fd42f84434a63b0962660cbbf33276205473": {
-"server/opts.go": "conflict"
-},
-"23aab243236027f3fe4232c0e3d7504cf3615af9": {
-"server/const.go": "conflict"
-},
-"e11ddb8bfe3733636c7eb6137dfbb82a7faa7f55": {
-"server/jetstream_cluster_3_test.go": "conflict"
-},
-"1bb4a71a4db3e27999f4fb73ef3f53d6b6c22b12": {
-"server/const.go": "conflict"
-},
-"ad380d48f25cc11d6a6808770273230e70d1a0ed": {
-"server/const.go": "conflict"
-},
-"49c30b6d2f085e8dcc808080e02267e70d07d881": {
-"server/const.go": "conflict",
-"server/filestore.go": "conflict"
-},
-"fbaed8f22006688b1e965105afacf5dede91a8f4": {
-"server/const.go": "conflict",
-"server/filestore.go": "conflict",
-"server/filestore_test.go": "conflict",
-"server/stream.go": "conflict"
-},
-"70bbf5081a5e86abda011dbfda5c991a9c7055df": {
-"server/const.go": "conflict"
-},
-"8544cb7adfe1d50661ce7cf74c056aa1b77242ef": {
-"server/const.go": "conflict"
-},
-"fb8525b7130f97147669d578f9c3ae87f773f5e9": {
-"server/config_check_test.go": "conflict",
-"server/events.go": "conflict",
-"server/events_test.go": "conflict",
-"server/jetstream_cluster.go": "conflict"
-},
-"8079495903d9ee1b5fa3b230b16603d0f4ef722c": {
-"server/const.go": "conflict",
-"server/ocsp.go": "conflict",
-"server/opts.go": "conflict"
-},
-"42752ec55105353ae95ffdf706efb31c409b3afb": {
-"server/opts.go": "conflict"
-},
-"dfb7fac861a13846c4b45c4e920bb17090f07836": {
-"server/const.go": "conflict",
-"server/filestore_test.go": "conflict"
-},
-"f3dccd828a6e44a9e058cfd53eea3bc845fc3927": {
-"server/const.go": "conflict",
-"server/filestore.go": "conflict"
-},
-"4c41c765f778d3dd80fb2057a465358887ee2ee8": {
-"server/jetstream_api.go": "conflict"
-},
-"9a8f846dbbbf498ae086ca59858d7a832486a142": {
-"server/const.go": "conflict"
-},
-"ecf0fff41180741b18ee7fbb0452b981c825a220": {
-"server/const.go": "conflict"
-},
-"d5a91f43f3b8b4f25975a3a2251d775dd194760c": {
-"server/mqtt_test.go": "conflict"
-},
-"cda7bcd38951c2b3d5e2ae1268ecd204a8001ecc": {
-"server/filestore_test.go": "conflict",
-"server/jetstream_cluster_3_test.go": "conflict"
-},
-"11e5e049cf72bc93f4be04ec0b8891d922724e20": {
-"server/const.go": "conflict",
-"server/routes_test.go": "conflict"
-},
-"779fb0dc13db1170edf6f73ecc7ca5306891eeb6": {
-"server/opts.go": "conflict"
-},
-"70d5980c23e2d067260513cd0ac8490694b9e857": {
-"server/const.go": "conflict"
-},
-"3501ca3c1fa76a98774beb4fe87a1f21f3f4582b": {
-"server/const.go": "conflict"
-},
-"38f60f07b302b19884a0577d2aaf26d8bf9d4dbf": {
-"server/const.go": "conflict"
-},
-"60d006bbebe63be78714883ef95ccfcbfbab71ff": {
-"server/const.go": "conflict",
-"server/leafnode_test.go": "conflict"
-},
-"a1f03513d8c266eb201b1c5890264e5bf40a2685": {
-"server/norace_test.go": "conflict"
-},
-"fd082ee8a5450e2a1e17e260f8a39c9f08c3840e": {
-"server/const.go": "conflict"
-},
-"df901dc1aa142d9f8935d92921529f85ea608317": {
-"server/const.go": "conflict"
-},
-"8278a7a0b2525bc87c6555f5cf551a35790b3918": {
-"server/const.go": "conflict"
-},
-"fbfa593b3dfd837f89896250e9a7acf8964935b7": {
-"server/const.go": "conflict"
-},
-"7760aa5107b4ca254314822e77d6767f612adc65": {
-"server/const.go": "conflict"
-},
-"4220502541f7f912ac7fe2a5a3e593ba3ff06472": {
-"server/jwt_test.go": "conflict"
-},
-"3ff9aed1927d8d1caa46859bb1974f8cb69db539": {
-"server/monitor_test.go": "conflict"
-},
-"4c26cbb3de9a2524e674316244f6a802249df002": {
-"server/const.go": "conflict"
-},
-"990ac5655763347adfb49b4b2744479e502d4148": {
-"server/const.go": "conflict"
-},
-"4175e4ee9c459746f6c3f8f0aff3b165cd79812f": {
-"server/accounts.go": "conflict"
-},
-"68f6b59fc74026e11de6c61f8613165aeb90b582": {
-"server/const.go": "conflict"
-},
-"e7b01c4154beeaf30a8faea00641f390963d5c26": {
-"server/const.go": "conflict"
-},
-"eb1eb3c49e835280eea52c61c3bad38e4717a343": {
-"server/const.go": "conflict"
-},
-"e158c46884e4b6cbaeb0d2bf9deeb9845dd42de2": {
-"server/norace_test.go": "conflict"
-},
-"0321eb64849fdfa3afc76b444405dcf018f6cefa": {
-"server/const.go": "conflict"
-},
-"d573b78aee9de133ee0f65bdb643925065d17e7f": {
-"server/filestore_test.go": "conflict"
-},
-"1de9a1cf3b1221494466e4414ebfbcf6025c82b5": {
-"server/client_test.go": "conflict"
-},
-"a93fd080f055603d9f76369837ce0ca253310702": {
-"server/const.go": "conflict"
-},
-"09afcee9d949ba8adf87117f4c9d866e7bbf355f": {
-"server/const.go": "conflict"
-},
-"82220d91032743b20563edf9fbdceea14e83680c": {
-"server/stream.go": "conflict"
-},
-"c3c4c8f1f5513f76c2fcf02bdece37e11a506ed6": {
-"server/const.go": "conflict",
-"server/route.go": "conflict"
-},
-"a319d24345f4ffa377ab645003668bbfbeca26c8": {
-"server/const.go": "conflict"
-},
-"dfeac4a2146c9d95b8dd557c4f6f9c779c322ea5": {
-"server/events.go": "conflict"
-},
-"ce0d8514bef38bb049e6da944f14149fe141242e": {
-"server/opts.go": "conflict"
-},
-"ff8701b724c6933ed02f8f21ab8c257320d58ad9": {
-"server/const.go": "conflict",
-"server/opts.go": "conflict"
-},
-"03d5cf08713172ad8849cc2b4e881300e1179882": {
-"server/const.go": "conflict",
-"server/events.go": "conflict"
-},
-"70f6caa06029edff52db31952ac8978bfe513dc9": {
-"server/const.go": "conflict"
-},
-"b9e7b58f5cd6ca91080cd00a555a79073b5ce26d": {
-"server/client_test.go": "conflict",
-"server/const.go": "conflict"
-},
-"d057889b13081a489b19a5e116d5797b85a89826": {
-"server/const.go": "conflict"
-},
-"3e2e2bfad941e6a7e7c956fa265700872620b0b7": {
-"server/const.go": "conflict"
-},
-"69f2a1129c76000b234d5052388b96236b7f44e2": {
-"server/const.go": "conflict"
-},
-"7bd7cda021daebca90c8ad4dd292570cb62be005": {
-"server/const.go": "conflict",
-"server/consumer.go": "conflict",
-"server/monitor.go": "conflict"
-},
-"2463d83ad5532b17d051f3f48832eb503c208540": {
-"server/consumer.go": "conflict"
-},
-"b6a5ae3bb4fce1d2cf678aa7f7950aecf4634b9c": {
-"server/const.go": "conflict"
-},
-"4fd2e680e7e58737b64ae31c068097a37d4f158f": {
-"server/const.go": "conflict"
-},
-"7ce23c46cecb87adc8118db84c797e9d0100b971": {
-"server/stream.go": "conflict"
-},
-"cac712b1d12b34458cc2c98e36edd953c3162c9c": {
-"server/accounts.go": "conflict",
-"server/accounts_test.go": "conflict",
-"server/consumer.go": "conflict"
-},
-"2a9f085d5597cfe85d94d712ada19f2c59a2e9fa": {
-"server/raft.go": "conflict"
-},
-"6a4c61e1a3a4f75547d4e7111457675b9f640503": {
-"server/jetstream_cluster.go": "conflict"
-},
-"6920f242174d487ff8bc91fd3d1cdee2b9d39ad5": {
-"server/consumer.go": "conflict"
-},
-"3c7a11c32ee2a0b5d802a0b671c7caaabde1561f": {
-"server/const.go": "conflict"
-},
-"3fe85e6cc4824af466ae0e2b92dc89c9d9c1b3df": {
-"server/const.go": "conflict"
-},
-"f7615acb7dd6c4d66336a6c04a5df8c09ef3385d": {
-"server/const.go": "conflict"
-},
-"2c4ec09cc7f9d867e2406f3d3a9c884ef1c808fb": {
-"server/const.go": "conflict"
-},
-"2d6b316efdd3fb8d1e2c28cb1f20b6efcc877c63": {
-"server/const.go": "conflict"
-},
-"7c0c85e41b5037e68bbbab5ef3e374bcc37f465d": {
-"server/const.go": "conflict"
-},
-"d0a7a8169a8218dd079e2dbf37e0e07aa2ff58c1": {
-"server/jetstream_cluster_3_test.go": "conflict"
-},
-"3d5960f0693ec995863b5a78a1b150136db35f02": {
-"server/const.go": "conflict"
-},
-"cf93b05359778a6412f2cc8944c7fc8c85e5f504": {
-"server/const.go": "conflict"
-},
-"8346fd3209c756fbbacef2a10037d2c750d0ed10": {
-"server/const.go": "conflict"
-}
-},
-"etcd-io/etcd": {
-"7c8736fa26fcebf9cd7e4e7479657ff6fe6c552c": {
-"tests/robustness/traffic/traffic.go": "clean"
-},
-"6799d48fbd9b1266b9309f0eac6c08300d07037d": {
-"server/embed/etcd.go": "clean"
-},
-"e9e56564d6f13af87747cdb785bc1832791090b4": {
-"server/etcdserver/api/snap/snapshotter.go": "clean"
-},
-"53a520085f09bb4a4970df0d0578cca852ee78d2": {
-"tests/integration/v3_grpc_test.go": "clean",
-"tests/integration/v3_lease_test.go": "clean"
-},
-"9ed485d3e37bbdddff471f5c6d6d7f62048c07d1": {
-"server/storage/mvcc/index.go": "clean"
-},
-"3809c775d0787ffba72be3150f690afcba17c1ea": {
-"tests/robustness/report/wal.go": "clean"
-},
-"c85940aa2a2cc59663b2511d75e1c62f5636ec2f": {
-"tests/integration/v3_grpc_test.go": "clean"
-},
-"05f32d11244a5d2d7f21b1dbc646d98cf6ea8b06": {
-"server/etcdserver/api/membership/cluster.go": "clean"
-},
-"f3815932116c5d2edb91be9f0a63c7dc50127dc0": {
-"tests/integration/clientv3/maintenance_test.go": "clean"
-},
-"da66a4f234d55ee27f3259e4111a29bfb4e44900": {
-"server/etcdserver/txn/range.go": "clean"
-},
-"f0c0ca05c102203e17da685c8375fdafc37ed4d5": {
-"server/etcdserver/txn/range.go": "clean"
-},
-"3ed57e48a5474cf2d6939e9115acacda646dc4de": {
-"server/embed/config.go": "clean"
-},
-"479c194f3f5754f039a74c396f3e70f6419edf8e": {
-"tests/antithesis/test-template/robustness/traffic/main.go": "clean"
-},
-"5791f2b80ecfcae792fd196d2c25f51123ea3d07": {
-"tests/integration/v3_auth_test.go": "clean"
-},
-"95f9d8d3f1bafed56b7e59c4b2a669e3b732b8bc": {
-"tests/robustness/validate/watch.go": "clean"
-},
-"ff2e00f5c17d2bd1faa3760b8863aee914903e0f": {
-"server/etcdserver/api/snap/snapshotter.go": "clean"
-},
-"c4e53cdd272eb75eac8ab814fea74337c8fd0d1d": {
-"etcdutl/etcdutl/common_test.go": "clean",
-"etcdutl/snapshot/v3_snapshot.go": "clean",
-"server/etcdserver/bootstrap.go": "clean",
-"tools/etcd-dump-logs/main.go": "clean"
-},
-"b00f43512bdf056e52933da6c4ecee17e92efcd8": {
-"tests/robustness/validate/patch_history.go": "clean"
-},
-"5ec40e3bf21418adc9637b39de40a0cbdbc124e9": {
-"cache/demux_test.go": "clean"
-},
-"a86d0496b42c4f3f3529a05d5474fc19c4170bc8": {
-"tools/benchmark/cmd/util.go": "clean"
-},
-"6f3e25b053a01c9574a198e32e5bf6ba2363f4b2": {
-"tests/integration/cache_test.go": "clean"
-},
-"26dc1bc897621aece49596ccbcff3b5bd748fc8f": {
-"cache/cache.go": "clean"
-},
-"1cae3b3b67160ddacbb062e0e9dd80639f1f1de5": {
-"cache/demux.go": "clean"
-},
-"030ecec42ef9ddede54a407cb4c470ef881c6989": {
-"etcdctl/ctlv3/command/printer_json.go": "clean"
-},
-"0ff58ea37928eaefb13af14dcb814b5dea087d66": {
-"cache/cache.go": "clean"
-},
-"bac58a12f005710073f3d328b50ecb1ab3f720d6": {
-"cache/cache.go": "conflict",
-"cache/cache_test.go": "conflict"
-},
-"0581728bf15650441a777b5cf78fb9ad34fbaa86": {
-"server/storage/mvcc/kvstore_compaction.go": "clean"
-},
-"810d69619e33aa09bfdc0449dc65ceb34e589ab6": {
-"client/v3/watch.go": "clean"
-},
-"7b9ea29f9a44915c1cdf6e68625a4c731b510aae": {
-"tests/integration/cache_test.go": "clean"
-},
-"f10ebf6f9d615e2c8f7fd01b1e2e4e2c19407f7e": {
-"cache/demux.go": "clean",
-"cache/ringbuffer.go": "clean",
-"cache/ringbuffer_test.go": "clean"
-},
-"762582c48c97f693fd723dc4b2c1322b59fabbcd": {
-"tests/robustness/model/deterministic.go": "clean"
-},
-"cc240d6c0836d9a3407409489397149b12c7c36f": {
-"tools/benchmark/cmd/mvcc-put.go": "clean"
-},
-"32eeee612e5275faa7ab8158aa5081bc875a1472": {
-"tests/antithesis/test-template/robustness/traffic/main.go": "clean",
-"tests/robustness/main_test.go": "clean"
-},
-"86fa2e0991d2784e7184307ecd1e681bf7a990c0": {
-"tests/antithesis/test-template/robustness/finally/main.go": "clean"
-}
-},
-"traefik/traefik": {
-"65afa7ef5788e1bbbb4f2185d05ab6d473f06ee5": {
-"pkg/observability/metrics/otel.go": "conflict",
-"pkg/observability/metrics/otel_test.go": "clean",
-"pkg/server/router/tcp/manager.go": "clean",
-"pkg/server/router/tcp/manager_test.go": "conflict",
-"pkg/server/router/tcp/router_test.go": "conflict",
-"pkg/server/routerfactory.go": "conflict",
-"pkg/tcp/tls.go": "conflict"
-},
-"ba04ca13eadf0ca1f943e38944d2c7e8ddb7e57f": {
-"pkg/middlewares/accesslog/logger.go": "clean",
-"pkg/middlewares/accesslog/logger_test.go": "clean",
-"pkg/tls/tlsmanager_test.go": "clean"
-},
-"9695ba4000df39c45d682ae10670b91637d8967d": {
-"pkg/server/router/tcp/manager.go": "conflict",
-"pkg/server/router/tcp/manager_test.go": "conflict",
-"pkg/server/router/tcp/router_test.go": "clean",
-"pkg/server/routerfactory.go": "conflict"
-},
-"9c513d63ec056f460ad09b5ffa4d6d70fcae0b76": {
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/kubernetes.go": "clean"
-},
-"6b49c6ccf77487cdbf05b3ff225d0b0721797d50": {
-"cmd/traefik/traefik.go": "clean",
-"pkg/observability/metrics/otel.go": "conflict",
-"pkg/observability/metrics/otel_test.go": "clean"
-},
-"693203472796b1298c9eadc29c4a41ed6350886b": {
-"cmd/traefik/traefik.go": "clean",
-"pkg/config/dynamic/http_config.go": "clean",
-"pkg/config/dynamic/tcp_config.go": "conflict",
-"pkg/config/static/static_config.go": "clean",
-"pkg/provider/kubernetes/crd/kubernetes.go": "clean"
-},
-"f7f13ffced16d6d0f61f0b571cc6f9140c5affd0": {
-"pkg/config/dynamic/http_config.go": "conflict",
-"pkg/config/static/static_config.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/traefikio/v1alpha1/serverstransport.go": "conflict"
-},
-"e6ee1537e88f5bb47c9fc3d0ec618855578b4e08": {
-"pkg/config/dynamic/middlewares.go": "clean",
-"pkg/provider/kubernetes/crd/kubernetes.go": "clean",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "clean",
-"pkg/provider/kubernetes/gateway/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/ingress/kubernetes.go": "clean",
-"pkg/provider/kubernetes/ingress/kubernetes_test.go": "clean"
-},
-"a8b6f57c078732cfaaa4dc6215386123500c9dba": {
-"pkg/middlewares/auth/forward.go": "conflict",
-"pkg/provider/file/file.go": "conflict",
-"pkg/provider/file/file_test.go": "clean",
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "conflict",
-"pkg/provider/kubernetes/gateway/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/gateway/kubernetes_test.go": "conflict"
-},
-"ae7f2047f6c6ef43f652463a6d21335a80631be4": {
-"pkg/provider/kubernetes/ingress-nginx/translator.go": "conflict",
-"pkg/provider/kubernetes/k8s/parser.go": "clean",
-"pkg/provider/kubernetes/knative/kubernetes.go": "clean",
-"pkg/redactor/redactor_config_test.go": "clean",
-"pkg/server/aggregator.go": "clean",
-"pkg/server/aggregator_test.go": "clean"
-},
-"ece978d30599cc9d332b6decb08b7c78f2bdf95f": {
-"pkg/redactor/redactor.go": "conflict",
-"pkg/redactor/redactor_config_test.go": "clean",
-"pkg/server/aggregator.go": "clean",
-"pkg/server/aggregator_test.go": "clean"
-},
-"6261203e25c6fdb8b247058aee9da76c85311cb5": {
-"pkg/config/dynamic/middlewares.go": "clean",
-"pkg/muxer/http/matcher.go": "clean",
-"pkg/muxer/http/matcher_test.go": "clean",
-"pkg/provider/kubernetes/ingress-nginx/kubernetes.go": "clean",
-"pkg/provider/kubernetes/ingress-nginx/middleware.go": "conflict",
-"pkg/provider/kubernetes/ingress-nginx/model.go": "conflict",
-"pkg/provider/kubernetes/ingress-nginx/translator.go": "conflict"
-},
-"4f213e7178e8ba17c78f98265b8900099828ccbb": {
-"pkg/middlewares/auth/basic_auth.go": "conflict",
-"pkg/middlewares/auth/basic_auth_test.go": "conflict",
-"pkg/middlewares/auth/forward_test.go": "clean",
-"pkg/server/server_entrypoint_tcp.go": "clean",
-"pkg/server/server_entrypoint_tcp_test.go": "conflict"
-},
-"b73070140f9f884af97152da91579453974dcb0a": {
-"pkg/config/static/static_config.go": "clean",
-"pkg/config/static/static_config_test.go": "clean",
-"pkg/provider/kubernetes/gateway/grpcroute.go": "clean",
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict",
-"pkg/provider/kubernetes/ingress-nginx/translator.go": "clean",
-"pkg/server/server_entrypoint_tcp.go": "clean",
-"pkg/server/service/transport_test.go": "conflict"
-},
-"a3cc33cc651f9a83db824c8c3885ae1bdcda2427": {
-"pkg/server/server_entrypoint_tcp.go": "conflict",
-"pkg/server/server_entrypoint_tcp_http3.go": "clean",
-"pkg/server/server_entrypoint_tcp_test.go": "conflict"
-},
-"c5637a5691767f7d2aabbdc0d9e2a69931171bc3": {
-"pkg/provider/kubernetes/gateway/client.go": "clean",
-"pkg/provider/kubernetes/gateway/client_test.go": "conflict"
-},
-"7fdde68e1acbfa89cd447ed34bc9c17120e759a7": {
-"cmd/configuration.go": "conflict",
-"integration/https_test.go": "conflict",
-"pkg/middlewares/headers/secure_test.go": "conflict",
-"pkg/provider/acme/challenge_tls.go": "conflict",
-"pkg/provider/acme/provider.go": "conflict"
-},
-"a804fea41db3f5ed12335114f470d959b37f6737": {
-"pkg/server/service/transport_test.go": "conflict"
-},
-"82db5bef812d3540cdbcc024e334645c48fdf956": {
-"pkg/middlewares/auth/forward.go": "conflict",
-"pkg/middlewares/auth/forward_test.go": "conflict"
-},
-"f2f3481f6804fc96f7d0ecd0951a69c5f4de845c": {
-"integration/gateway_api_conformance_merged_test.go": "conflict",
-"integration/k8s_gateway_test.go": "conflict"
-},
-"7696c721912672574bfc6a8309909fee35baa000": {
-"pkg/server/server_entrypoint_tcp_test.go": "conflict"
-},
-"fcbfb8aff229498eddc941ea47f7bd18cbc65078": {
-"integration/k8s_gateway_test.go": "conflict"
-},
-"324c76fd18941a95b930d11e3f770f2f392d78b6": {
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict"
-},
-"34ea85d945c38c90fd923dfd72048990b00bb9e5": {
-"pkg/provider/kubernetes/gateway/grpcroute.go": "conflict",
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/gateway/tcproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/tlsroute.go": "conflict"
-},
-"cb4e823598ad4cfb5fad006d48a8bf140055673c": {
-"pkg/provider/kubernetes/ingress-nginx/translator.go": "conflict"
-},
-"7e9ae7a167805fb1e09c52cf105d6ef835b6982f": {
-"pkg/server/server_entrypoint_tcp_http3_test.go": "conflict"
-},
-"e75250a31ae773e50e9c16514e3aebcb92059042": {
-"integration/gateway_api_conformance_test.go": "conflict",
-"pkg/provider/kubernetes/gateway/grpcroute.go": "conflict",
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict"
-},
-"5cc9824731f575ca867b8157cfb4bfd33beb2edb": {
-"pkg/muxer/http/mux.go": "conflict",
-"pkg/muxer/tcp/mux.go": "conflict",
-"pkg/muxer/tcp/mux_test.go": "conflict"
-},
-"45a459eeeed86f3b243de0a3b375822924203c4e": {
-"pkg/provider/acme/provider.go": "conflict"
-},
-"2fb416ff4fd02ad50a5131fb82897b537125e979": {
-"pkg/ip/strategy.go": "conflict",
-"pkg/server/server_entrypoint_tcp_http3.go": "conflict",
-"pkg/server/server_entrypoint_tcp_http3_test.go": "conflict"
-},
-"8335b2934ea4b4322a8625a97690782ed65e6839": {
-"pkg/server/server_entrypoint_tcp_test.go": "conflict"
-},
-"1cddc653692f94dc1df9d739e26728ab00b83afc": {
-"pkg/config/static/static_config.go": "conflict",
-"pkg/config/static/static_config_test.go": "conflict",
-"pkg/middlewares/auth/forward.go": "conflict"
-},
-"6fc09bbb36e0fec6f6a7dec2fbdb2721b0c0cb22": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict"
-},
-"4d98b4dc68f60d64445ac8244f7bde9fb3f3397a": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "conflict"
-},
-"46cb1e6a88321e618cb921c11ef54789d14b2cf6": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "conflict",
-"pkg/version/version.go": "conflict"
-},
-"b51bd71e1f794f8cca5d2da0b4d0b151dfa05793": {
-"pkg/provider/kubernetes/gateway/kubernetes.go": "conflict"
-},
-"385b9d7746cd84f0b0630371750952c9df55b342": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict"
-},
-"9d238d6f146158265981a29c896882b0b465ad1e": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_test.go": "conflict"
-},
-"f5eb1a028822c18d821d0119bba3997281e2feed": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_http.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_tcp.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_test.go": "conflict"
-},
-"6cd867d8e29d801b444a184fb8333fa668af0afc": {
-"integration/simple_test.go": "conflict"
-},
-"43dd7e1e03c843860ea728adee0edbc0c009b3a0": {
-"pkg/provider/kubernetes/gateway/grpcroute.go": "conflict",
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/tlsroute.go": "conflict"
-},
-"79224ff8a0497b73a3f94f53099874cb560ecbb8": {
-"pkg/provider/kubernetes/gateway/grpcroute.go": "conflict",
-"pkg/provider/kubernetes/gateway/httproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/kubernetes_test.go": "conflict",
-"pkg/provider/kubernetes/gateway/tcproute.go": "conflict",
-"pkg/provider/kubernetes/gateway/tlsroute.go": "conflict"
-},
-"cab9b3ab7fad05759761a28212797483edb5b4cc": {
-"pkg/proxy/httputil/proxy.go": "conflict",
-"pkg/proxy/httputil/proxy_test.go": "conflict"
-},
-"aa91c754aca93bfa3bc05cf75e043cb82cb739f6": {
-"pkg/proxy/fast/proxy_test.go": "conflict",
-"pkg/proxy/httputil/proxy.go": "conflict"
-},
-"357c32576e1425551e764d3d5a51a00b15a22ebc": {
-"pkg/provider/kubernetes/crd/kubernetes.go": "conflict",
-"pkg/provider/kubernetes/crd/kubernetes_test.go": "conflict"
-},
-"b93f02cd07b79490fb8c8f02e301a7a1ec553195": {
-"pkg/provider/kubernetes/gateway/grpcroute.go": "conflict"
-}
-},
-"lightningnetwork/lnd": {
-"83725f218efbf34f5760a212f747613d7a7d1015": {
-"rpcserver.go": "clean"
-},
-"26ee2bace859778cce300526f8ee0b8aa3ebf6a8": {
-"chainntnfs/bitcoindnotify/bitcoind.go": "clean",
-"chainntnfs/bitcoindnotify/bitcoind_test.go": "conflict",
-"chainntnfs/btcdnotify/btcd.go": "clean",
-"chainntnfs/txnotifier.go": "clean",
-"channeldb/channel.go": "clean",
-"channeldb/channel_test.go": "clean",
-"config.go": "clean",
-"config_builder.go": "clean"
-},
-"35162b5a934b49243c3e4c8ace57f76dc1fcc287": {
-"lnwallet/btcwallet/btcwallet.go": "clean"
-},
-"f0b81fab82300f3fefe76527503724f56b2f71bf": {
-"rpcserver.go": "clean"
-},
-"dff81f0ad6f239420545051ce004e7b6955586fd": {
-"lnrpc/walletrpc/walletkit_server.go": "clean",
-"rpcserver.go": "clean"
-},
-"981d80da3972f98ec3a5148fb8348ece3e7873d4": {
-"cmd/commands/walletrpc_active.go": "clean"
-},
-"ec2635f2aaabed668473992e8be6be4831533a32": {
-"htlcswitch/switch_test.go": "clean"
-},
-"bb91efb15df59e7f6efcdd692d5e79c1c159c878": {
-"sqldb/sqlite.go": "clean"
-},
-"8a58e0e191442c620313b898c49c7512f6f7d68b": {
-"config.go": "clean",
-"rpcserver.go": "clean",
-"server.go": "clean"
-},
-"c863caf7ee7b5015b02f789169a271c413c0f826": {
-"rpcserver.go": "clean"
-},
-"2db219b09f25c259704043bdd38ecfc5388de100": {
-"itest/lnd_sweep_test.go": "clean"
-},
-"b217d19610a6b0b92e72545f143d6d51a30c3ae9": {
-"funding/manager.go": "clean"
-},
-"0d373cd2323ffc9808c82bdfba30657d35cc04f0": {
-"rpcserver.go": "clean"
-},
-"91f1360a7ebf10e55f067f6746f68d8402354c5e": {
-"config_builder.go": "clean",
-"lnwallet/test/test_interface.go": "clean"
-},
-"073933df85696f476bf71ee4e1edf58d1a9d58e7": {
-"config.go": "clean"
-},
-"7096efabf3081f1b3c9e0984f282af02026ba564": {
-"server.go": "clean"
-},
-"f06df4d3c35258fa04667e312cb77c32192f9914": {
-"funding/manager.go": "clean"
-},
-"d5651c62990282fae6930e9e926b463bb74aaee0": {
-"itest/lnd_route_blinding_test.go": "clean",
-"server.go": "clean"
-},
-"e0055c87bf5c5900b0f505c32f48f37d7858ba62": {
-"funding/manager.go": "clean",
-"funding/manager_test.go": "clean",
-"server.go": "clean"
-},
-"fd33435844b61025b113338b92f60540de61da15": {
-"funding/manager_test.go": "clean",
-"itest/lnd_remote_signer_test.go": "clean",
-"server.go": "clean"
-},
-"edec785a03d094e73055823077339b1aec5be12d": {
-"contractcourt/chain_watcher.go": "clean",
-"input/size_test.go": "clean",
-"server.go": "clean"
-},
-"f7e5f83a1f59f7f7af45f4b71fd5100772f393f3": {
-"server.go": "clean"
-},
-"0cc5feb086eb4b03de0fc543279e8a824555eaf5": {
-"server.go": "clean"
-},
-"12f8cdd6d5545f98de51798b8dfaa3a07c1033f6": {
-"lnrpc/invoicesrpc/addinvoice.go": "conflict"
-}
-},
-"containerd/containerd": {
-"de9be17b6ec5d979581f52a1b21dc1b782965513": {
-"cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go": "clean"
-},
-"88e5eaeec6950450e4e5dc932d74948e517807ea": {
-"core/unpack/unpacker.go": "clean",
-"core/unpack/unpacker_test.go": "clean"
-},
-"4480c2277912b09e297011a01fad5791579442ed": {
-"internal/cri/server/container_create.go": "clean"
-},
-"9c69862c2e5287b0f558bb350418e76224113c5d": {
-"internal/cri/server/container_create.go": "clean"
-},
-"12cffbaac92a045975fb9ae9c0d83eb0c91b01c0": {
-"cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go": "clean",
-"cmd/containerd-shim-sandboxed-runc-v2/sandbox/service_test.go": "clean"
-},
-"485c6e8dce8b847062baf82e9e797fedd3adebd7": {
-"internal/cri/server/images/image_pull.go": "clean"
-},
-"297bdbbc3283e077d88369f8ca9f116ae915687c": {
-"core/runtime/v2/bundle.go": "clean"
-},
-"b54a638a1795a7f4d286db3cb47dc5225d61887b": {
-"core/remotes/docker/resolver.go": "clean",
-"core/transfer/local/transfer.go": "clean",
-"internal/cri/server/images/image_pull.go": "clean"
-},
-"aefce4e7cdbf9a8ce754cd4edb1de5d44f0c704d": {
-"internal/cri/server/service.go": "clean"
-},
-"43aa4ea134f3e50791b8537c48a18303f0fcc775": {
-"internal/cri/server/images/image_pull.go": "clean",
-"internal/cri/server/images/image_pull_test.go": "clean",
-"plugins/cri/images/plugin.go": "clean"
-},
-"2b46e32d7c0be6d1ef330007d33005d61717e2e4": {
-"core/remotes/docker/fetcher.go": "clean",
-"core/remotes/docker/fetcher_test.go": "clean"
-},
-"22aa0aaf08f578c1ddd812c9c03747121d1b0a26": {
-"core/remotes/docker/fetcher.go": "clean",
-"core/remotes/docker/fetcher_test.go": "clean"
-},
-"b26d2ba238d6e7e77632d69589927518c3f6b011": {
-"cmd/ctr/commands/content/content.go": "clean",
-"cmd/ctr/commands/images/import.go": "clean",
-"cmd/ctr/commands/shim/shim.go": "clean",
-"cmd/ctr/commands/snapshots/snapshots.go": "clean",
-"core/unpack/unpacker.go": "clean"
-},
-"5152cb5d53254996c408da07fa607bfc6c69bfe4": {
-"core/unpack/unpacker.go": "clean",
-"core/unpack/unpacker_test.go": "clean"
-},
-"51e8aeffe4b27a9bd156c6c575972a41e995da26": {
-"cmd/containerd-shim-runc-v2/task/service.go": "clean"
-},
-"afa152450b43738400554899d328b0e92dbb90c0": {
-"core/unpack/unpacker.go": "clean"
-},
-"051118d2295394331d4802df494375cf6edee03b": {
-"pkg/shim/shim.go": "clean"
-},
-"e26a0fed28f9020164f24a0faea8e3dbf02b7b35": {
-"pkg/shim/shim.go": "clean"
-},
-"d7bebd827a599130b405f20759621ff073acb410": {
-"core/remotes/docker/fetcher.go": "clean"
-},
-"1a34bf320a4fd858c9987b4a8d9fdca22adf4234": {
-"plugins/snapshots/erofs/erofs.go": "clean",
-"plugins/snapshots/erofs/erofs_linux_test.go": "clean"
-},
-"71b2388e4c1695e227d625cf97f989d799faed4d": {
-"internal/cri/server/service.go": "clean"
-},
-"99d01fc51e13953131cc9a17441f25062c80fbf7": {
-"internal/cri/server/container_checkpoint_linux.go": "clean"
-},
-"a0086cfceec8efcb17c64f6a3d03dbac0e59fd42": {
-"internal/cri/server/container_checkpoint_linux.go": "clean"
-},
-"432a7af29942e0c7c8817a019d89aac4c0b32218": {
-"internal/cri/server/container_checkpoint_linux.go": "clean"
-},
-"5a91c99584d9c7a4718d76944bbbfaee845dc1a8": {
-"pkg/oci/spec_opts.go": "clean"
-},
-"ade39c7c93f794428c77094450c9744a73b80e25": {
-"internal/cri/server/sandbox_run.go": "clean"
-}
-}
+ "hashicorp/consul": {
+  "3d2dffff16f3b1817cd507963b0ee62046e2a3fa": {
+   "agent/agent.go": "clean",
+   "agent/config/builder.go": "clean",
+   "agent/config/config.go": "clean",
+   "agent/config/runtime.go": "clean",
+   "agent/config/runtime_test.go": "clean",
+   "agent/structs/structs.go": "clean",
+   "agent/txn_endpoint.go": "clean",
+   "api/health.go": "clean"
+  },
+  "24d0c8801abb3821f5976248c62dab1bff0594b0": {
+   "agent/proxycfg/state_test.go": "clean"
+  },
+  "ee4cdc4985a53556b3d5f7311988ce27b71de9ef": {
+   "agent/agent.go": "clean"
+  },
+  "4abad02abdd892a05001280748fa496624d7758f": {
+   "agent/rpc/peering/service.go": "clean",
+   "agent/rpc/peering/service_test.go": "clean"
+  },
+  "d9fe3578acdc19b7024ff4927e1e93a43b2d78ed": {
+   "agent/proxycfg/snapshot.go": "clean",
+   "agent/xds/clusters.go": "clean",
+   "agent/xds/endpoints.go": "clean",
+   "agent/xds/listeners.go": "clean",
+   "agent/xds/resources_test.go": "clean"
+  },
+  "0d9ae52643a1f75556576a8ca7f674d6efd78588": {
+   "agent/consul/leader_connect_ca.go": "clean"
+  },
+  "f7c884f0afa3e7a21a270d6e63fff8893079d008": {
+   "agent/agent.go": "clean",
+   "agent/agent_endpoint.go": "clean",
+   "agent/agent_test.go": "clean"
+  },
+  "bf769daae4adeb926d65cc58401551de17762ff3": {
+   "agent/agent_endpoint_test.go": "clean",
+   "agent/consul/server.go": "conflict"
+  },
+  "560d410c6d52a23609ddf04d983d61c79a701c29": {
+   "agent/grpc-external/services/peerstream/server.go": "clean",
+   "agent/grpc-external/services/peerstream/stream_resources.go": "clean",
+   "agent/grpc-external/services/peerstream/stream_test.go": "conflict"
+  },
+  "829a2a872285d689b702c2a1bcb3b3842915bcc2": {
+   "agent/consul/leader_peering_test.go": "clean"
+  },
+  "f3437eaf052ded75f17a1529727ca20648434475": {
+   "agent/config/builder.go": "clean",
+   "agent/config/config.go": "clean",
+   "agent/config/runtime_test.go": "clean"
+  },
+  "87962b971335f6a0a1fff27233d4427ed269bf04": {
+   "agent/consul/state/catalog.go": "clean",
+   "agent/consul/state/catalog_test.go": "clean"
+  },
+  "1c43a1a7b407bdd299b7277fb44b58a59d4d181e": {
+   "agent/grpc-external/services/peerstream/server.go": "clean",
+   "agent/grpc-external/services/peerstream/stream_resources.go": "clean",
+   "agent/grpc-external/services/peerstream/stream_test.go": "conflict"
+  },
+  "5dee5558888501fc3e655f56074f7766116798e9": {
+   "agent/agent.go": "clean",
+   "agent/config/builder.go": "clean",
+   "agent/config/config.go": "clean",
+   "agent/config/runtime.go": "clean",
+   "agent/config/runtime_test.go": "clean"
+  },
+  "ab611eabc3479ac550b02efbdb8f1c228a82d37e": {
+   "agent/agent.go": "clean",
+   "agent/config/builder.go": "clean",
+   "agent/config/config.go": "clean"
+  },
+  "aa77559819d6cd61eac89b79847afc3cf6587202": {
+   "agent/sidecar_service_test.go": "conflict",
+   "agent/structs/structs_test.go": "conflict"
+  },
+  "dccd3f5806b5af0fc681618eecdd0c22f2a21cde": {
+   "agent/grpc/client_test.go": "conflict"
+  },
+  "0c78ddacde0ed1bb14d1df8ff6be7c8546959907": {
+   "agent/grpc/client_test.go": "conflict",
+   "agent/grpc/server_test.go": "conflict"
+  },
+  "655da1fc42520d7f48fcd337d8bbc397e72612eb": {
+   "agent/consul/server.go": "conflict",
+   "agent/xds/server.go": "conflict"
+  },
+  "409768d6e5398280b5294afc62ee012503f2f915": {
+   "agent/xds/routes.go": "conflict"
+  },
+  "585c84e9ff2b1fd1e2858bb237ee5be7348420c9": {
+   "agent/agent.go": "conflict"
+  },
+  "8e554ee74b3dcc56628ebe1aa56195f66c98a5c5": {
+   "agent/config/runtime_test.go": "conflict"
+  },
+  "3966ecb02f1e1e4d80332f0fbd3dfd8834d083d7": {
+   "agent/grpc/stats.go": "conflict"
+  },
+  "4fc0f6d9a4723a97b83652c56686593b779a65fd": {
+   "agent/consul/leader_connect.go": "conflict"
+  },
+  "9fa1b13df938b349049bb4e91b8c9fc9ba6224b2": {
+   "agent/ui_endpoint.go": "conflict"
+  },
+  "7fd518ff1d8aebc5b91490aba7af849a010f7b1e": {
+   "agent/consul/state/catalog.go": "conflict"
+  },
+  "7b9d1b41d58c6e5c26d1d23b37e5f50afa5c952c": {
+   "agent/structs/config_entry_discoverychain.go": "conflict",
+   "api/config_entry_discoverychain.go": "conflict"
+  },
+  "206b2016a44ab081aaa31e617ca3e5be4ff84916": {
+   "command/connect/envoy/envoy.go": "conflict",
+   "command/connect/envoy/envoy_test.go": "conflict"
+  },
+  "c6c4a2251a1d63e45558663032cad0f37f02b09c": {
+   "version/version.go": "conflict"
+  },
+  "32b5992d0f47ff5029b0b7b1ec3b645acb68aafa": {
+   "agent/coordinate_endpoint_test.go": "conflict"
+  },
+  "e5e1f867e5b8b4f049d8d5e30fec3ced05a30e45": {
+   "agent/consul/fsm/snapshot_oss_test.go": "conflict"
+  },
+  "0fd7e97c2d2b006aea2343b8407e0697dc60e520": {
+   "agent/dns.go": "conflict"
+  },
+  "9d57b72e818307d7c97012e1b3b19b5dbe578bb5": {
+   "agent/proxy/manager.go": "conflict",
+   "agent/proxy/manager_test.go": "conflict"
+  },
+  "ff53648df2f038e029239c67d24361ca98bf8be0": {
+   "agent/local/state.go": "conflict"
+  },
+  "08e26d10b8885e8dfd649a4ba1e571ac991f76ea": {
+   "agent/agent.go": "conflict",
+   "agent/consul/client.go": "conflict"
+  },
+  "12bf61c851087e6939a026e2b398cca7792b0144": {
+   "agent/consul/config.go": "conflict"
+  },
+  "dbab3cd5f64bf9f0da60c5d91cd3d0dd5136e24c": {
+   "api/coordinate_test.go": "conflict"
+  },
+  "2392545adcd29d3795a0c245ae8d8fa7b839dd70": {
+   "agent/http.go": "conflict",
+   "api/coordinate.go": "conflict"
+  },
+  "55ee1b0aedf11487735a0a1e9c0b72869ffda8a9": {
+   "command/base/command.go": "conflict",
+   "command/join_test.go": "conflict"
+  },
+  "5ddea8a5df583f4e47d9c814121537b5f2bb7b71": {
+   "command/agent/command.go": "conflict"
+  },
+  "fe61650ef0a963a8d89654112fd515946e461be1": {
+   "command/agent/config.go": "conflict",
+   "command/agent/config_test.go": "conflict"
+  },
+  "4b5674bee3c2ec8878c0c366296918179253fa11": {
+   "command/agent/dns.go": "conflict"
+  },
+  "2632bb32798a5ce807c42171b3b595b5f7b89944": {
+   "command/agent/check.go": "conflict"
+  },
+  "8d86290ebfa9a5bec160536317f5625557be3bc2": {
+   "command/agent/agent.go": "conflict",
+   "command/agent/agent_endpoint_test.go": "conflict",
+   "command/agent/structs.go": "conflict"
+  },
+  "d998bb3d6798a869d2fb54c698d0d23a73960c26": {
+   "api/api_test.go": "conflict"
+  },
+  "23b9c961698d6ccd8951d9c32e3cabc0f8954abb": {
+   "consul/state_store_test.go": "conflict"
+  },
+  "5b2941d43eb1939506f7054b01bf8b453f38aea5": {
+   "command/agent/agent.go": "conflict"
+  }
+ },
+ "caddyserver/caddy": {
+  "b216d285dfe8784796d3f6597545c59aa4bec279": {
+   "caddy.go": "clean",
+   "caddyconfig/httpcaddyfile/addresses.go": "clean",
+   "caddyconfig/httpcaddyfile/builtins.go": "conflict",
+   "caddyconfig/httpcaddyfile/directives.go": "conflict",
+   "caddyconfig/httpcaddyfile/httptype.go": "conflict",
+   "cmd/commandfuncs.go": "conflict",
+   "cmd/commands.go": "clean",
+   "context.go": "clean"
+  },
+  "44b7ce98505ab8a34f6c632e661dd2cfae475a17": {
+   "modules/caddyhttp/caddyhttp.go": "clean",
+   "modules/caddyhttp/fileserver/caddyfile.go": "clean",
+   "modules/caddyhttp/fileserver/staticfiles.go": "clean",
+   "modules/caddyhttp/replacer.go": "clean",
+   "modules/caddyhttp/server.go": "clean"
+  },
+  "4698352b20872557e624c54c1b4a1e0074f0baca": {
+   "modules/caddyhttp/caddyhttp.go": "conflict",
+   "modules/caddyhttp/fileserver/staticfiles.go": "conflict",
+   "modules/caddyhttp/routes.go": "conflict",
+   "modules/caddyhttp/server.go": "conflict",
+   "modules/caddyhttp/staticresp.go": "conflict",
+   "modules/caddyhttp/staticresp_test.go": "conflict",
+   "modules/caddyhttp/templates/templates.go": "clean"
+  }
+ },
+ "syncthing/syncthing": {
+  "706409d2f366c454a3f49f35fc593024f420143d": {
+   "cmd/syncthing/monitor.go": "clean"
+  },
+  "8d37e8f30769c08f7789de9a53820567194c8f40": {
+   "cmd/syncthing/main.go": "clean",
+   "lib/model/indexhandler_test.go": "clean",
+   "lib/model/model.go": "clean",
+   "lib/model/model_test.go": "clean",
+   "lib/model/requests_test.go": "clean",
+   "lib/protocol/protocol.go": "clean",
+   "lib/protocol/protocol_test.go": "clean"
+  },
+  "79bac43800108aaf5bbf9e39c34930e99e207c28": {
+   "build.go": "clean",
+   "lib/model/model.go": "clean",
+   "lib/protocol/protocol.go": "clean"
+  },
+  "bb91f53641f258be6331813ad4c12182179d8d51": {
+   "lib/api/tokenmanager.go": "clean",
+   "lib/config/config.go": "clean",
+   "lib/config/folderconfiguration.go": "clean",
+   "lib/model/blockpullreorderer.go": "clean",
+   "lib/model/folder.go": "clean",
+   "lib/model/folder_recvenc.go": "clean",
+   "lib/model/folder_recvonly.go": "clean",
+   "lib/model/folder_sendrecv.go": "clean"
+  },
+  "54f6b5c2ee1b8f3caebf2aa84cced2d771095581": {
+   "cmd/syncthing/main.go": "clean",
+   "lib/api/api.go": "clean",
+   "lib/build/build.go": "conflict",
+   "lib/config/config.go": "clean",
+   "lib/config/config_test.go": "clean",
+   "lib/config/migrations.go": "clean",
+   "lib/model/folder.go": "clean",
+   "lib/model/model_test.go": "clean"
+  },
+  "39d6692109e8aee11887e00c3db781ccb8055c40": {
+   "cmd/syncthing/main.go": "conflict",
+   "lib/model/model.go": "clean",
+   "lib/model/model_test.go": "clean",
+   "lib/versioner/simple_test.go": "clean",
+   "lib/versioner/util.go": "clean"
+  },
+  "bacf506e90ca99dd76e5b846d6c508905e6f9a46": {
+   "lib/config/optionsconfiguration.go": "clean"
+  },
+  "abe34fc1f6739fafb7648055efad63e76e0d06fd": {
+   "cmd/syncthing/main.go": "conflict",
+   "lib/api/tokenmanager.go": "clean",
+   "lib/config/config_test.go": "clean",
+   "lib/config/optionsconfiguration.go": "clean",
+   "lib/syncthing/syncthing.go": "clean"
+  },
+  "ed6575411f1ffbad11d2d144ee5ae8c5a98e3fba": {
+   "lib/api/api_csrf.go": "clean",
+   "lib/ur/contract/contract.go": "clean"
+  },
+  "780b8fd3bc388cf0aa4d1282e3ca78136ff5d0ee": {
+   "cmd/syncthing/main.go": "conflict",
+   "lib/locations/locations.go": "conflict"
+  },
+  "95b39a791db297f51423abdee81ca7664edee172": {
+   "cmd/syncthing/monitor.go": "clean",
+   "lib/config/optionsconfiguration.go": "clean",
+   "lib/fs/mtimefs.go": "conflict",
+   "lib/fs/mtimefs_test.go": "conflict",
+   "lib/protocol/protocol_test.go": "clean"
+  },
+  "046bbdfbd43eb042dc0ce8ff4444ab7d68eedbd3": {
+   "cmd/syncthing/main.go": "conflict"
+  },
+  "434058950163b76952bc28f706d4bdb572cf478b": {
+   "lib/model/folder_recvonly_test.go": "conflict",
+   "lib/model/model.go": "conflict",
+   "lib/model/model_test.go": "conflict",
+   "lib/model/testutils_test.go": "conflict"
+  },
+  "fc16e49cb0bfd6be6e2a09dbfda739b05b803f39": {
+   "lib/model/model_test.go": "conflict"
+  },
+  "e611828249ba2e36cab4af2cb15f82c13283b2d3": {
+   "cmd/discosrv/main.go": "conflict"
+  },
+  "7504fc53b615e902b908977a336898410cab928a": {
+   "test/norestart_test.go": "conflict",
+   "test/override_test.go": "conflict"
+  },
+  "207b43499cdfcae305abde9256a9fafa1adc0b04": {
+   "cmd/syncthing/gui.go": "conflict"
+  },
+  "5f1bf9d9d61419b3ef4de3d953751cc6c8f52093": {
+   "discover/discover.go": "conflict"
+  },
+  "797e53c5bab162242bd2fc8088fe2d5597f28834": {
+   "files/set.go": "conflict",
+   "model/model.go": "conflict",
+   "protocol/protocol.go": "conflict"
+  },
+  "d7cc48eab2eafda81fe5dfd693d6be5652ebc1dc": {
+   "model/model.go": "conflict"
+  }
+ },
+ "grafana/loki": {
+  "f3da16797742bc7135ebd5ab1e27187a8d9ddd2f": {
+   "pkg/chunkenc/memchunk.go": "clean",
+   "pkg/chunkenc/memchunk_test.go": "clean"
+  },
+  "14385b1d5463c62b3d6de0dc1d0b4ccc125056d7": {
+   "pkg/chunkenc/memchunk.go": "clean",
+   "pkg/chunkenc/memchunk_test.go": "conflict"
+  },
+  "4d744f76b80c185f2b59960987482a8127042d9b": {
+   "cmd/fluent-bit/loki.go": "clean",
+   "cmd/fluent-bit/loki_test.go": "clean"
+  },
+  "8b8945de9499adbda12cad5a50dd0536001cc821": {
+   "cmd/logcli/main.go": "clean"
+  }
+ },
+ "cli/cli": {
+  "529111a21612ff1e29dc45e567a157df24e0e243": {
+   "pkg/cmd/skills/install/install.go": "clean",
+   "pkg/cmd/skills/install/install_test.go": "clean"
+  },
+  "acee710547dcf7dfb6490afea77972187e74b819": {
+   "pkg/cmd/run/view/view.go": "clean",
+   "pkg/cmd/run/view/view_test.go": "clean"
+  },
+  "a6435ab5c852bd86dc2d7d5f5367dc5f65930627": {
+   "internal/attachments/client_test.go": "clean"
+  },
+  "c601748945c7f2390b6a4e99f874b1ce8e47533a": {
+   "pkg/cmd/skills/search/search.go": "clean",
+   "pkg/cmd/skills/search/search_test.go": "clean"
+  },
+  "26256ff0a0a6ce42e0f50d28a0e78264129251e0": {
+   "internal/zip/zip.go": "conflict",
+   "pkg/cmd/copilot/copilot.go": "clean",
+   "pkg/cmd/copilot/copilot_test.go": "clean",
+   "pkg/cmd/release/download/download.go": "clean",
+   "pkg/cmd/release/download/download_test.go": "clean",
+   "pkg/cmd/repo/read-file/read_file_test.go": "clean",
+   "pkg/cmd/run/download/download.go": "conflict",
+   "pkg/cmd/run/download/http.go": "conflict"
+  },
+  "d528f20f2ee02f6703773e9f56c90e3c3f5d46b0": {
+   "internal/skills/registry/registry.go": "clean",
+   "internal/skills/registry/registry_test.go": "clean",
+   "pkg/cmd/skills/install/install_test.go": "clean"
+  },
+  "2ea46117e59a9fbcb31f673565eb2b5207e08aae": {
+   "pkg/cmd/issue/view/view_test.go": "clean"
+  },
+  "477d513d85f7a097e1560d6f06ac16caa31f4f4e": {
+   "git/client_test.go": "clean"
+  },
+  "45f017815f1f9fa4fc312492a720b045627125f4": {
+   "pkg/cmd/auth/shared/gitcredentials/helper_config_test.go": "conflict",
+   "pkg/cmd/auth/shared/gitcredentials/updater_test.go": "conflict"
+  },
+  "2a98d3b14d748114f6934912502ceb32264dbdfa": {
+   "pkg/cmd/pr/merge/merge_test.go": "clean"
+  },
+  "412c5fae63239705c0120e76ec9508307d2709a0": {
+   "pkg/cmd/skills/install/install_test.go": "clean"
+  },
+  "e61df0721a01641e15c463a8cbb829fa40242eec": {
+   "acceptance/acceptance_test.go": "conflict"
+  },
+  "7f885723a9cb72cd4318eef3c831f8a7bb9d9093": {
+   "pkg/cmd/skills/install/install.go": "clean",
+   "pkg/cmd/skills/install/install_test.go": "clean"
+  },
+  "7c439196c1fc4d645d091e83029370cef845587c": {
+   "internal/ghcmd/cmd.go": "clean"
+  },
+  "2c1f5b2f723e89401ed8c7540276ee12be5da99a": {
+   "internal/skills/installer/installer.go": "clean",
+   "pkg/cmd/skills/install/install_test.go": "clean",
+   "pkg/cmd/skills/preview/preview_test.go": "clean",
+   "pkg/cmd/skills/update/update_test.go": "clean"
+  },
+  "96b9af3443dc57f70adc5674ae65e797db63dfa4": {
+   "pkg/cmd/skills/install/install.go": "clean",
+   "pkg/cmd/skills/install/install_test.go": "clean"
+  },
+  "73f390073c0fca82c717c826b2117c4b723e145d": {
+   "pkg/cmd/skills/search/search.go": "clean"
+  },
+  "3265170df9be99e427ce1486d2ae68861176e491": {
+   "pkg/cmd/root/root.go": "clean"
+  },
+  "963a1438a9611de06cfb186ddab6cfa79d5d5c20": {
+   "internal/skills/discovery/discovery.go": "clean",
+   "internal/skills/discovery/discovery_test.go": "clean",
+   "pkg/cmd/skills/search/search.go": "clean"
+  },
+  "cf1afc9b88f23453c6fdbc0971ae7410639ddf71": {
+   "pkg/cmd/skills/publish/publish.go": "clean",
+   "pkg/cmd/skills/publish/publish_test.go": "clean"
+  },
+  "8f7d20855e1e7f43d29a68d43aa42d1f95b224db": {
+   "api/queries_repo.go": "clean",
+   "pkg/cmd/issue/create/create.go": "clean",
+   "pkg/cmd/issue/create/create_test.go": "clean"
+  },
+  "69d89a6590a711d4a214c012adeff467046f19cb": {
+   "api/queries_repo.go": "clean",
+   "pkg/cmd/issue/create/create.go": "clean"
+  },
+  "f2f769c23a41314cbbd415eb948fbc0115129736": {
+   "pkg/cmd/attestation/verification/sigstore.go": "conflict"
+  },
+  "d9329341190206870320d802b09e6dc463e9fa35": {
+   "pkg/cmd/pr/edit/edit_test.go": "conflict"
+  },
+  "51b1e6cd6fb4153afccfe5a8b230bb905bfcd078": {
+   "pkg/cmd/pr/edit/edit.go": "conflict"
+  },
+  "a03c9cec7b1b0931107b9036ca32444fb5cbfc88": {
+   "api/queries_repo.go": "conflict",
+   "pkg/cmd/pr/edit/edit.go": "conflict"
+  },
+  "5316f052d8074fd8b1d9fb4960d45714165563e6": {
+   "pkg/cmd/project/shared/queries/queries.go": "conflict"
+  },
+  "e9a12853cbf5a55246aceb53167fd31561360508": {
+   "pkg/cmd/factory/default.go": "conflict",
+   "pkg/iostreams/color.go": "conflict",
+   "pkg/iostreams/color_test.go": "conflict",
+   "pkg/iostreams/iostreams.go": "conflict"
+  },
+  "671c4c23a9c82347a47d723e2fc322aaaaa6301d": {
+   "pkg/cmd/attestation/artifact/oci/client.go": "conflict"
+  },
+  "db3df04068a42a0ab500a3da1355ab4b242dfa02": {
+   "pkg/cmd/gist/create/create.go": "conflict"
+  },
+  "dcb182b453e034a1a983d124022af51608115271": {
+   "pkg/cmd/attestation/api/client.go": "conflict",
+   "pkg/cmd/attestation/api/client_test.go": "conflict"
+  },
+  "a2dce589d6f3d07f39e047ceeba3bb843293106a": {
+   "pkg/cmd/gist/edit/edit.go": "conflict",
+   "pkg/cmd/gist/view/view.go": "conflict"
+  },
+  "48e2681017d91f16b59652fdfa35471326bbe28e": {
+   "git/client.go": "conflict",
+   "git/client_test.go": "conflict",
+   "pkg/cmd/pr/create/create_test.go": "conflict",
+   "pkg/cmd/pr/shared/finder.go": "conflict",
+   "pkg/cmd/pr/shared/finder_test.go": "conflict",
+   "pkg/cmd/pr/status/status.go": "conflict",
+   "pkg/cmd/pr/status/status_test.go": "conflict"
+  },
+  "7160f7ef50020ea193bf8652599a2c9438dacac6": {
+   "pkg/cmd/attestation/verification/attestation.go": "conflict"
+  },
+  "90f5dae82b148b7f729fb6e57b18a88d148a8851": {
+   "pkg/cmd/attestation/verify/policy.go": "conflict"
+  },
+  "1d19878bc42e0ccf5eeb15395dfb5df7c02ee3d4": {
+   "pkg/cmd/pr/checkout/checkout_test.go": "conflict"
+  },
+  "583a3ac65626eed8a5caeec0c52ca20770c2790d": {
+   "pkg/cmd/attestation/inspect/inspect.go": "conflict"
+  },
+  "eae3b5baec881a76171d178a5769519a33646226": {
+   "pkg/cmd/attestation/verification/sigstore.go": "conflict"
+  },
+  "ffc499110d6a076485c1a6d79eae065450d7fb8d": {
+   "pkg/cmd/attestation/verification/extensions.go": "conflict",
+   "pkg/cmd/attestation/verification/extensions_test.go": "conflict"
+  },
+  "f376ac1a2cfc56155be5699777751c86888911b4": {
+   "pkg/cmd/attestation/verify/verify.go": "conflict"
+  },
+  "bf4f04f7970a7befb954bca2192399b9b0a156e5": {
+   "pkg/cmd/attestation/verify/verify.go": "conflict"
+  },
+  "fa2574c1a8d9ffbc2232738ebe7c6e3629e73506": {
+   "pkg/cmd/attestation/verify/policy_test.go": "conflict"
+  },
+  "e39a78ea2953435e9942905dce743d46ec97036c": {
+   "acceptance/acceptance_test.go": "conflict"
+  },
+  "1571a113c25c0b6aa65a74ddd3b1394880909c38": {
+   "acceptance/acceptance_test.go": "conflict"
+  },
+  "f748f9e65f2c34de621c71365bf00755217ec535": {
+   "pkg/cmd/attestation/verification/attestation_test.go": "conflict"
+  },
+  "6dc729792d8942f2e53a2e9cd3c629e506b422a2": {
+   "pkg/cmd/release/create/create.go": "conflict"
+  },
+  "1b58b7d7f1b03f1e5b841f8b03cdf2f09cef186a": {
+   "pkg/cmd/config/config.go": "conflict"
+  },
+  "a889bfab20d6fc445f5783ee67ba7c79a3f96e43": {
+   "api/queries_repo.go": "conflict"
+  },
+  "b8f86f54ad613299775d4cdb18edccbb2ff9b9ee": {
+   "pkg/search/query_test.go": "conflict"
+  },
+  "5a7f779cf7a1a4e0d0fa0380413db042d77b426a": {
+   "pkg/cmd/codespace/edit.go": "conflict",
+   "pkg/cmd/codespace/ssh.go": "conflict",
+   "pkg/cmd/codespace/stop.go": "conflict"
+  },
+  "a388358348e1588ff4264d3279a2a7eeaec6afc5": {
+   "pkg/cmd/codespace/delete.go": "conflict"
+  },
+  "e489050715639145eb2eb9f19d86ebb634ce3a44": {
+   "internal/codespaces/rpc/invoker.go": "conflict"
+  },
+  "fcd86c00b4de0dad4c15041a5d664b99566ec5cc": {
+   "pkg/cmd/issue/issue.go": "conflict"
+  },
+  "7e3e2d96a80839fc796147f49b40fe4f22682800": {
+   "context/context.go": "conflict"
+  },
+  "91445d2df3a226b7b8db4abf4b33b408c9dbe26f": {
+   "pkg/cmd/pr/merge/merge_test.go": "conflict"
+  },
+  "8cdff1327ce33c12a89298c221e0e70307f381af": {
+   "api/queries_issue.go": "conflict",
+   "pkg/cmd/issue/issue.go": "conflict"
+  },
+  "036e16608f3fa9b410d0859e09388808369b9af4": {
+   "pkg/cmd/extension/command.go": "conflict"
+  },
+  "1f26eb68992c675cea9b05c8cc8f36bd1e8b3358": {
+   "pkg/cmd/issue/issue.go": "conflict"
+  },
+  "6bc89ebbc2386e51d7669d718925a2c95d16a4c7": {
+   "pkg/cmd/pr/create/create_test.go": "conflict"
+  },
+  "51a7647e5d927a7d2cadb8f9cc9ef489298decfe": {
+   "pkg/cmd/codespace/edit.go": "conflict"
+  },
+  "de9b5ad8f869d3f8ef267c138472b0ae7b9c4684": {
+   "pkg/cmd/codespace/create.go": "conflict",
+   "pkg/cmd/codespace/create_test.go": "conflict"
+  },
+  "ef0672eac09847bd6aa0f0f87f3694f714a77a4b": {
+   "utils/utils.go": "conflict"
+  },
+  "ce3d0791c3b696377355df4b90dc381467f5f156": {
+   "internal/codespaces/api/api.go": "conflict",
+   "pkg/cmd/codespace/common.go": "conflict",
+   "pkg/cmd/codespace/create.go": "conflict",
+   "pkg/cmd/codespace/create_test.go": "conflict"
+  },
+  "aad291a3b8bb8447680e71be5659e8088a63ea5a": {
+   "pkg/cmd/extension/command.go": "conflict",
+   "pkg/cmd/extension/extension.go": "conflict",
+   "pkg/cmd/extension/manager.go": "conflict",
+   "pkg/extensions/extension.go": "conflict"
+  },
+  "112ca8bf91b275c80bb551018890732de8777577": {
+   "pkg/cmd/issue/list/list.go": "conflict"
+  },
+  "de4e37ed75e2eee828c92c0801d9ae64b540e859": {
+   "pkg/cmd/gist/edit/edit.go": "conflict",
+   "pkg/cmd/gist/edit/edit_test.go": "conflict"
+  },
+  "759e8a9ca92e77a857d2f5eb4769f974ddbb3ab6": {
+   "api/queries_repo.go": "conflict"
+  },
+  "8e72d48e7240ec7c7b968d3e7280f0eb3923479e": {
+   "pkg/cmd/repo/repo.go": "conflict"
+  },
+  "4a01e6b7021fba5f65f63b6fd17cd11230cea2c5": {
+   "pkg/cmd/run/run.go": "conflict"
+  },
+  "4996ba2ba4e0d6c15b90a7cae35f06215290b542": {
+   "pkg/cmd/browse/browse.go": "conflict",
+   "pkg/cmd/browse/browse_test.go": "conflict"
+  },
+  "d72d0f47f617ac716a15348451b27f104e06031b": {
+   "pkg/cmd/browse/browse.go": "conflict"
+  },
+  "97b52b30fca88bfe6bd46b3bbc116977aaa5b806": {
+   "internal/codespaces/codespaces.go": "conflict"
+  },
+  "3a936f65e264fd782dc451f910d4311f6584d188": {
+   "pkg/cmd/repo/repo.go": "conflict"
+  },
+  "8c9049a3648054dc4fff86c5af204b8e820467b1": {
+   "pkg/cmd/repo/repo.go": "conflict"
+  },
+  "811d841fae35c7555854560014419d2ab9c6fa46": {
+   "internal/codespaces/api/api.go": "conflict"
+  },
+  "017632d63d398dfcb5d150c3e51760f93be8f07c": {
+   "internal/codespaces/api/api.go": "conflict",
+   "internal/codespaces/codespaces.go": "conflict",
+   "internal/codespaces/states.go": "conflict",
+   "pkg/cmd/codespace/common.go": "conflict",
+   "pkg/cmd/codespace/create.go": "conflict",
+   "pkg/cmd/codespace/delete.go": "conflict",
+   "pkg/cmd/codespace/delete_test.go": "conflict"
+  },
+  "a8d1718f21603511ff3b248f11df067b77355591": {
+   "internal/codespaces/api/api.go": "conflict",
+   "internal/codespaces/codespaces.go": "conflict",
+   "pkg/cmd/codespace/common.go": "conflict"
+  },
+  "0859de0124c7914d854565505058bb50a069f76c": {
+   "pkg/cmd/root/root.go": "conflict"
+  },
+  "94953ed3fcd9cc83dadef201216420a1806dcdea": {
+   "cmd/ghcs/ports.go": "conflict",
+   "internal/codespaces/codespaces.go": "conflict",
+   "internal/codespaces/states.go": "conflict"
+  },
+  "78b35b7b6eb4b24a3a776b145e8b443e4d80f4d2": {
+   "pkg/cmd/factory/default.go": "conflict"
+  },
+  "1232dba684f38721ffe34fe8d331f51362e44ce4": {
+   "internal/api/api.go": "conflict"
+  }
+ },
+ "minio/minio": {
+  "b90cefdb883b4049b075c9864a74a2cbe78a1e29": {
+   "cmd/api-errors.go": "clean",
+   "cmd/gateway-azure.go": "clean",
+   "cmd/gateway-handlers.go": "clean",
+   "cmd/gateway-s3.go": "clean",
+   "cmd/globals.go": "clean",
+   "cmd/object-api-errors.go": "clean",
+   "cmd/server-main.go": "clean"
+  },
+  "373d335d94ed7551ae891b7fdcc9e27321e5d91a": {
+   "pkg/fs/fs-bucket.go": "clean",
+   "pkg/fs/fs-bucket_test.go": "clean"
+  },
+  "d740d3aaaebfd085782f884c9c173044c638cced": {
+   "server-main.go": "clean"
+  },
+  "25202987349cc325c059890abccbaccd796a2f26": {
+   "generic-handlers.go": "clean"
+  },
+  "07da31f8b86053b39976249cc79a87a064a0e438": {
+   "pkg/fs/fs-multipart.go": "clean",
+   "pkg/fs/fs-object.go": "clean",
+   "routers.go": "clean"
+  },
+  "b31dac916249d30fec9db6cfe2f1220d2aea4948": {
+   "generic-handlers.go": "clean"
+  },
+  "f98675660bb2049dea7e39e5113f5af29b8f6815": {
+   "web-handlers.go": "clean"
+  },
+  "f0e2edd632a631fb839bd98a06ef407552d02f12": {
+   "web-handlers.go": "clean"
+  },
+  "5d87fdb35cefa20765b657931f93596bde10dd9b": {
+   "server_fs_test.go": "clean"
+  },
+  "45d88980198bc927f48228e08e4a20a9958a1633": {
+   "pkg/donut/bucket.go": "conflict"
+  },
+  "c01fb92eca34499e0de282a5c2d9629396ff5225": {
+   "main.go": "clean"
+  },
+  "e911cc332e5c3c6ec6ba06dfb232ce2619c0b61b": {
+   "pkg/storage/drivers/memory/memory.go": "clean"
+  },
+  "b85595addf9d20b6accf18fcef5d9b78b2181b3d": {
+   "main.go": "clean"
+  },
+  "7bdcf4bbf311f2c6e4d4aeea074481d31e3b5c5d": {
+   "pkg/storage/drivers/memory/memory.go": "clean"
+  },
+  "7d0fb1b9c69c288619834b6765965f3fa7ba7407": {
+   "main.go": "clean"
+  },
+  "68f36f5e08a639ab18e635fc339e62ce5d90464e": {
+   "pkg/encoding/erasure/erasure_decode.go": "clean"
+  },
+  "5461ab2605ee078588a5fbbb52a5bbfeaf66e881": {
+   "main.go": "clean"
+  },
+  "dd5ba865ffd4411f67c0c876146bdd8e43a1093f": {
+   "pkg/storage/donut/donut.go": "conflict"
+  },
+  "982a52e0d4ecdbefad3199fcc3e6a54f4a1bf71f": {
+   "pkg/storage/encoded/encoded.go": "clean"
+  },
+  "42006c2ab03443da237b09eb117a49008d61c595": {
+   "pkg/storage/encoded/encoded.go": "clean"
+  },
+  "e21020b337e65579efffae50a157ebe69c272f84": {
+   "pkg/api/minioapi/api_test.go": "clean",
+   "pkg/storage/inmemory/inmemory.go": "clean",
+   "pkg/storage/storage.go": "clean"
+  },
+  "81ede6c3fef3cd38b9960ebde7519966c99c1e95": {
+   "pkg/utils/helpers/common.go": "clean"
+  },
+  "77210fead31be0723b7cceb5667e9bb8210e0da6": {
+   "pkg/webapi/minioapi/minioapi.go": "clean"
+  },
+  "3a3d9989d18697f1b021ed92ddc15df5499abb51": {
+   "pkg/storage/inmemory/inmemory.go": "clean"
+  },
+  "761249934b2ad0b88fc944d9cd975bc55c094caf": {
+   "pkg/webapi/minioapi/minioapi.go": "clean"
+  },
+  "62797cd6a76c7b795cd45489276fc9b9d2f48d40": {
+   "pkgs/storage/storage.go": "clean"
+  },
+  "f6c37b41ca5369f9184af7853b3761ff7f936979": {
+   "pkgs/storage/appendstorage/append_storage.go": "clean",
+   "pkgs/storage/encodedstorage/encoded_storage.go": "clean",
+   "pkgs/storage/fsstorage/fs_storage.go": "clean",
+   "pkgs/storage/storage.go": "clean"
+  },
+  "a86de749833616c96eb719ff93b305a710977852": {
+   "pkgs/erasure/decode.go": "clean"
+  }
+ }
 }
