@@ -1067,34 +1067,3 @@ func goDependencyInertDirective(d ast.Directive) bool {
 	}
 	return false
 }
-
-func (g goRead) resolveEmbed(dir, raw string, line int) {
-	name := strings.TrimPrefix(raw, "all:")
-	if strings.ContainsAny(name, "*?[\\") {
-		g.unknown(UnknownUnboundedGlob, raw, line, DecideToolchain)
-		return
-	}
-	if !validPath(name) || module.CheckFilePath(name) != nil {
-		g.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
-		return
-	}
-	for _, part := range strings.Split(name, "/") {
-		switch part {
-		case ".git", ".hg", ".svn", ".bzr", "vendor":
-			g.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
-			return
-		}
-	}
-	target := path.Join(dir, name)
-	info, err := g.repo.Stat(target)
-	switch {
-	case err != nil:
-		g.unknown(UnknownMissingConfig, raw, line, DecideObservation)
-	case info.IsDir():
-		g.unknown(UnknownUnboundedGlob, raw, line, DecideToolchain)
-	case !info.Mode().IsRegular() || !g.withinPackage(dir, path.Dir(target)):
-		g.unknown(UnknownUnsupportedConstruct, raw, line, DecideToolchain)
-	default:
-		g.edge(KindEmbed, raw, target, ResolvedFile, "", line)
-	}
-}

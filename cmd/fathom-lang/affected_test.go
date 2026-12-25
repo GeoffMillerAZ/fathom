@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -100,5 +102,35 @@ func TestAffectedUsage(t *testing.T) {
 	}
 	if code != 1 || !strings.Contains(errw, "gone.ts was not read") || len(d.Widened) != 10 {
 		t.Errorf("a deleted PATH: exit %d, %d widened, %s", code, len(d.Widened), errw)
+	}
+}
+
+// A changed file that only a directory pattern names reaches the importer of
+// its package.
+func TestAffectedEmbedDirectory(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod":            "module example.com/embed\n",
+		"lib/lib.go":        "package lib\n\nimport _ \"embed\"\n\n//go:embed assets\nvar data string\n",
+		"lib/assets/a.tmpl": "a\n",
+		"main.go":           "package main\n\nimport _ \"example.com/embed/lib\"\n\nfunc main() {}\n",
+	} {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, errw, _ := runGraph(t, "affected", "-root", root, "lib/assets/a.tmpl")
+	var d affectedReport
+	if err := json.Unmarshal([]byte(out), &d); err != nil {
+		t.Fatal(err, errw)
+	}
+	for _, name := range []string{"lib/lib.go", "main.go"} {
+		if !slices.Contains(affectedNames(d.Core), name) {
+			t.Errorf("core lacks %s: %+v", name, d.Core)
+		}
 	}
 }
