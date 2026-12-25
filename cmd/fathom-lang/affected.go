@@ -26,7 +26,8 @@ const affectedUsage = `usage:
 Print the files that a change to the PATHs may reach. "core" is the PATHs and
 what reaches them through files read whole: no file on the way has a stop that
 may hide an arc. "widened" is every other file that reaches a PATH or a stopper.
-The superset is core and widened together. "stoppers" names each file or
+The superset is core and widened together. A conftest.py in it widens to the
+pytest files at or below its folder, which pytest runs with it. "stoppers" names each file or
 directory that may hide an arc to a changed file, with its stop codes. A symbol
 counts under its file. An unknown code counts as one that may hide an arc. An
 image-name arc rests on an equal name, so it widens and never enters the core.

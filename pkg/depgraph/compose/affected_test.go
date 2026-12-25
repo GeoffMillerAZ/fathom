@@ -410,3 +410,23 @@ func TestAffectedMarksReached(t *testing.T) {
 		}
 	}
 }
+
+// pytest loads a conftest.py for every test at or below its folder, so a test
+// that imports nothing still rests on what its conftest.py reaches.
+func TestComputeAffectedConftestWidensTests(t *testing.T) {
+	b := loadReach(t, map[string]string{
+		"pkg/a.py":                "X = 1\n",
+		"tests/conftest.py":       "from pkg.a import X\n",
+		"tests/test_plain.py":     "def test_x(env):\n    pass\n",
+		"tests/sub/plain_test.py": "def test_y(env):\n    pass\n",
+		"tests/helper.py":         "Y = 2\n",
+		"other/test_other.py":     "def test_z():\n    pass\n",
+	}, importOnly)
+	got := affected(t, b, "pkg/a.py")
+	all := append(affectedPaths(got.Core), affectedPaths(got.Widened)...)
+	slices.Sort(all)
+	want := []string{"pkg/a.py", "tests/conftest.py", "tests/sub/plain_test.py", "tests/test_plain.py"}
+	if !slices.Equal(all, want) {
+		t.Errorf("superset %v, want %v", all, want)
+	}
+}

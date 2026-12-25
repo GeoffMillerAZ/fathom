@@ -1,0 +1,5 @@
+# name	repository	commit	licence	language	noticed faults wanted	python source folder
+zap	uber-go/zap	4892335e05f14bce8a98a69a577fcf3844a42623	MIT	go	105	-
+expr	expr-lang/expr	473635e3c1c4fe64e5eef113a461b50c0ab47748	MIT	go	55	-
+jinja	pallets/jinja	b09c8735acaa4c2672efd24a254c417c161c0ded	BSD-3-Clause	python	40	src/jinja2
+boltons	mahmoud/boltons	d31d821d56c8f7756af9c30a864077f2e5855321	BSD-3-Clause	python	46	boltons

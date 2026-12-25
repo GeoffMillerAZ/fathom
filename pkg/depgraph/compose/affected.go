@@ -7,6 +7,7 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
@@ -55,7 +56,9 @@ type Affected struct {
 // Core follows an arc only when its source has no stop classed may. An
 // image-name arc is a candidate and never extends Core. The superset adds every
 // node with a stop classed may, and all that reaches one, so a hidden arc of a
-// followed kind that carries a stop cannot leave a file out.
+// followed kind that carries a stop cannot leave a file out. It also adds the
+// pytest files at or below the folder of each conftest.py it holds, since pytest
+// loads that file for them without an import.
 //
 // A changed file that is not in the tree, such as a deleted one, may have left
 // no trace in the files that used it. It is then a stopper, and the superset is
@@ -137,6 +140,8 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
 		return Affected{}, err
 	}
 
+	b.addConftestTests(superset, roles)
+
 	reached, err := b.markReached(start, gone)
 	if err != nil {
 		return Affected{}, err
@@ -193,6 +198,33 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
 	out.UnreadFeeders = slices.DeleteFunc(every.Names(), func(name string) bool { return slices.Contains(selected, name) })
 	slices.Sort(out.UnreadFeeders)
 	return out, nil
+}
+
+// addConftestTests adds to files the pytest files that load a conftest.py of
+// files. A file is one by pytest's default names or by its test role.
+func (b *Graph) addConftestTests(files map[string]bool, roles []view.FileRole) {
+	var folders []string
+	for p := range files {
+		if path.Base(p) == "conftest.py" {
+			folders = append(folders, path.Dir(p))
+		}
+	}
+	if len(folders) == 0 {
+		return
+	}
+	tests := map[string]bool{}
+	for _, r := range roles {
+		tests[r.Path] = r.Role == view.RoleTest
+	}
+	for p := range b.files {
+		name := path.Base(p)
+		if !strings.HasSuffix(name, ".py") || !tests[p] && !strings.HasPrefix(name, "test_") && !strings.HasSuffix(name, "_test.py") {
+			continue
+		}
+		if slices.ContainsFunc(folders, func(d string) bool { return d == "." || strings.HasPrefix(p, d+"/") }) {
+			files[p] = true
+		}
+	}
 }
 
 // markReached is the files that a chain of read arcs joins to a changed file.
