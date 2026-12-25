@@ -2723,5 +2723,112 @@
     "strategy": "written-name"
    }
   ]
+ },
+ {
+  "subject": "chatwoot__chatwoot",
+  "builds": 9,
+  "builds_with_consumer": 0,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {},
+  "pairs": []
+ },
+ {
+  "subject": "baserow__baserow",
+  "builds": 17,
+  "builds_with_consumer": 4,
+  "cross_family_pairs": 0,
+  "native_unloaded_compose_files": 0,
+  "tool_pairs_without_native_verdict": 0,
+  "grades": {
+   "written-name": {
+    "native": 8,
+    "tool": 8,
+    "agreement": 8
+   }
+  },
+  "pairs": [
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "assistant-eval-runner",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "backend",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "assistant-eval-runner",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "email-receiver",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "celery",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "backend",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "celery",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "email-receiver",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "celery-flower",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "backend",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "celery-flower",
+    "consumer": "baserow_backend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "email-receiver",
+    "producer": "baserow_backend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "mjml-email-compiler",
+    "consumer": "baserow_web-frontend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "storybook",
+    "producer": "baserow_web-frontend:dev",
+    "strategy": "written-name"
+   },
+   {
+    "from": "docker-compose.dev.yml",
+    "from_name": "mjml-email-compiler",
+    "consumer": "baserow_web-frontend:dev",
+    "family": "compose",
+    "to": "docker-compose.dev.yml",
+    "service": "web-frontend",
+    "producer": "baserow_web-frontend:dev",
+    "strategy": "written-name"
+   }
+  ]
  }
 ]

@@ -2,10 +2,10 @@
 
 ## Verdict
 
-The bar is met. 238 native pairs come from 20 projects. The largest holds 75
-(32 percent). 186 pairs are between two families and 23 need the
+The bar is met. 246 native pairs come from 21 projects. The largest holds 75
+(30 percent). 186 pairs are between two families and 23 need the
 `default-registry` strategy. Precision and recall are 1.000 for `written-name`
-(215 pairs) and `default-registry` (23 pairs). 14 more tool pairs have no
+(223 pairs) and `default-registry` (23 pairs). 14 more tool pairs have no
 native verdict and are not graded.
 
 ## Question
@@ -57,9 +57,15 @@ with `compose` in its name. Every project with a candidate was added.
 | wuttinanhi/rust-forum | 1 | 1 | 1 | 0 | 1 | 1 |
 | xmlking/ngx-starter-kit | 2 | 1 | 1 | 1 | 1 | 1 |
 | zilliztech/woodpecker | 1 | 1 | 1 | 1 | 1 | 1 |
-| Total | 261 | 119 | 238 | 186 | 238 | 238 |
+| chatwoot/chatwoot | 9 | 0 | 0 | 0 | 0 | 0 |
+| baserow/baserow | 17 | 4 | 8 | 0 | 8 | 8 |
+| Total | 287 | 123 | 246 | 186 | 246 | 246 |
 
-119 of 261 builds (46 percent) have a consumer.
+123 of 287 builds (43 percent) have a consumer.
+
+The last two rows were added on 2026-12-24 for LP2-46c, outside the two rounds
+above. Each service of `chatwoot` that reuses an image also inherits `build`
+through a YAML merge, so it has no consumer.
 
 ## Limits
 

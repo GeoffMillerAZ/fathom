@@ -86,7 +86,7 @@ func TestReadBuildContext(t *testing.T) {
 	})
 	t.Run("every source past the read limit says so", func(t *testing.T) {
 		files := app(fstest.MapFS{"big/Dockerfile": text("FROM scratch\nCOPY . /a\nCOPY f0 /b\n")})
-		for i := range 4200 {
+		for i := range 65600 {
 			files[fmt.Sprintf("big/f%d", i)] = &fstest.MapFile{}
 		}
 		got := readBuildContext(t, files, "big", "big/Dockerfile")

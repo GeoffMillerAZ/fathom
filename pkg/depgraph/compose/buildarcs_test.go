@@ -281,15 +281,9 @@ func symbolName(id string) (string, string) {
 	return p, strings.TrimPrefix(key, strings.TrimSuffix(base, path.Ext(base))+".")
 }
 
-// withheldBuilds are the corpus producers whose inputs the reader reports as
-// unknown, each with the stop that says why. No other producer may differ.
-var withheldBuilds = map[string]string{
-	"vitessio__vitess examples/compose/docker-compose.yml vitess-lite":   "read-limit",
-	"manticore22__atlantiplex-hub docker-compose.test.yml flask-backend": "unsupported-construct",
-}
-
-// The share measured on 2026-12-23.
-const regressionFloor, measuredProducers = 106, 108
+// Every corpus producer with a native input set must equal it. The count is
+// the producers of the pinned record.
+const measuredProducers = 112
 
 // buildInputs is the files a service has build-context arcs to, and the codes
 // of its inward stops.
@@ -355,30 +349,23 @@ func TestBuildArcsEqualJoinedNativeRecords(t *testing.T) {
 				}
 			}
 		}
-		exact, withheld := 0, 0
+		exact := 0
 		for n, subject := range inputs {
 			i := slices.IndexFunc(names, func(n namePairs) bool { return n.Subject == subject.Subject })
 			if i < 0 {
 				t.Fatalf("%s: no name record", subject.Subject)
 			}
 			_, g := loadBuildGraph(t, filepath.Join(corpus, subject.Subject), buildKinds)
-			// want maps an input file to the consumers that may run it. may holds
-			// the consumers of a producer whose inputs the tool says it cannot read.
-			want, may := map[string]map[string]bool{}, map[string]map[string]bool{}
+			// want maps an input file to the consumers that may run it.
+			want := map[string]map[string]bool{}
 			for _, b := range subject.Builds {
 				if len(b.Files) == 0 {
 					continue
 				}
 				got, stops := buildInputs(g, b.Compose, b.Service)
-				equal := slices.Equal(got, b.Files)
-				code, known := withheldBuilds[subject.Subject+" "+b.Compose+" "+b.Service]
-				switch {
-				case equal:
+				if slices.Equal(got, b.Files) {
 					exact++
-				case known && slices.Contains(stops, code):
-					withheld++
-					t.Logf("withheld: %s %s %s: tool %d files, native %d", subject.Subject, b.Compose, b.Service, len(got), len(b.Files))
-				default:
+				} else {
 					t.Errorf("%s %s %s: tool %d files, native %d, inward stops %v", subject.Subject, b.Compose, b.Service, len(got), len(b.Files), stops)
 				}
 				for _, f := range got {
@@ -387,23 +374,17 @@ func TestBuildArcsEqualJoinedNativeRecords(t *testing.T) {
 					}
 				}
 				for _, f := range b.Files {
-					into := want
-					if !equal && !slices.Contains(got, f) {
-						into = may
-					}
-					if into[f] == nil {
-						into[f] = map[string]bool{}
+					if want[f] == nil {
+						want[f] = map[string]bool{}
 					}
 					for _, p := range names[i].Pairs {
 						if p.To == b.Compose && p.Service == b.Service {
-							into[f][p.From+" "+p.FromName] = true
+							want[f][p.From+" "+p.FromName] = true
 						}
 					}
 				}
 			}
-			files := slices.Concat(slices.Collect(maps.Keys(want)), slices.Collect(maps.Keys(may)))
-			slices.Sort(files)
-			for _, f := range slices.Compact(files) {
+			for _, f := range slices.Sorted(maps.Keys(want)) {
 				ids, _ := consumersOf(t, g, f)
 				got := map[string]bool{}
 				for _, id := range ids {
@@ -419,16 +400,15 @@ func TestBuildArcsEqualJoinedNativeRecords(t *testing.T) {
 					// The record stopped partway through an ungraded file, so it
 					// has no verdict on a consumer there.
 					p, _, _ := strings.Cut(c, " ")
-					if !want[f][c] && !may[f][c] && !slices.Contains(pinned.Subjects[n].Ungraded, p) {
+					if !want[f][c] && !slices.Contains(pinned.Subjects[n].Ungraded, p) {
 						t.Errorf("%s %s: extra %s", subject.Subject, f, c)
 					}
 				}
 			}
 		}
-		t.Logf("producers exact %d, withheld %d", exact, withheld)
-		// The row asks for all 108. This is the measured floor, not that bar.
-		if exact < regressionFloor || exact+withheld != measuredProducers {
-			t.Errorf("exact %d, withheld %d: regression floor %d of %d", exact, withheld, regressionFloor, measuredProducers)
+		t.Logf("producers exact %d", exact)
+		if exact != measuredProducers {
+			t.Errorf("exact %d of %d", exact, measuredProducers)
 		}
 	})
 }

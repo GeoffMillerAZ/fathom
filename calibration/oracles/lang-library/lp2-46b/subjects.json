@@ -18,5 +18,7 @@
  {"subject": "vitessio__vitess", "repository": "vitessio/vitess", "revision": "19ce3155766c935c9055793683f1e7b2547ff036"},
  {"subject": "wuttinanhi__rust-forum", "repository": "wuttinanhi/rust-forum", "revision": "de37c955ff5ec984a835adf22cd37bef6800efbf"},
  {"subject": "xmlking__ngx-starter-kit", "repository": "xmlking/ngx-starter-kit", "revision": "10fb4d30259ced9a2675de63e1fccf613a1f193e"},
- {"subject": "zilliztech__woodpecker", "repository": "zilliztech/woodpecker", "revision": "630391a895a486416777dc8d0aed65ca89b69745"}
+ {"subject": "zilliztech__woodpecker", "repository": "zilliztech/woodpecker", "revision": "630391a895a486416777dc8d0aed65ca89b69745"},
+ {"subject": "chatwoot__chatwoot", "repository": "chatwoot/chatwoot", "revision": "08c1f4657840b9f72a8e2ddc1f5553b190f40ce0"},
+ {"subject": "baserow__baserow", "repository": "baserow/baserow", "revision": "1c5d857c367a880bfefa004b84a700bbddfd4763"}
 ]

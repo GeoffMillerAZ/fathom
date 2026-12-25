@@ -177,14 +177,28 @@ func TestDockerfileCaps(t *testing.T) {
 		assertDockerTargets(t, f, []string{".dockerignore"}, []deps.UnknownCode{deps.UnknownMissingConfig, deps.UnknownReadLimit})
 	})
 	t.Run("context entries", func(t *testing.T) {
-		const cap = 4096
+		const cap = 65536
 		files := fstest.MapFS{}
 		for i := 0; i <= cap; i++ {
-			files[fmt.Sprintf("context/f%04d", i)] = &fstest.MapFile{}
+			files[fmt.Sprintf("context/f%05d", i)] = &fstest.MapFile{}
 		}
 		f := readDockerFixture(t, "Dockerfile", "FROM scratch\nCOPY context /dest\n", files)
 		assertDockerTargets(t, f, nil, []deps.UnknownCode{deps.UnknownReadLimit})
 	})
+}
+
+// An ignore class of plain characters is applied. Any other class leaves the
+// context unread.
+func TestDockerfileIgnoreClasses(t *testing.T) {
+	read := func(rule string) deps.FileDeps {
+		files := fstest.MapFS{".dockerignore": {Data: []byte(rule + "\n")}, "src/a.py": {}, "src/a.pyc": {}}
+		return readDockerFixture(t, "Dockerfile", "FROM scratch\nCOPY src /dest\n", files)
+	}
+	assertDockerTargets(t, read("**/*.py[cod]"), []string{".dockerignore", "src/a.py"}, nil)
+	assertDockerTargets(t, read("src/a.p[y_.-]"), []string{".dockerignore", "src/a.pyc"}, nil)
+	for _, rule := range []string{"*.py[^c]", "*.py[!c]", "*.py[]", "*.py[cod", `*.py[\c]`, "*.py[c/d]", "*.py[z-a]"} {
+		assertDockerTargets(t, read("src/"+rule), []string{".dockerignore"}, []deps.UnknownCode{deps.UnknownMissingConfig, deps.UnknownUnsupportedConstruct})
+	}
 }
 
 func readDockerFixture(t *testing.T, name, src string, files fstest.MapFS) deps.FileDeps {

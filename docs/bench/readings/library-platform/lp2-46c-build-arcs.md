@@ -1,10 +1,12 @@
-# LP2-46c: BAR MISSED, 106 of 108 producers equal the native join and the bar is all 108
+# LP2-46c: BAR MET, 112 of 112 producers equal the native join
 
-Read on 2026-12-23. The build arc kinds are experimental.
+Second reading, on 2026-12-24. The build arc kinds are experimental. The first reading, on 2026-12-23, missed at 106 of
+108.
 
 ## Method
 
-The corpus is the 20 LP2-46b subjects at their pinned commits. The native inputs of each consumed Compose build come from
+The corpus is the 22 LP2-46b subjects at their pinned commits. Two are new since the first reading: `chatwoot/chatwoot`
+and `baserow/baserow`. The native inputs of each consumed Compose build come from
 the LP2-46a BuildKit oracle (`calibration/oracles/lang-library/lp2-46c/record.py`, BuildKit v0.33.1). The native
 consumers come from the LP2-46b record. The two are joined by brute force. The tool answers
 `closure -reverse -kinds build-context,image-name` from each input file.
@@ -18,24 +20,18 @@ FATHOM_LP246C_CORPUS=DIR go test ./pkg/depgraph/compose -run TestBuildArcsEqualJ
 
 | Count | Value |
 |---|---|
-| Consumed builds in the record | 119 |
-| Builds with a native input set | 108 |
+| Consumed builds in the record | 123 |
+| Builds with a native input set | 112 |
 | Builds with no native set: Dockerfile not in the tree | 7 |
 | Builds with no native set: remote context | 4 |
-| Producers whose inputs equal the native set | 106 |
-| Producers the tool reports as unknown | 2 |
+| Producers whose inputs equal the native set | 112 |
+| Inputs outside the native set | 0 |
 
-The corpus test passes on the 106. It pins the 2 rows below by name and stop code, and fails any other difference.
-It also fails under the regression floor of 106 of 108. The floor is what was measured, not the bar. On
-the 2 it also requires no input outside the native set. So a reverse answer there is incomplete, not wrong.
+The 2 producers that differed in the first reading are now equal. Two changes to the LP2-46a reader did that. It applies
+ignore-file classes of letters, digits, `_`, `.` and `-`. Its context visit cap is 65536.
 
-The row asks for equality on every producer. That needs a change to the reader in `pkg/lang/deps`, which this row does
-not change, or the row owner's acceptance of these 2 exceptions. Neither has happened.
-
-| Subject | Compose file | Service | Tool | Native | Cause in the LP2-46a reader |
-|---|---|---|---|---|---|
-| vitessio__vitess | examples/compose/docker-compose.yml | vitess-lite | 4 | 5211 | `read-limit`: more than 4096 context visits |
-| manticore22__atlantiplex-hub | docker-compose.test.yml | flask-backend | 1 | 22 | `unsupported-construct`: line 8 of its ignore file, then `missing-config` for its sources |
+`chatwoot/chatwoot` has no consumed build, so it grades no producer. `baserow/baserow` adds 4 producers that the first
+reading did not have, and all 4 are equal.
 
 ## Limits
 

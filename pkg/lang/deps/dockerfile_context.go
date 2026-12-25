@@ -9,12 +9,17 @@ import (
 	"strings"
 )
 
-const maxDockerContextVisits = 4096
+const (
+	maxDockerIgnorePatterns = 4096
+	maxDockerContextVisits  = 65536
+)
 
 type dockerPattern struct {
 	expression *regexp.Regexp
 	include    bool
 }
+
+const dockerClassChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-"
 
 var errDockerPattern = errors.New("unsupported Docker path pattern")
 
@@ -24,9 +29,9 @@ func compileDockerPattern(raw string) (dockerPattern, error) {
 	if pattern.include {
 		raw = strings.TrimSpace(raw[1:])
 	}
-	// Escaped characters and character classes may change directory
-	// traversal. Disclose them instead of applying a partial ignore list.
-	if raw == "" || strings.ContainsAny(raw, "\\[\x00") {
+	// Escaped characters may change directory traversal. Disclose them
+	// instead of applying a partial ignore list.
+	if raw == "" || strings.ContainsAny(raw, "\\\x00") {
 		return pattern, errDockerPattern
 	}
 	raw = strings.TrimPrefix(path.Clean(raw), "/")
@@ -49,8 +54,17 @@ func compileDockerPattern(raw string) (dockerPattern, error) {
 		case raw[0] == '?':
 			expr.WriteString("[^/]")
 			raw = raw[1:]
+		case raw[0] == '[':
+			// Only a class of plain characters reads the same here and in
+			// Docker. A reversed range fails at Compile.
+			end := strings.IndexByte(raw, ']')
+			if end < 2 || strings.Trim(raw[1:end], dockerClassChars) != "" {
+				return pattern, errDockerPattern
+			}
+			expr.WriteString(raw[:end+1])
+			raw = raw[end+1:]
 		default:
-			n := strings.IndexAny(raw, "*?")
+			n := strings.IndexAny(raw, "*?[")
 			if n < 0 {
 				n = len(raw)
 			}
@@ -114,7 +128,7 @@ func (d *dockerRead) ignoreFile(name string) bool {
 			continue
 		}
 		pattern, err := compileDockerPattern(line)
-		if err != nil || len(d.ignore) >= maxDockerContextVisits {
+		if err != nil || len(d.ignore) >= maxDockerIgnorePatterns {
 			code := UnknownUnsupportedConstruct
 			if err == nil {
 				code = UnknownReadLimit
