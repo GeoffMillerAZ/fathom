@@ -105,7 +105,7 @@ func TestDepsNarrowOutput(t *testing.T) {
 	full := runDeps("other.txt", "main.go")
 	if !bytes.Contains(full, []byte(`"unsupported-construct"`)) ||
 		!bytes.Contains(full, []byte(`"external-unpinned"`)) ||
-		bytes.Contains(full, []byte(`"complete": true`)) {
+		bytes.Count(full, []byte(`"complete": true`)) != 1 { // other.txt alone
 		t.Fatalf("uncertainty missing from %s", full)
 	}
 

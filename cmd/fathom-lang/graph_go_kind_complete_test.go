@@ -29,7 +29,7 @@ func TestClosureHonoursGoKindCompleteness(t *testing.T) {
 		onlyStopper       bool
 	}{
 		{"imports", root, "import", true, "", false},
-		{"imports and embeds", root, "import,embed", false, "f:asset.txt", true},
+		{"imports and embeds", root, "import,embed", true, "", false},
 		{"default includes build inputs", root, "", false, "f:p.go", false},
 		{"inert directive certifies imports", mixed, "import", true, "", false},
 		{"default still follows other kinds", mixed, "", false, "f:p.go", false},

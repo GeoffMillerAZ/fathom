@@ -84,7 +84,7 @@ func TestPathFiltersIncompleteAndConditional(t *testing.T) {
 		{"missing workflow", "", "", "src/app.ts", "", "workflow-not-in-inventory", "unverified"},
 		{"directory entry", "on: push\njobs: {build: {}}", "", "src", "", "file-not-in-inventory", "unverified"},
 		{"missing entry", "on: push\njobs: {build: {}}", "", "src/missing.ts", "", "file-not-in-inventory", "unverified"},
-		{"unsupported entry", "on: push\njobs: {build: {}}", "", "src/data.txt", "", "unsupported-construct", "unverified"},
+		{"unsupported entry", "on: push\njobs: {build: {}}", "", "src/data.md", "", "unsupported-construct", "unverified"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			raw := strings.Replace(pathFilterTestMap, "src/app.ts", tt.entry, 1)
@@ -99,7 +99,7 @@ func TestPathFiltersIncompleteAndConditional(t *testing.T) {
 			files := map[string]string{
 				"coverage.json": raw,
 				"src/app.ts":    tt.source,
-				"src/data.txt":  "plain text",
+				"src/data.md":   "plain text",
 				"lib/base.ts":   "export const ready = true;",
 			}
 			if tt.config != "" {

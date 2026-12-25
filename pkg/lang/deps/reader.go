@@ -148,6 +148,12 @@ func (r *Reader) readFile(ctx context.Context, repo repositoryFS, in Input, src 
 		r.finish(&f)
 		return f.FileDeps, nil
 	}
+	if in.Dialect == "" && f.Dialect == "" && formatWithoutLoads(in.Path, src) {
+		// The format is its own measurement: there is no reader to admit.
+		r.applyDeclarations(&f)
+		f.finish(measured, true, false)
+		return f.FileDeps, nil
+	}
 	switch f.Dialect {
 	case "go":
 		resolver := r.resolvers[f.Dialect]
