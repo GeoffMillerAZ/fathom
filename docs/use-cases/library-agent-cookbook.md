@@ -854,6 +854,8 @@ In a CUE tree, `fathom-lang occurrences '#Name'` lists the declarations, referen
 
 In GitHub Actions workflows and action files, `fathom-lang occurrences secrets.TOKEN` lists the expressions that read a secret, and `vars.NAME`, `inputs.NAME`, `env.NAME`, `matrix.NAME`, `steps.ID.outputs.NAME` and `needs.JOB.outputs.NAME` work the same way, without case. `needs.JOB` also lists the `needs` entries that depend on the job. Shell text that reads a variable without an expression is not a read here. **Unknown here.** `unknown` entries are computed keys such as `secrets[matrix.key]`, whole contexts such as `toJSON(secrets)` and `secrets: inherit`.
 
+In SQL files, read as PostgreSQL, `fathom-lang occurrences public.users` lists where migrations write the name. An unquoted identifier matches without case and a quoted one exactly. It matches spelling and binds nothing. A spelling inside a dollar quoted body is `unknown` as `routine-body`, and a reserved word written unquoted is `keyword-word`. A file of another SQL dialect is a named skip.
+
 The output validates against `fathom-lang schema occurrences`.
 
 ## Read before you change a line

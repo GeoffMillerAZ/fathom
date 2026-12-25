@@ -52,7 +52,7 @@
                 "$ref": "#/$defs/SourceRange"
               },
               "reason": {
-                "enum": ["alias", "computed-access", "computed-name", "evaluated-string", "indirect-expansion", "name-argument", "secrets-inherit", "unclosed-expression", "unplaced", "whole-value"]
+                "enum": ["alias", "computed-access", "computed-name", "evaluated-string", "indirect-expansion", "keyword-word", "name-argument", "routine-body", "secrets-inherit", "unclosed-expression", "unplaced", "whole-value"]
               }
             },
             "required": ["range", "reason"],

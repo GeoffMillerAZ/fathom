@@ -6635,9 +6635,8 @@
     "sql": [
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-159-sql-occurrences.md",
+        "reason": "Every identifier range matched the libpg_query scanner on 492 of 500 files read of three pinned projects (LP2-159)."
       }
     ],
     "swift": [

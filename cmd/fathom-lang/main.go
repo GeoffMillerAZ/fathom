@@ -373,6 +373,9 @@ It refuses when both sides changed one symbol or the lines between two symbols, 
 fit. It writes no file. Exit 0 on a merge, 1 on a refusal with its reason on stderr, 2 on misuse.
 fathom-lang occurrences (provisional) prints exact Go, Python, Rust, Java,
 TypeScript, JavaScript and bash identifier ranges in JSON Lines.
+In SQL files, read as PostgreSQL, an unquoted NAME matches without case and a quoted identifier exactly. A dotted
+NAME such as public.users matches identifiers joined by dots. It binds nothing. unknown lists the spelling in a
+dollar quoted body and NAME written as a reserved word. Another SQL dialect is a named skip.
 In CUE files NAME matches field labels, references and selectors, through imports too. It matches spelling and binds
 nothing. For a NAME without a leading #, unknown lists computed indexes and dynamic labels.
 In Terraform and OpenTofu files a dotted NAME such as var.region, local.tags, module.net.vpc_id or
