@@ -4,6 +4,11 @@
 // names, never a value. It runs no plugin. A render fetches remote bases with
 // git, as `kustomize build` does.
 //
+// Sampling rule: per project the first 40 kustomizations by SHA-256 of their
+// path are rendered. A reference is graded when one of them reaches its file or
+// no kustomization does. A reference in a file over the read limit is counted
+// apart. A definite answer outside the counts is still compared. Each project's answers are saved beside DIR and reused.
+//
 //	lp259a native DIR                 the native answers, as JSON
 //	lp259a grade FATHOM_LANG DIR...   the bar over pinned projects
 package main
@@ -11,6 +16,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +29,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"gopkg.in/yaml.v3"
 	appsv1 "k8s.io/api/apps/v1"
@@ -45,7 +52,15 @@ type ref struct {
 	Kind, Name, Key     string
 	answer              string
 	generated, rendered bool
+	skipped             bool // no sampled kustomization reaches its file
 }
+
+const (
+	renderLimit = 40
+	readLimit   = 2 << 20 // the product's largest file
+	workers     = 3
+	renameCount = 100
+)
 
 func (r ref) subject() string {
 	if r.Kind == "Secret" {
@@ -449,11 +464,33 @@ func (t tree) render(kustomization string) (answers map[string][]ref, ok bool) {
 	return answers, true
 }
 
-// native answers every source reference. An answer is "" when no native reader
-// gives one, or two renders disagree.
-func (t tree) native() (refs []ref, rendered, refused int) {
+// sample lists the kustomizations to render: the first ones by the SHA-256 of
+// their path.
+func (t tree) sample() []string {
+	digest := func(name string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(name))) }
+	out := sortedKeys(t.members)
+	slices.SortFunc(out, func(a, b string) int { return cmp.Compare(digest(a), digest(b)) })
+	return out[:min(len(out), renderLimit)]
+}
+
+// reaching lists the kustomizations that reach any of the files.
+func (t tree) reaching(files map[string]bool) []string {
+	return slices.DeleteFunc(sortedKeys(t.members), func(k string) bool {
+		for name := range files {
+			if t.members[k][name] {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// native answers every source reference from renders of the sampled
+// kustomizations. An answer is "" when no native reader gives one, or two
+// renders disagree.
+func (t tree) native(sampled []string) (refs []ref, rendered, refused int) {
 	renders := map[string]map[string][]ref{}
-	for _, k := range sortedKeys(t.members) {
+	for _, k := range sampled {
 		if answers, ok := t.render(k); ok {
 			renders[k] = answers
 			rendered++
@@ -470,6 +507,9 @@ func (t tree) native() (refs []ref, rendered, refused int) {
 				continue
 			}
 			reached = true
+			if !slices.Contains(sampled, k) {
+				continue
+			}
 			for _, x := range renders[k][id] {
 				if x.answer != "" {
 					answers = append(answers, x.answer)
@@ -489,9 +529,10 @@ func (t tree) native() (refs []ref, rendered, refused int) {
 			r.answer = answers[0]
 		}
 		r.rendered = reached
+		r.skipped = reached && !slices.ContainsFunc(sampled, func(k string) bool { return t.members[k][r.Path] })
 		refs = append(refs, r)
 	}
-	slices.SortFunc(refs, func(a, b ref) int { return cmp.Compare(a.at(), b.at()) })
+	slices.SortStableFunc(refs, func(a, b ref) int { return cmp.Compare(a.at(), b.at()) })
 	return refs, rendered, refused
 }
 
@@ -547,7 +588,26 @@ func answerOf(outcome string) string {
 }
 
 type counts struct {
-	Rendered, Refused, Source, Native, Declared, Generator, Definite, Wrong int
+	Kustomizations, Rendered, Refused     int
+	Source, Unsampled, Oversize           int
+	Native, Declared, Generator, Definite int
+	Wrong, UngradedDefinite               int
+}
+
+// mutation is a graded reference whose key reads declared.
+type mutation struct {
+	Path, At        string
+	KeyLine, Column int
+	Key             string
+}
+
+// result is what one project's run saves.
+type result struct {
+	Stamp   string
+	Counts  counts
+	Native  []string
+	Wrong   []string
+	Mutable []mutation
 }
 
 func main() {
@@ -564,7 +624,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		refs, _, _ := t.native()
+		refs, _, _ := t.native(t.sample())
 		rows := []string{}
 		for _, r := range refs {
 			if r.answer != "" {
@@ -574,112 +634,313 @@ func run(args []string) error {
 		out := json.NewEncoder(os.Stdout)
 		out.SetIndent("", "  ")
 		return out.Encode(slices.Compact(rows))
+	case len(args) == 4 && args[0] == "subject":
+		return subject(args[1], args[2], args[3])
 	case len(args) >= 3 && args[0] == "grade":
 		return grade(args[1], args[2:])
 	}
 	return errors.New("usage: lp259a native DIR | lp259a grade FATHOM_LANG DIR...")
 }
 
-func grade(binary string, roots []string) error {
-	var total counts
-	type mutation struct {
-		root string
-		ref  ref
+// stamp names what a saved answer was made with.
+func stamp(binary string) (string, error) {
+	h := sha256.New()
+	self, err := os.Executable()
+	if err != nil {
+		return "", err
 	}
+	for _, name := range []string{self, binary} {
+		src, err := os.ReadFile(name)
+		if err != nil {
+			return "", err
+		}
+		h.Write(src)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
+}
+
+func loadSaved[T any](file string) (out T) {
+	if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &out) != nil {
+		var zero T
+		return zero
+	}
+	return out
+}
+
+// save replaces the file whole, so a stopped run leaves no half of one.
+func save(file string, value any) error {
+	raw, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(file+".tmp", raw, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(file+".tmp", file)
+}
+
+// subject answers one project and saves the result to out.
+func subject(binary, root, out string) error {
+	mark, err := stamp(binary)
+	if err != nil {
+		return err
+	}
+	t, err := load(root)
+	if err != nil {
+		return err
+	}
+	got, err := checks(binary, root)
+	if err != nil {
+		return err
+	}
+	res := result{Stamp: mark}
+	c := &res.Counts
+	var refs []ref
+	refs, c.Rendered, c.Refused = t.native(t.sample())
+	c.Kustomizations, c.Source = len(t.members), len(refs)
+	native, apart := map[string]string{}, map[string]bool{}
+	for _, r := range refs {
+		info, err := os.Stat(filepath.Join(root, r.Path))
+		if err != nil {
+			return err
+		}
+		switch {
+		case r.skipped:
+			c.Unsampled++
+			apart[r.at()] = true
+			continue
+		case info.Size() > readLimit:
+			if r.answer != "" {
+				c.Oversize++
+			}
+			apart[r.at()] = true
+			continue
+		}
+		native[r.at()] = r.answer
+		if r.answer == "" {
+			continue
+		}
+		c.Native++
+		res.Native = append(res.Native, r.at()+" "+r.answer)
+		if r.answer == "declared" {
+			if r.generated {
+				c.Generator++
+			} else {
+				c.Declared++
+			}
+		}
+		if outcome := got[r.at()]; outcome != "" && outcome != "unknown" {
+			c.Definite++
+			if outcome == "declared" {
+				res.Mutable = append(res.Mutable, mutation{r.Path, r.at(), r.keyLine, r.keyColumn, r.Key})
+			}
+		}
+	}
+	// A definite answer on a reference left out of the counts is still compared,
+	// with renders of every kustomization that reaches its file.
+	ungraded, files := map[string]bool{}, map[string]bool{}
+	for _, r := range refs {
+		at := r.at()
+		if _, graded := native[at]; !graded && apart[at] && got[at] != "" && got[at] != "unknown" {
+			ungraded[at], files[r.Path] = true, true
+		}
+	}
+	c.UngradedDefinite = len(ungraded)
+	if len(ungraded) > 0 {
+		others, _, _ := t.native(t.reaching(files))
+		for _, r := range others {
+			if ungraded[r.at()] {
+				native[r.at()] = r.answer
+			}
+		}
+	}
+	for _, at := range sortedKeys(got) {
+		if outcome := got[at]; outcome != "unknown" && answerOf(outcome) != native[at] {
+			c.Wrong++
+			res.Wrong = append(res.Wrong, fmt.Sprintf("%s %s, native %q", at, outcome, native[at]))
+		}
+	}
+	return save(out, res)
+}
+
+// each runs work over 0 to n-1, at most three at once.
+func each(n int, work func(int) error) error {
+	errs := make([]error, n)
+	slots := make(chan struct{}, workers)
+	var wait sync.WaitGroup
+	for i := range n {
+		wait.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wait.Done() }()
+			errs[i] = work(i)
+		}()
+	}
+	wait.Wait()
+	return errors.Join(errs...)
+}
+
+// pick takes up to 100 references, from the projects in turn and evenly through
+// each.
+func pick(candidates [][]mutation) [][]mutation {
+	quota := make([]int, len(candidates))
+	for left, taken := renameCount, true; left > 0 && taken; {
+		taken = false
+		for i, list := range candidates {
+			if left > 0 && quota[i] < len(list) {
+				quota[i], left, taken = quota[i]+1, left-1, true
+			}
+		}
+	}
+	out := make([][]mutation, len(candidates))
+	for i, list := range candidates {
+		for n := range quota[i] {
+			out[i] = append(out[i], list[n*len(list)/quota[i]])
+		}
+	}
+	return out
+}
+
+// renamed renames one key of a copy, reads its check and restores the file.
+func renamed(binary, root string, m mutation) (outcome string, err error) {
+	file := filepath.Join(root, m.Path)
+	src, err := os.ReadFile(file)
+	if err != nil {
+		return "", err
+	}
+	lines := strings.SplitAfter(string(src), "\n")
+	line := lines[m.KeyLine-1]
+	at := strings.Index(line[m.Column-1:], m.Key)
+	if at < 0 {
+		return "", fmt.Errorf("no key at %s:%d", m.Path, m.KeyLine)
+	}
+	end := m.Column - 1 + at + len(m.Key)
+	lines[m.KeyLine-1] = line[:end] + "-renamed" + line[end:]
+	defer func() { err = errors.Join(err, os.WriteFile(file, src, 0o600)) }()
+	if err := os.WriteFile(file, []byte(strings.Join(lines, "")), 0o600); err != nil {
+		return "", err
+	}
+	got, err := checks(binary, root)
+	return got[m.At+"-renamed"], err
+}
+
+func grade(binary string, roots []string) error {
+	mark, err := stamp(binary)
+	if err != nil {
+		return err
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	saved := func(root string) string { return filepath.Clean(root) + ".lp259a.json" }
+	// A render shares state in its process, so each project has its own.
+	err = each(len(roots), func(i int) error {
+		if loadSaved[result](saved(roots[i])).Stamp == mark {
+			return nil
+		}
+		cmd := exec.Command(self, "subject", binary, roots[i], saved(roots[i]))
+		cmd.Stderr = os.Stderr
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		return cmd.Run()
+	})
+	if err != nil {
+		return err
+	}
+	var total counts
 	var candidates [][]mutation
 	for _, root := range roots {
-		t, err := load(root)
-		if err != nil {
-			return err
+		res := loadSaved[result](saved(root))
+		c := res.Counts
+		for _, row := range res.Wrong {
+			fmt.Printf("wrong: %s %s\n", filepath.Base(root), row)
 		}
-		got, err := checks(binary, root)
-		if err != nil {
-			return err
-		}
-		var c counts
-		var refs []ref
-		refs, c.Rendered, c.Refused = t.native()
-		c.Source = len(refs)
-		native := map[string]string{}
-		var mutable []mutation
-		for _, r := range refs {
-			native[r.at()] = r.answer
-			if r.answer == "" {
-				continue
-			}
-			c.Native++
-			if r.answer == "declared" {
-				if r.generated {
-					c.Generator++
-				} else {
-					c.Declared++
-				}
-			}
-			if outcome := got[r.at()]; outcome != "" && outcome != "unknown" {
-				c.Definite++
-				if outcome == "declared" {
-					mutable = append(mutable, mutation{root, r})
-				}
-			}
-		}
-		for _, at := range sortedKeys(got) {
-			if outcome := got[at]; outcome != "unknown" && answerOf(outcome) != native[at] {
-				c.Wrong++
-				fmt.Printf("wrong: %s %s %s, native %q\n", filepath.Base(root), at, outcome, native[at])
-			}
-		}
-		candidates = append(candidates, mutable)
+		candidates = append(candidates, res.Mutable)
 		fmt.Printf("%s %+v\n", filepath.Base(root), c)
+		total.Kustomizations += c.Kustomizations
 		total.Rendered, total.Refused = total.Rendered+c.Rendered, total.Refused+c.Refused
-		total.Source, total.Native = total.Source+c.Source, total.Native+c.Native
+		total.Source, total.Unsampled, total.Oversize = total.Source+c.Source, total.Unsampled+c.Unsampled, total.Oversize+c.Oversize
+		total.Native, total.Definite = total.Native+c.Native, total.Definite+c.Definite
 		total.Declared, total.Generator = total.Declared+c.Declared, total.Generator+c.Generator
-		total.Definite, total.Wrong = total.Definite+c.Definite, total.Wrong+c.Wrong
+		total.Wrong, total.UngradedDefinite = total.Wrong+c.Wrong, total.UngradedDefinite+c.UngradedDefinite
 	}
 	fmt.Printf("total %+v\n", total)
 
-	// 100 renamed references, taken from the projects in turn and evenly
-	// through each.
-	var picked []mutation
-	for n := 0; len(picked) < 100 && n < 100; n++ {
-		for _, list := range candidates {
-			if len(picked) == 100 || len(list) == 0 {
-				continue
-			}
-			step := max(1, len(list)*len(candidates)/100)
-			if n*step < len(list) {
-				picked = append(picked, mutation{list[n*step].root, list[n*step].ref})
+	picked := pick(candidates)
+	type renames struct {
+		Stamp    string
+		Outcomes map[string]string
+	}
+	done := make([]renames, len(roots))
+	file := func(i int) string { return filepath.Clean(roots[i]) + ".lp259a-renames.json" }
+	type job struct {
+		root int
+		m    mutation
+	}
+	var jobs []job
+	for i := range roots {
+		done[i] = loadSaved[renames](file(i))
+		if done[i].Stamp != mark {
+			done[i] = renames{mark, map[string]string{}}
+		}
+		for _, m := range picked[i] {
+			if _, ok := done[i].Outcomes[m.At]; !ok {
+				jobs = append(jobs, job{i, m})
 			}
 		}
 	}
-	undeclared, stillDeclared := 0, 0
-	for _, m := range picked {
-		file := filepath.Join(m.root, m.ref.Path)
-		src, err := os.ReadFile(file)
+	// Each running rename has its own copy of its project, so the checkouts
+	// are never written.
+	scratch, err := os.MkdirTemp("", "lp259a-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(scratch)
+	idle := make([]chan string, len(roots))
+	for i := range idle {
+		idle[i] = make(chan string, workers)
+	}
+	var lock sync.Mutex
+	copies := 0
+	err = each(len(jobs), func(n int) error {
+		j := jobs[n]
+		var dir string
+		select {
+		case dir = <-idle[j.root]:
+		default:
+			lock.Lock()
+			copies++
+			dir = filepath.Join(scratch, fmt.Sprint(copies))
+			lock.Unlock()
+			if out, err := exec.Command("cp", "-R", filepath.Clean(roots[j.root]), dir).CombinedOutput(); err != nil {
+				return fmt.Errorf("copy: %w: %s", err, out)
+			}
+		}
+		defer func() { idle[j.root] <- dir }()
+		outcome, err := renamed(binary, dir, j.m)
 		if err != nil {
 			return err
 		}
-		lines := strings.SplitAfter(string(src), "\n")
-		line := lines[m.ref.keyLine-1]
-		at := strings.Index(line[m.ref.keyColumn-1:], m.ref.Key)
-		if at < 0 {
-			return fmt.Errorf("no key at %s:%d", m.ref.Path, m.ref.keyLine)
-		}
-		end := m.ref.keyColumn - 1 + at + len(m.ref.Key)
-		lines[m.ref.keyLine-1] = line[:end] + "-renamed" + line[end:]
-		if err := os.WriteFile(file, []byte(strings.Join(lines, "")), 0o600); err != nil {
-			return err
-		}
-		got, err := checks(binary, m.root)
-		if restore := os.WriteFile(file, src, 0o600); err != nil || restore != nil {
-			return errors.Join(err, restore)
-		}
-		switch got[m.ref.at()+"-renamed"] {
-		case "declared":
-			stillDeclared++
-		case "undeclared", "optional-undeclared":
-			undeclared++
+		lock.Lock()
+		defer lock.Unlock()
+		done[j.root].Outcomes[j.m.At] = outcome
+		return save(file(j.root), done[j.root])
+	})
+	if err != nil {
+		return err
+	}
+	count, undeclared, stillDeclared := 0, 0, 0
+	for i, list := range picked {
+		for _, m := range list {
+			count++
+			switch done[i].Outcomes[m.At] {
+			case "declared":
+				stillDeclared++
+			case "undeclared", "optional-undeclared":
+				undeclared++
+			}
 		}
 	}
-	fmt.Printf("renamed %d, declared %d, undeclared %d\n", len(picked), stillDeclared, undeclared)
+	fmt.Printf("renamed %d, declared %d, undeclared %d\n", count, stillDeclared, undeclared)
 	return nil
 }
