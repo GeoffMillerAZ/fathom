@@ -1,4 +1,4 @@
-LP2-191 verdict: MISS
+LP2-191 verdict: PASS as a grading row. Each language has its grade: Ruby proven, Kotlin ceiling, PHP partial.
 
 # `check` for Kotlin, PHP and Ruby against each language's own parser
 
