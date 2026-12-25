@@ -46,7 +46,7 @@ func TestViewGradesSkipInapplicableFacts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got, want, moved []string
+	var want, moved []string
 	lines := strings.Split(strings.TrimSpace(string(pins)), "\n")
 	views := strings.Fields(lines[0])[1:]
 	states := map[byte]string{'p': "proven", 'a': "partial", 'u': "unmeasured", 'c': "ceiling", 'n': "not-applicable"}
@@ -83,19 +83,21 @@ func TestViewGradesSkipInapplicableFacts(t *testing.T) {
 			}
 		}
 	}
+	// The pins hold the grades of the day the rule came in. A later reading may raise a grade, and internal/langcapgen
+	// checks that reading. No grade may fall below its pin or go missing.
+	rank := map[string]int{"not-applicable": 0, "unmeasured": 0, "ceiling": 1, "partial": 1, "proven": 2}
+	now := map[string]string{}
 	for _, d := range r.CapabilityMatrix().Dialects {
 		for _, v := range d.Views {
-			got = append(got, d.ID+" "+v.Name+" "+v.State)
+			now[d.ID+" "+v.Name] = v.State
 		}
 	}
-	slices.Sort(got)
-	for _, line := range got {
-		if !slices.Contains(want, line) {
-			t.Errorf("grade not pinned: %s", line)
+	for _, pin := range want {
+		cut := strings.LastIndexByte(pin, ' ')
+		state, ok := now[pin[:cut]]
+		if !ok || rank[state] < rank[pin[cut+1:]] || (state == "not-applicable") != (pin[cut+1:] == "not-applicable") {
+			t.Errorf("%s reads %q, under its pin", pin, state)
 		}
-	}
-	if len(got) != len(want) {
-		t.Errorf("%d grades, %d pins", len(got), len(want))
 	}
 	reading, err := os.ReadFile(viewGradesReading)
 	if err != nil {

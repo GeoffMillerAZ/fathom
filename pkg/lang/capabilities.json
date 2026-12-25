@@ -6135,6 +6135,12 @@
     ],
     "package-json": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md",
+        "reason": "LP2-162 proved the ranges. The delta verb does not compare this dialect, and no reading covers the view.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
@@ -6312,6 +6318,12 @@
       }
     ],
     "taskfile": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md",
+        "reason": "LP2-162 proved the ranges. The delta verb does not compare this dialect, and no reading covers the view.",
+        "cap": "unmeasured"
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",

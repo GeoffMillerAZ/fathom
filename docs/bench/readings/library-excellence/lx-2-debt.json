@@ -747,6 +747,16 @@
     "row": "LX-54"
   },
   {
+    "dialect": "package-json",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "taskfile",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
     "dialect": "docker-compose",
     "view": "facts",
     "row": "LX-49"
