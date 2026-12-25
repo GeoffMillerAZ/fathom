@@ -164,6 +164,9 @@ type Graph struct {
 	// describes the files read for order, so a symbol seed can be checked.
 	kinds      Kinds
 	symbolKeys map[string]map[string]int
+	// wholeKeys marks the files whose symbols were all read, so a key that is
+	// not among them is absent.
+	wholeKeys map[string]bool
 	// declared lists each file's symbols by key with their node IDs, and
 	// spellings maps a file's KEY~DISAMBIGUATOR seed spellings to node IDs.
 	declared  map[string]map[string][]declaredSymbol
@@ -213,6 +216,7 @@ func newGraph() *Graph {
 		symbolCap: map[string]capStop{},
 
 		symbolKeys: map[string]map[string]int{},
+		wholeKeys:  map[string]bool{},
 		declared:   map[string]map[string][]declaredSymbol{},
 		spellings:  map[string]map[string]string{},
 		unmodelled: map[string]string{},
@@ -733,6 +737,9 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 				keys[s.Key]++
 			}
 			b.symbolKeys[fr.Path] = keys
+			r := fr.Result
+			b.wholeKeys[fr.Path] = fr.Err == "" && r.Dialect != "" && r.Skipped == "" && !r.Incomplete &&
+				r.SyntaxErrorCount == 0 && b.taskfiles[fr.Path].unread == ""
 		}
 	}
 	if kinds.readsSources() {
@@ -754,8 +761,9 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 // file declares is a candidate, and the whole argument is one when it is a file.
 // Two candidates are refused with a usage error naming both: the spelling
 // cannot say which node it means. One candidate is that node. With none, the
-// rightmost split at a read file is the unread endpoint, so a symbol the file
-// does not declare reads as not read.
+// rightmost split at a read file is the endpoint. A key that a file read whole
+// does not hold is refused with the keys that end in it. Any other unknown key
+// reads as not read.
 func (b *Graph) Seed(arg string) (string, error) {
 	if b.roots != nil {
 		return b.seedRoot(arg)
@@ -835,7 +843,34 @@ func (b *Graph) Seed(arg string) (string, error) {
 	case n == 1 && len(b.declared[p][key]) == 1:
 		return b.declared[p][key][0].id, nil
 	}
-	return b.symRef(p, key), nil
+	ref := b.symRef(p, key)
+	// The order feeder may name a key that no symbol declares: it is a node.
+	if _, named := b.nodes[ref]; n == 0 && !named && b.wholeKeys[p] && !b.Unread("f:"+p) {
+		return "", InputError{noSymbol(p, key, keyCandidates(b.symbolKeys[p], key))}
+	}
+	return ref, nil
+}
+
+// maxKeyCandidates bounds the keys a refusal names.
+const maxKeyCandidates = 10
+
+// keyCandidates returns, sorted, the keys that are key or end in "."+key.
+func keyCandidates(keys map[string]int, key string) []string {
+	var out []string
+	for k := range keys {
+		if k == key || strings.HasSuffix(k, "."+key) {
+			out = append(out, k)
+		}
+	}
+	slices.Sort(out)
+	return out[:min(len(out), maxKeyCandidates)]
+}
+
+func noSymbol(p, key string, candidates []string) error {
+	if len(candidates) == 0 {
+		return fmt.Errorf("no symbol %q in %s", key, p)
+	}
+	return fmt.Errorf("no symbol %q in %s: keys with that last part are %s", key, p, strings.Join(candidates, ", "))
 }
 
 // Unread says a node was never read: absent from the graph, or stopped by

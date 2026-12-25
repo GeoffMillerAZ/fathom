@@ -398,8 +398,9 @@ func (b *Graph) Seed(arg string) (string, error)
     key that file declares is a candidate, and the whole argument is one when
     it is a file. Two candidates are refused with a usage error naming both:
     the spelling cannot say which node it means. One candidate is that node.
-    With none, the rightmost split at a read file is the unread endpoint,
-    so a symbol the file does not declare reads as not read.
+    With none, the rightmost split at a read file is the endpoint. A key that
+    a file read whole does not hold is refused with the keys that end in it.
+    Any other unknown key reads as not read.
 
 func (b *Graph) SeedTarget(arg string) (string, error)
     SeedTarget is Seed that also takes the node id of a directory, d:DIR/.

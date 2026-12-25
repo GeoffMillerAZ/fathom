@@ -2018,7 +2018,8 @@ type Resolution struct {
 }
     Resolution is the answer for one address. Symbol is set only when Status is
     found. Candidates holds the symbols an ambiguous or stale address may mean,
-    in line order, and is never null.
+    in line order, and is never null. For an unknown key it holds up to ten
+    symbols whose key ends in that name, in key order.
 
 func RefuseAddress(address, expected string, status ResolveStatus, reason string) Resolution
     RefuseAddress is the refusal of an address whose file gave no Result.

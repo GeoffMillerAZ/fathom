@@ -53,7 +53,8 @@ type ResolvedSymbol struct {
 }
 
 // Resolution is the answer for one address. Symbol is set only when Status is found. Candidates holds the
-// symbols an ambiguous or stale address may mean, in line order, and is never null.
+// symbols an ambiguous or stale address may mean, in line order, and is never null. For an unknown key it
+// holds up to ten symbols whose key ends in that name, in key order.
 type Resolution struct {
 	Address      string           `json:"address"`
 	Status       ResolveStatus    `json:"status"`
@@ -165,7 +166,7 @@ func ResolveAddress(address, expected string, r lang.Result) (Resolution, error)
 
 	same := resolveCandidates(a, r.Symbols, proven)
 	if len(same) == 0 {
-		return refuse(ResolveNotFound, "no-such-key", nil)
+		return refuse(ResolveNotFound, "no-such-key", meantCandidates(a, r.Symbols, proven))
 	}
 	var match []resolveCandidate
 	bare := a.print == "" && !a.ordinal // PATH#KEY may mean any symbol of the key
@@ -211,6 +212,30 @@ func ResolveAddress(address, expected string, r lang.Result) (Resolution, error)
 		return found(match[0], PreconditionNotApplied)
 	}
 	return found(match[0], PreconditionNone)
+}
+
+// maxMeantCandidates bounds the candidates of an unknown key.
+const maxMeantCandidates = 10
+
+// meantCandidates returns, by key and then listing order, the symbols whose key ends in "."+a.key.
+func meantCandidates(a symbolAddress, symbols []lang.Symbol, proven bool) []resolveCandidate {
+	var keys []string
+	for _, s := range symbols {
+		if strings.HasSuffix(s.Key, "."+a.key) {
+			keys = append(keys, s.Key)
+		}
+	}
+	slices.Sort(keys)
+	var out []resolveCandidate
+	for _, key := range slices.Compact(keys) {
+		named := a
+		named.key = key
+		out = append(out, resolveCandidates(named, symbols, proven)...)
+		if len(out) >= maxMeantCandidates {
+			return out[:maxMeantCandidates]
+		}
+	}
+	return out
 }
 
 // resolveCandidates returns the symbols of a's key in listing order.

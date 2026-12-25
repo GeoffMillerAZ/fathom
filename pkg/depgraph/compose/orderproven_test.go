@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -68,7 +69,6 @@ func TestOrderClosureComplete(t *testing.T) {
 		{"mapping needs", with(nil, orderWF, orderJobs+"  d:\n    needs: {a: b}\n    runs-on: x\n    steps: [{run: a}]\n"), job, false},
 		{"computed jobs", with(nil, orderWF, "on: push\njobs: ${{ x }}\n"), orderWF, false},
 		{"second document", with(nil, orderWF, orderJobs+"---\njobs: {}\n"), job, false},
-		{"undeclared job", wf, orderWF + "#lint", false},
 		{"override", with(svc, "compose.override.yaml", "services:\n  web:\n    image: b\n"), db, false},
 		{"include of the seed file", with(svc, "top/compose.yaml", "include: [../compose.yaml]\n"), db, false},
 		{"computed include", with(svc, "top/compose.yaml", "include: [\"${F}\"]\n"), db, false},
@@ -86,7 +86,6 @@ func TestOrderClosureComplete(t *testing.T) {
 		{"implied by network_mode", with(nil, "compose.yaml", orderSvc+"  w:\n    image: a\n    network_mode: service:db\n"), db, false},
 		{"links already ordered", with(nil, "compose.yaml", orderSvc+"  w:\n    image: a\n    depends_on: [db]\n    volumes_from: [\"db:ro\"]\n"), db, true},
 		{"other edges unresolved", with(nil, "compose.yaml", orderSvc+"  w:\n    image: ${IMG}\n    env_file: [gone.env]\n"), db, true},
-		{"gitlab keeps its stop", with(nil, ".gitlab-ci.yml", "a:\n  script: x\n"), ".gitlab-ci.yml#ci.a", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := orderAnswer(t, c.files, c.seed, true)
@@ -94,6 +93,28 @@ func TestOrderClosureComplete(t *testing.T) {
 				t.Errorf("complete %v, want %v: %+v", got.Complete, c.want, got.Stoppers)
 			}
 		})
+	}
+}
+
+func TestOrderSeedUndeclaredJobRefused(t *testing.T) {
+	for _, c := range []struct{ path, body, key, want string }{
+		{orderWF, orderJobs, "lint", `no symbol "lint" in ` + orderWF + ": keys with that last part are ci.lint"},
+		{".gitlab-ci.yml", "a:\n  script: x\n", "ci.a", `no symbol "ci.a" in .gitlab-ci.yml`},
+	} {
+		_, b := loadBuildGraph(t, writeTree(t, map[string]string{c.path: c.body}), Kinds{Order: true})
+		_, err := b.Seed(c.path + "#" + c.key)
+		var usage InputError
+		if !errors.As(err, &usage) || err.Error() != c.want {
+			t.Errorf("got %v, want %q", err, c.want)
+		}
+	}
+}
+
+// GitLab order is not proven. Its stop is on the forward walk.
+func TestOrderClosureGitlabKeepsItsStop(t *testing.T) {
+	got := orderAnswer(t, map[string]string{".gitlab-ci.yml": "a:\n  script: x\n"}, ".gitlab-ci.yml#.gitlab-ci.a", false)
+	if got.Complete {
+		t.Errorf("complete: %+v", got)
 	}
 }
 
