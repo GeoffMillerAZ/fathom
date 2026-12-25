@@ -46,5 +46,20 @@
  {
   "module": "github.com/hashicorp/go-version",
   "version": "v1.7.0"
+ },
+ {
+  "module": "github.com/tidwall/gjson",
+  "version": "v1.18.0",
+  "sum": "h1:FIDeeyB800efLX89e5a8Y0BNH+LOngJyGrIWxG2FKQY="
+ },
+ {
+  "module": "github.com/sirupsen/logrus",
+  "version": "v1.9.3",
+  "sum": "h1:dueUQJ1C2q9oE3F7wvmSGAaVtTmUizReu6fjN8uqzbQ="
+ },
+ {
+  "module": "github.com/mitchellh/mapstructure",
+  "version": "v1.5.0",
+  "sum": "h1:jeMsZIYE/09sWLaz43PL7Gy6RuMjD2eJVyuac5Z2hdY="
  }
 ]

@@ -126,8 +126,11 @@ func TestMaskedBodiesFailTheirNamedTests(t *testing.T) {
 		}
 		pkg := "./" + path.Dir(task.Path)
 		test := []string{"test", "-count=1", "-run", "^(" + strings.Join(task.Tests, "|") + ")$", pkg}
-		if err := run(test...); err != nil {
-			t.Fatalf("%s: tests fail before the change: %v", task.Name, err)
+		// Separate runs, so a test that fails by chance on the unchanged module is caught.
+		for range 10 {
+			if err := run(test...); err != nil {
+				t.Fatalf("%s: tests fail before the change: %v", task.Name, err)
+			}
 		}
 		if err := os.WriteFile(file, masked(src, task), 0o600); err != nil {
 			t.Fatal(err)
