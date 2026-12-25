@@ -1,0 +1,11 @@
+build:
+	@:
+
+test:
+	@:
+
+lint:
+	@:
+
+docs:
+	@:

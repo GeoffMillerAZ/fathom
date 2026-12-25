@@ -1007,7 +1007,7 @@ Commands_Call = TypedDict("Commands_Call", {
     "line": int,
     "name": NotRequired[str],
     "reason": NotRequired[str],
-    "source": Literal["actions", "npm-script", "taskfile", "lefthook", "shell", "markdown-fence", "markdown-span"],
+    "source": Literal["actions", "npm-script", "taskfile", "lefthook", "shell", "markdown-fence", "markdown-span", "gitlab-ci", "dockerfile"],
     "status": Literal["linked", "missing", "unknown"],
     "target_file": NotRequired[str],
     "target_line": NotRequired[int],

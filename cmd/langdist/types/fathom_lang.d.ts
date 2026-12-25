@@ -1004,7 +1004,7 @@ export interface Commands_Call {
   "line": number;
   "name"?: string;
   "reason"?: string;
-  "source": "actions" | "npm-script" | "taskfile" | "lefthook" | "shell" | "markdown-fence" | "markdown-span";
+  "source": "actions" | "npm-script" | "taskfile" | "lefthook" | "shell" | "markdown-fence" | "markdown-span" | "gitlab-ci" | "dockerfile";
   "status": "linked" | "missing" | "unknown";
   "target_file"?: string;
   "target_line"?: number;

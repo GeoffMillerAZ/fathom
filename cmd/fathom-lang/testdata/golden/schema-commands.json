@@ -356,7 +356,9 @@
             "lefthook",
             "shell",
             "markdown-fence",
-            "markdown-span"
+            "markdown-span",
+            "gitlab-ci",
+            "dockerfile"
           ]
         },
         "tool": {

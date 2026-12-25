@@ -98,6 +98,8 @@ const (
 	CallInShell     = "shell"
 	CallInFence     = "markdown-fence"
 	CallInSpan      = "markdown-span"
+	CallInGitLab    = "gitlab-ci"
+	CallInDocker    = "dockerfile"
 )
     The places ReadCommandCalls reads calls from.
 
@@ -738,7 +740,8 @@ type CommandCallsReport struct {
     CallGaps names the files and steps whose calls may be missing.
 
 func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) CommandCallsReport
-    ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
+    ReadCommandCalls reads the job scripts of GitLab CI, the shell-form RUN
+    lines of Dockerfiles, the run steps of GitHub Actions, the scripts of
     package.json, the calls of Taskfiles, lefthook run strings, shell files
     and the shell fences and code spans of instruction files, README.md and
     CONTRIBUTING.md, and joins each call of make, task, npm, pnpm or yarn to a

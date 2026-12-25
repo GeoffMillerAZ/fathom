@@ -48,7 +48,7 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	flags := flag.NewFlagSet("commands", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
-	calls := flags.Bool("calls", false, "also say which command each CI step, package script, task, lefthook command, shell script and instruction file runs; "+
+	calls := flags.Bool("calls", false, "also say which command each CI step, GitLab CI job, Dockerfile RUN line, package script, task, lefthook command, shell script and instruction file runs; "+
 		"a file with no extension is read only under .githooks, .husky, .lefthook, scripts or bin with a sh or bash shebang. "+
 		"Of Markdown only AGENTS.md, CLAUDE.md, GEMINI.md, README.md, CONTRIBUTING.md and agent rule files are read")
 	functions := flags.Bool("functions", false, "also say for each name a shell file calls whether it is defined by the file or a file it sources, "+

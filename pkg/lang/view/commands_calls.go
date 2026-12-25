@@ -29,6 +29,8 @@ const (
 	CallInShell     = "shell"
 	CallInFence     = "markdown-fence"
 	CallInSpan      = "markdown-span"
+	CallInGitLab    = "gitlab-ci"
+	CallInDocker    = "dockerfile"
 )
 
 // CommandCall is one name a CI step or a package script asks a tool to run.
@@ -78,6 +80,8 @@ type scriptSite struct {
 	// from is the calling task. A templated text is a Taskfile's.
 	from      string
 	templated bool
+	// mapped gives the tree folder of a folder of a Dockerfile's image.
+	mapped func(string) taskDir
 }
 
 type callReader struct {
@@ -85,6 +89,7 @@ type callReader struct {
 	source *commandSource
 	report *CommandCallsReport
 	dirs   map[string]bool
+	names  []string // the listed files, sorted
 	budget int
 	// reached holds the entry and name of each command a call links to.
 	reached map[[2]string]bool
@@ -106,7 +111,8 @@ func actionFile(name string) bool {
 	return !installedPath(name) && (base == "action.yml" || base == "action.yaml")
 }
 
-// ReadCommandCalls reads the run steps of GitHub Actions, the scripts of
+// ReadCommandCalls reads the job scripts of GitLab CI, the shell-form RUN lines
+// of Dockerfiles, the run steps of GitHub Actions, the scripts of
 // package.json, the calls of Taskfiles, lefthook run strings, shell files and the
 // shell fences and code spans of instruction files, README.md and
 // CONTRIBUTING.md, and joins each call of make, task, npm, pnpm or yarn to a
@@ -121,7 +127,8 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	defer cancel()
 	commands, source := readCommandTree(ctx, fsys, opts, func(name string) bool {
 		_, hooks := lefthookFolder(name, lefthookNames)
-		return hooks || workflowFile(name) || actionFile(name) || shellCandidate(name) || markdownCandidate(name)
+		return hooks || workflowFile(name) || actionFile(name) || shellCandidate(name) || markdownCandidate(name) ||
+			gitlabFile(name) || dockerCallFile(name)
 	})
 	report := CommandCallsReport{CommandsReport: commands, Calls: []CommandCall{}, CallGaps: []CommandGap{}, Unmatched: []UnmatchedCommand{}}
 	r := &callReader{ctx: ctx, source: source, report: &report, dirs: map[string]bool{".": true}, reached: map[[2]string]bool{}, declared: map[declaredTask]bool{}}
@@ -133,6 +140,7 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 		}
 	}
 	slices.Sort(names)
+	r.names = names
 	for _, name := range names {
 		npm := path.Base(name) == "package.json" && !installedPath(name)
 		if !npm && !workflowFile(name) && !actionFile(name) {
@@ -151,6 +159,17 @@ func ReadCommandCalls(ctx context.Context, fsys fs.FS, opts TreeOptions) Command
 	}
 	r.taskfileCalls()
 	r.hookAndScriptCalls(names)
+	r.readGitLabCommandCalls(names)
+	for _, name := range names {
+		if !dockerCallFile(name) {
+			continue
+		}
+		if src, reason := source.read(name); reason != "" {
+			r.gap(name, 0, reason)
+		} else {
+			r.dockerCalls(name, src)
+		}
+	}
 	for _, name := range names {
 		if !markdownCandidate(name) {
 			continue

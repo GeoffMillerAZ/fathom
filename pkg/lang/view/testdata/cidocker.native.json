@@ -1,0 +1,22 @@
+[
+{"dir": ".", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 7, "name": "docs", "refused": false, "status": "linked", "tool": "make"},
+{"dir": ".", "extends": true, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 11, "name": "build", "refused": false, "status": "linked", "tool": "make"},
+{"dir": ".", "extends": true, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 12, "name": "gone", "refused": false, "status": "missing", "tool": "make"},
+{"dir": ".", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 15, "name": "lint", "refused": false, "status": "linked", "tool": "make"},
+{"dir": ".", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 19, "name": "docs", "refused": false, "status": "linked", "tool": "make"},
+{"dir": "web", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 27, "name": "unit", "refused": false, "status": "linked", "tool": "npm"},
+{"dir": "web", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 28, "name": "nope", "refused": false, "status": "missing", "tool": "npm"},
+{"dir": "web", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 34, "name": "check", "refused": false, "status": "linked", "tool": "make"},
+{"dir": "web", "extends": false, "file": ".gitlab-ci.yml", "kind": "gitlab", "line": 34, "name": "build", "refused": false, "status": "linked", "tool": "npm"},
+{"dir": ".", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 4, "name": "build", "refused": false, "status": "linked", "tool": "make"},
+{"dir": ".", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 6, "name": "build", "refused": false, "status": "linked", "tool": "make"},
+{"dir": ".", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 7, "name": "gone", "refused": false, "status": "missing", "tool": "make"},
+{"dir": "web", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 11, "name": "unit", "refused": false, "status": "linked", "tool": "npm"},
+{"dir": "web", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 12, "name": "check", "refused": false, "status": "linked", "tool": "make"},
+{"dir": "web", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 15, "name": "test", "refused": false, "status": "missing", "tool": "make"},
+{"dir": null, "extends": false, "file": "Dockerfile", "kind": "docker", "line": 17, "name": "test", "refused": false, "status": null, "tool": "make"},
+{"dir": "web", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 20, "name": "check", "refused": false, "status": "linked", "tool": "make"},
+{"dir": "web", "extends": false, "file": "Dockerfile", "kind": "docker", "line": 20, "name": "build", "refused": false, "status": "linked", "tool": "npm"},
+{"dir": null, "extends": false, "file": "Dockerfile", "kind": "docker", "line": 21, "name": "build", "refused": false, "status": null, "tool": "make"},
+{"dir": ".", "extends": false, "file": "ci/more.yml", "kind": "gitlab", "line": 3, "name": "test", "refused": false, "status": "linked", "tool": "make"}
+]

@@ -1,0 +1,3 @@
+five:
+  stage: test
+  script: make test

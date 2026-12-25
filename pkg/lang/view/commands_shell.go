@@ -68,6 +68,8 @@ func stripExpressions(text, mark string) (string, []int) {
 	}
 }
 
+var subshellWord = regexp.MustCompile(`(\))[ \t]([ \t]*)((?:then|else|elif|fi|do|done)\b)`)
+
 var templateControl = regexp.MustCompile(`\{\{-?\s*(if|else|end|range|with|define|template|block)\b`)
 
 // script reads the calls of one shell text.
@@ -101,6 +103,15 @@ func (r *callReader) script(site scriptSite) {
 		text, origin = stripExpressions(site.text, mark)
 	}
 	nodes, invalid, reason := shellTree(r.ctx, text)
+	// The grammar wants a ; where the shell takes a reserved word straight after
+	// a subshell. A blank becomes one, so every byte keeps its place.
+	if invalid {
+		if joined := subshellWord.ReplaceAllString(text, "$1;$2$3"); joined != text {
+			if again, bad, why := shellTree(r.ctx, joined); why == "" && !bad {
+				text, nodes, invalid = joined, again, false
+			}
+		}
+	}
 	if reason != "" || invalid {
 		if reason == "" {
 			reason = "shell-parse-error"
@@ -366,6 +377,9 @@ func (s *shellCalls) add(asked calledName, dir taskDir, line int) {
 		asked.reason = "shell-not-sh"
 	}
 	call := CommandCall{File: s.site.file, Line: line, Source: s.site.source, From: s.site.from, Tool: asked.tool, Name: asked.name}
+	if s.site.mapped != nil && dir.unknown == "" {
+		dir = s.site.mapped(dir.path)
+	}
 	s.r.resolve(&call, asked, dir)
 	s.r.report.Calls = append(s.r.report.Calls, call)
 }

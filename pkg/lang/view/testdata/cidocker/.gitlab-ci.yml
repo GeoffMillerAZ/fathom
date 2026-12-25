@@ -1,0 +1,37 @@
+include:
+  - local: ci/more.yml
+  - template: Jobs/Build.gitlab-ci.yml
+
+default:
+  before_script:
+    - make docs
+
+.base:
+  script:
+    - make build
+    - make gone
+
+.tools: &tools
+  - make lint
+
+one:
+  extends: .base
+  after_script: make docs
+
+two:
+  script:
+    - *tools
+    - !reference [.base, script]
+    - |
+      cd web
+      npm run unit
+      npm run nope
+
+three:
+  before_script:
+    - cd web
+  script:
+    - [make check, npm run build]
+
+four:
+  extends: .elsewhere
