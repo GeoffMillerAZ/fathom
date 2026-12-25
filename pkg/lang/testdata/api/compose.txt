@@ -662,15 +662,19 @@ type RollupDeps struct {
 	Units           []string `json:"units"`
 	Complete        bool     `json:"complete"`
 	IncompleteUnits int      `json:"incomplete_units,omitempty"`
+	// Incomplete says why the kind of unit asked about cannot be decided.
+	Incomplete []RollupCause `json:"incomplete,omitempty"`
 }
     RollupDeps is the -dependents answer. Complete is true only when every
-    Go unit reads complete and no edge is unresolved, a condition wider than
-    the exact reverse rule and sound: an incomplete unit anywhere may hide an
-    edge into the closure, and an unresolved edge may be one. A unit with an
-    unresolved edge reads incomplete (unresolved-edge), so IncompleteUnits,
-    the count of units that stop the answer, counts it. External units and
-    non-Go file targets have no member the rollup reads, so they have no edge
-    out and cannot be a dependent; they are not counted.
+    Go unit reads complete and no edge is unresolved, a condition wider
+    than the exact reverse rule and sound: an incomplete unit anywhere
+    may hide an edge into the closure, and an unresolved edge may be one.
+    A unit with an unresolved edge reads incomplete (unresolved-edge),
+    so IncompleteUnits, the count of units that stop the answer, counts it.
+    External units and non-Go file targets have no member the rollup reads,
+    so they have no edge out and cannot be a dependent; they are not counted.
+    An npm-package target is never complete: Incomplete says imports-not-read,
+    and IncompleteUnits counts the incomplete npm-package units.
 
 func RollupDependents(report RollupReport, id string) *RollupDeps
     RollupDependents is the unit closure: every unit that reaches id through
@@ -684,10 +688,11 @@ type RollupEdge struct {
 	From      string `json:"from"`
 	To        string `json:"to"`
 	Kind      string `json:"kind"`
-	FileEdges int    `json:"file_edges"`
-	Files     int    `json:"member_files"`
+	FileEdges int    `json:"file_edges,omitempty"`
+	Files     int    `json:"member_files,omitempty"`
 }
-    RollupEdge counts the file edges between two units.
+    RollupEdge counts the file edges between two units. An edge of kind declared
+    comes from a manifest and counts no file.
 
 type RollupReport struct {
 	SchemaVersion int           `json:"schema_version"`
@@ -702,7 +707,8 @@ type RollupReport struct {
 
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error)
     Rollup reads every regular .go file under repo, at most maxFiles, and rolls
-    their dependency edges up to unit edges.
+    their dependency edges up to unit edges. The member packages of an npm,
+    yarn or pnpm workspace at the root are units too, with declared edges.
 
 type RollupSkip struct {
 	Path    string `json:"path"`

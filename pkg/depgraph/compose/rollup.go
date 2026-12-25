@@ -74,13 +74,14 @@ type RollupUnit struct {
 	Incomplete []RollupCause `json:"incomplete"`
 }
 
-// RollupEdge counts the file edges between two units.
+// RollupEdge counts the file edges between two units. An edge of kind
+// declared comes from a manifest and counts no file.
 type RollupEdge struct {
 	From      string `json:"from"`
 	To        string `json:"to"`
 	Kind      string `json:"kind"`
-	FileEdges int    `json:"file_edges"`
-	Files     int    `json:"member_files"`
+	FileEdges int    `json:"file_edges,omitempty"`
+	Files     int    `json:"member_files,omitempty"`
 }
 
 // RollupCount counts edges held by one unit.
@@ -117,11 +118,15 @@ type RollupReport struct {
 // count of units that stop the answer, counts it.
 // External units and non-Go file targets have no member the rollup reads, so
 // they have no edge out and cannot be a dependent; they are not counted.
+// An npm-package target is never complete: Incomplete says imports-not-read,
+// and IncompleteUnits counts the incomplete npm-package units.
 type RollupDeps struct {
 	Of              string   `json:"of"`
 	Units           []string `json:"units"`
 	Complete        bool     `json:"complete"`
 	IncompleteUnits int      `json:"incomplete_units,omitempty"`
+	// Incomplete says why the kind of unit asked about cannot be decided.
+	Incomplete []RollupCause `json:"incomplete,omitempty"`
 }
 
 // goHeader is what rule 6 needs from one Go file: its package clause and
@@ -143,6 +148,9 @@ type rollupInventory struct {
 	NoModule map[string]string
 	Headers  map[string]goHeader
 	Skipped  []RollupSkip
+	// Manifests holds package.json and pnpm-workspace.yaml files outside
+	// node_modules, by path.
+	Manifests map[string]rollupManifest
 }
 
 // rollupTree is the partition (rules 1 to 8) before any edge is counted.
@@ -157,7 +165,8 @@ type rollupTree struct {
 }
 
 // Rollup reads every regular .go file under repo, at most maxFiles, and rolls
-// their dependency edges up to unit edges.
+// their dependency edges up to unit edges. The member packages of an npm,
+// yarn or pnpm workspace at the root are units too, with declared edges.
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error) {
 	fsys := checkoutFS{repo}
 	inv, err := listRollupTree(ctx, repo, fsys)
@@ -190,7 +199,7 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 // path is listed with its reason. Go headers and go.mod module paths are read
 // with the per-file bound.
 func listRollupTree(ctx context.Context, repo *os.Root, fsys fs.FS) (rollupInventory, error) {
-	inv := rollupInventory{Modules: map[string]string{}, NoModule: map[string]string{}, Headers: map[string]goHeader{}}
+	inv := rollupInventory{Modules: map[string]string{}, NoModule: map[string]string{}, Headers: map[string]goHeader{}, Manifests: map[string]rollupManifest{}}
 	visited := 0
 	err := fs.WalkDir(fsys, ".", func(name string, entry fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
@@ -230,6 +239,9 @@ func listRollupTree(ctx context.Context, repo *os.Root, fsys fs.FS) (rollupInven
 		}
 		inv.Files = append(inv.Files, name)
 		switch {
+		case (path.Base(name) == rollupNPMManifest || name == rollupPnpmFile) && !slices.Contains(strings.Split(name, "/"), "node_modules"):
+			src, err := readFile(repo, name, lang.DefaultMaxFileBytes)
+			inv.Manifests[name] = rollupManifest{Src: src, Unread: err != nil}
 		case path.Base(name) == "go.mod":
 			// A read error or the size limit is unreadable; a go.mod read
 			// whole that declares no module path says exactly that.
@@ -707,6 +719,10 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 		r.Complete = len(r.Incomplete) == 0
 		report.Units = append(report.Units, r)
 	}
+	units, declared, skipped := rollupNPMUnits(t.inv)
+	report.Units = append(report.Units, units...)
+	report.Edges = append(report.Edges, declared...)
+	report.Skipped = append(report.Skipped, skipped...)
 	slices.SortFunc(report.Units, func(a, b RollupUnit) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortFunc(report.Edges, func(a, b RollupEdge) int {
 		if n := cmpJoin(a.From, a.To, b.From, b.To); n != 0 {
@@ -760,11 +776,15 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 	if out.Units == nil {
 		out.Units = []string{}
 	}
+	npm := strings.HasPrefix(id, rollupNPMPackage+":")
 	for _, u := range report.Units {
-		if !u.Complete && u.Kind != rollupExternal && u.Reason != rollupNotGoSource {
+		if !u.Complete && u.Kind != rollupExternal && u.Reason != rollupNotGoSource && (u.Kind == rollupNPMPackage) == npm {
 			out.IncompleteUnits++
 		}
 	}
 	out.Complete = listed && out.IncompleteUnits == 0
+	if npm {
+		out.Complete, out.Incomplete = false, []RollupCause{{Code: rollupImportsUnread}}
+	}
 	return out
 }

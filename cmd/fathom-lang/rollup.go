@@ -38,6 +38,13 @@ is complete only when every Go unit reads complete and no edge is unresolved
 (external units and non-Go file targets have no edge out and are not
 counted), which is wider than the exact reverse rule and sound. Output is
 JSON sorted by id.
+
+The member packages of an npm, yarn or pnpm workspace at the root
+(pnpm-workspace.yaml, else package.json workspaces) are npm-package units
+with one declared edge per member named in another's dependencies of any of
+the four kinds. Imports are not read, so those units and their -dependents
+answer read incomplete (imports-not-read). A manifest or workspace file not
+read is listed in skipped.
 `
 
 func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
