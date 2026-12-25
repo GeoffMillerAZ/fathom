@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"io/fs"
 	"slices"
+
+	"golang.org/x/mod/module"
 )
 
 // goPackageCache keeps what one batch already read of its Go packages. It holds
@@ -12,10 +14,12 @@ import (
 type goPackageCache struct {
 	files   map[string]goBuildParse
 	listing map[string]goBuildEntries
+	found   goLookupCache
 }
 
 func newGoPackageCache() *goPackageCache {
-	return &goPackageCache{files: map[string]goBuildParse{}, listing: map[string]goBuildEntries{}}
+	return &goPackageCache{files: map[string]goBuildParse{}, listing: map[string]goBuildEntries{},
+		found: goLookupCache{vendors: map[string]map[string]module.Version{}, workspaces: map[string]*goWorkspace{}}}
 }
 
 func (c *goPackageCache) parsed(repo repositoryFS, name string) (*ast.File, error, UnknownCode) {

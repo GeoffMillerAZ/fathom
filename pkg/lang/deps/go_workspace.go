@@ -31,6 +31,16 @@ func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
 	if cfg.manifest == nil {
 		return nil
 	}
+	model := g.repo.goPackages.lookups().workspace(g, name)
+	// The source module must be the one the workspace uses at its directory.
+	if model == nil || model.modules[cfg.manifest.Module.Mod.Path] != cfg.dir {
+		return nil
+	}
+	return model
+}
+
+// readWorkspace reads what go.work says for every module it uses.
+func (g goRead) readWorkspace(name string) *goWorkspace {
 	src, code := readSource(g.repo, name)
 	if code != "" {
 		return nil
@@ -113,9 +123,6 @@ func (g goRead) workspace(name string, cfg *goConfig) *goWorkspace {
 			replacements[replace.Old] = target
 			model.altered[replace.Old.Path] = true
 		}
-	}
-	if !roots[cfg.dir] || model.modules[cfg.manifest.Module.Mod.Path] != cfg.dir {
-		return nil
 	}
 	// Workspace vendor mode is selected from the workspace root, independently
 	// of the source module's own vendor directory.

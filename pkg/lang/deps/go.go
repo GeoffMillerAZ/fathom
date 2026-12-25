@@ -335,7 +335,7 @@ func (g goRead) config(start string) goConfig {
 				vendor := path.Join(dir, "vendor")
 				if g.optionalInput(KindConfigRef, vendor, ResolvedDirectory) {
 					g.optionalInput(KindConfigRef, path.Join(vendor, "modules.txt"), ResolvedFile)
-					cfg.vendor = g.vendorList(vendor, cfg.manifest)
+					cfg.vendor = g.repo.goPackages.lookups().vendorList(g, vendor, cfg.manifest)
 					if cfg.vendor == nil {
 						cfg.ambiguous = true
 						cfg.vendorAmbiguous = true
