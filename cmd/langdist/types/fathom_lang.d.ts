@@ -2126,11 +2126,13 @@ export interface Inventory {
   "skipped": Inventory_Skip[];
 }
 
-// Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
+// Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
 export interface Inventory_Input {
   "constraint"?: string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
+  "group"?: string;
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source" | "npm-package" | "python-package" | "go-module";
   "pin_class": "digest" | "tag" | "untagged" | "commit" | "branch" | "constraint" | "unpinned" | "unknown";
+  "reason"?: "parse-error" | "dynamic" | "unread-form" | "invalid-name";
   "reference": string;
   "registry"?: string;
   "repository"?: string;

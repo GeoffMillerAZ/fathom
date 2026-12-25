@@ -2129,11 +2129,13 @@ Inventory = TypedDict("Inventory", {
     "skipped": List["Inventory_Skip"],
 })
 
-# Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
+# Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
 Inventory_Input = TypedDict("Inventory_Input", {
     "constraint": NotRequired[str],
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
+    "group": NotRequired[str],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source", "npm-package", "python-package", "go-module"],
     "pin_class": Literal["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"],
+    "reason": NotRequired[Literal["parse-error", "dynamic", "unread-form", "invalid-name"]],
     "reference": str,
     "registry": NotRequired[str],
     "repository": NotRequired[str],

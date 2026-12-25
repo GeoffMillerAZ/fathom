@@ -350,7 +350,7 @@ Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and k
 
 ## Which external inputs are unpinned
 
-`inventory` lists the external inputs the config files declare (container images, GitHub Actions) with how far each is pinned and the line that declares it.
+`inventory` lists the external inputs the config files declare (container images, GitHub Actions, declared packages) with how far each is pinned and the line that declares it.
 
 ```sh recipe=inventory
 fathom-lang inventory
@@ -359,6 +359,8 @@ fathom-lang inventory
 `pin_class` is one of `digest`, `commit`, `tag`, `untagged`, `branch`, `constraint`, `unpinned` or `unknown`, and `source` names the file, entity, fact and line. `digest` and `commit` cannot move. `tag`, `untagged` (an image with no tag), `branch` and `unpinned` can move under you, and the least pinned are `untagged`, `branch` and `unpinned`. A `constraint` moves inside a version range. Filter on all the movable classes, not on `unpinned` alone. Here `golang:1.22` and `example/web:1.0` are `tag`, `alpine` is `untagged`, `x/y@main` is `branch` and `actions/checkout@v4` is `unknown`. The output validates against `fathom-lang schema inventory`.
 
 Flux and Argo CD objects are listed too: the chart version of a HelmRelease, the `spec.ref` of an OCIRepository (`oci-artifact`) and a GitRepository (`git-source`), and the `targetRevision` of each Application and ApplicationSet source. For these, `fact` is the written field path. A chart version reads `constraint`, also when exact. A Git revision that could be a tag or a branch reads `unknown` and keeps its text. No missing value is filled from a base that another file holds, so a patch and its base each have their own entries.
+
+The packages that `package.json`, `pyproject.toml` and `go.mod` declare are listed as `npm-package`, `python-package` and `go-module`, with `group` naming the dependency list. Only the name is printed, never the version text or a URL, so a range reads `constraint` with no `constraint` field. An exact version reads `tag` and a Git commit or Go pseudo-version reads `commit`. A manifest or a form that is not read is one entry with `value_class` `unknown` and a `reason`. `sbom` does not take these entries.
 
 **Unknown here.** `files_read` and `skipped` bound the answer (`.git` is skipped as `vcs-metadata`, `notes.xyz` as `unclassified`): an input in a skipped file, or one built from a variable or template, is not listed, so the list is a floor. Helm chart templates are read by line: a literal `image:` is listed, and a templated one or a helper-built container list is listed as `unknown` with no reference. `unknown` is not unpinned and not pinned: the reader could not classify the reference.
 

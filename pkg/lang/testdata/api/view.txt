@@ -487,9 +487,9 @@ func NeedsSource(name string) bool
     NeedsSource reports whether Links reads the bytes of the file at name,
     so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
     .gitignore, .gitmodules, workflows, action files, Go templates, Go files,
-    HTML pages, CSS files, scripts, SVG files and each file that may hold a
-    Kubernetes List do. Without the bytes, the selector of a Service inside a
-    List has no row.
+    HTML pages, CSS files, scripts, SVG files, package.json, pyproject.toml,
+    go.mod and each file that may hold a Kubernetes List do. Without the bytes,
+    the selector of a Service inside a List has no row.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,
@@ -1399,6 +1399,14 @@ const (
 	// source pins.
 	InputGitSource InputKind = "git-source"
 )
+const (
+	// InputNPMPackage is a dependency a package.json declares.
+	InputNPMPackage InputKind = "npm-package"
+	// InputPythonPackage is a requirement a pyproject.toml declares.
+	InputPythonPackage InputKind = "python-package"
+	// InputGoModule is a module a go.mod requires.
+	InputGoModule InputKind = "go-module"
+)
 type InputSite struct {
 	Path   string `json:"path"`
 	Entity string `json:"entity"`
@@ -1460,7 +1468,11 @@ type InventoryEntry struct {
 	Registry   string    `json:"registry,omitempty"`
 	Repository string    `json:"repository,omitempty"`
 	Constraint string    `json:"constraint,omitempty"`
-	Source     InputSite `json:"source"`
+	// Group is the dependency list that declares a package.
+	Group string `json:"group,omitempty"`
+	// Reason says why an entry with value class unknown was not read.
+	Reason string    `json:"reason,omitempty"`
+	Source InputSite `json:"source"`
 }
     InventoryEntry is one declared external input. PinClass describes the
     written evidence. An empty Reference means the reference was withheld or not
@@ -1470,6 +1482,13 @@ func Inventory(files []FileResult) []InventoryEntry
     Inventory projects written external inputs from standalone file results.
     It preserves occurrence multiplicity and the source of every entry. When
     facts on the same source line cannot be paired, each entry reads unknown.
+
+func InventoryWithPackages(files []FileResult) []InventoryEntry
+    InventoryWithPackages is Inventory and the packages that the package.json,
+    pyproject.toml and go.mod files declare, in one order. A package entry
+    names the package and its group. It never holds the written version or URL,
+    so a range reads constraint with no constraint text. A manifest or a form
+    that is not read is one entry with value class unknown and a reason.
 
 type Lexical struct {
 	Reason string        `json:"reason,omitempty"`

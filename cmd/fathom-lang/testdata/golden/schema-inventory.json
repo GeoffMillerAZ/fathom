@@ -16,13 +16,15 @@
     "Input": {
       "type": "object",
       "properties": {
-        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"] },
+        "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source", "npm-package", "python-package", "go-module"] },
         "reference": { "type": "string" },
         "pin_class": { "enum": ["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"] },
         "value_class": { "enum": ["literal", "defaulted", "expression", "unknown"] },
         "registry": { "type": "string", "minLength": 1 },
         "repository": { "type": "string", "minLength": 1 },
         "constraint": { "type": "string", "minLength": 1 },
+        "group": { "type": "string", "minLength": 1 },
+        "reason": { "enum": ["parse-error", "dynamic", "unread-form", "invalid-name"] },
         "source": { "$ref": "#/$defs/InputSite" }
       },
       "required": ["kind", "reference", "pin_class", "source"],
@@ -30,10 +32,15 @@
       "oneOf": [
         {
           "required": ["constraint"],
-          "properties": { "pin_class": { "const": "constraint" } }
+          "properties": { "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"] }, "pin_class": { "const": "constraint" } }
         },
         {
-          "properties": { "pin_class": { "not": { "const": "constraint" } }, "constraint": false }
+          "properties": { "kind": { "enum": ["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"] }, "pin_class": { "not": { "const": "constraint" } }, "constraint": false }
+        },
+        {
+          "description": "A package entry never holds the written range.",
+          "required": ["kind"],
+          "properties": { "kind": { "enum": ["npm-package", "python-package", "go-module"] }, "constraint": false }
         }
       ]
     },

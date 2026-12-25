@@ -45,7 +45,7 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	defer cancel()
 	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	stop()
-	report := inventoryReport{SchemaVersion: schemaVersion, Inputs: view.Inventory(results), FilesRead: filesRead, Skipped: skipped}
+	report := inventoryReport{SchemaVersion: schemaVersion, Inputs: view.InventoryWithPackages(results), FilesRead: filesRead, Skipped: skipped}
 	if err := writeJSON(out, report); err != nil {
 		return err
 	}
