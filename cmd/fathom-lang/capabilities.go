@@ -8,7 +8,7 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
-func cmdCapabilities(args []string, out, errw io.Writer) error {
+func cmdLangCapabilities(args []string, out, errw io.Writer) error {
 	fs := flag.NewFlagSet("capabilities", flag.ContinueOnError)
 	fs.SetOutput(errw)
 	pack := fs.String("pack", "", "directory of a dialect pack to add")

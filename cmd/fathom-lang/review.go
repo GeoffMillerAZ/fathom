@@ -32,12 +32,12 @@ type reviewReport struct {
 
 var errReviewIncomplete = errors.New("review incomplete; see header.refused, header.limits_hit, header.canceled, header.skipped and files.residuals")
 
-// cmdReview composes the review of two directory trees from the treedelta,
+// cmdLangReview composes the review of two directory trees from the treedelta,
 // delta, inventory, resource and fileclass views. It reads no version
 // control, no network and no store, and runs no tool. File reads run in the
 // supervised child links and inventory use, with the same memory ceiling,
 // tree deadline and tree limits.
-func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	flags := flag.NewFlagSet("review", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	oldLabel := flags.String("old-label", "old", "label of OLD in the header")

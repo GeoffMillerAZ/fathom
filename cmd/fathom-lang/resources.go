@@ -46,8 +46,8 @@ func (c resourcesConfig) options() []iac.Option {
 	return opts
 }
 
-// cmdResources reads each PATH, and the -module directory, and prints the resources as JSON.
-func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
+// cmdLangResources reads each PATH, and the -module directory, and prints the resources as JSON.
+func cmdLangResources(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	fs := flag.NewFlagSet("resources", flag.ContinueOnError)
 	root := fs.String("root", ".", "directory the PATH arguments and -module are relative to")
 	module := fs.String("module", "", "a Terraform directory to read as a module, before the PATH arguments")

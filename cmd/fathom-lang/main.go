@@ -560,7 +560,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "delta":
 		err = cmdDelta(ctx, args[1:], in, out)
 	case "review":
-		err = cmdReview(ctx, args[1:], in, out)
+		err = cmdLangReview(ctx, args[1:], in, out)
 	case "closure":
 		err = cmdClosure(ctx, args[1:], out)
 	case "cycles":
@@ -576,9 +576,9 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 	case "dialects":
 		err = cmdDialects(args[1:], out)
 	case "capabilities":
-		err = cmdCapabilities(args[1:], out, errw)
+		err = cmdLangCapabilities(args[1:], out, errw)
 	case "resources":
-		err = cmdResources(ctx, args[1:], in, out)
+		err = cmdLangResources(ctx, args[1:], in, out)
 	case "deps":
 		err = cmdDeps(ctx, args[1:], out)
 	case "rollup":

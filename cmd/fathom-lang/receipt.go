@@ -24,12 +24,12 @@ var _ = registerVerb(verbRecord{
 		"  fathom-lang receipt [-declare ADDR]... -base DIR -diff FILE",
 	Schemas:     []string{"receipt"},
 	Provisional: true,
-	Run:         cmdReceipt,
+	Run:         cmdLangReceipt,
 })
 
 var errReceiptNotInside = errors.New("receipt is not inside; see answer, regions and unknown")
 
-func cmdReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
+func cmdLangReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("receipt", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	var declared []string
