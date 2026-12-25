@@ -116,7 +116,8 @@ func TestCapabilitiesViewPrerequisites(t *testing.T) {
 		{[]string{"partial", "proven"}, "partial"},
 		{[]string{"partial", "unmeasured"}, "unmeasured"},
 		{[]string{"unmeasured", "ceiling"}, "ceiling"},
-		{[]string{"ceiling", "not-applicable"}, "not-applicable"},
+		{[]string{"ceiling", "not-applicable"}, "ceiling"},
+		{[]string{"not-applicable", "not-applicable"}, "not-applicable"},
 	} {
 		facts := []FactCapability{{Name: "read", State: tc.states[0]}, {Name: "span", State: tc.states[1]}}
 		if got := viewStateOf(CapabilityView{Needs: []string{"read", "span"}}, facts); got != tc.want {
@@ -309,8 +310,8 @@ func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
 		},
 		{
 			id:    "html",
-			facts: map[string]string{"read": "proven", "span": "proven"},
-			views: map[string]string{"at": "proven", "rows": "proven", "window": "proven"},
+			facts: map[string]string{"read": "proven", "signature": "not-applicable", "span": "proven"},
+			views: map[string]string{"annotate": "proven", "at": "proven", "find": "proven", "outline": "proven", "rows": "proven", "window": "proven"},
 			span:  []string{"docs/bench/readings/lang/html.json"}, coverage: [2]int{353, 353},
 			viewReading: map[string]string{"occurrences": excellence + "lx-55a-go-occurrences.md"},
 		},

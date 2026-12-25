@@ -705,5 +705,185 @@
     "dialect": "typescript",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "cloudformation",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "helm",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "terraform",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "go",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "javascript",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "python",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "rust",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "docker-compose",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "github-actions",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "go",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "javascript",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "python",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "rust",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "typescript",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "c",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "cpp",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "csharp",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "go",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "java",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "javascript",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "python",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "rust",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "typescript",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "dockerfile",
+    "view": "treedelta",
+    "row": "LX-42"
+  },
+  {
+    "dialect": "css",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
+    "dialect": "go-template",
+    "view": "occurrences",
+    "row": "LX-55"
   }
 ]

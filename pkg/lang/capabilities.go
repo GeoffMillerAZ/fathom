@@ -217,11 +217,10 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 	return out
 }
 
-// viewStateOf derives a view's state from its dialect's facts. Every need must
-// hold, so an inapplicable need makes the view inapplicable and, among
-// applicable gaps, the strongest blocker shows. An any-of group takes the
-// lowest state among its applicable members and is inapplicable only when no
-// member applies.
+// viewStateOf derives a view's state from the facts that apply to its dialect.
+// Every applicable need must hold, so the strongest blocker shows. An any-of
+// group takes the lowest state among its applicable members. A view with no
+// applicable need or group member is inapplicable.
 func viewStateOf(view CapabilityView, facts []FactCapability) string {
 	priority := [...]string{"proven", "partial", "unmeasured", "ceiling", "not-applicable"}
 	stateOf := func(name string) string {
@@ -233,9 +232,11 @@ func viewStateOf(view CapabilityView, facts []FactCapability) string {
 		}
 		return facts[i].State
 	}
-	rank := 0
+	rank := -1
 	for _, name := range view.Needs {
-		rank = max(rank, slices.Index(priority[:], stateOf(name)))
+		if state := stateOf(name); state != "not-applicable" {
+			rank = max(rank, slices.Index(priority[:], state))
+		}
 	}
 	for _, group := range view.AnyOf {
 		groupRank := -1
@@ -244,10 +245,10 @@ func viewStateOf(view CapabilityView, facts []FactCapability) string {
 				groupRank = max(groupRank, slices.Index(priority[:], state))
 			}
 		}
-		if groupRank < 0 {
-			groupRank = len(priority) - 1
-		}
 		rank = max(rank, groupRank)
+	}
+	if rank < 0 {
+		return "not-applicable"
 	}
 	return priority[rank]
 }

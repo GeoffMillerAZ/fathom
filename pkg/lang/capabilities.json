@@ -1355,6 +1355,85 @@
         ]
       }
     ],
+    "css": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "not-applicable",
+        "reason": "The language declares no typed or parameter signature for its public entries."
+      },
+      {
+        "name": "span",
+        "state": "unmeasured",
+        "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "cue": [
       {
         "name": "check",
@@ -2314,6 +2393,85 @@
         ]
       }
     ],
+    "go-template": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "not-applicable",
+        "reason": "The language declares no typed or parameter signature for its public entries."
+      },
+      {
+        "name": "span",
+        "state": "unmeasured",
+        "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "helm": [
       {
         "name": "check",
@@ -2481,8 +2639,8 @@
       },
       {
         "name": "signature",
-        "state": "unmeasured",
-        "reason": "No public declaration signature proof is recorded for this dialect."
+        "state": "not-applicable",
+        "reason": "The language declares no typed or parameter signature for its public entries."
       },
       {
         "name": "span",
@@ -5267,6 +5425,12 @@
     ],
     "c": [
       {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
@@ -5274,6 +5438,12 @@
       }
     ],
     "cloudformation": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
@@ -5309,6 +5479,12 @@
     ],
     "cpp": [
       {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
@@ -5323,9 +5499,23 @@
         "cap": "unmeasured"
       },
       {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "css": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers CSS.",
         "cap": "unmeasured"
       }
     ],
@@ -5343,6 +5533,12 @@
       }
     ],
     "docker-compose": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-22-compose.md",
@@ -5368,13 +5564,31 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
         "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.",
+        "cap": "unmeasured"
       }
     ],
     "dockerfile": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-20-dockerfile.md",
@@ -5391,6 +5605,12 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-20-dockerfile.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "treedelta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the treedelta view here.",
         "cap": "unmeasured"
       },
       {
@@ -5414,6 +5634,12 @@
     ],
     "github-actions": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-26-actions.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
@@ -5438,9 +5664,21 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.",
         "cap": "unmeasured"
       }
     ],
@@ -5483,9 +5721,27 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "The standard Go lexer matched all 905,149 identifier ranges across 1,391 pinned Go files."
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
+        "cap": "unmeasured"
       },
       {
         "view": "needs",
@@ -5493,7 +5749,21 @@
         "reason": "LX-67 grades the Go need set against go list, go mod vendor and a scratch build on four development subjects; a holdout is owed. The cell follows the Go deps fact."
       }
     ],
+    "go-template": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers Go templates.",
+        "cap": "unmeasured"
+      }
+    ],
     "helm": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
@@ -5520,6 +5790,12 @@
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
         "reason": "The Java reading grades declaration fingerprints. Review symbol comparison has no Java reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
         "cap": "unmeasured"
       },
       {
@@ -5558,9 +5834,27 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-platform/lp2-47c-script-occurrences.md",
         "reason": "LP2-47c: all 1,508 native-accepted JavaScript files were read with exactly the TypeScript compiler identifier ranges. A file its grammar rejects is skipped."
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
+        "cap": "unmeasured"
       },
       {
         "view": "needs",
@@ -5595,6 +5889,12 @@
     ],
     "kubernetes": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
@@ -5616,11 +5916,29 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.",
         "cap": "unmeasured"
       }
     ],
     "kustomize": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
@@ -5642,6 +5960,12 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "needs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.",
         "cap": "unmeasured"
       }
     ],
@@ -5727,9 +6051,27 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-platform/lp2-47b-python-occurrences.md",
         "reason": "All 1,314 native-readable files of three pinned subjects read with exactly the 135,893 name ranges of CPython tokenize (LP2-47b). The syntax-error skip is not complete, comment and string counts have no native grade, and .pyi stubs were not graded."
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
+        "cap": "unmeasured"
       },
       {
         "view": "needs",
@@ -5786,9 +6128,27 @@
         "cap": "unmeasured"
       },
       {
+        "view": "facts",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
         "cap": "unmeasured"
       },
       {
@@ -5831,6 +6191,12 @@
       }
     ],
     "terraform": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
+        "cap": "unmeasured"
+      },
       {
         "view": "closure",
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
@@ -5893,10 +6259,22 @@
         "cap": "unmeasured"
       },
       {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.",
+        "cap": "unmeasured"
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-platform/lp2-47c-script-occurrences.md",
         "reason": "LP2-47c: the 1,140 native-accepted TypeScript files read had exactly the TypeScript compiler identifier ranges. One file the compiler refuses is also read, ungraded. 83 of 1,223 native-accepted files are skipped on grammar errors.",
         "cap": "partial"
+      },
+      {
+        "view": "pathrefs",
+        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+        "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.",
+        "cap": "unmeasured"
       },
       {
         "view": "needs",
@@ -5922,6 +6300,11 @@
       "cap": "unmeasured",
       "row": "LX-54"
     },
+    "facts": {
+      "reason": "No reading covers the facts view for this dialect.",
+      "cap": "unmeasured",
+      "row": "LX-49"
+    },
     "needs": {
       "reason": "LX-67 grades the need set for Go only. No other dialect has a needs reading (LX-67f).",
       "cap": "unmeasured",
@@ -5932,6 +6315,11 @@
       "cap": "unmeasured",
       "row": "LX-55"
     },
+    "pathrefs": {
+      "reason": "No reading covers the pathrefs view for this dialect.",
+      "cap": "unmeasured",
+      "row": "LX-67f"
+    },
     "paths": {
       "reason": "Graph view evidence remains open for dialects outside the generated dialect table.",
       "cap": "unmeasured",
@@ -5941,6 +6329,16 @@
       "reason": "The review composes the exact sections of LX-43a. Only Go symbols are compared (LX-5a), and no dialect has a review reading beyond the LX-43a pool, so no cell reads proven for review.",
       "cap": "unmeasured",
       "row": "LX-43"
+    },
+    "sbom": {
+      "reason": "No reading covers the sbom view for this dialect.",
+      "cap": "unmeasured",
+      "row": "LX-47"
+    },
+    "treedelta": {
+      "reason": "No reading covers the treedelta view for this dialect.",
+      "cap": "unmeasured",
+      "row": "LX-42"
     }
   }
 }

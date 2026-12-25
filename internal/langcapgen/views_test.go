@@ -29,10 +29,10 @@ func anyOfOracle(read, deps, links string) string {
 			group = s
 		}
 	}
-	if read == "not-applicable" || group == "not-applicable" {
-		return "not-applicable"
+	if read == "not-applicable" {
+		return group
 	}
-	if badness[group] > badness[read] {
+	if group != "not-applicable" && badness[group] > badness[read] {
 		return group
 	}
 	return read
@@ -56,7 +56,8 @@ func TestViewStateAnyOf(t *testing.T) {
 		{"proven", "not-applicable", "partial", "partial"},       // Kubernetes
 		{"proven", "unmeasured", "not-applicable", "unmeasured"}, // Go
 		{"proven", "proven", "partial", "partial"},               // lowest applicable member
-		{"proven", "not-applicable", "not-applicable", "not-applicable"},
+		{"proven", "not-applicable", "not-applicable", "proven"},
+		{"not-applicable", "not-applicable", "not-applicable", "not-applicable"},
 		{"proven", "ceiling", "proven", "ceiling"},
 	} {
 		states := map[string]string{"read": tc.read, "deps": tc.deps, "links": tc.links}
@@ -68,7 +69,7 @@ func TestViewStateAnyOf(t *testing.T) {
 	plain := ViewState([]string{"read", "deps"}, nil, func(name string) string {
 		return map[string]string{"read": "proven", "deps": "not-applicable"}[name]
 	})
-	if plain != "not-applicable" {
+	if plain != "proven" {
 		t.Fatalf("all-of view with an inapplicable member: %s", plain)
 	}
 }
@@ -119,7 +120,7 @@ func viewFixture() registry {
 	input := fixtureRegistry()
 	input.Views = []view{
 		{Name: "closure", Needs: []string{"read"}, AnyOf: [][]string{{"deps", "links"}}, Delivery: "planned"},
-		{Name: "depsonly", Needs: []string{"read", "deps"}, Delivery: "planned"},
+		{Name: "depsonly", Needs: []string{"deps"}, Delivery: "planned"},
 	}
 	input.ViewFallback = []viewFallback{
 		{View: "closure", Cap: "unmeasured", Reason: "fixture fallback", Row: "LX-40"},

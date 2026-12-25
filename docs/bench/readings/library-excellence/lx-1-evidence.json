@@ -1058,7 +1058,7 @@
       "reading": "range_agreement"
     },
     {
-      "dialects": ["html"],
+      "dialects": ["css", "go-template", "html"],
       "name": "read",
       "state": "proven",
       "reason": "The default standalone reader dispatches and reads a sample of its own.",
@@ -2646,10 +2646,20 @@
       "name": "docspan",
       "state": "not-applicable",
       "reason": "No native tool binds a documentation comment to an entry."
+    },
+    {
+      "dialects": ["css", "go-template", "html"],
+      "name": "signature",
+      "state": "not-applicable",
+      "reason": "The language declares no typed or parameter signature for its public entries."
     }
   ],
-  "optional_dialects": ["cmake", "cue", "html", "markdown", "rego", "templ", "timoni"],
+  "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "rego", "templ", "timoni"],
   "view_fallback": [
+    {"view": "facts", "reason": "No reading covers the facts view for this dialect.", "cap": "unmeasured", "row": "LX-49"},
+    {"view": "pathrefs", "reason": "No reading covers the pathrefs view for this dialect.", "cap": "unmeasured", "row": "LX-67f"},
+    {"view": "sbom", "reason": "No reading covers the sbom view for this dialect.", "cap": "unmeasured", "row": "LX-47"},
+    {"view": "treedelta", "reason": "No reading covers the treedelta view for this dialect.", "cap": "unmeasured", "row": "LX-42"},
     {
       "view": "delta",
       "reason": "This dialect has no measured exact delta comparison.",
@@ -3367,6 +3377,42 @@
       "dialect": "markdown",
       "reading": "docs/bench/readings/library-excellence/lx-74c-markdown-holdout.md",
       "reason": "T72 accepts the independent Markdown delta holdout. Exact values answer 46,087 of 160,305 native sections (28.75%); the other 114,218 (71.25%) remain unknown-occurrence residuals because heading names repeat. The LX-74f development reading (lx-74f-markdown-list-headings.md) answers sections around list-held headings only where such a heading changes no heading path, name group or ancestor, and counts every other one as a residual. A file whose headings include one in a block quote, or one not written as an ATX line (a setext heading, or the key lines of a front matter block the reader does not recognize, such as a changeset file with quoted keys), is withheld whole."
-    }
+    },
+    {"view": "delta", "dialect": "cloudformation", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "docker-compose", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "dockerfile", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "github-actions", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "helm", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "kubernetes", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "kustomize", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "terraform", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "docker-compose", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "github-actions", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "go", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "javascript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "python", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "facts", "dialect": "rust", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the facts view here.", "cap": "unmeasured"},
+    {"view": "needs", "dialect": "docker-compose", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.", "cap": "unmeasured"},
+    {"view": "needs", "dialect": "github-actions", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.", "cap": "unmeasured"},
+    {"view": "needs", "dialect": "kubernetes", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.", "cap": "unmeasured"},
+    {"view": "needs", "dialect": "kustomize", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the needs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "go", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "javascript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "kubernetes", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "python", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "rust", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "pathrefs", "dialect": "typescript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the pathrefs view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "c", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "cpp", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "csharp", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "go", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "java", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "javascript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "python", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "rust", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "sbom", "dialect": "typescript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
+    {"view": "treedelta", "dialect": "dockerfile", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the treedelta view here.", "cap": "unmeasured"},
+    {"view": "occurrences", "dialect": "css", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers CSS.", "cap": "unmeasured"},
+    {"view": "occurrences", "dialect": "go-template", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers Go templates.", "cap": "unmeasured"}
   ]
 }

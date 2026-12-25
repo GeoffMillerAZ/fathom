@@ -28,20 +28,22 @@ type viewFallback struct {
 }
 
 // blockerOrder ranks states from best to worst. A view shows its strongest
-// blocker, and not-applicable always wins.
+// applicable blocker.
 var blockerOrder = [...]string{"proven", "partial", "unmeasured", "ceiling", "not-applicable"}
 
 func blockerRank(state string) int { return slices.Index(blockerOrder[:], state) }
 
-// ViewState derives a view's state from its prerequisites. Every need must
-// hold, so the weakest need decides and an inapplicable need makes the view
-// inapplicable. Each any-of group takes the lowest state among its applicable
-// members and is inapplicable only when no member applies. state reports a
-// fact's state and must answer "unmeasured" for an unknown fact.
+// ViewState derives a view's state from the prerequisites that apply. Every
+// applicable need must hold, so the weakest one decides. Each any-of group
+// takes the lowest state among its applicable members. A view with no
+// applicable need or group member is inapplicable. state reports a fact's state
+// and must answer "unmeasured" for an unknown fact.
 func ViewState(needs []string, anyOf [][]string, state func(name string) string) string {
-	rank := 0
+	rank := -1
 	for _, name := range needs {
-		rank = max(rank, blockerRank(state(name)))
+		if s := state(name); s != "not-applicable" {
+			rank = max(rank, blockerRank(s))
+		}
 	}
 	for _, group := range anyOf {
 		groupRank := -1
@@ -50,10 +52,10 @@ func ViewState(needs []string, anyOf [][]string, state func(name string) string)
 				groupRank = max(groupRank, blockerRank(s))
 			}
 		}
-		if groupRank < 0 {
-			groupRank = blockerRank("not-applicable")
-		}
 		rank = max(rank, groupRank)
+	}
+	if rank < 0 {
+		return "not-applicable"
 	}
 	return blockerOrder[rank]
 }
