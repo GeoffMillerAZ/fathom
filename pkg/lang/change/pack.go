@@ -378,12 +378,12 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		gap := func(reason string) {
 			p.out.Unheld = append(p.out.Unheld, PackGap{Path: a.Path, Line: a.Line, Reason: reason})
 		}
-		python, script := scriptExt(a.Path)
-		if !script && !strings.HasSuffix(a.Path, ".go") {
+		language := packLanguage(a.Path)
+		if language == "" {
 			gap(packNotGo)
 			continue
 		}
-		if script && !python && !packAdmitsScript {
+		if !slices.Contains(packGradedLanguages, language) {
 			gap(packUnmeasured)
 			continue
 		}

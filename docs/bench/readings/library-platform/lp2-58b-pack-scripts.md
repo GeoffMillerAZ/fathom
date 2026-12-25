@@ -1,6 +1,6 @@
 # LP2-58b the pack for Python and TypeScript
 
-LP2-58b verdict: Python PASS. TypeScript and JavaScript NOT GRADED, so `pack` refuses them as `unmeasured`.
+LP2-58b verdict: Python PASS. TypeScript and JavaScript NOT GRADED, so `pack` refuses them as `unmeasured`. LP2-138 ran them later, see `lp2-138-pack-typescript.md`.
 
 ## Method
 

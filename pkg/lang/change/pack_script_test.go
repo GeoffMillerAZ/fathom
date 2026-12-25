@@ -105,10 +105,39 @@ func TestPackScriptCandidatesPython(t *testing.T) {
 	}
 }
 
-// admitScript plans TypeScript anchors for one test.
+// admitScript plans TypeScript and JavaScript anchors for one test.
 func admitScript(t *testing.T) {
-	packAdmitsScript = true
-	t.Cleanup(func() { packAdmitsScript = false })
+	graded := packGradedLanguages
+	packGradedLanguages = append(slices.Clone(graded), "javascript", "typescript")
+	t.Cleanup(func() { packGradedLanguages = graded })
+}
+
+func TestPackOpensOnlyGradedLanguages(t *testing.T) {
+	if want := []string{"go", "python"}; !slices.Equal(packGradedLanguages, want) {
+		t.Fatalf("graded %v, want %v", packGradedLanguages, want)
+	}
+	for _, c := range []struct {
+		name, source string
+		graded       bool
+	}{
+		{"a.go", "package a\n\nfunc f() {}\n", true},
+		{"a.py", "def f():\n    pass\n", true},
+		{"a.pyi", "def f(): ...\n", true},
+		{"a.ts", "function f() {}\n", false},
+		{"a.tsx", "function f() {}\n", false},
+		{"a.mts", "function f() {}\n", false},
+		{"a.cts", "function f() {}\n", false},
+		{"a.js", "function f() {}\n", false},
+		{"a.jsx", "function f() {}\n", false},
+		{"a.mjs", "function f() {}\n", false},
+		{"a.cjs", "function f() {}\n", false},
+	} {
+		got := scriptPlan(t, map[string]string{c.name: c.source}, 1<<20, c.name, "f(")
+		refused := len(got.Spans) == 0 && len(got.Unheld) == 1 && got.Unheld[0].Reason == "unmeasured"
+		if c.graded && (len(got.Spans) == 0 || len(got.Unheld) != 0) || !c.graded && !refused {
+			t.Errorf("%s: spans %v, unheld %v", c.name, got.Spans, got.Unheld)
+		}
+	}
 }
 
 func TestPackScriptCandidatesTypeScriptRefused(t *testing.T) {

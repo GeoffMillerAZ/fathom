@@ -9,15 +9,27 @@ tree and outside them. The score of a commit is the share of needed
 declarations whose name line the output holds. Reruns for byte equality run
 on every tenth taken commit.
 
-    python -I record.py --checkouts DIR --tools DIR --pack FATHOM_LANG [--only SUBJECT] [--limit N]
+    python -I record.py --checkouts DIR --out DIR --tools DIR --pack FATHOM_LANG
+                        [--language NAME] [--only SUBJECT]
+                        [--limit N] [--record NAME]
 
 --checkouts holds one full clone per subject. The program checks them out and
 cleans them, so give it clones of its own. --tools holds node_modules with
 @sourcegraph/scip-python 0.6.6 and typescript 5.9.3, and venv with
-aider-chat 0.86.2 and scipy 1.18.1 and numpy 2.3.5. Each subject is checkpointed in --checkouts after every
-commit, so a second start goes on from there. A run without --only and --limit
-writes record.json with each language whose subjects are all complete. With
---write-only nothing is measured.
+aider-chat 0.86.2 and scipy 1.18.1 and numpy 2.3.5. Each subject is
+checkpointed in --out after every commit, and the compiler's answer for a
+commit is stored there too, so a second start goes on from there. A commit
+whose compiler, baseline or pack call passes its time limit is skipped and
+counted. A run without --only writes --record (record.json) with each language
+whose subjects all have --limit commits, and takes the first --limit of each.
+A limit under 50 is a sample and grades nothing. With --write-only nothing is
+measured. Python is in record.json, TypeScript in record-typescript.json and
+JavaScript in record-javascript.json. To run two commits at a time, start one run per --only
+subject, two at once.
+
+The pack binary must plan the language it grades. Build it with every
+language of packGradedLanguages in pkg/lang/change/pack_script.go, through
+go build -overlay when the tree refuses one.
 """
 
 import argparse
@@ -26,6 +38,7 @@ import hashlib
 import json
 import os
 import re
+import select
 import subprocess
 import sys
 import tempfile
@@ -33,10 +46,12 @@ import time
 
 PER_SUBJECT = 50
 BUDGETS = [8 << 10, 32 << 10]
+LIMIT = 120  # seconds for one compiler, baseline or pack call
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST = re.compile(r"(^|/)(tests?|testing|__tests__|__mocks__|docs?|examples?|benchmarks?|vendor|node_modules|dist)/"
                   r"|(^|/)(test_[^/]*|conftest)\.py$|_test\.py$|\.(test|spec|test-d|bench)\.[cm]?[jt]sx?$|\.d\.[cm]?ts$")
-SOURCE = {"python": re.compile(r"\.py$"), "typescript": re.compile(r"\.([cm]?[jt]s|[jt]sx)$")}
+SOURCE = {"python": re.compile(r"\.py$"), "typescript": re.compile(r"\.([cm]?ts|tsx)$"),
+          "javascript": re.compile(r"\.([cm]?js|jsx)$")}
 
 
 def git(root, *args):
@@ -199,19 +214,25 @@ def needed_python(tools, root, lines, scratch):
 
 class Server:
     def __init__(self, *command):
+        self.command = command
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.DEVNULL, text=True)
 
     def ask(self, request):
         self.process.stdin.write(json.dumps(request) + "\n")
         self.process.stdin.flush()
+        # One answer is one line, so nothing waits in the buffer between asks.
+        if not select.select([self.process.stdout], [], [], LIMIT)[0]:
+            self.process.kill()
+            self.process.wait()
+            raise subprocess.TimeoutExpired(self.command, LIMIT)
         return json.loads(self.process.stdout.readline())
 
 
 def pack(binary, root, diff, budget, rerun):
     command = [binary, "pack", "-root", root, "-diff", diff, "-budget", str(budget)]
-    first = subprocess.run(command, capture_output=True, timeout=300).stdout
-    again = subprocess.run(command, capture_output=True, timeout=300).stdout if rerun else first
+    first = subprocess.run(command, capture_output=True, timeout=LIMIT).stdout
+    again = subprocess.run(command, capture_output=True, timeout=LIMIT).stdout if rerun else first
     rows = [json.loads(line) for line in first.splitlines()]
     summary = next((r for r in rows if r["row"] == "summary"), None)
     spans = [r for r in rows if r["row"] == "span"]
@@ -238,21 +259,24 @@ def shown(text, root, name, line):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--checkouts", required=True)
+    parser.add_argument("--out", required=True)
     parser.add_argument("--tools", required=True)
     parser.add_argument("--pack", required=True)
+    parser.add_argument("--language")
     parser.add_argument("--only")
     parser.add_argument("--limit", type=int, default=PER_SUBJECT)
     parser.add_argument("--write-only", action="store_true")
+    parser.add_argument("--record", default="record.json")
     args = parser.parse_args()
     checkouts, tools = os.path.realpath(args.checkouts), os.path.realpath(args.tools)
     binary = os.path.realpath(args.pack)
     with open(os.path.join(HERE, "subjects.json")) as f:
-        subjects = json.load(f)
+        subjects = [s for s in json.load(f) if args.language in (None, s["language"])]
     aider = compiler = None
     scratch = tempfile.mkdtemp(prefix="lp258b-")
     states = []
     for s in subjects:
-        saved = os.path.join(checkouts, s["subject"] + ".state.json")
+        saved = os.path.join(args.out, s["subject"] + ".state.json")
         state = {"last": "", "rows": [], "skipped": {}, "reruns_unequal": 0, "over_budget": 0, "seconds": 0}
         if os.path.exists(saved):
             with open(saved) as f:
@@ -293,16 +317,28 @@ def main():
                 continue
             git(root, "checkout", "-q", "-f", commit)
             git(root, "clean", "-q", "-f", "-d", "-x", "-e", ".aider*")
+            answer = os.path.join(args.out, "answers", s["subject"], commit + ".json")
             try:
-                if s["language"] == "python":
+                if os.path.exists(answer):
+                    with open(answer) as f:
+                        want = json.load(f)
+                elif s["language"] == "python":
                     want = needed_python(tools, root, lines, scratch)
                 else:
-                    compiler = compiler or Server("node", os.path.join(HERE, "needed_ts.js"),
-                                                  os.path.join(tools, "node_modules/typescript"))
+                    if compiler is None or compiler.process.poll() is not None:
+                        compiler = Server("node", os.path.join(HERE, "needed_ts.js"),
+                                          os.path.join(tools, "node_modules/typescript"))
                     want = compiler.ask({"root": root, "lines": lines})["needed"]
-            except (subprocess.SubprocessError, KeyError):
+            except subprocess.TimeoutExpired:
+                finish("native-timeout")
+                continue
+            except (subprocess.SubprocessError, KeyError, ValueError, BrokenPipeError):
                 finish("native-failed")
                 continue
+            os.makedirs(os.path.dirname(answer), exist_ok=True)
+            with open(answer + ".next", "w") as f:
+                json.dump(want, f)
+            os.replace(answer + ".next", answer)
             if len(want) < 3:
                 finish("fewer-than-3-needed")
                 continue
@@ -314,22 +350,27 @@ def main():
                 path = os.path.join(root, name)
                 if os.path.isfile(path) and not os.path.islink(path):
                     (chat if name in lines else other).append(name)
-            aider = aider or Server(os.path.join(tools, "venv/bin/python"), "-I", os.path.join(HERE, "aider_map.py"))
-            maps = aider.ask({"root": root, "chat": sorted(chat), "other": other, "budgets": BUDGETS})
-            row = {"commit": commit, "needed": len(want), "given": sum(n in lines for n, _ in want), "budgets": []}
-            refused = False
-            for budget, text in zip(BUDGETS, maps):
-                rerun = len(state["rows"]) % 10 == 0
-                summary, spans, unequal = pack(binary, root, diff, budget, rerun)
-                if summary is None:
-                    refused = True
-                    break
-                state["reruns"] = state.get("reruns", 0) + rerun
-                state["reruns_unequal"] += unequal
-                state["over_budget"] += summary["used"] > budget
-                row["budgets"].append([sum(holds(spans, n, l) for n, l in want),
-                                       sum(shown(text, root, n, l) for n, l in want),
-                                       summary["used"], len(text.encode()), hashlib.sha256(text.encode()).hexdigest()])
+            try:
+                if aider is None or aider.process.poll() is not None:
+                    aider = Server(os.path.join(tools, "venv/bin/python"), "-I", os.path.join(HERE, "aider_map.py"))
+                maps = aider.ask({"root": root, "chat": sorted(chat), "other": other, "budgets": BUDGETS})
+                row = {"commit": commit, "needed": len(want), "given": sum(n in lines for n, _ in want), "budgets": []}
+                refused = False
+                for budget, text in zip(BUDGETS, maps):
+                    rerun = len(state["rows"]) % 10 == 0
+                    summary, spans, unequal = pack(binary, root, diff, budget, rerun)
+                    if summary is None:
+                        refused = True
+                        break
+                    state["reruns"] = state.get("reruns", 0) + rerun
+                    state["reruns_unequal"] += unequal
+                    state["over_budget"] += summary["used"] > budget
+                    row["budgets"].append([sum(holds(spans, n, l) for n, l in want),
+                                           sum(shown(text, root, n, l) for n, l in want),
+                                           summary["used"], len(text.encode()), hashlib.sha256(text.encode()).hexdigest()])
+            except subprocess.TimeoutExpired:
+                finish("measure-timeout")
+                continue
             if refused:
                 finish("pack-failed")
                 continue
@@ -337,15 +378,16 @@ def main():
             finish()
             print(s["subject"], len(state["rows"]), commit[:9], len(want),
                   [b[:2] for b in row["budgets"]], round(time.monotonic() - start, 1), file=sys.stderr, flush=True)
-    if args.only or args.limit != PER_SUBJECT:
+    if args.only:
         return
     complete = {s["language"] for s, _ in states}
-    complete -= {s["language"] for s, st in states if len(st["rows"]) < PER_SUBJECT}
+    complete -= {s["language"] for s, st in states if len(st["rows"]) < args.limit}
     if complete:
-        write([(s, st) for s, st in states if s["language"] in complete])
+        write(args.record, [(s, dict(st, rows=st["rows"][:args.limit]))
+                            for s, st in states if s["language"] in complete])
 
 
-def write(states):
+def write(record, states):
     means, languages = [], sorted({s["language"] for s, _ in states})
     for language in languages:
         mine = [(s, st) for s, st in states if s["language"] == language]
@@ -362,7 +404,7 @@ def write(states):
             "skipped": {s["subject"]: dict(sorted(st["skipped"].items())) for s, st in states}}
     rows = [json.dumps([s["subject"], r["commit"], r["needed"], r["given"], *r["budgets"]], separators=(",", ":"))
             for s, st in states for r in st["rows"]]
-    with open(os.path.join(HERE, "record.json"), "w") as f:
+    with open(os.path.join(HERE, record), "w") as f:
         f.write('{\n"summary": %s,\n"means": [\n%s\n],\n' % (json.dumps(head), ",\n".join(map(json.dumps, means))))
         f.write('"columns": ["subject","commit","needed","needed_in_given_files",'
                 '"per budget: pack,aider,pack_bytes,map_bytes,map_sha256"],\n"rows": [\n%s\n]\n}\n' % ",\n".join(rows))

@@ -15,9 +15,25 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
-// packAdmitsScript says that TypeScript and JavaScript anchors are planned.
-// Their grade is not complete, so they are refused. Only tests set it.
-var packAdmitsScript = false
+// packGradedLanguages names the languages whose anchors are planned: those
+// with a grade that meets the bar. An anchor of another language that pack
+// reads is refused as unmeasured. Only tests set it.
+var packGradedLanguages = []string{"go", "python"}
+
+// packLanguage is the language of a file pack reads, or empty.
+func packLanguage(name string) string {
+	switch path.Ext(name) {
+	case ".go":
+		return "go"
+	case ".py", ".pyi":
+		return "python"
+	case ".ts", ".tsx", ".mts", ".cts":
+		return "typescript"
+	case ".js", ".jsx", ".mjs", ".cjs":
+		return "javascript"
+	}
+	return ""
+}
 
 // Stops only a Python, TypeScript or JavaScript file gives, and the reason an
 // anchor of a language without a grade has no spans.
@@ -48,10 +64,10 @@ type packLink struct {
 }
 
 func scriptExt(name string) (python, ok bool) {
-	switch path.Ext(name) {
-	case ".py", ".pyi":
+	switch packLanguage(name) {
+	case "python":
 		return true, true
-	case ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs":
+	case "typescript", "javascript":
 		return false, true
 	}
 	return false, false
