@@ -10,7 +10,7 @@
 35-35 doc=- function decl_trailing  int decl_trailing(void)
 37-37 doc=- function on_line  int on_line(void)
 40-40 doc=39-39 function two_a  int two_a(void)
-  40-40 doc=- function two_b  int two_b(void)
+40-40 doc=- function two_b  int two_b(void)
 43-43 doc=42-42 macro DIRECTIVE_GAP
 44-44 doc=- function directive_between  int directive_between(void)
 47-47 doc=46-46 macro MAX_ITEMS

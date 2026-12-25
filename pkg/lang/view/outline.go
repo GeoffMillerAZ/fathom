@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,11 +63,12 @@ type OutlineNode struct {
 	Children   []OutlineNode `json:"children"`
 }
 
-// Outline nests the Result's symbols by span containment, the rule of contain.go: a node is a child of the
-// innermost known-span symbol whose span holds its own, and among equal spans the first in listing order
-// (Line, EndLine descending, Key) is the parent. A symbol without a known span is a top-level node with SpanKnown
-// false. The input order of r.Symbols does not matter and r is not changed. An Incomplete or Skipped read still
-// produces a document that says so.
+// Outline nests the Result's symbols by span containment: a node is a child of the innermost known-span symbol
+// whose span strictly holds its own (the lines differ), or whose span is the same and that owns it (outlineOwns).
+// Symbols of one equal span that do not own each other are siblings. This differs from contain.go on equal spans:
+// Enclosing and Touched keep their rule. A symbol without a known span is a top-level node with SpanKnown false.
+// The input order of r.Symbols does not matter and r is not changed. An Incomplete or Skipped read still produces
+// a document that says so.
 func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 	d := OutlineDoc{
 		Path: path, Dialect: r.Dialect, Language: r.Language, Level: r.Level, Skipped: r.Skipped, Incomplete: r.Incomplete,
@@ -78,23 +80,7 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 	}
 	syms := slices.Clone(r.Symbols)
 	slices.SortFunc(syms, order)
-	// parents[i] is the index of the parent of syms[i], or -1. The stack holds the chain of known-span
-	// symbols that hold the current one, outermost first, so its top is the innermost.
-	parents := make([]int, len(syms))
-	var stack []int
-	for i, s := range syms {
-		parents[i] = -1
-		if !known(s) {
-			continue
-		}
-		for len(stack) > 0 && !covers(syms[stack[len(stack)-1]], s.Line, s.EndLine) {
-			stack = stack[:len(stack)-1]
-		}
-		if len(stack) > 0 {
-			parents[i] = stack[len(stack)-1]
-		}
-		stack = append(stack, i)
-	}
+	parents := outlineParentsOf(syms)
 	kids := make([][]int, len(syms))
 	var top []int
 	for i, p := range parents {
@@ -119,6 +105,61 @@ func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc {
 		d.Nodes, d.Omitted = limit(d.Nodes, o.MaxNodes)
 	}
 	return d
+}
+
+// outlineParentsOf gives, for each of syms (in listing order), the index of its parent, or -1.
+func outlineParentsOf(syms []lang.Symbol) []int {
+	// Owners go first among equal spans, whatever their keys: a module, then a Go type before its fields.
+	walk := make([]int, len(syms))
+	for i := range walk {
+		walk[i] = i
+	}
+	slices.SortStableFunc(walk, func(a, b int) int {
+		x, y := syms[a], syms[b]
+		return cmp.Or(cmp.Compare(x.Line, y.Line), cmp.Compare(y.EndLine, x.EndLine), cmp.Compare(outlineRank(x), outlineRank(y)))
+	})
+	parents := make([]int, len(syms))
+	// The stack holds known-span symbols whose spans hold the current one, outermost first. Symbols of one
+	// span that do not own it stay on it, for later symbols strictly inside them.
+	var stack []int
+	for _, i := range walk {
+		s := syms[i]
+		parents[i] = -1
+		if !known(s) {
+			continue
+		}
+		for len(stack) > 0 && !covers(syms[stack[len(stack)-1]], s.Line, s.EndLine) {
+			stack = stack[:len(stack)-1]
+		}
+		for _, j := range slices.Backward(stack) {
+			if p := syms[j]; p.Line != s.Line || p.EndLine != s.EndLine || outlineOwns(p, s) {
+				parents[i] = j
+				break
+			}
+		}
+		stack = append(stack, i)
+	}
+	return parents
+}
+
+// outlineOwns reports that child is a member of parent by their names: a module holds its file's symbols, a
+// member's key starts with its owner's key and a dot, and a Go field (key "T.T.F" under "p.T") is named after
+// its owner.
+func outlineOwns(parent, child lang.Symbol) bool {
+	if parent.Kind == "module" || parent.Canonical == "module" || strings.HasPrefix(child.Key, parent.Key+".") {
+		return true
+	}
+	return child.Kind == "GoField" && strings.HasPrefix(parent.Kind, "Go") && strings.HasPrefix(child.Name, parent.Name+".")
+}
+
+func outlineRank(s lang.Symbol) int {
+	switch {
+	case s.Kind == "module" || s.Canonical == "module":
+		return -1
+	case s.Kind == "GoField":
+		return strings.Count(s.Name, ".")
+	}
+	return 0
 }
 
 func countNodes(ns []OutlineNode) int {

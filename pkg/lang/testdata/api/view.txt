@@ -1657,13 +1657,14 @@ type OutlineDoc struct {
     Omitted is the number of nodes MaxNodes dropped.
 
 func Outline(path string, r lang.Result, o OutlineOptions) OutlineDoc
-    Outline nests the Result's symbols by span containment, the rule of
-    contain.go: a node is a child of the innermost known-span symbol whose
-    span holds its own, and among equal spans the first in listing order (Line,
-    EndLine descending, Key) is the parent. A symbol without a known span is a
-    top-level node with SpanKnown false. The input order of r.Symbols does not
-    matter and r is not changed. An Incomplete or Skipped read still produces a
-    document that says so.
+    Outline nests the Result's symbols by span containment: a node is a child
+    of the innermost known-span symbol whose span strictly holds its own (the
+    lines differ), or whose span is the same and that owns it (outlineOwns).
+    Symbols of one equal span that do not own each other are siblings.
+    This differs from contain.go on equal spans: Enclosing and Touched keep
+    their rule. A symbol without a known span is a top-level node with SpanKnown
+    false. The input order of r.Symbols does not matter and r is not changed.
+    An Incomplete or Skipped read still produces a document that says so.
 
 func (d OutlineDoc) SkeletonText() string
     SkeletonText is Text with each node's doc span: the node line reads

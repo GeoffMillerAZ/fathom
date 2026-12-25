@@ -120,7 +120,7 @@
       "additionalProperties": false
     },
     "Node": {
-      "description": "One symbol. span_known is false when the symbol has no known span, and end_line is then not an end. children are the symbols its span holds, nested by span containment.",
+      "description": "One symbol. span_known is false when the symbol has no known span, and end_line is then not an end. children are the symbols its span holds, nested by span containment. Symbols of one line range nest only under an owner.",
       "type": "object",
       "properties": {
         "key": {

@@ -110,9 +110,9 @@ func TestOutlineNesting(t *testing.T) {
 		{"u2", 0, false},
 		{"outer", 0, true},
 		{"a.eq1", 1, true},
-		{"b.eq2", 2, true},
-		{"c.eq3", 3, true},
-		{"z.inner", 4, true},
+		{"b.eq2", 1, true},
+		{"c.eq3", 1, true},
+		{"z.inner", 2, true},
 		{"overlap", 1, true},
 		{"sib", 1, true},
 		{"after", 0, true},
@@ -136,7 +136,8 @@ func TestOutlineNesting(t *testing.T) {
 }
 
 // An independent brute force: the parent of a known-span node is the innermost other known-span symbol that
-// holds its whole span and sorts before it in (Line, EndLine desc, Key).
+// holds its whole span, is not the same span (these symbols own none) and sorts before it in (Line, EndLine desc,
+// Key).
 func TestOutlineParentsMatchBruteForce(t *testing.T) {
 	rng := rand.New(rand.NewSource(8))
 	for round := 0; round < 300; round++ {
@@ -179,7 +180,7 @@ func TestOutlineParentsMatchBruteForce(t *testing.T) {
 				var best *lang.Symbol
 				for i := range syms {
 					p := syms[i]
-					if p.Key == s.Key || !known(p) || !(p.Line <= s.Line && s.EndLine <= p.EndLine) || !less(p, s) {
+					if p.Key == s.Key || !known(p) || !(p.Line <= s.Line && s.EndLine <= p.EndLine) || p.Line == s.Line && p.EndLine == s.EndLine || !less(p, s) {
 						continue
 					}
 					// innermost: the latest in listing order
@@ -437,8 +438,8 @@ func TestOutlineShuffleStableOnEqualKeyAndSpan(t *testing.T) {
 	}
 }
 
-// The one containment rule: Outline's parent of each node is the Index's innermost symbol over the symbols listed
-// before it, so Outline and EnclosingRange cannot drift apart.
+// Outline's parent of each node is the Index's innermost symbol over the symbols listed before it, leaving out
+// those of the same span (these symbols own none), so Outline and EnclosingRange differ only on equal spans.
 func TestOutlineParentEqualsIndexEnclosingRange(t *testing.T) {
 	rng := rand.New(rand.NewSource(5))
 	for round := 0; round < 300; round++ {
@@ -479,7 +480,8 @@ func TestOutlineParentEqualsIndexEnclosingRange(t *testing.T) {
 				}
 				continue
 			}
-			prior := lang.Result{Dialect: "go", Level: "L3", Symbols: sorted[:i]}
+			others := slices.DeleteFunc(slices.Clone(sorted[:i]), func(p lang.Symbol) bool { return p.Line == s.Line && p.EndLine == s.EndLine })
+			prior := lang.Result{Dialect: "go", Level: "L3", Symbols: others}
 			got, st := view.NewIndex(prior).EnclosingRange(s.Line, s.EndLine)
 			want := ""
 			if st != view.StatusNone {
