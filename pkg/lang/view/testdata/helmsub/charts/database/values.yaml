@@ -1,0 +1,5 @@
+global:
+  env: charts/database/values.yaml global.env
+  region: charts/database/values.yaml global.region
+port: charts/database/values.yaml port
+disk: charts/database/values.yaml disk

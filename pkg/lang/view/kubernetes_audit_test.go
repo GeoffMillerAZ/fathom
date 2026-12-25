@@ -12,6 +12,11 @@ import (
 // k8sReadLinks reads each manifest with the real reader and joins the results.
 func k8sReadLinks(t *testing.T, files map[string]string) []view.Link {
 	t.Helper()
+	return view.Links(k8sReadFiles(t, files))
+}
+
+func k8sReadFiles(t *testing.T, files map[string]string) []view.FileResult {
+	t.Helper()
 	rd, err := lang.New()
 	if err != nil {
 		t.Fatal(err)
@@ -23,9 +28,13 @@ func k8sReadLinks(t *testing.T, files map[string]string) []view.Link {
 		if err != nil {
 			t.Fatal(err)
 		}
-		input = append(input, view.FileResult{Path: path, Result: res})
+		file := view.FileResult{Path: path, Result: res}
+		if view.NeedsSource(path) {
+			file.Src = []byte(src)
+		}
+		input = append(input, file)
 	}
-	return view.Links(input)
+	return input
 }
 
 // k8sEdgeRow returns the only row for edge.

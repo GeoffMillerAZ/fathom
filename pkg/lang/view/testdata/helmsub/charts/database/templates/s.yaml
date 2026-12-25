@@ -1,0 +1,4 @@
+a: {{ .Values.port }}
+b: {{ .Values.disk }}
+c: {{ .Values.global.env }}
+d: {{ .Values.global.region }}

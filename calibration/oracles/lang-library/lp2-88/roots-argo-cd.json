@@ -1,0 +1,439 @@
+[
+ {
+  "root": "applicationset/examples/git-generator-directory/cluster-addons/argo-workflows",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "applicationset/examples/git-generator-directory/excludes/cluster-addons/argo-workflows",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "applicationset/examples/git-generator-files-discovery/apps/guestbook",
+  "outcome": "built"
+ },
+ {
+  "root": "applicationset/examples/matrix/cluster-addons/argo-workflows",
+  "outcome": "built"
+ },
+ {
+  "root": "applicationset/examples/template-override/default",
+  "outcome": "built"
+ },
+ {
+  "root": "applicationset/examples/template-override/engineering-dev-override",
+  "outcome": "built"
+ },
+ {
+  "root": "cmpserver/plugin/testdata/kustomize",
+  "outcome": "built"
+ },
+ {
+  "root": "examples/k8s-rbac/argocd-server-applications",
+  "outcome": "built"
+ },
+ {
+  "root": "examples/known-hosts",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "examples/plugins/helm",
+  "outcome": "built",
+  "refs": [
+   {
+    "from": "manifests/base/repo-server/argocd-repo-server-deployment.yaml",
+    "object": "Deployment/argocd-repo-server",
+    "edge": "config_map_ref",
+    "name": "helm-plugin-config",
+    "kustomization": "examples/plugins/helm/kustomization.yaml"
+   }
+  ]
+ },
+ {
+  "root": "gitops-engine/agent/manifests/base",
+  "outcome": "built"
+ },
+ {
+  "root": "gitops-engine/agent/manifests/cluster-install",
+  "outcome": "built"
+ },
+ {
+  "root": "gitops-engine/agent/manifests/namespace-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/application-controller",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/application-controller-deployment",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/application-controller-roles",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/applicationset-controller",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/commit-server",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/config",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/dex",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/notification",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/redis",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/repo-server",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/base/server",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-rbac",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-rbac/application-controller",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-rbac/applicationset-controller",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/cluster-rbac/server",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/core-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/core-install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/crds",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/dev-tilt",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/base",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/base/controller-deployment",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/base/redis-ha",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/cluster-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/cluster-install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/namespace-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/ha/namespace-install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/namespace-install",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/namespace-install-with-hydrator",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/Kustomization",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/app-parameters/multi",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/app-parameters/single-app-only",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/app-parameters/single-global",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/invalid-kustomize",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/kustomization_yaml",
+  "outcome": "built"
+ },
+ {
+  "root": "reposerver/repository/testdata/kustomization_yml",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/always-outofsync",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/bad-servicecatalog",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/config-map",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/crashing-guestbook",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/crd-creation",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/crd-subresource",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/failure-during-sync",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/guestbook",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/guestbook-logs",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/guestbook-with-namespace",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/guestbook-with-namespace-manifest",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/guestbook_local",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/hook-custom-health",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/https-kustomize-base/local",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "test/e2e/testdata/https-kustomize-base/remote",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "test/e2e/testdata/hydrator-kustomize",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/invalid-kustomize",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "test/e2e/testdata/kustomize",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/kustomize-api-versions",
+  "outcome": "not-judged",
+  "class": "helm"
+ },
+ {
+  "root": "test/e2e/testdata/kustomize-cm-gen",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/kustomize-kube-version",
+  "outcome": "not-judged",
+  "class": "helm"
+ },
+ {
+  "root": "test/e2e/testdata/kustomize-with-version-override",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/managed-by-url-test",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/pre-delete-hook-restricted",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata/ssh-kustomize-base/local",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "test/e2e/testdata/ssh-kustomize-base/remote",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "test/e2e/testdata2/guestbook",
+  "outcome": "built"
+ },
+ {
+  "root": "test/e2e/testdata2/guestbook-partial-symlink-files",
+  "outcome": "refused",
+  "class": "outside-root"
+ },
+ {
+  "root": "test/e2e/testdata2/guestbook-symlink-files",
+  "outcome": "refused",
+  "class": "other"
+ },
+ {
+  "root": "test/manifests/base",
+  "outcome": "built"
+ },
+ {
+  "root": "test/manifests/cmp",
+  "outcome": "built"
+ },
+ {
+  "root": "test/remote/manifests",
+  "outcome": "built"
+ },
+ {
+  "root": "util/app/discovery/testdata/foo",
+  "outcome": "built"
+ },
+ {
+  "root": "util/cmp/testdata/app/applicationset/latest",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "util/cmp/testdata/app/applicationset/stable",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "util/io/files/testdata/app/applicationset/latest",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "util/io/files/testdata/app/applicationset/stable",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "util/io/files/testdata/helm-app",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/Kustomization",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/force_common",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components/components",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components/components_extra",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components_monorepo/envs/inseng-pdx-egert-sandbox/namespaces/inst-system/apps/hello-world",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components_monorepo/kustomize/apps/hello-world/base",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_components_monorepo/kustomize/components/all",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yaml_patches",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomization_yml",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/kustomize-with-version-override",
+  "outcome": "built"
+ },
+ {
+  "root": "util/kustomize/testdata/label_without_selector",
+  "outcome": "built"
+ }
+]

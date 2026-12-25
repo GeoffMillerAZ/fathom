@@ -1,0 +1,120 @@
+[
+ {
+  "root": "cmd/flux/testdata/build-kustomization/configmaps",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/delete-service",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/new-namespace-and-configmap",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/new-namespace-only",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/podinfo",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/podinfo-with-my-app",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/build-kustomization/var-substitution",
+  "outcome": "built"
+ },
+ {
+  "root": "cmd/flux/testdata/diff-kustomization",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "cmd/flux/testdata/diff-kustomization/empty",
+  "outcome": "built"
+ },
+ {
+  "root": "internal/build/testdata/invalid-labels",
+  "outcome": "refused",
+  "class": "invalid"
+ },
+ {
+  "root": "internal/build/testdata/invalid-labels/resources",
+  "outcome": "built"
+ },
+ {
+  "root": "internal/build/testdata/substitute-strategy/resources",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/bases/helm-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/image-automation-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/image-reflector-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/kustomize-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/notification-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/source-controller",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/bases/source-watcher",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/crds",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/install",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/openshift",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "manifests/policies",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/rbac",
+  "outcome": "built"
+ },
+ {
+  "root": "manifests/test",
+  "outcome": "not-judged",
+  "class": "remote"
+ },
+ {
+  "root": "tests/image-automation",
+  "outcome": "not-judged",
+  "class": "remote"
+ }
+]

@@ -1,0 +1,19 @@
+[
+ {
+  "root": "kustomize-guestbook",
+  "outcome": "built"
+ },
+ {
+  "root": "plugins/kustomized-helm",
+  "outcome": "refused",
+  "class": "invalid"
+ },
+ {
+  "root": "pre-post-sync",
+  "outcome": "built"
+ },
+ {
+  "root": "sock-shop",
+  "outcome": "built"
+ }
+]

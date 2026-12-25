@@ -44,11 +44,12 @@ type k8sSiteKey struct {
 
 func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	sites := k8sLinkSites(file)
+	owners := k8sLinkObjects(file)
+	k8sListedSelectors(file, owners, sites)
 	checks := configKeyChecks(file, byPath, sites)
 	if len(sites) == 0 {
 		return out
 	}
-	owners := k8sLinkObjects(file)
 	var objects []k8sLinkObject
 	// A kubernetes file the reader could not fully read may hold the target.
 	var dropped []k8sDropped
@@ -65,6 +66,8 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	slices.SortFunc(objects, func(a, b k8sLinkObject) int {
 		return cmp.Or(cmp.Compare(a.end.Path, b.end.Path), cmp.Compare(a.end.Key, b.end.Key))
 	})
+	// The kustomizations are read once, and only where a reference has no object.
+	var kustomized *configKeyIndex
 	for id, site := range sites {
 		if site.edge == "" {
 			continue
@@ -83,6 +86,21 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			endpoints, row.Reason = k8sSelectorTargets(owners[id.entity], id, site, sites, objects)
 		default:
 			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects, dropped)
+			generated := site.edge == "config_map_ref" || site.edge == "secret_ref"
+			if generated && len(endpoints) == 0 && row.Reason != "unreadable" && row.Reason != "ambiguous" {
+				if kustomized == nil {
+					index := newConfigKeyIndex(byPath)
+					kustomized = &index
+				}
+				if made := kustomized.generators(file.Path, owners[id.entity].fields["namespace"], site); len(made) > 0 {
+					row.Strategy, row.Status, row.Reason = "kustomize-generator", "candidate", ""
+					for _, endpoint := range made {
+						row.To = &endpoint
+						out = append(out, row)
+					}
+					continue
+				}
+			}
 		}
 		if len(endpoints) == 0 {
 			if row.Reason == "" {
@@ -240,6 +258,11 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	target := site.target
 	kind, name, namespace := target["kind"], target["name"], owner.fields["namespace"]
 	group, version := target["apiGroup"], ""
+	// A custom kind that is named like one with backends has no known meaning.
+	if from := owner.fields["group"]; site.edge == "ingress-backend" && from != "networking.k8s.io" && from != "extensions" ||
+		site.edge == "route-backend" && from != "gateway.networking.k8s.io" {
+		return nil, "not-read"
+	}
 	switch site.edge {
 	case "autoscaler-target":
 		group, version = k8sAPIVersion(target["apiVersion"])

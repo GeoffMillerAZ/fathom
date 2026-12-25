@@ -1,0 +1,7 @@
+[
+ {
+  "root": "make/config/kyverno",
+  "outcome": "not-judged",
+  "class": "remote"
+ }
+]

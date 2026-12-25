@@ -1,0 +1,8 @@
+global:
+  env: values.yaml global.env
+primary:
+  port: values.yaml primary.port
+replica:
+  disk: values.yaml replica.disk
+web:
+  host: values.yaml web.host

@@ -1,0 +1,7 @@
+resources: [d.yaml]
+configMapGenerator:
+- name: app-config
+  literals: [A=1]
+secretGenerator:
+- name: app-secret
+  literals: [B=2]

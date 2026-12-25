@@ -394,13 +394,20 @@ func GoBodyHash(src []byte, fn *ast.FuncDecl) string
 func IsScriptParameterPath(name string) bool
     IsScriptParameterPath reports a suffix DiffScriptParameters reads.
 
+func KustomizeLoadable(name string, byPath map[string][]FileResult, above ...string) string
+    KustomizeLoadable is the reason kustomize build refuses the directory of the
+    kustomization at name, or "" when nothing read proves a refusal, which is no
+    proof that it builds. above holds the directories of the kustomizations that
+    lead to it.
+
 func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
 func NeedsSource(name string) bool
     NeedsSource reports whether Links reads the bytes of the file at name,
     so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
-    .gitignore and .gitmodules do.
+    .gitignore, .gitmodules and each file that may hold a Kubernetes List do.
+    Without the bytes, the selector of a Service inside a List has no row.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,

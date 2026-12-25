@@ -3,6 +3,7 @@ package view
 import (
 	"io/fs"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -11,12 +12,19 @@ const kustomizeFactPrefix = "kustomize."
 
 func kustomizeLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	key := kustomizeRootKey(file)
+	first := len(out)
 	for _, fact := range file.Result.Facts {
 		field, suffix, ok := kustomizeEntry(fact.Key)
 		if edge := kustomizePathEdge(field); ok && edge != "" && suffix == "path" {
 			link := newKustomizeLink(file, key, edge, "repo-path", fact.Line)
 			if !unreadableLinkFile(file) {
 				link.To, link.Reason = kustomizePathTarget(file.Path, field, fact.Value, byPath)
+				if link.To != nil && link.To.Path != path.Join(path.Dir(file.Path), fact.Value) {
+					// The entry names a directory, which has to build too.
+					if reason := KustomizeLoadable(link.To.Path, byPath, path.Dir(file.Path)); reason != "" {
+						link.To, link.Reason = nil, reason
+					}
+				}
 				if link.To != nil {
 					link.Status = "linked"
 				}
@@ -53,7 +61,73 @@ func kustomizeLinks(file FileResult, byPath map[string][]FileResult, out []Link)
 			out = append(out, link)
 		}
 	}
-	return kustomizeSelectorUnknowns(file, byPath, out)
+	out = kustomizeSelectorUnknowns(file, byPath, out)
+	// kustomize refuses a directory with two of these files, so neither one's
+	// declarations are ever read.
+	if kustomizeTwice(path.Dir(file.Path), byPath) {
+		for i := first; i < len(out); i++ {
+			out[i].Status, out[i].To, out[i].Reason = "unknown", nil, "ambiguous"
+			out[i].Checks = nil
+		}
+	}
+	return out
+}
+
+func kustomizeTwice(dir string, byPath map[string][]FileResult) bool {
+	names := 0
+	for _, name := range []string{"kustomization.yaml", "kustomization.yml", "Kustomization"} {
+		names += len(byPath[path.Join(dir, name)])
+	}
+	return names > 1
+}
+
+// KustomizeLoadable is the reason kustomize build refuses the directory of the
+// kustomization at name, or "" when nothing read proves a refusal, which is no
+// proof that it builds. above holds the directories of the kustomizations that
+// lead to it.
+func KustomizeLoadable(name string, byPath map[string][]FileResult, above ...string) string {
+	return kustomizeRefusal(name, byPath, above, map[string]bool{})
+}
+
+// kustomizeRefusal is why kustomize build refuses the directory of the
+// kustomization at name, or "" when nothing read here says it does. above holds
+// the directories of the kustomizations that lead to it, and done the ones
+// already followed. An entry that could not be read refuses nothing.
+func kustomizeRefusal(name string, byPath map[string][]FileResult, above []string, done map[string]bool) string {
+	dir := path.Dir(name)
+	// A directory that is, or holds, one already open is a cycle.
+	if slices.ContainsFunc(above, func(open string) bool {
+		return dir == "." || open == dir || strings.HasPrefix(open, dir+"/")
+	}) {
+		return "ambiguous"
+	}
+	if done[name] || len(byPath[name]) != 1 || unreadableLinkFile(byPath[name][0]) {
+		return ""
+	}
+	done[name] = true
+	if kustomizeTwice(dir, byPath) {
+		return "ambiguous"
+	}
+	for _, fact := range byPath[name][0].Result.Facts {
+		field, suffix, ok := kustomizeEntry(fact.Key)
+		if !ok || suffix != "path" || kustomizePathEdge(field) == "" {
+			continue
+		}
+		end, reason := kustomizePathTarget(name, field, fact.Value, byPath)
+		joined := path.Join(dir, fact.Value)
+		switch {
+		case end == nil:
+			// A path that leaves the tree read may still exist on disk.
+			if reason == "outside-tree" || reason == "ambiguous" || reason == "target-not-in-tree" && fs.ValidPath(joined) {
+				return reason
+			}
+		case end.Path != joined:
+			if reason := kustomizeRefusal(end.Path, byPath, append(slices.Clip(above), dir), done); reason != "" {
+				return reason
+			}
+		}
+	}
+	return ""
 }
 
 // kustomizeEntry recognizes a list declaration. Numeric indices are part of
@@ -145,6 +219,11 @@ func kustomizePathTarget(from, field, raw string, byPath map[string][]FileResult
 	pick := byPath[target]
 	if field == "components" && len(pick) != 0 {
 		return nil, "unreadable"
+	}
+	// kustomize build loads a file only from the kustomization's own directory
+	// or below it, unless its load restrictor is turned off.
+	if dir := path.Dir(from); len(pick) != 0 && dir != "." && !strings.HasPrefix(target, dir+"/") {
+		return nil, "outside-tree"
 	}
 	mayBeDirectory := field == "resources" || field == "bases" || field == "components"
 	if len(pick) == 0 && mayBeDirectory {

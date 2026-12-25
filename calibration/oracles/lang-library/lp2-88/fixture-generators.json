@@ -1,0 +1,5 @@
+[
+{"from":"Deployment/web","kind":"ConfigMap","name":"app-config","kustomization":"base/kustomization.yaml"},
+{"from":"Deployment/web","kind":"ConfigMap","name":"extra","kustomization":"over/kustomization.yaml"},
+{"from":"Deployment/web","kind":"Secret","name":"app-secret","kustomization":"base/kustomization.yaml"}
+]

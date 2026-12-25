@@ -1,0 +1,108 @@
+[
+ {
+  "root": "anc",
+  "outcome": "built"
+ },
+ {
+  "root": "anc/over",
+  "outcome": "refused",
+  "class": "cycle"
+ },
+ {
+  "root": "cycle/a",
+  "outcome": "refused",
+  "class": "cycle"
+ },
+ {
+  "root": "cycle/b",
+  "outcome": "refused",
+  "class": "cycle"
+ },
+ {
+  "root": "deep/mid",
+  "outcome": "refused",
+  "class": "outside-root"
+ },
+ {
+  "root": "deep/over",
+  "outcome": "refused",
+  "class": "outside-root"
+ },
+ {
+  "root": "good/base",
+  "outcome": "built",
+  "refs": [
+   {
+    "from": "good/base/d.yaml",
+    "object": "Deployment/web",
+    "edge": "config_map_ref",
+    "name": "app-config",
+    "kustomization": "good/base/kustomization.yaml"
+   },
+   {
+    "from": "good/base/d.yaml",
+    "object": "Deployment/web",
+    "edge": "secret_ref",
+    "name": "app-secret",
+    "kustomization": "good/base/kustomization.yaml"
+   }
+  ]
+ },
+ {
+  "root": "good/over",
+  "outcome": "built",
+  "refs": [
+   {
+    "from": "good/base/d.yaml",
+    "object": "Deployment/web",
+    "edge": "config_map_ref",
+    "name": "app-config",
+    "kustomization": "good/base/kustomization.yaml"
+   },
+   {
+    "from": "good/base/d.yaml",
+    "object": "Deployment/web",
+    "edge": "config_map_ref",
+    "name": "extra",
+    "kustomization": "good/over/kustomization.yaml"
+   },
+   {
+    "from": "good/base/d.yaml",
+    "object": "Deployment/web",
+    "edge": "secret_ref",
+    "name": "app-secret",
+    "kustomization": "good/base/kustomization.yaml"
+   }
+  ]
+ },
+ {
+  "root": "missing/base",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "missing/over",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "outside/app",
+  "outcome": "refused",
+  "class": "outside-root"
+ },
+ {
+  "root": "two/above",
+  "outcome": "refused",
+  "class": "two-files"
+ },
+ {
+  "root": "two/d",
+  "outcome": "refused",
+  "class": "two-files"
+ },
+ {
+  "root": "two/over",
+  "outcome": "refused",
+  "class": "two-files"
+ }
+]

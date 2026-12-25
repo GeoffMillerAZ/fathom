@@ -1,0 +1,2 @@
+a: {{ .Values.host }}
+b: {{ .Values.global.env }}

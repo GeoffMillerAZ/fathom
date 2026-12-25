@@ -1,0 +1,12 @@
+[
+{"chart":"primary","key":"disk","file":"charts/database/values.yaml","source":"disk"},
+{"chart":"primary","key":"global.env","file":"values.yaml","source":"global.env"},
+{"chart":"primary","key":"global.region","file":"charts/database/values.yaml","source":"global.region"},
+{"chart":"primary","key":"port","file":"values.yaml","source":"primary.port"},
+{"chart":"replica","key":"disk","file":"values.yaml","source":"replica.disk"},
+{"chart":"replica","key":"global.env","file":"values.yaml","source":"global.env"},
+{"chart":"replica","key":"global.region","file":"charts/database/values.yaml","source":"global.region"},
+{"chart":"replica","key":"port","file":"charts/database/values.yaml","source":"port"},
+{"chart":"web","key":"global.env","file":"values.yaml","source":"global.env"},
+{"chart":"web","key":"host","file":"values.yaml","source":"web.host"}
+]

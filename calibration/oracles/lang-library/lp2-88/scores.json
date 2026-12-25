@@ -1,0 +1,194 @@
+{
+ "argo-cd": {
+  "after": {
+   "from_a_refused_root": {
+    "outside-root": 1
+   },
+   "generator_references": {
+    "linked-in-a-patch": 1
+   },
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 229
+  },
+  "before": {
+   "from_a_refused_root": {
+    "outside-root": 1
+   },
+   "generator_references": {
+    "unknown": 1
+   },
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 229
+  }
+ },
+ "argocd-example-apps": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 34
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 34
+  }
+ },
+ "cert-manager": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  }
+ },
+ "examples": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  }
+ },
+ "flux2": {
+  "after": {
+   "from_a_refused_root": {
+    "missing": 2
+   },
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 65
+  },
+  "before": {
+   "from_a_refused_root": {
+    "missing": 2
+   },
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 65
+  }
+ },
+ "helm-charts": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 0
+  }
+ },
+ "ingress-nginx": {
+  "after": {
+   "from_a_refused_root": {
+    "missing": 1
+   },
+   "generator_references": {
+    "linked": 1
+   },
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 17
+  },
+  "before": {
+   "from_a_refused_root": {
+    "missing": 10
+   },
+   "generator_references": {
+    "unknown": 1
+   },
+   "into_a_refused_root": {
+    "missing": 9
+   },
+   "into_edges": [
+    "hack/manifest-templates/provider/aws/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/aws/nlb-with-tls-termination/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/baremetal/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/cloud/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/do/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/exoscale/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/kind/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/oracle/kustomization.yaml hack/manifest-templates/common/kustomization.yaml",
+    "hack/manifest-templates/provider/scw/kustomization.yaml hack/manifest-templates/common/kustomization.yaml"
+   ],
+   "kustomize_linked": 26
+  }
+ },
+ "kube-prometheus": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 95
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 95
+  }
+ },
+ "microservices-demo": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 56
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 56
+  }
+ },
+ "traefik-helm-chart": {
+  "after": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 25
+  },
+  "before": {
+   "from_a_refused_root": {},
+   "generator_references": {},
+   "into_a_refused_root": {},
+   "into_edges": [],
+   "kustomize_linked": 25
+  }
+ }
+}

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"text/template/parse"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -18,10 +20,11 @@ const (
 
 // NeedsSource reports whether Links reads the bytes of the file at name, so
 // its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
-// .gitignore and .gitmodules do.
+// .gitignore, .gitmodules and each file that may hold a Kubernetes List do.
+// Without the bytes, the selector of a Service inside a List has no row.
 func NeedsSource(name string) bool {
 	base := path.Base(name)
-	return helmTemplate(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules"
+	return helmTemplate(name) || k8sManifestName(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules"
 }
 
 func helmTemplate(name string) bool {
@@ -31,6 +34,11 @@ func helmTemplate(name string) bool {
 // helmValuesLinks links each template of a chart to the keys of the chart's
 // values.yaml that it reads. A chart is a directory with a Chart.yaml. A site
 // whose keys only a render decides is unknown.
+//
+// A subchart under charts/ also takes values from each parent: the parent's
+// key under the dependency's alias or name, and the parent's global keys. Both
+// files that declare a key get a row, because the parent's value wins only
+// where the render is given no other one.
 //
 // The family is experimental. A read that a condition turns off changes no
 // render, and the source does not say which one is off. A declared key is
@@ -51,6 +59,7 @@ func helmValuesLinks(files []FileResult, byPath map[string][]FileResult, out []L
 		}
 		w := &helmWalk{file: file.Path, src: file.Src, defines: defines[chart], seen: map[helmSite]bool{}, walked: map[helmVisit]int{}}
 		w.valuesFile, w.declared, w.reason = helmValues(path.Join(chart, "values.yaml"), byPath)
+		w.parents = helmParents(chart, byPath)
 		switch {
 		case file.Err != "":
 			w.add(0, "", "unreadable")
@@ -91,6 +100,92 @@ func helmValues(name string, byPath map[string][]FileResult) (string, map[string
 		declared[symbol.Key] = true
 	}
 	return name, declared, ""
+}
+
+// helmParent is one place a chart above a subchart may set its values.
+type helmParent struct {
+	valuesFile string
+	// prefix is the path of the subchart's values in this file.
+	prefix   string
+	declared map[string]bool
+	// reason says why the keys this file sets are unknown.
+	reason string
+}
+
+// helmParents lists, nearest first, the values of each chart that holds chart
+// under charts/. A subchart takes a parent's key under its alias, or its chart
+// name when the parent names no alias, so two aliases give two entries.
+func helmParents(chart string, byPath map[string][]FileResult) []helmParent {
+	var out []helmParent
+	prefixes := []string{""}
+	for dir := chart; path.Base(path.Dir(dir)) == "charts"; {
+		parent := path.Dir(path.Dir(dir))
+		if len(byPath[path.Join(parent, "Chart.yaml")]) == 0 {
+			break
+		}
+		keys, keyReason := helmKeys(parent, dir, byPath)
+		var next []string
+		for _, key := range keys {
+			for _, below := range prefixes {
+				next = append(next, strings.TrimSuffix(key+"."+below, "."))
+			}
+		}
+		prefixes = next
+		name, declared, reason := helmValues(path.Join(parent, "values.yaml"), byPath)
+		// A parent with no values file declares nothing.
+		if reason == "target-not-in-tree" {
+			reason = ""
+		}
+		if reason == "" {
+			reason = keyReason
+		}
+		for _, prefix := range prefixes {
+			out = append(out, helmParent{name, prefix, declared, reason})
+		}
+		dir = parent
+	}
+	return out
+}
+
+// helmKeys is the keys a parent's values set the subchart in dir under.
+func helmKeys(parent, dir string, byPath map[string][]FileResult) ([]string, string) {
+	name, reason := path.Base(dir), ""
+	if charts := byPath[path.Join(dir, "Chart.yaml")]; len(charts) == 1 {
+		for _, symbol := range charts[0].Result.Symbols {
+			if symbol.Kind == "HelmChart" {
+				name = symbol.Name
+			}
+		}
+	}
+	var chart struct {
+		Dependencies []struct {
+			Name  string `yaml:"name"`
+			Alias string `yaml:"alias"`
+		} `yaml:"dependencies"`
+	}
+	matches := byPath[path.Join(parent, "Chart.yaml")]
+	if len(matches) != 1 || matches[0].Src == nil || yaml.Unmarshal(matches[0].Src, &chart) != nil {
+		return []string{name}, "unreadable"
+	}
+	var keys []string
+	for _, dependency := range chart.Dependencies {
+		if dependency.Name != name {
+			continue
+		}
+		key := dependency.Alias
+		if key == "" {
+			key = dependency.Name
+		}
+		if !slices.Contains(keys, key) {
+			keys = append(keys, key)
+		}
+	}
+	// Helm loads a chart under charts/ that no dependency names.
+	if len(keys) == 0 {
+		keys = []string{name}
+	}
+	slices.Sort(keys)
+	return keys, reason
 }
 
 // helmParse is the file's templates by name, or nil when it does not parse.
@@ -142,9 +237,11 @@ type helmVisit struct {
 type helmSite struct {
 	line        int
 	key, reason string
+	to          LinkEnd
 }
 
 type helmWalk struct {
+	parents    []helmParent
 	file       string
 	src        []byte
 	valuesFile string
@@ -160,19 +257,57 @@ type helmWalk struct {
 
 // add records one link. An empty reason asks for the key to be looked up.
 func (w *helmWalk) add(line int, key, reason string) {
+	lookup := reason == "" && strings.HasPrefix(key, "values.")
 	if reason == "" {
 		reason = w.reason
 	}
-	if reason == "" {
-		// Every prefix is declared too, so a dotted key is not read as a path.
-		for i := len("values."); i <= len(key); i++ {
-			if (i == len(key) || key[i] == '.') && !w.declared[key[:i]] {
-				reason = "key-not-declared"
-				break
+	if reason == "" && !helmDeclares(w.declared, key) {
+		reason = "key-not-declared"
+	}
+	above := false
+	if lookup {
+		for _, parent := range w.parents {
+			// A global key keeps its path in every chart.
+			from := key
+			if rest := strings.TrimPrefix(key, "values."); rest != "global" && !strings.HasPrefix(rest, "global.") {
+				from = "values." + parent.prefix + "." + rest
+			}
+			switch {
+			case parent.reason != "":
+				w.record(line, key, parent.reason, nil)
+			case helmDeclares(parent.declared, from):
+				above = true
+				w.record(line, key, "", &LinkEnd{Path: parent.valuesFile, Key: from})
 			}
 		}
 	}
-	site := helmSite{line, key, reason}
+	// A key only a parent declares has no row of the chart's own.
+	if above && (reason == "key-not-declared" || reason == "target-not-in-tree") {
+		return
+	}
+	if reason == "" {
+		w.record(line, key, "", &LinkEnd{Path: w.valuesFile, Key: key})
+		return
+	}
+	w.record(line, key, reason, nil)
+}
+
+// helmDeclares reports whether key and every prefix of it are declared, so a
+// dotted key is not read as a path.
+func helmDeclares(declared map[string]bool, key string) bool {
+	for i := len("values."); i <= len(key); i++ {
+		if (i == len(key) || key[i] == '.') && !declared[key[:i]] {
+			return false
+		}
+	}
+	return true
+}
+
+func (w *helmWalk) record(line int, key, reason string, to *LinkEnd) {
+	site := helmSite{line: line, key: key, reason: reason}
+	if to != nil {
+		site.to = *to
+	}
 	if w.seen[site] {
 		return
 	}
@@ -184,8 +319,8 @@ func (w *helmWalk) add(line int, key, reason string) {
 	if w.at > 0 {
 		link.Strategy = "template-include"
 	}
-	if reason == "" {
-		link.Status, link.To = "candidate", &LinkEnd{Path: w.valuesFile, Key: key}
+	if to != nil {
+		link.Status, link.To = "candidate", to
 	}
 	w.out = append(w.out, link)
 }

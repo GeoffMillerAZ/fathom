@@ -1,0 +1,105 @@
+[
+ {
+  "root": "deploy/grafana",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/prometheus",
+  "outcome": "built",
+  "refs": [
+   {
+    "from": "deploy/prometheus/deployment.yaml",
+    "object": "Deployment/prometheus-server",
+    "edge": "config_map_ref",
+    "name": "prometheus-configuration",
+    "kustomization": "deploy/prometheus/kustomization.yaml"
+   }
+  ]
+ },
+ {
+  "root": "deploy/static/provider/aws",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/aws/nlb-with-tls-termination",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/baremetal",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/cloud",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/do",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/exoscale",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/kind",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/oracle",
+  "outcome": "built"
+ },
+ {
+  "root": "deploy/static/provider/scw",
+  "outcome": "built"
+ },
+ {
+  "root": "hack/manifest-templates/common",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/aws",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/aws/nlb-with-tls-termination",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/baremetal",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/cloud",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/do",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/exoscale",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/kind",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/oracle",
+  "outcome": "refused",
+  "class": "missing"
+ },
+ {
+  "root": "hack/manifest-templates/provider/scw",
+  "outcome": "refused",
+  "class": "missing"
+ }
+]

@@ -1,0 +1,4 @@
+resources: [../base]
+configMapGenerator:
+- name: extra
+  literals: [C=3]

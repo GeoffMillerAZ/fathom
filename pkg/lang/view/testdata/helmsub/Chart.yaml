@@ -1,0 +1,7 @@
+apiVersion: v2
+name: shop
+version: 0.1.0
+dependencies:
+- {name: db, version: 0.1.0, alias: primary}
+- {name: db, version: 0.1.0, alias: replica}
+- {name: web, version: 0.1.0}

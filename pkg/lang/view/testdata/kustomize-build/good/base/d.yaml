@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      containers:
+      - name: c
+        image: a
+        envFrom:
+        - configMapRef: {name: app-config}
+        - secretRef: {name: app-secret}
+      volumes:
+      - name: v
+        configMap: {name: extra}
+      - name: w
+        configMap: {name: unmade}

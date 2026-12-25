@@ -1,0 +1,3 @@
+configMapGenerator:
+- name: app-config
+  literals: [D=4]

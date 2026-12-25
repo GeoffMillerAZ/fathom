@@ -1,0 +1,6 @@
+[
+ {
+  "root": "traefik/crds",
+  "outcome": "built"
+ }
+]

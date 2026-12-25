@@ -1,0 +1,96 @@
+[
+ {
+  "root": "kubernetes-manifests",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/base",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/alloydb",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/container-images-registry",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/container-images-tag",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/container-images-tag-suffix",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/custom-base-url",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/cymbal-branding",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/google-cloud-operations",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/memorystore",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/network-policies",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/components/non-public-frontend",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/service-mesh-istio",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/shopping-assistant",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/single-shared-session",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/spanner",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/components/without-loadgenerator",
+  "outcome": "not-judged",
+  "class": "component"
+ },
+ {
+  "root": "kustomize/tests/memorystore-with-all-components",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/tests/service-mesh-istio-with-all-components",
+  "outcome": "built"
+ },
+ {
+  "root": "kustomize/tests/spanner-with-all-components",
+  "outcome": "built"
+ }
+]
