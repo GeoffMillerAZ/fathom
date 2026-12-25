@@ -1,1336 +1,1154 @@
 {
- "pallets/flask": {
-  "514fc6b3e8402e4c646d5284e97a4f0ab50a7c4b": {
-   "src/flask/app.py": "clean"
-  },
-  "6a2f545bfd8ed31e19066a299296917e034aca58": {
-   "src/flask/cli.py": "conflict",
-   "tests/conftest.py": "clean",
-   "tests/test_cli.py": "clean"
-  },
-  "258d68b6ff5e2244386540f48b48bab90d6ab827": {
-   "tests/test_reqctx.py": "conflict"
-  },
-  "3a9d54f3da1de540adfdf6f1e2dea6fc0006e15d": {
-   "src/flask/ctx.py": "conflict",
-   "src/flask/helpers.py": "clean"
-  },
-  "daca74d93a0edc458e618136de7d14803f06bc28": {
-   "src/flask/app.py": "clean",
-   "src/flask/ctx.py": "conflict",
-   "src/flask/templating.py": "conflict",
-   "tests/test_basic.py": "conflict"
-  },
-  "5880befcd22490c40f3c63d6178427f7753672c1": {
-   "src/flask/app.py": "conflict",
-   "src/flask/sansio/app.py": "clean"
-  },
-  "330123258e8c3dc391cbe55ab1ed94891ca83af3": {
-   "src/flask/sansio/app.py": "clean"
-  },
-  "e9741288637e0d9abe95311247b4842a017f7d5c": {
-   "src/flask/sansio/app.py": "clean"
-  },
-  "b78b5a210bde49e7e04b62a2a4f453ca10e0048c": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "6b054f8f3876ff4c31580b014d344c4cf491059d": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "22c48a738b5fb5b5cf09fb77270139f116069748": {
-   "src/flask/app.py": "clean",
-   "src/flask/helpers.py": "clean"
-  },
-  "4e6384da325f5c328526b998d199c6f957f90ea8": {
-   "src/flask/helpers.py": "clean",
-   "src/flask/sansio/app.py": "clean"
-  },
-  "4f42c642036e6fdd915dd492b263c3b887cdb2d9": {
-   "src/flask/sessions.py": "clean"
-  },
-  "4df377cfbfc1d15e962a61c18920b22aebc9aa41": {
-   "src/flask/helpers.py": "clean"
-  },
-  "153433f612585409f3494a3c44160d888c02612d": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "97c830190ff839b89b85c93781f3603f95365384": {
-   "src/flask/__init__.py": "conflict",
-   "src/flask/sessions.py": "clean",
-   "src/flask/testing.py": "conflict",
-   "tests/test_basic.py": "clean"
-  },
-  "73739a29f4c16cf539b57e711a4ea2a686cd707a": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "fa0ceb62f26579c3c7d9e18926af3e6f3e6e425c": {
-   "tests/test_basic.py": "clean"
-  },
-  "7ee9ceb71e868944a46e1ff00b506772a53a4f1d": {
-   "src/flask/app.py": "conflict"
-  },
-  "604de4b1dc0729233704a08c32612c6f1221cccb": {
-   "src/flask/app.py": "clean"
-  },
-  "ed5b240417414cbd0322efa95c91f759928ba154": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "a18ae3d75271ead93d779f4c950ad5750684c0a0": {
-   "src/flask/blueprints.py": "clean"
-  },
-  "910179f9b0999685f5594284f0dc1577392034bd": {
-   "src/flask/app.py": "clean"
-  },
-  "7464e17c5e61a480b65ecff611cd7bb16f80266b": {
-   "src/flask/app.py": "clean"
-  },
-  "066a35dd322f689ec07d7c0e82b19eacadac3c6b": {
-   "src/flask/app.py": "clean"
-  },
-  "00be8d24ac3a2a68f35011001e3b0b0550501afd": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "73b9bacbf7e7440e5a8a65e61fecfe3d0ce75579": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "36af821edf741562cdcb6c60d63f23fa9a1d8776": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "48fe96588c5318be34c843233ada92c7787e720d": {
-   "src/flask/__init__.py": "conflict",
-   "src/flask/json/__init__.py": "clean",
-   "src/flask/templating.py": "conflict"
-  },
-  "1626aff602e3316642e69927333041370095c321": {
-   "tests/test_cli.py": "clean"
-  },
-  "dcd1a1e0b67cefc5e41d363dad5f57ef9668e965": {
-   "src/flask/helpers.py": "clean"
-  },
-  "7a2d5fb6df1f2c066b94dd88686137353ada9cc6": {
-   "src/flask/app.py": "clean",
-   "src/flask/blueprints.py": "conflict",
-   "src/flask/scaffold.py": "conflict",
-   "src/flask/typing.py": "conflict"
-  },
-  "fb89745408cc02515815c792355c7e883b2d08a4": {
-   "src/flask/scaffold.py": "clean"
-  },
-  "9e2e1de2fcf185ee9ebe9a546f830792403c9160": {
-   "src/flask/__init__.py": "conflict",
-   "src/flask/app.py": "conflict",
-   "src/flask/blueprints.py": "conflict",
-   "src/flask/ctx.py": "clean",
-   "src/flask/scaffold.py": "conflict",
-   "src/flask/typing.py": "clean"
-  },
-  "f976d5bb88216e921a96998f767df31d7039e4ef": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "cb4f7425435c39a85c3ed17e395677597d9aaf31": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "45fc77d9266cd8101b2ab1e0487053db27b57ec2": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "b6a8ccd2cf65939401fe4ccb6b550d2b19423b06": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "e37e87140e29b4ae5bc4024bd0305541e0ed9457": {
-   "tests/test_basic.py": "clean"
-  },
-  "0fb5c2f034fc2f4cfe920408bb97c9d07ef0995e": {
-   "src/flask/ctx.py": "clean",
-   "src/flask/json/__init__.py": "clean"
-  },
-  "edac7e3a560d93ac9f13bf162e677413b03a27e1": {
-   "src/flask/helpers.py": "clean"
-  },
-  "6b0c8cdac1fb9bbec88de3a514907c19e372c72a": {
-   "src/flask/cli.py": "clean"
-  },
-  "1cf43e08e3211e7ff21005dd778613e39b20a449": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "f4a2c35691e6d1e263ef78de1d6fc2f79f38b096": {
-   "src/flask/scaffold.py": "clean"
-  },
-  "7161776824734fc2797fe2b4fc974d183487ebf8": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "864875099762fd0209bacbb26985ce2bcd7f2ec0": {
-   "src/flask/__init__.py": "conflict",
-   "src/flask/helpers.py": "conflict",
-   "tests/test_basic.py": "clean"
-  },
-  "1ce0f774c947ee39924cf6604e444b23c51e4cec": {
-   "setup.py": "conflict"
-  },
-  "5bd959fbec98cb14c785868e8890d6850971038e": {
-   "setup.py": "conflict",
-   "src/flask/__init__.py": "conflict"
-  },
-  "4240ace59710d86c478111affd4ad6fb4c8cad9e": {
-   "src/flask/__init__.py": "clean"
-  },
-  "7d2ba3e1fc55e8d04308ede674263727c85c86d2": {
-   "src/flask/json/__init__.py": "conflict"
-  },
-  "15a49e72977d7a44ec4f54de7078053fbfb4f3b6": {
-   "src/flask/helpers.py": "clean",
-   "tests/test_basic.py": "clean"
-  },
-  "967b2350354a59a2b8ae0f5a481511353bfec136": {
-   "src/flask/cli.py": "clean"
-  },
-  "96b4dcafc33a32317ba9d1193dc3758f4d70d73c": {
-   "src/flask/__init__.py": "conflict"
-  },
-  "ef27c1b74969c48abdce76e650ecdefdab96b30e": {
-   "setup.py": "conflict"
-  },
-  "9b424e9da9e1d7a96fdacf71256f655f0a145ac7": {
-   "setup.py": "conflict"
-  },
-  "2f8086e8c88377b822be6b83b306c8a1ef7ce426": {
-   "flask/__init__.py": "conflict",
-   "setup.py": "conflict"
-  },
-  "7fdd0df6eca5fc564443acbf9f71555f6834359a": {
-   "docs/conf.py": "conflict"
-  },
-  "563ef469f7ad1ad4a9d9ebea702985ac27b586ac": {
-   "docs/conf.py": "conflict"
-  },
-  "b05a685a03a2a186cd7ffb45a6cb8a7a4fbc49de": {
-   "examples/tutorial/tests/test_db.py": "conflict",
-   "tests/test_basic.py": "conflict",
-   "tests/test_helpers.py": "conflict"
-  },
-  "afd6250bab89b67d916c1281fe32a82070a0e958": {
-   "tests/test_helpers.py": "conflict"
-  },
-  "1351d0a56580df36872b466eb245e7634c20dab5": {
-   "docs/conf.py": "conflict",
-   "setup.py": "conflict"
-  },
-  "29111a32594806cc217aba047de609dc913ef255": {
-   "tests/conftest.py": "conflict",
-   "tests/test_basic.py": "conflict",
-   "tests/test_reqctx.py": "conflict"
-  },
-  "05a4e15ee46db41dbd2bfde8ca839efdec958b05": {
-   "flask/__init__.py": "conflict",
-   "flask/cli.py": "conflict",
-   "flask/json/__init__.py": "conflict",
-   "flask/testing.py": "conflict"
-  },
-  "3b45b82ec2640d4b0f4ffb9f0f7c898bd3d37b3b": {
-   "flask/app.py": "conflict"
-  },
-  "f7d50d4b673c9bf1a729f7d5fb04cf092542db3b": {
-   "docs/conf.py": "conflict"
-  },
-  "9bee619320d31dbef3a63dc9a6d4b891d0984fb7": {
-   "flask/__init__.py": "conflict"
-  },
-  "1fa9185c7e82ecc43b99d797af5584133458008d": {
-   "flask/__init__.py": "conflict"
-  },
-  "81bde0db4b2a4ad97d88d36f3adcdfe7e04e3c25": {
-   "flask/__init__.py": "conflict"
-  },
-  "f7ac3a7620dfcccec98a6836bc43b1704f289ba2": {
-   "flask/__init__.py": "conflict"
-  },
-  "216151c8a3c02e805fe5d1824708253f7e01e77f": {
-   "docs/conf.py": "conflict",
-   "flask/__init__.py": "conflict",
-   "flask/wrappers.py": "conflict",
-   "tests/test_helpers.py": "conflict"
-  },
-  "eb1c2faf9f1fd785616203dc00f6dd680682dc38": {
-   "tests/test_helpers.py": "conflict"
-  },
-  "9e39c506e0e20285f17409fc0d555f86c0ddac14": {
-   "flask/app.py": "conflict",
-   "tests/test_templating.py": "conflict"
-  },
-  "dbc70c9274e56968976abd94333f690627abb61d": {
-   "flask/testing.py": "conflict",
-   "flask/wrappers.py": "conflict",
-   "tests/test_testing.py": "conflict"
-  },
-  "a37f675ccb766c2d6050b5c812aa8aef71d85646": {
-   "flask/app.py": "conflict"
-  },
-  "e6740ec2f3cda96a1f1c42f25875c0182ea99fd7": {
-   "examples/flaskr/tests/test_flaskr.py": "conflict"
-  },
-  "d911c897eecda957a7887e3b47bcd19198e99c2c": {
-   "flask/sessions.py": "conflict"
-  },
-  "a558d47ee2b007f039985ec9124ffcc9c36e959f": {
-   "flask/__init__.py": "conflict"
-  },
-  "717e45ab15b629dcee07f5625e8b3e5c59ae8c90": {
-   "tests/test_cli.py": "conflict"
-  },
-  "bc7dae3d5a80f07b434630c566957ec78e46998f": {
-   "flask/app.py": "conflict"
-  },
-  "8ad4f476aa37d46b9744eb0e45a7214166f8e3a9": {
-   "tests/test_basic.py": "conflict"
-  },
-  "de555c82cefcb8bd61ab928481b595882c899958": {
-   "flask/__init__.py": "conflict"
-  },
-  "22cf57154ab36a87673423c767f24360326696aa": {
-   "flask/__init__.py": "conflict"
-  },
-  "2b8fef4fe72b5592a844083284c2615ced8a0cb8": {
-   "examples/flaskr/flaskr/__init__.py": "conflict"
-  },
-  "81ae94a5fd47fab00ce72e0298ef52a2e8274dc5": {
-   "flask/wrappers.py": "conflict"
-  },
-  "0674ee875dba29b866e7cb8254dc6d3dd2d96aad": {
-   "flask/config.py": "conflict"
-  },
-  "66e51d5be79ccbdb04dff677887bbe9b465e68e2": {
-   "flask/testsuite/config.py": "conflict"
-  },
-  "89731d86b6d2d6c3295f79ca3a504fc6c2762634": {
-   "setup.py": "conflict"
-  },
-  "06872b5c72fd2391d48aa1d9b6fdb9cefed4e82e": {
-   "flask/__init__.py": "conflict",
-   "setup.py": "conflict"
-  },
-  "16df96c552fc9b842c6245960b811481d499ab91": {
-   "flask/json.py": "conflict",
-   "flask/testsuite/helpers.py": "conflict"
-  },
-  "bea5858411b9138e3bf797b87ac6b0f5491c1897": {
-   "flask/__init__.py": "conflict"
-  },
-  "d04c9a61e3f5e0a6ff5965fa9d3b1608e4aa3de2": {
-   "flask/__init__.py": "conflict"
-  },
-  "b004324dbbf79177d204507e45b0ec5eb74c7d5a": {
-   "setup.py": "conflict"
+ "mesonbuild/meson": {
+  "b55cef0c3bf047591ee9a3e9503c530cf726deab": {
+   "mesonbuild/compilers/cpp.py": "clean"
+  },
+  "5713f6a7ef2eda8606dd488985b4f74678815cca": {
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/build.py": "clean"
+  },
+  "d7c26133bb6ed8344214c9c07bd8b5011abeb00d": {
+   "mesonbuild/interpreter/interpreter.py": "clean"
+  },
+  "1feb771f06ade5d0c721022c11fa76f5a7dd8fcb": {
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/compilers/mixins/clike.py": "clean",
+   "mesonbuild/linkers/linkers.py": "clean"
+  },
+  "1a458aacb407e3893b7e832a7a3f75e581c5e3f4": {
+   "mesonbuild/backend/xcodebackend.py": "clean"
+  },
+  "ce889d68706092159dfc4802301d01ff023f05a4": {
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/dependencies/python.py": "clean",
+   "mesonbuild/modules/python.py": "clean"
+  },
+  "f24307e55943f08e1a505a24112ee62d127c0900": {
+   "mesonbuild/compilers/detect.py": "clean",
+   "mesonbuild/linkers/detect.py": "clean",
+   "mesonbuild/linkers/linkers.py": "clean"
+  },
+  "30c38e2bd69b2bab74b6e76da1c626f3c9853613": {
+   "mesonbuild/compilers/mixins/visualstudio.py": "clean",
+   "mesonbuild/linkers/linkers.py": "clean"
+  },
+  "516a485136f871a15bba3889182a3795178ccba1": {
+   "mesonbuild/backend/ninjabackend.py": "clean"
+  },
+  "54996132af6d0feaef6afd943c94ff25911ca67b": {
+   "mesonbuild/mdist.py": "clean"
+  },
+  "d2dfef5205f031ab10591899a1fc5048ea6f4134": {
+   "mesonbuild/ast/introspection.py": "clean"
+  },
+  "08d83a4a97e66c83d23f10f853d6948921ad144c": {
+   "mesonbuild/coredata.py": "clean",
+   "mesonbuild/mcompile.py": "clean",
+   "unittests/allplatformstests.py": "clean",
+   "unittests/baseplatformtests.py": "clean"
+  },
+  "1cd16a7cc5a19b1d694f66d80f36f6ec4e119dcb": {
+   "mesonbuild/compilers/cpp.py": "clean",
+   "unittests/linuxliketests.py": "clean"
+  },
+  "0dba7340ecfbe84231a14559ef7f9e7dfb7d1299": {
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/compilers/cpp.py": "clean",
+   "mesonbuild/coredata.py": "clean",
+   "mesonbuild/utils/universal.py": "clean"
+  },
+  "d391e5281c982899e17c7a5ceeca30262f1640ea": {
+   "mesonbuild/ast/introspection.py": "clean",
+   "mesonbuild/backend/backends.py": "clean",
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/build.py": "clean",
+   "mesonbuild/interpreter/interpreter.py": "clean",
+   "mesonbuild/modules/rust.py": "clean",
+   "unittests/allplatformstests.py": "clean",
+   "unittests/linuxliketests.py": "clean"
+  },
+  "a4fb8dcc4111575c670c384e52bf1abb119879b9": {
+   "mesonbuild/backend/ninjabackend.py": "clean",
+   "mesonbuild/envconfig.py": "clean"
+  },
+  "4c2b64188d574af79f4e949078a352e39710ed68": {
+   "mesonbuild/build.py": "clean"
+  },
+  "d4985d981fea5ec026745efb41be88f25d41bb32": {
+   "run_unittests.py": "conflict"
+  },
+  "e1ecb95d1dcd70f2165d4005f48ee60bce9db279": {
+   "mesonbuild/modules/gnome.py": "conflict"
+  },
+  "885a3c706fbabc7453aa5a32828d0a6eaee080eb": {
+   "mesonbuild/mesonlib.py": "conflict"
+  },
+  "5c5f8c781385d416748000dbdb6f74fa59382340": {
+   "coredata.py": "conflict",
+   "meson.py": "conflict",
+   "mesonconf.py": "conflict",
+   "ninjabackend.py": "conflict"
+  },
+  "bc4b28b06932cb05270345ecb5e686c6c53dd611": {
+   "build.py": "conflict",
+   "interpreter.py": "conflict"
   }
  },
- "celery/celery": {
-  "eeb236ab4cd9b1ccac29ad80924158be35d58bff": {
-   "celery/__init__.py": "clean",
-   "celery/beat.py": "clean"
+ "getmoto/moto": {
+  "883d01dd7668140a63290fa0b6761dfea8fc092c": {
+   "moto/ssm/models.py": "clean",
+   "moto/ssm/responses.py": "clean"
   },
-  "b94ba29f292b1998e8aebc85f57d9583a7aa0d76": {
-   "celery/__init__.py": "clean",
-   "celery/worker/consumer/consumer.py": "clean"
+  "412153aeb761eee28ca7d4dc3a17f985b8601c3e": {
+   "moto/__init__.py": "clean"
   },
-  "3af6a635cf90a4452db4e87c2326579ebad750c2": {
-   "celery/result.py": "clean"
+  "5d208bfd0497a80d0469257b0a9c8cc2d9da060f": {
+   "moto/ec2/models.py": "clean",
+   "moto/ec2/responses/instances.py": "conflict"
   },
-  "3872f500c3980edca7f10104979bea9db1aaec6d": {
-   "celery/app/base.py": "clean",
-   "celery/app/defaults.py": "clean",
-   "celery/app/task.py": "clean",
-   "celery/apps/worker.py": "clean",
-   "celery/backends/base.py": "clean",
-   "celery/canvas.py": "clean",
-   "celery/local.py": "clean",
-   "celery/utils/text.py": "clean"
+  "610756171793b9eeff7db353ee98e0d9a610f8b4": {
+   "tests/test_iam/test_iam.py": "clean"
   },
-  "583b73bbfe5b803cd393ef313c8f5c1e6cc14e88": {
-   "celery/fixups/django.py": "conflict"
+  "1edb1e2e7eeb3eb36e58738de98c57766eee0f27": {
+   "moto/stepfunctions/exceptions.py": "clean"
   },
-  "c18f7d0933d8f1ce87fd46021a357cf5abee2585": {
-   "celery/worker/control.py": "clean"
-  },
-  "149053a84e3445fc101908f9b037cc635b4d5d29": {
-   "celery/app/base.py": "clean"
-  },
-  "2a7e7c6805ad1fb828d2745b73bd26d01354cfdb": {
-   "celery/app/base.py": "clean"
-  },
-  "de2941195d42301fdee10e7ea5f7207ae803942e": {
-   "celery/tests/worker/test_request.py": "clean",
-   "celery/worker/request.py": "clean"
-  },
-  "88d9d2f75e6037bbb1f65ffa319b9eaa7c999d4f": {
-   "celery/backends/redis.py": "clean"
-  },
-  "604469b785bc20c1ea1365022cdb899f6f1ece21": {
+  "ce60e9e3b8f573ad280e12d2fee8c72a0687aaae": {
    "setup.py": "clean"
   },
-  "5b38776a9fd5b6bf719caaae60eab5cd910c7691": {
-   "celery/app/base.py": "clean",
-   "celery/tests/tasks/test_tasks.py": "clean"
+  "d54eafa420ce54a01f04b38d1291de1f55f0e5fe": {
+   "moto/s3/models.py": "clean",
+   "moto/s3/responses.py": "clean"
   },
-  "84061be2618119f77bf33964fade33ca6521904c": {
-   "celery/schedules.py": "clean"
+  "41427a78b6591842c05aba965b5b32b931881c65": {
+   "moto/ecs/models.py": "clean",
+   "tests/test_ecs/test_ecs_boto3.py": "clean"
   },
-  "3aa804edd819b2de715c02d846ccb2c6d78e5e82": {
-   "celery/app/base.py": "clean"
+  "7481d07a3dd00de2833a64c76e59f10ccd63a599": {
+   "moto/dynamodb2/models/__init__.py": "clean"
   },
-  "9b2c3bfc2aa1eaa44cb7dff6918d5ff4dae80c6c": {
-   "celery/canvas.py": "clean"
+  "e498e680fa176c59bc587065ad1b228a70041794": {
+   "moto/ssm/models.py": "clean"
   },
-  "282b2b14f4a14d8d002d8f096240695f8b49e203": {
-   "celery/app/amqp.py": "clean",
-   "celery/backends/base.py": "clean",
-   "celery/canvas.py": "clean",
-   "celery/tests/bin/test_multi.py": "clean"
+  "f061fbf6b900acbcd63605f6c1d69be8a317ae26": {
+   "tests/test_cognitoidp/test_cognitoidp.py": "clean"
   },
-  "b2862384016278dc913991701fcc6fa48ea55e75": {
-   "celery/backends/base.py": "clean"
+  "09c061e8a855fe93312fac32abc65224a049b8ec": {
+   "moto/cloudformation/responses.py": "clean",
+   "tests/test_cloudformation/test_cloudformation_stack_crud.py": "clean"
   },
-  "b339b57e5c9222fefd2ebfa747b42dbb6b19cf9c": {
-   "celery/tests/backends/test_amqp.py": "clean"
+  "1f2e6b8925a4aad2c8023b50e2ca120d8a0590ce": {
+   "moto/dynamodb2/models/__init__.py": "clean",
+   "moto/dynamodb2/responses.py": "clean"
   },
-  "abca403c948625f851fc6462f29825e888c95051": {
-   "celery/app/task.py": "clean"
+  "80a3571ff46894a5e0c6a479348e8bd5263981b3": {
+   "moto/s3/models.py": "clean"
   },
-  "3478039ee7ac2613c5a899ea896f2f4b070cf03b": {
-   "celery/app/task.py": "clean"
+  "ee0328b0a33a3b4030c8ea0728c38cc1362faae5": {
+   "tests/test_cloudformation/test_cloudformation_stack_integration.py": "clean"
   },
-  "49d356d61a67bed94ef343ae588928873ca35867": {
-   "celery/app/task.py": "clean"
+  "46f6f7822feaff46941669bb9509122e7bbd9fba": {
+   "tests/test_s3/test_s3.py": "clean"
   },
-  "a9dce32690761a3cee1fe84a91e62a7bf315ab02": {
-   "celery/backends/mongodb.py": "clean"
+  "464fea84f90fb8a181743ab6a5f79c8e96de3259": {
+   "moto/awslambda/models.py": "clean"
   },
-  "648d8ee7486d810bc889bd06d52582fe2a8efd93": {
-   "celery/backends/__init__.py": "clean",
+  "0f56539ef9e35a11fa98c96f1b49e7e44abe8173": {
+   "moto/ses/models.py": "clean",
+   "tests/test_ses/test_ses_boto3.py": "clean"
+  },
+  "d680b1e0254f24037e37448b99b165886383c86d": {
+   "moto/__init__.py": "clean",
+   "moto/backends.py": "clean",
+   "moto/dynamodb2/models/__init__.py": "conflict",
+   "moto/dynamodb2/responses.py": "clean"
+  },
+  "2e19666e675b6547cb5b197a64e0d69dc63c7f59": {
+   "moto/ec2/models.py": "clean"
+  },
+  "ff1beea2801d103c2c4d89784b656d1f1eef6bc8": {
+   "moto/ec2/models.py": "clean"
+  },
+  "b5a894dd89c2d9b272e89c62967fdfcd90dc5d20": {
+   "moto/s3/responses.py": "clean",
+   "tests/test_s3/test_s3.py": "clean"
+  },
+  "30a98de687a752faa9e25475e6dc8fa69b95d36d": {
+   "moto/dynamodb2/models/__init__.py": "clean",
+   "tests/test_dynamodb2/test_dynamodb.py": "clean"
+  },
+  "56aa454397f1f027b7c324a73cafb383c9b4e5ef": {
+   "moto/dynamodb2/responses.py": "clean",
+   "tests/test_dynamodb2/test_dynamodb.py": "conflict"
+  },
+  "efbb9c54a5ff71a5ae065c325276649afd94d97d": {
+   "moto/s3/responses.py": "clean",
+   "tests/test_s3/test_s3.py": "clean"
+  },
+  "fbc431dbffb82f06c4afd9a2ae884c6483880cf0": {
+   "moto/ec2/responses/instances.py": "clean",
+   "tests/test_ec2/test_instances.py": "clean"
+  },
+  "229b3ec196d27a16252d1c53069da74af4b48ca8": {
+   "moto/cloudformation/parsing.py": "clean"
+  },
+  "b24b7cb858411b7a4ff2776f9fede4f87b255c70": {
+   "moto/s3/models.py": "conflict",
+   "moto/s3/responses.py": "clean"
+  },
+  "e866df9b9d13852d7d18bca9522eb9815114d691": {
+   "tests/test_dynamodb2/test_dynamodb.py": "conflict"
+  },
+  "8542309fc98bf277ecf579c4423a39036e5324bc": {
+   "moto/apigateway/exceptions.py": "conflict",
+   "moto/apigateway/models.py": "conflict",
+   "moto/apigateway/responses.py": "conflict",
+   "tests/test_apigateway/test_apigateway.py": "conflict"
+  },
+  "3ece2dabfff7fe8f00f2815b43f6de97b25d9d59": {
+   "moto/__init__.py": "conflict",
+   "moto/core/utils.py": "conflict",
+   "moto/ec2/utils.py": "conflict"
+  },
+  "445f4745349d246848c3ce4f08d835032bf95420": {
+   "moto/events/models.py": "conflict",
+   "tests/test_kms/test_kms.py": "conflict",
+   "tests/test_kms/test_utils.py": "conflict"
+  },
+  "5543a91cc1664e1a78034a2f4e19996b8c272002": {
+   "tests/test_sns/test_application_boto3.py": "conflict"
+  },
+  "0527e88d467de953db2c57cf035382a4017657c3": {
+   "moto/iot/models.py": "conflict",
+   "moto/iot/responses.py": "conflict",
+   "setup.py": "conflict",
+   "tests/test_cloudformation/fixtures/single_instance_with_ebs_volume.py": "conflict",
+   "tests/test_cloudformation/fixtures/vpc_eip.py": "conflict",
+   "tests/test_cloudformation/fixtures/vpc_single_instance_in_subnet.py": "conflict",
+   "tests/test_cloudformation/test_import_value.py": "conflict"
+  },
+  "57c97e367e254ce7579dd21707c3490308498d13": {
+   "tests/test_dynamodbstreams/test_dynamodbstreams.py": "conflict"
+  },
+  "0ea98f22eed0b53d5a159584ed3ce508898e52fa": {
+   "tests/test_awslambda/test_lambda.py": "conflict"
+  },
+  "577419798dd46162b18e74ae212a46d40e16396a": {
+   "moto/awslambda/responses.py": "conflict",
+   "tests/test_awslambda/test_lambda.py": "conflict"
+  },
+  "009a97db85b715d8463eb0a54fd2591ef5e9338c": {
+   "moto/dynamodb2/exceptions.py": "conflict",
+   "moto/dynamodb2/models.py": "conflict",
+   "moto/dynamodb2/responses.py": "conflict",
+   "tests/test_dynamodb2/test_dynamodb.py": "conflict"
+  },
+  "34d4379b9f96426db323236f2a85b95e50d9d754": {
+   "tests/test_dynamodb2/test_dynamodb.py": "conflict"
+  },
+  "5a9c921d970edf328608a89dd27e5c4211a949e6": {
+   "tests/test_cognitoidentity/test_cognitoidentity.py": "conflict",
+   "tests/test_core/test_server.py": "conflict",
+   "tests/test_ecr/test_ecr_boto3.py": "conflict",
+   "tests/test_iam/test_iam_groups.py": "conflict",
+   "tests/test_s3/test_s3_storageclass.py": "conflict",
+   "tests/test_sns/test_topics_boto3.py": "conflict",
+   "tests/test_sts/test_sts.py": "conflict"
+  },
+  "24dcdb7453bb1ec4d14acc626c86d8748a31eddd": {
+   "moto/sts/models.py": "conflict",
+   "moto/sts/responses.py": "conflict",
+   "tests/test_sts/test_sts.py": "conflict"
+  },
+  "414ff930ed227ed471ac2529fe635649e9d9b341": {
+   "tests/test_route53/test_route53.py": "conflict"
+  },
+  "8d06e6e93d776d0256c0ebc8e1bb32997253415c": {
+   "tests/test_elbv2/test_elbv2.py": "conflict"
+  },
+  "5594195e287b00ba48b58bb36f2d264e481f5a86": {
+   "moto/iam/policy_validation.py": "conflict"
+  },
+  "172e0898542e5cc4a42164613260d6e679a885d6": {
+   "moto/iam/models.py": "conflict",
+   "tests/test_iam/test_iam.py": "conflict"
+  },
+  "ca9c1a366e2a499932ff1f854ac242e6a04bee6f": {
+   "moto/iam/models.py": "conflict",
+   "tests/test_iam/test_iam.py": "conflict"
+  },
+  "d0de38601d0794a167c399bceb922b4d9dc27d37": {
+   "moto/iot/models.py": "conflict",
+   "moto/iot/responses.py": "conflict",
+   "tests/test_core/test_responses.py": "conflict",
+   "tests/test_dynamodb2/test_dynamodb_table_with_range_key.py": "conflict",
+   "tests/test_ec2/test_key_pairs.py": "conflict",
+   "tests/test_ec2/test_regions.py": "conflict",
+   "tests/test_ec2/test_route_tables.py": "conflict"
+  },
+  "5804441d3812d35c64446744fd0835abded87bdd": {
+   "moto/iot/exceptions.py": "conflict",
+   "moto/iot/models.py": "conflict",
+   "moto/iot/responses.py": "conflict",
+   "tests/test_cloudformation/fixtures/vpc_eni.py": "conflict",
+   "tests/test_cloudformation/test_cloudformation_stack_crud.py": "conflict",
+   "tests/test_cloudformation/test_cloudformation_stack_crud_boto3.py": "conflict",
+   "tests/test_cloudformation/test_cloudformation_stack_integration.py": "conflict"
+  },
+  "775b4bbc04d1db9e89ae3b45050fce90cbea1e18": {
    "setup.py": "conflict"
   },
-  "ed629f615a07aa7f2eab35ddd2edc36bd068be29": {
-   "celery/beat.py": "conflict"
+  "e681f55ba1cfad0ec2eba5f3fe78f4935eccf435": {
+   "moto/s3/models.py": "conflict"
   },
-  "03e67aabe60e7e2fa9a4699cf8a4ff73f6715396": {
-   "celery/app/base.py": "clean"
+  "46bf7f01767bdc745067dbd8c19f68758b5f7ef0": {
+   "tests/test_iam/test_iam.py": "conflict"
   },
-  "74e4d443ef751d3ca5a4b40db00a94cdd55e9bb4": {
-   "funtests/stress/stress/templates.py": "clean"
-  },
-  "083383b366c07bcb59d1ceef8fc4525e09d9b36a": {
-   "celery/result.py": "conflict"
-  },
-  "8dd4846fa14a3ecda9eec67b0705c4580f211362": {
-   "celery/bin/base.py": "clean"
-  },
-  "a46d73fe1c68bf3372f2614b529e419e8fb115b7": {
-   "celery/backends/mongodb.py": "conflict"
-  },
-  "a0c5e81165ef8889dcc8f4d76d168ae58ed5bc8f": {
-   "celery/result.py": "clean"
-  },
-  "05394418df74cff4ad012c2c2fd8846b7753f157": {
-   "celery/exceptions.py": "conflict",
-   "funtests/benchmarks/bench_worker.py": "conflict"
-  },
-  "66a57d8a3e36ccc38a67c3465cdf6d8100e4f0c5": {
-   "celery/__init__.py": "conflict",
-   "celery/app/task.py": "conflict",
-   "celery/bin/celeryd_detach.py": "conflict"
-  },
-  "b30434042cd0a2439d7cca171f9f18c7e1647c6e": {
-   "celery/app/base.py": "conflict",
-   "celery/result.py": "conflict",
-   "celery/tests/tasks/test_result.py": "conflict"
-  },
-  "910339116fe31b9679d2388b0a146c1f63d9911b": {
-   "celery/__init__.py": "conflict",
-   "celery/app/base.py": "conflict",
-   "celery/backends/amqp.py": "conflict"
-  },
-  "937403eee2711bfd8ce5a9c2d326f1cff0174487": {
-   "celery/__init__.py": "conflict",
-   "celery/app/base.py": "conflict",
-   "celery/canvas.py": "conflict",
-   "celery/schedules.py": "conflict"
-  },
-  "00be0abb0efe2bc9b83f57d95301c89fe58f0050": {
-   "celery/__init__.py": "conflict",
-   "celery/events/state.py": "conflict",
-   "celery/utils/imports.py": "conflict"
-  },
-  "8fae3cef5b842dde63c892e7f27ab7ceb7457e3f": {
-   "celery/utils/serialization.py": "conflict"
-  },
-  "cb9c3c659321448156b98c5b9b5f0202286c1ca8": {
-   "celery/utils/imports.py": "conflict"
-  },
-  "7c209932b9deea0b9acfe3f698719607cb975d5c": {
-   "celery/result.py": "conflict"
-  },
-  "0dfc2f5096346b83fb93079606049b07cbfcb0bc": {
-   "celery/utils/debug.py": "conflict"
-  },
-  "4e3d7a9aa3f20d7288729b5716401175fa4002f0": {
-   "celery/contrib/migrate.py": "conflict"
-  },
-  "beb99819a8915cea39e8c261f5cd01086c2fc669": {
-   "celery/contrib/migrate.py": "conflict"
-  },
-  "312c6804e61214265cd8e7af7c4eb3023b479d72": {
-   "celery/__init__.py": "conflict",
-   "celery/app/defaults.py": "conflict"
-  },
-  "c58f15461fc75e396da869d418983de0c1459f68": {
-   "celery/__init__.py": "conflict",
-   "celery/app/amqp.py": "conflict",
-   "celery/app/utils.py": "conflict"
-  },
-  "44d871c39d74cd337bab4eb7d997eb850dc96fd4": {
-   "celery/result.py": "conflict",
-   "celery/tests/tasks/test_chord.py": "conflict"
-  },
-  "01e149bd9c75720f1ce0f7c22d8d9c3e3eca3edf": {
-   "celery/app/utils.py": "conflict"
-  },
-  "7983fc03cc50a16c0478a3bbb637405fc741258f": {
-   "celery/app/base.py": "conflict",
-   "celery/app/utils.py": "conflict"
-  },
-  "e08fbe474fc535836d8a010f928320063c18ecba": {
-   "celery/worker/state.py": "conflict"
-  },
-  "11bc3e0fcee4feb05c4ed5eb1525bbb115437729": {
-   "celery/app/task.py": "conflict",
-   "celery/canvas.py": "conflict"
-  },
-  "bbf2f26adcb7e064e84a67c3f77d52da2ab72ba0": {
-   "celery/__init__.py": "conflict",
-   "celery/app/annotations.py": "conflict",
-   "celery/app/utils.py": "conflict",
-   "celery/bin/base.py": "conflict"
-  },
-  "15992f8af468b8738735c813fbbf1606a7a36a80": {
-   "celery/__init__.py": "conflict",
-   "celery/app/base.py": "conflict"
-  },
-  "42dd5d1549b9a6e922dfabe3627061ef0af39fdd": {
-   "celery/__init__.py": "conflict"
-  },
-  "54cc05cabbcc0e9e3fb922c515e1c6409e513fd9": {
-   "celery/events/state.py": "conflict"
-  },
-  "9107941f8b58222ebaaae8094d38fb4efebc8b0f": {
-   "celery/app/base.py": "conflict",
-   "celery/tests/worker/test_hub.py": "conflict"
-  },
-  "e75cc3b00e89bd0bd463dd7ca18c7bdeba988ea8": {
-   "celery/__init__.py": "conflict",
-   "celery/app/base.py": "conflict"
-  },
-  "f564efe4cebc6bdd84f5d7136beca626496016e1": {
-   "celery/app/control.py": "conflict",
-   "celery/app/log.py": "conflict",
-   "celery/app/task.py": "conflict",
-   "celery/backends/amqp.py": "conflict"
-  },
-  "9359f8c302dcd24b95e696fd2c2e45fb183b7333": {
-   "celery/backends/amqp.py": "conflict",
-   "celery/bin/base.py": "conflict",
-   "celery/tests/tasks/test_http.py": "conflict"
-  },
-  "2734c1ef70ec970f342cc2ed772e81641888d1b7": {
-   "celery/app/base.py": "conflict",
-   "celery/app/utils.py": "conflict",
-   "celery/backends/base.py": "conflict"
-  },
-  "c808b91c44d2fd71ce086eebcbc05ac48cc3509c": {
-   "celery/__init__.py": "conflict"
-  },
-  "5bc6e57c8333282453095938df43f26489e0479f": {
-   "celery/app/abstract.py": "conflict",
-   "celery/app/amqp.py": "conflict",
-   "celery/app/base.py": "conflict",
-   "celery/app/builtins.py": "conflict",
-   "celery/app/defaults.py": "conflict"
-  },
-  "19af4433db6ccefe0730fc2f31adf5854738628d": {
-   "celery/backends/mongodb.py": "conflict",
-   "celery/schedules.py": "conflict"
-  },
-  "3871cf4ee597216f8a14a8c31476c5b17447cd95": {
-   "celery/backends/amqp.py": "conflict",
-   "celery/canvas.py": "conflict",
-   "celery/tests/app/test_app.py": "conflict"
-  },
-  "5807229c84d6c901276a015d6146fbd84ba50390": {
-   "celery/app/amqp.py": "conflict"
-  },
-  "2be0657fb2b0cc899d9739953ec6e698d6c04a74": {
-   "celery/canvas.py": "conflict"
-  },
-  "9c564a967abd844730eb0fd767d33b33754c77f7": {
-   "pavement.py": "conflict"
-  },
-  "d2f8918a44a340794f906a64410e0c1ad22def0e": {
-   "celery/__init__.py": "conflict",
-   "celery/app/task.py": "conflict"
-  },
-  "10fe588c8bb0ff3d26051f01bbc5d34f006872d3": {
-   "celery/__init__.py": "conflict",
-   "celery/app/task.py": "conflict"
-  },
-  "2ce242d6efd8ed735da5a84a00c2b82f27f367a9": {
-   "celery/events/__init__.py": "conflict"
-  },
-  "3c517b0473b4d149c00ab08900d379eac5c11139": {
-   "celery/app/defaults.py": "conflict",
-   "celery/apps/worker.py": "conflict",
-   "celery/worker/consumer.py": "conflict"
-  },
-  "ef701642ae11028fd36840f8b591af2d50b7427b": {
-   "pavement.py": "conflict"
-  },
-  "c41d946d947fe20799237107edc01f79dc72ad32": {
-   "celery/__init__.py": "conflict"
-  },
-  "d8a0591091221b26f6885edfb2e87c64532abdc5": {
-   "celery/__init__.py": "conflict"
-  },
-  "877b420ee2d5546bd1bfc13e53a2281017e3e00a": {
-   "celery/tests/bin/test_celeryd.py": "conflict",
-   "celery/tests/tasks/test_chord.py": "conflict"
-  },
-  "e9d8dc4f98a65daed7c15ae7d292f0e88e5c37d9": {
-   "celery/app/builtins.py": "conflict"
-  },
-  "ded23cadcf7ae0e3a3fc384408a742afb77326c1": {
-   "celery/canvas.py": "conflict"
-  },
-  "2d9a1d342cd1ebe826fd282388996d6189788e01": {
-   "celery/app/task.py": "conflict",
-   "celery/backends/base.py": "conflict"
-  },
-  "fc388b1f11d5069ba134aa25f3c51207306fd479": {
-   "celery/__init__.py": "conflict",
+  "0c5010989a6089770ec9decd2d64df9c811ac3d8": {
    "setup.py": "conflict"
   },
-  "2f5f0e341694025b60b20860911705bb67b54f38": {
-   "celery/__init__.py": "conflict"
+  "bf3c9f3b8079f1911c5a6fcec95dda23d7f8fbef": {
+   "setup.py": "conflict",
+   "tests/test_ecs/test_ecs_boto3.py": "conflict"
   },
-  "0cbdb7dcf9e7d8d6d813a0738c9263c1932fd734": {
-   "celery/__init__.py": "conflict"
+  "69587c151c49f3341f32df1de92047d1c34975cd": {
+   "moto/cloudwatch/models.py": "conflict"
   },
-  "3b17a2e521ac0e48b0fa3445958c49d7a4551346": {
-   "celery/__init__.py": "conflict"
+  "8a0cf49b7d552795bdb8b5854c1084a07bc46620": {
+   "moto/redshift/models.py": "conflict"
+  },
+  "c186733129dc9adf50f7f4a6b51d946202051838": {
+   "moto/elbv2/models.py": "conflict"
+  },
+  "c4273c9da185564dddc8192371394c5fef84f576": {
+   "moto/elbv2/models.py": "conflict",
+   "moto/elbv2/responses.py": "conflict"
+  },
+  "c20d3650211bb57354f874cb9d473cba93b683f2": {
+   "moto/awslambda/responses.py": "conflict",
+   "moto/awslambda/urls.py": "conflict",
+   "tests/test_awslambda/test_lambda.py": "conflict"
+  },
+  "91657a537bc6543ba5bf3c2a76bb9b00b6d2b611": {
+   "moto/dynamodb2/models.py": "conflict",
+   "moto/dynamodb2/responses.py": "conflict"
+  },
+  "3b4ef2cf159836f20630a8dcb8ee46d0598c8009": {
+   "moto/cloudformation/models.py": "conflict",
+   "moto/cloudformation/parsing.py": "conflict",
+   "moto/ec2/models.py": "conflict",
+   "moto/ecs/models.py": "conflict",
+   "moto/ecs/responses.py": "conflict"
+  },
+  "95e9ce2d4256a69e00fbbc080b381b8e7a559df1": {
+   "tests/test_ec2/test_elastic_ip_addresses.py": "conflict"
+  },
+  "7ce83082ca35bfe98668d6ab8d728cb82f013fb5": {
+   "moto/s3/responses.py": "conflict"
+  },
+  "2a6c4c89bfdd44e203679b5ef5f6c8e0ab84a6fc": {
+   "moto/ec2/models.py": "conflict"
+  },
+  "5c46898b17008b4d47eefcb031309610e55eed75": {
+   "moto/ec2/responses/instances.py": "conflict"
+  },
+  "3628e40f3c683a2ba43d55dc7fb68292a24f0ab6": {
+   "moto/s3/responses.py": "conflict"
+  },
+  "f25caa872d97292aca835f43a1e8e4f4bd30a89a": {
+   "moto/s3/models.py": "conflict",
+   "moto/s3/responses.py": "conflict"
   }
  },
- "scrapy/scrapy": {
-  "55c61646da765937957c43c20ece1137719c8e67": {
-   "scrapy/settings/default_settings.py": "clean"
+ "astropy/astropy": {
+  "2292eb7f13e81e88740e8ab210b7da2fa9a0ad7f": {
+   "astropy/coordinates/representation/cylindrical.py": "clean",
+   "astropy/coordinates/representation/spherical.py": "clean"
   },
-  "4e3df249f257f58ba36cbf5d3c2ff04893d99b7d": {
-   "scrapy/spidermiddlewares/referer.py": "clean"
+  "9d09fecbd9650d306383658359030167546baee8": {
+   "astropy/stats/sigma_clipping.py": "clean",
+   "astropy/stats/tests/test_sigma_clipping.py": "clean"
   },
-  "945b787a263586cb5803c01c6da57daad8997ae5": {
-   "scrapy/spidermiddlewares/referer.py": "conflict",
-   "tests/test_spidermiddleware_referer.py": "conflict"
+  "0378364adc79b7cbf10c90cf16ce7c8b3bed070e": {
+   "astropy/visualization/wcsaxes/coordinate_helpers.py": "clean",
+   "astropy/visualization/wcsaxes/tests/test_misc.py": "clean"
   },
-  "4cb0144b39716b40413a3ea179141a63994ad8b3": {
-   "conftest.py": "conflict",
-   "docs/conf.py": "clean",
-   "scrapy/downloadermiddlewares/httpcompression.py": "clean",
-   "tests/test_downloadermiddleware_httpcompression.py": "conflict",
-   "tests/test_proxy_connect.py": "conflict"
+  "ab0eb10e939710987ac870fa0d7c8bd3d13000ba": {
+   "astropy/stats/sigma_clipping.py": "clean",
+   "astropy/stats/tests/test_sigma_clipping.py": "clean"
   },
-  "7842180b2f65b8f1fa0a7fbc33eea02685e057fe": {
-   "scrapy/core/engine.py": "conflict",
-   "scrapy/core/scraper.py": "clean",
-   "scrapy/extensions/feedexport.py": "clean",
-   "tests/test_engine.py": "conflict",
-   "tests/test_engine_loop.py": "conflict",
-   "tests/test_feedexport.py": "clean",
-   "tests/test_spider.py": "clean"
+  "1a55b003f7f690b6517281577112877200e734e0": {
+   "astropy/wcs/tests/test_utils.py": "clean",
+   "astropy/wcs/wcs.py": "clean"
   },
-  "0390176ecdca9f4b4587e931ab1f59caf94a585a": {
-   "scrapy/commands/fetch.py": "clean",
-   "scrapy/core/engine.py": "clean",
-   "scrapy/core/scraper.py": "conflict",
-   "scrapy/utils/reactor.py": "conflict",
-   "scrapy/utils/test.py": "clean",
-   "tests/test_core_downloader.py": "clean",
-   "tests/test_crawl.py": "conflict",
-   "tests/test_engine.py": "conflict"
+  "43c5890bd0b9d0d9b049458b8da0e8639cf8b268": {
+   "astropy/wcs/tests/test_utils.py": "clean",
+   "astropy/wcs/wcs.py": "clean",
+   "astropy/wcs/wcsapi/wrappers/sliced_wcs.py": "clean"
   },
-  "b07e6d4ea88608cdd3c2841a02fbabe14e6b2fe6": {
-   "scrapy/spidermiddlewares/base.py": "conflict"
+  "4834673051018f1585a3f21e986994c1b1893d32": {
+   "astropy/logger.py": "clean",
+   "astropy/table/column.py": "clean",
+   "astropy/table/operations.py": "clean",
+   "astropy/table/table.py": "clean",
+   "astropy/units/quantity_helper/function_helpers.py": "clean",
+   "astropy/utils/masked/function_helpers.py": "clean",
+   "astropy/wcs/utils.py": "clean",
+   "astropy/wcs/wcs.py": "clean"
   },
-  "c330a399dcc69f6d51fcfbe397fbc42b5a9ee323": {
-   "tests/test_downloadermiddleware_retry.py": "clean",
-   "tests/test_exporters.py": "clean",
-   "tests/test_http_request.py": "clean",
-   "tests/test_item.py": "clean",
-   "tests/test_settings/__init__.py": "clean"
+  "110cf6e58bc568e17cb9216e412da225233bb530": {
+   "astropy/wcs/wcs.py": "clean"
   },
-  "ab5cb7c7d9e268b501009d991d97ca19b6f7fe96": {
-   "scrapy/extensions/feedexport.py": "clean",
-   "scrapy/mail.py": "clean",
-   "scrapy/pipelines/files.py": "clean",
-   "tests/test_pipeline_files.py": "clean"
+  "3a96dc9bab418d037eec18b3864c0cdd3ba90b45": {
+   "astropy/wcs/tests/test_utils.py": "clean"
   },
-  "845b1ffd446849375789a3f07338241c311a6d64": {
+  "780df7ba1eb6fa5774bf35d9ab9a41ee24aabc46": {
+   "astropy/table/column.py": "clean",
+   "astropy/table/tests/test_column.py": "clean"
+  },
+  "121570739500d54f3afb6cbadfa81008723edf75": {
+   "astropy/wcs/tests/test_wcs.py": "clean"
+  },
+  "93a8e6eeb891ee1774d603537c288ebb9a09a0a8": {
+   "astropy/utils/data.py": "clean"
+  },
+  "c05907cad5e65c68e9e414d5b6aed4f0a5888678": {
+   "astropy/time/core.py": "clean"
+  },
+  "ec6d5966189722a2f30e8a182812059280f0cc52": {
+   "astropy/units/core.py": "clean"
+  },
+  "016ff258dbc9a70396e2cd03c66fd3dfdad9243f": {
+   "docs/conf.py": "clean"
+  },
+  "7367e32c3a73a174adaa499186fe6aac34cb23a6": {
+   "astropy/utils/data.py": "clean"
+  },
+  "d442a11fd18d89e3e78142fbc8338bf7400d8095": {
+   "astropy/io/fits/fitsrec.py": "clean",
+   "astropy/io/fits/hdu/table.py": "clean"
+  },
+  "53af32ccfdbb322b65f64eab3513812e1653f607": {
+   "astropy/wcs/wcsapi/high_level_api.py": "clean",
+   "astropy/wcs/wcsapi/tests/test_fitswcs.py": "clean"
+  },
+  "26435fa075e64c011bad99189efe6a7605f34ea9": {
+   "astropy/convolution/tests/test_convolve.py": "conflict"
+  },
+  "f8dce3ee6eba7682bc81d637e9900627aae185b5": {
+   "astropy/io/fits/hdu/compressed/compressed.py": "clean",
+   "astropy/io/fits/hdu/compressed/tests/test_compressed.py": "clean"
+  },
+  "3f22ca1fe4fc2d10eb8318b5c3148bc8d7d1b68c": {
+   "astropy/io/fits/hdu/compressed/tests/test_compressed.py": "clean"
+  },
+  "5dd02bb143edfa37105023991aa6a3dc772b3876": {
+   "astropy/io/fits/hdu/compressed/tests/test_compressed.py": "clean"
+  },
+  "f715cc8dec89713c66f14e32388dfa1caac1be97": {
+   "astropy/table/tests/test_pickle.py": "clean"
+  }
+ },
+ "spyder-ide/spyder": {
+  "0aad19cd7239119e160027d24278f1dfaf539429": {
+   "spyder/plugins/explorer/widgets/main_widget.py": "clean",
+   "spyder/utils/qthelpers.py": "clean"
+  },
+  "e0cb9bacf991eceb967d35e79eb21a66a6e89876": {
+   "spyder/plugins/ipythonconsole/tests/test_ipythonconsole.py": "conflict"
+  },
+  "544b8fdfb036bd910c72cb6bede0ffa5aea4e908": {
+   "spyder/config/main.py": "clean",
+   "spyder/plugins/ipythonconsole/tests/test_ipythonconsole.py": "clean",
+   "spyder/plugins/ipythonconsole/widgets/shell.py": "clean"
+  },
+  "c7d052d0908883b623315b02b2607530e4d2cf8b": {
+   "spyder/plugins/ipythonconsole/tests/test_ipythonconsole.py": "clean"
+  },
+  "2434cb21d7d75b39cc139c2ff972ea8129ac09a8": {
+   "spyder/plugins/ipythonconsole/tests/test_ipythonconsole.py": "clean"
+  },
+  "a9c44102bd16169685d8c55ae6a6c2a03186e58e": {
+   "spyder/plugins/editor/plugin.py": "clean"
+  },
+  "f9426874df272eba1b057382d1f41e5a6d4a95b2": {
+   "spyder/app/tests/test_mainwindow.py": "clean",
+   "spyder/plugins/ipythonconsole/widgets/namespacebrowser.py": "clean"
+  },
+  "d2fdc7f3f3685fb246acc588f0cd93fd1e30d98e": {
+   "spyder/plugins/updatemanager/widgets/update.py": "clean"
+  },
+  "697f4c71428ba2771b009a79b814f1b92b56a3e4": {
+   "spyder/plugins/ipythonconsole/widgets/shell.py": "clean"
+  },
+  "756c941834782d1ef27a0756e74d2b6c806f7946": {
+   "spyder/plugins/ipythonconsole/widgets/shell.py": "clean"
+  },
+  "baa23bad26aee36bf3facad165e72c62926ec5a2": {
+   "spyder/plugins/editor/widgets/main_widget.py": "clean"
+  },
+  "26717feb34db5b1bd0fa72e940de9711db748a1d": {
+   "spyder/plugins/updatemanager/workers.py": "clean"
+  },
+  "47dd0d03a16d99084a8228491aff8c51132fc730": {
+   "spyder/plugins/remoteclient/plugin.py": "clean",
+   "spyder/plugins/remoteclient/widgets/connectiondialog.py": "conflict",
+   "spyder/plugins/remoteclient/widgets/container.py": "conflict"
+  },
+  "c1d9bef17b3edf0081f11ead0da60e2b79b95595": {
+   "spyder/plugins/completion/providers/languageserver/conftabs/linting.py": "clean"
+  },
+  "247c8269d0b85326e5c9b36016b6c00783d51a6b": {
+   "spyder/plugins/variableexplorer/widgets/collectionsdelegate.py": "clean"
+  },
+  "e9cc0efa5fcd8b2b99a5e0394a45361ab4748903": {
+   "spyder/app/tests/test_mainwindow.py": "clean",
+   "spyder/plugins/ipythonconsole/widgets/debugging.py": "clean"
+  },
+  "df0ccac6ff9923f32882880e7e7fcbf35741c0b3": {
+   "spyder/app/tests/test_mainwindow.py": "clean",
+   "spyder/config/main.py": "clean",
+   "spyder/plugins/profiler/plugin.py": "conflict"
+  },
+  "75f1fc523c22dd111dbe42fc3850242658307bb8": {
+   "spyder/app/tests/test_mainwindow.py": "clean",
+   "spyder/config/main.py": "clean",
+   "spyder/plugins/ipythonconsole/widgets/debugging.py": "clean",
+   "spyder/plugins/mainmenu/api.py": "clean",
+   "spyder/plugins/profiler/widgets/main_widget.py": "conflict",
+   "spyder/plugins/toolbar/plugin.py": "clean",
+   "spyder/widgets/helperwidgets.py": "clean"
+  },
+  "e505cf2099b2c4e30b69899f7439268ea51751ab": {
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "clean"
+  },
+  "91c5ccd280b439743e032ad6a2545ec4fe2047e9": {
+   "spyder/api/plugins/new_api.py": "clean",
+   "spyder/config/main.py": "clean",
+   "spyder/plugins/application/container.py": "clean",
+   "spyder/plugins/editor/widgets/main_widget.py": "clean",
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "clean"
+  },
+  "ec4ad78b29e03ff3aa33cdb057b38514abe43bea": {
+   "spyder/plugins/editor/widgets/editorstack/editorstack.py": "clean"
+  },
+  "030973105ae99a8a5ab3ae355e0aeb7eb78035f5": {
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "clean"
+  },
+  "d14904fb8e8fa61b10dfa7a7285c76fc998b052c": {
+   "spyder/plugins/ipythonconsole/plugin.py": "clean"
+  },
+  "853ca29235bd58299a38ce20003eea2540a3deee": {
+   "spyder/plugins/ipythonconsole/plugin.py": "clean",
+   "spyder/plugins/remoteclient/plugin.py": "clean"
+  },
+  "43cb8820270312bf65b861f47c70e622810e6c63": {
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "clean"
+  },
+  "abec86592414205e0ce93d6cf03493ef5adc4e6d": {
+   "spyder/plugins/editor/confpage.py": "conflict"
+  },
+  "360a2acb287fade4fb457cc18ce44fe42994ca34": {
+   "spyder/plugins/ipythonconsole/plugin.py": "conflict"
+  },
+  "5eb216cb9a3e7a2abab4d3ff6c91483057e61b6b": {
+   "spyder/plugins/variableexplorer/widgets/namespacebrowser.py": "conflict"
+  },
+  "552407628b1a26e61c4f0e9e9c0e029985ea325e": {
+   "spyder/plugins/editor/widgets/codeeditor/codeeditor.py": "conflict"
+  },
+  "e5e01d90a2887aa21ffc8f9b95ff894738e4c1bf": {
+   "spyder/plugins/ipythonconsole/__init__.py": "conflict"
+  },
+  "9de1f090b716e4de729afdcda0cea358f7d4d9be": {
+   "spyder/__init__.py": "conflict"
+  },
+  "63aa6858ec3387ab6b328e2748a389dc476fcc20": {
+   "setup.py": "conflict"
+  },
+  "144f8d92f2aa55af4e6e549ffe0b940be6caebbb": {
+   "spyder/plugins/layout/api.py": "conflict"
+  },
+  "da6396b713eddf552288053fdf0f9bcf0cfe14db": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict",
+   "spyder/plugins/completion/plugin.py": "conflict"
+  },
+  "05471abde748a03f71328d6472e540a1568f3d88": {
+   "spyder/config/utils.py": "conflict"
+  },
+  "a20ab7f8b7f48e69ea811bef1e7781257e40b7f5": {
+   "spyder/app/mainwindow.py": "conflict",
+   "spyder/plugins/help/widgets.py": "conflict",
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "conflict"
+  },
+  "bb6d9301c9356162970e9ea7043bd4287e1ddb5b": {
+   "spyder/plugins/profiler/plugin.py": "conflict"
+  },
+  "9ade93b404a4c2a09062179b71bf6c6ad9f26c1c": {
+   "spyder/widgets/tests/test_collectioneditor.py": "conflict"
+  },
+  "901335b9ac68e79c6d96ffa4f8c0705c697f0ffc": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "fa02a678524c5764db3fae2fc727b3ed64693ef3": {
+   "external-deps/spyder-kernels/spyder_kernels/console/kernel.py": "conflict",
+   "external-deps/spyder-kernels/spyder_kernels/utils/mpl.py": "conflict"
+  },
+  "8be23b4e550f4a3ed3bce9330d24b0044e3ef462": {
+   "spyder/plugins/preferences/widgets/configdialog.py": "conflict",
+   "spyder/utils/icon_manager.py": "conflict",
+   "spyder/utils/stylesheet.py": "conflict"
+  },
+  "f9de0feeaf71e955c9c74185b4cca5ad3fd22cae": {
+   "spyder/api/widgets/mixins.py": "conflict",
+   "spyder/api/widgets/toolbars.py": "conflict",
+   "spyder/plugins/editor/plugin.py": "conflict"
+  },
+  "2cea333109318fd55a8a5135ee0c9558d753387d": {
+   "spyder/__init__.py": "conflict"
+  },
+  "e18b5331b861bc0cdb63822242efaab55188665a": {
+   "spyder/__init__.py": "conflict"
+  },
+  "72b616845826510fa10486c590dbd3271d3dd000": {
+   "spyder/__init__.py": "conflict"
+  },
+  "d0dcb814234d9c5ff4b75f4205b86ec836563d58": {
+   "spyder/plugins/ipythonconsole/widgets/main_widget.py": "conflict"
+  },
+  "48ae9dc88760dd67300ae49e4e98f06e7a8dbdd8": {
+   "setup.py": "conflict"
+  },
+  "4b34f795a3cd6f50e08f224e9144f36096fa3c68": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "ebb5d2a3829b3f92b542733209457ee7785374cf": {
+   "spyder/plugins/editor/widgets/editorstack/editorstack.py": "conflict"
+  },
+  "0d8938f3fc8d29b50df6fb4c1a2c5d838c8ee81f": {
+   "spyder/__init__.py": "conflict"
+  },
+  "a3b1e61119836dd2d34a1a117ef3a815f3f68a6c": {
+   "spyder/__init__.py": "conflict",
+   "spyder/plugins/application/container.py": "conflict",
+   "spyder/plugins/application/plugin.py": "conflict"
+  },
+  "ffb86e4b991801e57bc2c92dfb63165813dcbcd6": {
+   "spyder/utils/conda.py": "conflict"
+  },
+  "528a50429105cc4c7677a1f224845b25dabd1f69": {
+   "spyder/__init__.py": "conflict",
+   "spyder/plugins/application/container.py": "conflict",
+   "spyder/plugins/application/plugin.py": "conflict"
+  },
+  "01c4bd538e7531d494bc680781d1a94bf5a2322b": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "95fe521b12ca5c97a45609521cc4994857398a91": {
+   "external-deps/spyder-kernels/setup.py": "conflict"
+  },
+  "d634c9ea31083f527809d221a8ad83bd7963dc30": {
+   "spyder/plugins/application/container.py": "conflict"
+  },
+  "89475f775fe4f4a3e840d0b4dad91e3636e797b5": {
+   "spyder/plugins/ipythonconsole/utils/kernelspec.py": "conflict"
+  },
+  "cdb3b691249f57c14b29a8721401d9155b5dffe5": {
+   "spyder/__init__.py": "conflict"
+  },
+  "a85ed7485085b128b834b3420c2c4c72814695f5": {
+   "spyder/__init__.py": "conflict"
+  },
+  "95a4b3bfaab12e85b198f120987739b557b15cc9": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "b7db1b70c38ca1d76e27e1acd6f5a3f823245fcb": {
+   "spyder/plugins/application/confpage.py": "conflict"
+  },
+  "a71a7e0e8bc432c030840b17a107e9db640bd6ab": {
+   "setup.py": "conflict"
+  },
+  "c3a6ee988ec58b630526c31498fc9ab1c475a4b4": {
+   "spyder/plugins/ipythonconsole/tests/test_ipythonconsole.py": "conflict"
+  },
+  "bcc4cd0af7cb2bc433e95a85bfa2077b25296f76": {
+   "spyder/requirements.py": "conflict"
+  },
+  "c3714adb532670b45fcd2c8fe5b20c01b2d8b5bd": {
+   "spyder/plugins/preferences/api.py": "conflict"
+  },
+  "70b08cf6b273eda202536c6c8c1a25e90a815dad": {
+   "spyder/plugins/ipythonconsole/confpage.py": "conflict"
+  },
+  "11b9e503e094ca8c1e71b6f160093389c253c131": {
+   "spyder/__init__.py": "conflict"
+  },
+  "806e7e963e805e7ecaeb59e5cd7747e4198e32d5": {
+   "external-deps/spyder-kernels/spyder_kernels/_version.py": "conflict",
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict",
+   "spyder/plugins/ipythonconsole/__init__.py": "conflict"
+  },
+  "6344c7384498d1adb56076744bd0e3b0dfd532c9": {
+   "setup.py": "conflict"
+  },
+  "9d60fadf98469f8d2ea5d310c5be0dc7f0773a13": {
+   "external-deps/spyder-kernels/setup.py": "conflict",
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "32a7a6c63f2f2d8f113bf0453c70f1676cd505c7": {
+   "spyder/config/base.py": "conflict"
+  },
+  "42973694ed795b93d6a8cf8e1493714a00fe7705": {
+   "spyder/utils/tests/test_conda.py": "conflict"
+  },
+  "7fdb1c8b6639ffea7d3cc6f8c51519300852cbb7": {
+   "spyder/widgets/findreplace.py": "conflict"
+  },
+  "7f5edba7accf62d1ccc39d630d6b231c663cae4f": {
+   "spyder/plugins/ipythonconsole/widgets/client.py": "conflict"
+  },
+  "41e3943240ed7a2170b491ca8cce0d5a77e758c0": {
+   "spyder/plugins/onlinehelp/widgets.py": "conflict"
+  },
+  "0328ff5e22a6541096d2c75f4b2c822328a1f38a": {
+   "external-deps/spyder-kernels/spyder_kernels/utils/dochelpers.py": "conflict",
+   "external-deps/spyder-kernels/spyder_kernels/utils/tests/test_dochelpers.py": "conflict"
+  },
+  "14ff9372815fe88f7530b9b3a9f06e29ecfba250": {
+   "spyder/workers/updates.py": "conflict"
+  },
+  "52c88bf82c25e059913ae85e8a51947c170b5c4a": {
+   "external-deps/spyder-kernels/spyder_kernels/customize/spyderpdb.py": "conflict"
+  },
+  "aa37205c0f6d982cb1cc2604140b8e73974c7b16": {
+   "spyder/plugins/application/container.py": "conflict",
+   "spyder/utils/tests/test_conda.py": "conflict"
+  },
+  "0a41e6f2eeed2e7bf1cbccc64ad5201502cf5798": {
+   "external-deps/spyder-kernels/setup.py": "conflict",
+   "spyder/app/tests/test_mainwindow.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  },
+  "ba5e7d8e4d7cee5d683f7127da212b311704101d": {
+   "external-deps/spyder-kernels/spyder_kernels/comms/frontendcomm.py": "conflict"
+  },
+  "718844fe6d3c50e4aedae370f2d1ceebb0f5629f": {
+   "spyder/app/mainwindow.py": "conflict"
+  },
+  "2a17d0e4e3a8e92dcf631755c12fe01030b96432": {
+   "external-deps/spyder-kernels/spyder_kernels/console/kernel.py": "conflict",
+   "spyder/plugins/ipythonconsole/widgets/shell.py": "conflict"
+  },
+  "0c865e8f4eccd9253d890fd5ee51ab3c8d82c9c1": {
+   "setup.py": "conflict"
+  },
+  "e76e04160003cd00bda585e2a8f8190ad4818df4": {
+   "spyder/plugins/application/container.py": "conflict"
+  },
+  "f12c72ce2144235560d6912c7dcae15d21f1130e": {
+   "spyder/plugins/variableexplorer/widgets/dataframeeditor.py": "conflict"
+  },
+  "2578be8a3392ae3bf05c5a0c13b6a7b4de0c9172": {
+   "spyder/utils/environ.py": "conflict"
+  },
+  "9e2d441d49591b5103ced3e4ad2fd2a29d1c8bd3": {
+   "spyder/config/main.py": "conflict"
+  },
+  "3f8eada31f826b0e9fdd9d6e50d6ee542991d8de": {
+   "spyder/api/shellconnect/main_widget.py": "conflict"
+  },
+  "83551f4ef8ba8afa6ad7d8c3c1b28f3f00243414": {
+   "spyder/utils/stylesheet.py": "conflict"
+  },
+  "a2e8f548b552073e703bff823fc16f9e3499721a": {
+   "spyder/app/tests/test_mainwindow.py": "conflict"
+  },
+  "5ed99868e0b876d5b5249c8abb072bda6423e626": {
+   "setup.py": "conflict",
+   "spyder/dependencies.py": "conflict"
+  }
+ },
+ "pallets/jinja": {
+  "220e67ae999c24e4077d7bf5bdc932757b65a338": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "6aeab5d1da0bc0793406d7b402693e779b6cca7a": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/environment.py": "clean",
+   "src/jinja2/ext.py": "clean",
+   "src/jinja2/loaders.py": "clean",
+   "src/jinja2/parser.py": "clean",
+   "src/jinja2/runtime.py": "clean",
+   "tests/test_async_filters.py": "clean",
+   "tests/test_nativetypes.py": "clean"
+  },
+  "7f0fc0ad2cd5e916d607777efdbbba421893e8ac": {
+   "src/jinja2/debug.py": "clean",
+   "src/jinja2/environment.py": "clean",
+   "src/jinja2/loaders.py": "clean",
+   "src/jinja2/parser.py": "clean",
+   "src/jinja2/runtime.py": "clean"
+  },
+  "b002d9c6c3acf5c88167894a4963757d5d56b278": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/compiler.py": "clean",
+   "src/jinja2/environment.py": "clean"
+  },
+  "11550f9df9ded3fe3f787523a039792776de2409": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "bbd5bcee7b15d7420a764d407bd383142957c4c3": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "de6131232af2d7a249e31363b300a42b631f2637": {
+   "src/jinja2/__init__.py": "clean",
+   "src/jinja2/environment.py": "conflict",
+   "src/jinja2/filters.py": "conflict",
+   "src/jinja2/lexer.py": "clean",
+   "src/jinja2/loaders.py": "clean",
+   "src/jinja2/nodes.py": "conflict",
+   "src/jinja2/parser.py": "conflict",
+   "src/jinja2/runtime.py": "conflict"
+  },
+  "3fd91e4d11bdd131d8c12805177dbe74d85e7b82": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/filters.py": "clean",
+   "src/jinja2/parser.py": "clean"
+  },
+  "c0e4f69ff3d7b52d8af8231aee9eabe4994d5f6b": {
+   "src/jinja2/environment.py": "clean",
+   "src/jinja2/runtime.py": "clean",
+   "src/jinja2/utils.py": "clean"
+  },
+  "81a23847cdea186896131992d0096a249391da16": {
+   "scripts/generate_identifier_pattern.py": "conflict",
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/environment.py": "clean",
+   "src/jinja2/parser.py": "clean",
+   "src/jinja2/utils.py": "clean"
+  },
+  "36b601f24b30a91fe2fdc857116382bcb7655466": {
+   "src/jinja2/loaders.py": "clean"
+  },
+  "1b714c7e82c73575d1dba48f560db07fe9a5cb74": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "a0dd7753d082f8fe6c3225bb3e51de0bbd6fb7e8": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "6f79daafe868b8ef20baecdcb45d12299529ed2e": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "aa3d688a15aece0a0de0b59f94dda870c724bc87": {
+   "tests/test_asyncfilters.py": "conflict",
+   "tests/test_filters.py": "conflict",
+   "tests/test_security.py": "conflict",
+   "tests/test_tests.py": "conflict"
+  },
+  "bb7f3a51091d91010deb1e01e69f4f255d3b3eb6": {
+   "src/jinja2/environment.py": "clean"
+  },
+  "80e6c4bb5644817a5dd272a0d7655b5a0e30b015": {
+   "src/jinja2/filters.py": "clean"
+  },
+  "896a62135bcc151f2997e028c5125bec2cb2431f": {
+   "src/jinja2/compiler.py": "clean",
+   "src/jinja2/debug.py": "conflict",
+   "src/jinja2/environment.py": "clean",
+   "src/jinja2/ext.py": "clean",
+   "src/jinja2/filters.py": "clean",
+   "tests/test_async.py": "conflict"
+  },
+  "a42b291bf2a3ac69f978ee88418ca6d0c7879d1e": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/debug.py": "clean",
+   "src/jinja2/environment.py": "clean"
+  },
+  "e01e0a21f9157c5b09ea4131d94393fe347a2c82": {
+   "src/jinja2/nodes.py": "clean"
+  },
+  "5e2385ca0cdcaf7c3a0e675e9c3ba7c329b00099": {
+   "tests/test_debug.py": "clean"
+  },
+  "f20a9c9ccbbfae312581ca9e740dcbecc218fad0": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "cdbda09e4493b4f53c0bd3a9188786b463bef9fe": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "a2e83d07a30e1d6f1242993e694f8fdfad1d23f2": {
+   "src/jinja2/__init__.py": "clean"
+  },
+  "076d3803614ae433b1591a99572e8026a6004496": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/filters.py": "clean",
+   "src/jinja2/utils.py": "conflict"
+  },
+  "da812816ff1a459eefa7ca946b4c108cc7106c85": {
+   "src/jinja2/__init__.py": "conflict",
+   "src/jinja2/lexer.py": "clean",
+   "src/jinja2/nativetypes.py": "conflict",
+   "tests/test_lexnparse.py": "clean"
+  },
+  "169b676a003d4a73846f05618c8d1fedd2a0e402": {
+   "src/jinja2/__init__.py": "conflict"
+  },
+  "c074fd5ecb7af70b2f864c9ef545fffd38dc203b": {
+   "src/jinja2/loaders.py": "conflict",
+   "src/jinja2/utils.py": "conflict",
+   "tests/test_loader.py": "conflict"
+  },
+  "45a76a3794a91e6d7077ced88c814a96cc87d5c2": {
+   "tests/test_filters.py": "conflict"
+  },
+  "e08dadd220563609a67bc32d4d1c0abe91699231": {
+   "tests/test_api.py": "conflict",
+   "tests/test_async.py": "conflict",
+   "tests/test_bytecode_cache.py": "conflict",
+   "tests/test_core_tags.py": "conflict",
+   "tests/test_debug.py": "conflict",
+   "tests/test_ext.py": "conflict",
+   "tests/test_filters.py": "conflict"
+  },
+  "7cf0e6d69e5c210eabe0e9931b5b8a823183d0a4": {
+   "jinja2/lexer.py": "conflict"
+  },
+  "544c2e95016ff32ecdcb02093eb279d120c5cf3d": {
+   "jinja2/__init__.py": "conflict"
+  },
+  "38165dfeba9d73de52ce90442e7ec8f491dceda7": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "288dd42f57ce26224d692c8d98356dec74443326": {
+   "jinja2/bccache.py": "conflict",
+   "jinja2/lexer.py": "conflict"
+  },
+  "81783615eafe70e506119e8dfbf26477f538d743": {
+   "jinja2/filters.py": "conflict"
+  },
+  "fd89fed7456e755e33ba70674c41be5ab222e193": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "92c31d6a461a37d340be2c93c8b8f16ca7b867aa": {
+   "jinja2/filters.py": "conflict"
+  },
+  "c1cd154278cc5f9054ef26e218c226a847216f4b": {
+   "jinja2/__init__.py": "conflict"
+  },
+  "921eb81d2edbf15d4469cd89424b8eaf9579bf59": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "4e7fd1a521223c6627cfcd02db48a8e1765079ca": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "fd7969acd66c82f380d20033028c6e31bb38135c": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "1e1173745b6c8f2ad98ca5eca3a215691e7fb035": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "7685ea59db457caf920a20d39fb4a3339a690b4c": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "3097b97ef34a4d00f5bc94738bf654b4dfbe8e35": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "b78f2617b04cc549ed5fea4eca944c4d8054d187": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "067f0c4e20e98949dbca59599824fa053892c38d": {
+   "docs/jinjaext.py": "conflict"
+  },
+  "99e46a07441b7da3d2c5051b50dc8332ab769a2d": {
+   "jinja2/__init__.py": "conflict",
+   "jinja2/bccache.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "a9895c88f69ea6a4dcb16c78c14f976527cdd119": {
+   "jinja2/environment.py": "conflict"
+  },
+  "27ffd01f95cad7740497a32b22e4ef9d29762162": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "8db47916de0e888dd8664b2511e220ab5ecf5c15": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "4c7b51bbd0582df50a2400911071ed5109e0c31d": {
+   "jinja2/__init__.py": "conflict",
+   "setup.py": "conflict"
+  },
+  "f6b4b0442eb21e069da35930e419c7183d8313d5": {
+   "jinja2/_markupsafe/__init__.py": "conflict",
+   "jinja2/compiler.py": "conflict"
+  },
+  "64ff4fa4f5110358f0fea236c600a13dc00c7909": {
+   "setup.py": "conflict"
+  },
+  "9164d04a5d826c8c9a8e8c36a1c4457d5b10a47e": {
+   "setup.py": "conflict"
+  },
+  "b6fc38c58d787ef3620ffd91065b0a9641e6fce3": {
+   "jinja2/filters.py": "conflict"
+  },
+  "cb3bd65e0624fae054b6ff1b479c0ba730ca5649": {
+   "jinja2/runtime.py": "conflict"
+  }
+ },
+ "jupyter-server/jupyter_server": {
+  "a0135ca443dc2a1f47e05029e2b82c336c9440f5": {
+   "jupyter_server/extension/manager.py": "clean",
+   "jupyter_server/tests/extension/test_manager.py": "clean"
+  },
+  "827fc6a91d478be214ddb03e34ca9245ca1fa8ff": {
+   "jupyter_server/gateway/managers.py": "conflict",
+   "jupyter_server/serverapp.py": "clean",
+   "jupyter_server/tests/test_gateway.py": "clean"
+  },
+  "ca5622a0706f60f299881adc45e2f7e94045ca22": {
+   "jupyter_server/serverapp.py": "clean",
+   "jupyter_server/services/contents/fileio.py": "clean",
+   "jupyter_server/services/contents/manager.py": "clean",
+   "jupyter_server/services/kernels/kernelmanager.py": "clean",
+   "jupyter_server/utils.py": "clean"
+  },
+  "992d7aec4fe22dd2b75a8a39ff48f8c736e7a35f": {
+   "jupyter_server/gateway/managers.py": "conflict",
+   "jupyter_server/serverapp.py": "clean",
+   "setup.py": "conflict"
+  },
+  "d3d2805960939d16278cecf1d64956cedb7542ba": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "c3303cde880ecd1103118b8c7f9e5ebc19f0d1ba": {
+   "jupyter_server/services/contents/manager.py": "clean"
+  },
+  "b0ffcf2cd8b3931b1604de72cd504965d1b7e9e6": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "bf36ab5a9eea737ba8d9ba03dc9573a0c58402a2": {
+   "jupyter_server/extension/manager.py": "clean"
+  },
+  "fbe02aeeaa42bb4bfa7e3556b6007ecca8165b45": {
+   "jupyter_server/extension/utils.py": "clean"
+  },
+  "122d93af7cfdc777e1fe0281092c1d6cd0dd4eda": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "1ca52a85517b11c6c57fd6dc337b553ad48c3556": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "e78e4bf6c2e6810e59e97491dd09dd3e56ad7e47": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "ec6217ef6265ccf0ed3dc4f25f29f73065d9dde0": {
+   "jupyter_server/serverapp.py": "clean"
+  },
+  "c45d7f3655c23d6a4717ba4c780f3775430d0a6a": {
+   "jupyter_server/base/handlers.py": "clean"
+  },
+  "c076f84a49b8cb17c874a0cc426b4ff1ea3b3d14": {
    "setup.py": "clean"
   },
-  "5850b8f3e6c58bb0af95cb3610902fd4ec38b7b7": {
-   "scrapy/http/request/__init__.py": "conflict",
-   "scrapy/utils/request.py": "clean"
+  "ad3bbca14219a3cdddb7215c561a8544591b1e91": {
+   "jupyter_server/extension/application.py": "clean",
+   "jupyter_server/serverapp.py": "clean"
   },
-  "1268b2330419edae2a1fc8043c83c6f333dc3e0a": {
-   "scrapy/http/request/__init__.py": "conflict",
-   "scrapy/http/request/json_request.py": "conflict",
-   "scrapy/http/response/__init__.py": "clean"
+  "4f2d91d1754a30c9e46b48638c5a67907729fcb6": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "b950ed77b6d711a2bf3205052d78c14cf4087dda": {
-   "scrapy/downloadermiddlewares/httpcompression.py": "conflict",
-   "scrapy/downloadermiddlewares/redirect.py": "clean"
+  "6127198ac598a2f9df1b7b49c27e672f6c542af0": {
+   "jupyter_server/pytest_plugin.py": "clean",
+   "tests/services/kernels/test_api.py": "clean"
   },
-  "85d7458651aba1d0a21ec2f888fd0537faf82ece": {
-   "conftest.py": "conflict",
-   "setup.py": "clean"
+  "ae6ae6ae26f8054972e545fea1e40d13c16b145b": {
+   "jupyter_server/extension/application.py": "clean"
   },
-  "d97d32c48edd1224817d657a6b7882f670e6819b": {
-   "scrapy/downloadermiddlewares/httpcompression.py": "clean",
-   "scrapy/http/request/__init__.py": "conflict"
+  "3a9803243242526708a3e6ffc62fa877c0661bf1": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "a5da77d01dccbc91206d053396fb5b80e1a6b15b": {
-   "scrapy/linkextractors/lxmlhtml.py": "clean",
-   "tests/test_linkextractors.py": "clean"
+  "7d2fe8143bf05fd6b99dba1bf6177374e220cc09": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "5bf0e1d1db97de7b71742fce10e262bb1b063d95": {
-   "tests/test_command_check.py": "conflict"
+  "1ba5a57c7fc0ac61d5b927189d8037a2690133b9": {
+   "jupyter_server/extension/application.py": "clean"
   },
-  "b6587575a1d2dc203f7eeb96178c53771c61cdb1": {
-   "scrapy/downloadermiddlewares/httpcompression.py": "conflict",
-   "scrapy/downloadermiddlewares/redirect.py": "clean",
-   "scrapy/http/request/__init__.py": "conflict",
-   "scrapy/http/response/__init__.py": "clean"
+  "e7311d6f6638a4149f57a79d3a3bbc3ac59da997": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "ebd7e199f0ebb5299bcca88b322a9b6a86e55973": {
-   "tests/test_http_request.py": "clean"
+  "246d9c58cc4a007c877b89c169c72b79f6235995": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "edd7ba1c0622c36dda620944cdd3c37f97ddf971": {
-   "tests/test_http_request.py": "clean"
+  "7649e390b17e8288ce84ba32c7ab6529fb8efd38": {
+   "jupyter_server/serverapp.py": "clean",
+   "jupyter_server/services/sessions/sessionmanager.py": "clean"
   },
-  "6bd45bb6d92e4072073ae680c566ddbbf78b6b15": {
-   "scrapy/contracts/__init__.py": "clean",
-   "scrapy/crawler.py": "clean",
-   "scrapy/downloadermiddlewares/httpcompression.py": "conflict",
-   "scrapy/downloadermiddlewares/redirect.py": "clean",
-   "scrapy/spiders/feed.py": "clean",
-   "scrapy/spiders/sitemap.py": "clean",
-   "scrapy/utils/iterators.py": "clean",
-   "scrapy/utils/response.py": "conflict"
+  "f28c3176924e918a146939a4a99f4c2819f47425": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "479619b340f197a8f24c5db45bc068fb8755f2c5": {
-   "tests/test_spider.py": "clean"
+  "9153ecf647db16d830a358d01ce6a855e707e22b": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "69282c53187e5bc2809f56fcb3e39e7cc65626ac": {
-   "scrapy/crawler.py": "conflict",
-   "scrapy/spiders/__init__.py": "conflict",
-   "tests/test_crawl.py": "conflict",
-   "tests/test_crawler.py": "conflict",
-   "tests/test_downloader_handlers.py": "conflict",
-   "tests/test_spider.py": "conflict"
+  "37afd57dc8947e4139d912c957057ccb53b5299f": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "8a0108b19c1eecacafb4ea5d076e61f57d69beb0": {
-   "scrapy/crawler.py": "conflict"
+  "cbf9a3c808b5550d059b94277560ca28778745f7": {
+   "jupyter_server/serverapp.py": "clean"
   },
-  "4e21e3e59df65f6befa0bccb168b97c036844818": {
-   "scrapy/crawler.py": "conflict",
-   "scrapy/utils/misc.py": "conflict",
-   "scrapy/utils/test.py": "conflict"
+  "b45de6c9264c3a704a01eb549fecef4cc6c2341f": {
+   "jupyter_server/base/handlers.py": "clean"
   },
-  "712ee9884871fe61cc9b9434261845b30080a862": {
-   "scrapy/utils/datatypes.py": "conflict",
-   "scrapy/utils/python.py": "conflict"
+  "b670fae7284ff10d7fb11c66cf9b33c4b48e153a": {
+   "notebook/notebookapp.py": "clean"
   },
-  "39282d7bd0163dc5e851af1a3cd4074d91428adc": {
-   "scrapy/http/headers.py": "conflict",
-   "scrapy/pipelines/files.py": "conflict",
-   "tests/test_utils_datatypes.py": "conflict"
+  "2941158ec70c7a1159a84c577e7e44491b9dd532": {
+   "notebook/tests/selenium/utils.py": "conflict"
   },
-  "898e3045a1aff6ccb21d205c332c9ab9373abf85": {
-   "scrapy/cmdline.py": "conflict",
-   "scrapy/crawler.py": "conflict",
-   "scrapy/interfaces.py": "conflict",
-   "scrapy/middleware.py": "conflict",
-   "scrapy/settings/__init__.py": "conflict",
-   "scrapy/utils/conf.py": "conflict",
-   "scrapy/utils/deprecate.py": "conflict"
+  "55be52b8a3e1f1f171a9004e6f26b73240c92eb6": {
+   "notebook/tests/selenium/utils.py": "conflict"
   },
-  "8a64f3e8de4a19f6cb48f79c5f0c7bb860b5c69f": {
-   "scrapy/extensions/feedexport.py": "conflict"
+  "c4adc5266f721de6e8de02933e1c5f9eb46f4f97": {
+   "notebook/tests/selenium/utils.py": "conflict"
   },
-  "1e20ba0a1bd1e051c4d37da43ba05cc89c064e4b": {
-   "scrapy/extensions/feedexport.py": "conflict"
+  "8cc9734c77cfcf44146d3b7ad2f987cf1485a3c4": {
+   "notebook/services/contents/filemanager.py": "conflict"
   },
-  "0ffd1667ba6600e9ca0290e851d1dd5cfee0d887": {
-   "scrapy/extensions/feedexport.py": "conflict"
+  "1849b80287bbcd8f28835d66a4abccaef3d7ff61": {
+   "notebook/services/contents/filemanager.py": "conflict"
   },
-  "13d1f69c781911205593c1e650b012cc3cbc8878": {
-   "scrapy/core/downloader/__init__.py": "conflict"
+  "c218ff25f717202e2fd177831ce2c4db488f0e3d": {
+   "notebook/services/contents/tests/test_manager.py": "conflict"
   },
-  "32bc8bd436a2dc230d8f891a4756bdcbf99f2075": {
-   "tests/test_exporters.py": "conflict"
+  "8296f249046de3a45237b525b8a28988d05fa562": {
+   "IPython/html/widgets/interaction.py": "conflict",
+   "IPython/html/widgets/tests/test_interaction.py": "conflict"
   },
-  "ccd1385e1134d62c1619a6e6fc7ee9dc520d37f3": {
-   "tests/test_pipeline_media.py": "conflict"
+  "b8c0afbb55eb86adf6ea457a854dad8368e285cd": {
+   "IPython/html/widgets/__init__.py": "conflict",
+   "IPython/html/widgets/widget_float.py": "conflict",
+   "IPython/html/widgets/widget_int.py": "conflict"
   },
-  "42af2bf1ad7dae131c554935723dbe45632d71c8": {
-   "scrapy/pipelines/files.py": "conflict"
+  "45faf9a949f418668dbafa7c3629eeac1deb82a6": {
+   "IPython/testing/iptestcontroller.py": "conflict"
   },
-  "5433015a25fb7733c4108a58724c98340326a797": {
-   "scrapy/pipelines/files.py": "conflict"
-  },
-  "9272c4af0c6091b72da7fbdbde5cd82abc7d55e2": {
-   "scrapy/downloadermiddlewares/robotstxt.py": "conflict",
-   "scrapy/http/request/__init__.py": "conflict",
-   "setup.py": "conflict",
-   "tests/test_downloadermiddleware_robotstxt.py": "conflict",
-   "tests/test_http_request.py": "conflict",
-   "tests/test_pipeline_files.py": "conflict",
-   "tests/test_pipeline_images.py": "conflict"
-  },
-  "f2c22aaabbaf683ed56cf2c16f9a74df0c8555bf": {
-   "scrapy/core/downloader/tls.py": "conflict",
-   "scrapy/core/http2/stream.py": "conflict"
-  },
-  "12b556a3526a8afe0ed8c7ebe178b2291a9e0e53": {
-   "scrapy/pipelines/images.py": "conflict",
-   "scrapy/utils/log.py": "conflict",
-   "setup.py": "conflict",
-   "tests/test_command_shell.py": "conflict",
-   "tests/test_http_response.py": "conflict"
-  },
-  "b03d84e9fbf1eab843b6fe1d713cda03c573f4fe": {
-   "scrapy/pipelines/images.py": "conflict",
-   "tests/test_pipeline_images.py": "conflict"
-  },
-  "5780ccba55ea464c3ee20bbd6edad86674c7c076": {
-   "tests/test_pipeline_images.py": "conflict"
-  },
-  "c20b76d98f3715bf29e332af00e078ad0ed4cdc3": {
-   "scrapy/utils/misc.py": "conflict"
-  },
-  "a0681fb81120ede9236adcda7175fb3133f9ab6d": {
-   "tests/test_utils_python.py": "conflict"
-  },
-  "8864407c4d413aca7ef6cf78bf1a97bbc9959be4": {
-   "scrapy/core/spidermw.py": "conflict"
-  },
-  "3577c005694b75fdbf2f45e69927a67c184e58c7": {
-   "tests/test_crawler.py": "conflict"
-  },
-  "c105a7a85f5df28abf4b9251d09da8d367fb4454": {
-   "scrapy/utils/defer.py": "conflict"
-  },
-  "e7d3fad00eab9aaeedf8896739e969db92c1e408": {
-   "scrapy/http/request/__init__.py": "conflict"
-  },
-  "16be658a319937a3863145a71f6a45c30bac7090": {
-   "scrapy/http/request/form.py": "conflict"
-  },
-  "ecfc924ca88dad39c9f259fe4a694434fd0c9e64": {
-   "tests/test_utils_python.py": "conflict"
-  },
-  "c92e8ad0a5565a62bafb4f841726fe66dcccac5d": {
-   "scrapy/http/request/__init__.py": "conflict"
-  },
-  "ffca87ae88cd53676eb3e48b03151691195c2274": {
-   "scrapy/core/scraper.py": "conflict"
-  },
-  "ffc6f525cead2469dda37f5174e62b8011349613": {
-   "scrapy/core/spidermw.py": "conflict",
-   "scrapy/spidermiddlewares/referer.py": "conflict",
-   "scrapy/utils/asyncgen.py": "conflict",
-   "scrapy/utils/defer.py": "conflict"
-  },
-  "a0101361e2e8d9c86e74d46876d79a5ed18a9224": {
-   "scrapy/core/spidermw.py": "conflict"
-  },
-  "58706c65981756af1a770be7bd6ac1369f6ec08c": {
-   "conftest.py": "conflict",
-   "tests/test_utils_defer.py": "conflict"
-  },
-  "1cd953e1b064454eef40e55734b9d20b1daf67c9": {
-   "scrapy/core/spidermw.py": "conflict"
-  },
-  "d698b5147bc6ac79b7ab1fd8815b43b817c5b449": {
-   "tests/test_downloader_handlers.py": "conflict"
-  },
-  "07379cf9b7922ee5d886c62e777603e658e53c7c": {
-   "tests/test_feedexport.py": "conflict"
-  },
-  "5d2a9cf5b12f308eb7de2c219c15e81aae86f8f9": {
-   "scrapy/downloadermiddlewares/httpcompression.py": "conflict"
-  },
-  "9731d91f34b1dd850396f8f152b8c3f3f4e3953a": {
-   "scrapy/utils/iterators.py": "conflict"
-  },
-  "8a3ba34a758a06ac8d98517da9f7bfacea953bfa": {
-   "scrapy/core/downloader/handlers/http11.py": "conflict"
-  },
-  "7597193dbe4cebccac9a6523a3a334c97d4f2363": {
-   "tests/test_middleware.py": "conflict"
-  },
-  "1f9598ada4689f9fcc51c22dc2f633167e24b391": {
-   "scrapy/pipelines/images.py": "conflict",
-   "tests/test_pipeline_images.py": "conflict"
-  },
-  "d711eca4d9375149c9d17827e196bae2df86d209": {
-   "scrapy/utils/iterators.py": "conflict"
-  },
-  "d97cf973ddd0245ab4407f3275a6f8987552beaa": {
-   "setup.py": "conflict"
-  },
-  "5138f9a96540d89f8dc239fb08d3790ce3a150c6": {
-   "scrapy/exporters.py": "conflict"
-  }
- },
- "django/django": {
-  "2b3a9414570af623853ca0f819c7d77d0511f22c": {
-   "django/db/backends/base/schema.py": "clean"
-  },
-  "1ed9b9e2e2b62f6ef89558f98d786e9fcd649152": {
-   "django/db/migrations/graph.py": "clean"
-  },
-  "ed4812692e3a103444303b0a3dd1429bbdf9511c": {
-   "django/db/migrations/autodetector.py": "clean",
-   "tests/migrations/test_autodetector.py": "clean"
-  },
-  "5826dc52827254f44833acf678f429af94b4d636": {
-   "tests/migrations/test_loader.py": "clean"
-  },
-  "8a95b4fca793eeb8adceffe697b55214509019eb": {
-   "tests/migrations/test_operations.py": "clean"
-  },
-  "4e32e47348473757280ca7a8d78edf6011fe65a3": {
-   "django/db/backends/schema.py": "clean"
-  },
-  "cdf6eba1816669bd77a28da903d931b5a4b15992": {
-   "django/db/backends/schema.py": "clean",
-   "tests/migrations/test_operations.py": "clean"
-  },
-  "3c547a423f5394d816b5a942570abd904f07bfba": {
-   "django/db/migrations/autodetector.py": "clean",
-   "tests/migrations/test_autodetector.py": "clean"
-  },
-  "1830f50493cae042dac11957af986b0fd84f889f": {
-   "django/test/testcases.py": "clean"
-  },
-  "cb2c3ce15443a0666646e8b60984830c38d3ecde": {
-   "django/test/utils.py": "clean",
-   "django/utils/translation/trans_real.py": "clean",
-   "django/views/static.py": "clean",
-   "tests/i18n/tests.py": "clean"
-  },
-  "7288e1b02b2504b1694fe14df2d81e6a354c5610": {
-   "tests/model_forms/tests.py": "clean"
-  },
-  "4f151da1e5e9bf527548a5737d9cd314e3abc68e": {
-   "tests/admin_widgets/tests.py": "clean",
-   "tests/model_forms/tests.py": "conflict"
-  },
-  "881851f3bbfce226746482109d32e8e2f0f8f45e": {
-   "tests/admin_widgets/tests.py": "clean"
-  },
-  "6f070273856720b1192af534f37622a9c42525b9": {
-   "django/forms/widgets.py": "clean",
-   "tests/admin_filters/models.py": "clean",
-   "tests/admin_inlines/admin.py": "clean",
-   "tests/admin_ordering/tests.py": "clean",
-   "tests/admin_views/admin.py": "clean",
-   "tests/admin_views/models.py": "clean",
-   "tests/admin_widgets/tests.py": "clean",
-   "tests/cache/tests.py": "clean"
-  },
-  "ee48f4af99a8b5666339f927c459253f9f98e91f": {
-   "django/forms/fields.py": "clean",
-   "django/forms/widgets.py": "clean",
-   "django/template/base.py": "clean",
-   "django/utils/autoreload.py": "clean"
-  },
-  "ce823d37109208644ec8a9acf2dfa915c73c42eb": {
-   "tests/model_forms/tests.py": "clean"
-  },
-  "5569b0b92f0504aadf0376f9cf0cb09106cd3e92": {
-   "django/conf/global_settings.py": "clean",
-   "django/core/management/commands/loaddata.py": "clean",
-   "django/db/backends/__init__.py": "clean",
-   "django/db/backends/oracle/base.py": "conflict",
-   "django/db/backends/postgresql_psycopg2/base.py": "conflict",
-   "django/db/models/base.py": "clean",
-   "django/db/models/fields/related.py": "clean",
-   "django/db/models/signals.py": "conflict"
-  },
-  "b6a957f0ba8a2ed1b24d7ee042a9c4beaf51ab03": {
-   "django/conf/global_settings.py": "clean",
-   "django/db/backends/postgresql_psycopg2/introspection.py": "clean",
-   "django/db/models/base.py": "clean"
-  },
-  "588b523233e6cd3e7f9695b76ba639fe26fe5192": {
-   "django/db/models/options.py": "conflict"
-  },
-  "de64c4d6e97c980fb4c0ace045fc4070b3f763d9": {
-   "django/core/management/commands/flush.py": "conflict",
-   "django/core/management/commands/syncdb.py": "conflict"
-  },
-  "03ec3219a04093da6c2e82436cee5c451df4f8aa": {
-   "django/db/backends/mysql/introspection.py": "conflict",
-   "django/db/backends/oracle/creation.py": "conflict"
-  },
-  "7a47ba6f6aeca36b8b092dbafd36abb342d34d4b": {
-   "django/db/backends/__init__.py": "conflict",
-   "django/db/models/fields/related.py": "conflict"
-  },
-  "9daf81b94e7945d7adfdf62206cf9cb436166f0d": {
-   "django/db/models/loading.py": "conflict"
-  },
-  "3c296382b8dea5de7f4e1e11b66bd7cecaf2ee51": {
-   "django/db/models/fields/related.py": "conflict"
-  },
-  "7f3678dc4cd7146c49bac3fb8f5211f647636aa3": {
-   "django/db/backends/__init__.py": "conflict",
-   "django/db/backends/mysql/base.py": "conflict",
-   "django/db/backends/oracle/base.py": "conflict",
-   "django/db/backends/oracle/creation.py": "conflict",
-   "django/db/backends/postgresql_psycopg2/base.py": "conflict"
-  },
-  "6a632e04578776e877adc5e2dc53f008c890a0d4": {
-   "django/db/backends/__init__.py": "conflict",
-   "django/db/models/fields/related.py": "conflict"
-  },
-  "9313dea7006ab77d54735fdd5825a812684e7144": {
-   "django/db/backends/mysql/base.py": "conflict",
-   "django/db/backends/postgresql_psycopg2/base.py": "conflict"
-  }
- },
- "pypa/pip": {
-  "032ba5542200d3980e59526a4288e39b9ab1ef87": {
-   "tests/functional/test_install.py": "clean"
-  },
-  "4b71f36fb4dfbc87ce65ac4710eeccf81d379f55": {
-   "tests/functional/test_freeze.py": "clean"
-  },
-  "720a89ae10718fa382b78477c8297e6a6f3a72bc": {
-   "src/pip/_internal/cache.py": "clean"
-  },
-  "1e5775735c7972d7c116889ae38ab42551f237dc": {
-   "src/pip/_internal/commands/install.py": "conflict",
-   "src/pip/_internal/req/req_install.py": "clean",
-   "tests/functional/test_install.py": "clean",
-   "tests/unit/test_cmdoptions.py": "conflict",
-   "tests/unit/test_command_install.py": "conflict",
-   "tests/unit/test_wheel.py": "clean"
-  },
-  "54258341cd49e00ec8827f55af9f113ee878a7e0": {
-   "src/pip/_internal/configuration.py": "clean",
-   "tests/functional/test_configuration.py": "clean"
-  },
-  "1dec071fccaf256173e4485c11ef0373ff36a3dd": {
-   "src/pip/_internal/operations/prepare.py": "clean",
-   "tests/unit/test_req.py": "clean"
-  },
-  "6e5c3ecd15b0cc6cbd9f469398b3797f38111008": {
-   "src/pip/_internal/commands/install.py": "clean"
-  },
-  "c116a5dac5935bb51f32b46842e93b8f13e72604": {
-   "src/pip/_internal/index/package_finder.py": "clean",
-   "src/pip/_internal/req/req_install.py": "clean",
-   "src/pip/_internal/resolution/resolvelib/factory.py": "clean",
-   "tests/functional/test_install_extras.py": "clean",
-   "tests/unit/test_req.py": "clean"
-  },
-  "956b2522bd936ab7a5eeeeef9d3f80a0494f77b3": {
-   "src/pip/_internal/cli/cmdoptions.py": "clean",
-   "src/pip/_internal/cli/req_command.py": "conflict",
-   "src/pip/_internal/utils/pylock.py": "conflict",
-   "tests/functional/test_install.py": "clean",
-   "tests/functional/test_install_pylock_reqs.py": "clean"
-  },
-  "ec43c48b2f2de7bfaac32bee85ee33a9e496db07": {
-   "src/pip/_internal/cli/cmdoptions.py": "clean",
-   "src/pip/_internal/cli/req_command.py": "clean"
-  },
-  "0faa7ccfda8f8b074afcffd77143360167bc492d": {
-   "src/pip/_internal/req/constructors.py": "clean",
-   "src/pip/_internal/req/req_install.py": "clean",
-   "src/pip/_internal/resolution/resolvelib/candidates.py": "clean",
-   "tests/functional/test_install.py": "clean"
-  },
-  "93ef22cf768895cc4a9415074526104df8793059": {
-   "src/pip/_internal/cli/req_command.py": "conflict",
-   "src/pip/_internal/utils/pylock.py": "conflict",
-   "tests/functional/test_install_pylock_reqs.py": "clean"
-  },
-  "92c0cce89e91904651cf4a9706087d0e2776eb96": {
-   "src/pip/_internal/cli/cmdoptions.py": "clean",
-   "src/pip/_internal/cli/req_command.py": "clean"
-  },
-  "f03bf4d28495edcf0263309a399183f959838696": {
-   "src/pip/_internal/configuration.py": "clean",
-   "tests/functional/test_configuration.py": "clean"
-  },
-  "b4139c4e5fdbd480074c7766ee2c28a6470099c4": {
-   "tests/functional/test_freeze.py": "clean",
-   "tests/unit/metadata/test_metadata_pkg_resources.py": "conflict"
-  },
-  "64a18397f95ad073c234dbd519f5476b2b9461f5": {
-   "noxfile.py": "clean"
-  },
-  "f92435fb56991ea28ac5ddd738392cacb766ea77": {
-   "noxfile.py": "clean"
-  },
-  "222a8d4841e27e6e29b05b061405325f3c6140a3": {
-   "src/pip/_internal/cli/parser.py": "clean",
-   "src/pip/_internal/commands/__init__.py": "conflict",
-   "src/pip/_internal/configuration.py": "conflict"
-  },
-  "23d0417b1699e8136948712c73cd4c895ca2a673": {
-   "tests/functional/test_configuration.py": "clean"
-  },
-  "41ce840487b477bcddf5be3025d947760940eec5": {
-   "src/pip/_internal/commands/configuration.py": "clean"
-  },
-  "d0a3b72642f406cce5b32800daafcd898ed24650": {
-   "tests/unit/metadata/test_metadata_pkg_resources.py": "conflict"
-  },
-  "4dfc000bfe82ef37e4c1fa85d1375e11608b4414": {
-   "src/pip/_internal/cli/parser.py": "clean",
-   "tests/functional/test_configuration.py": "clean"
-  },
-  "96f3c97989c0cf102d8ce0644b7dcbb9eb0ba0df": {
-   "src/pip/_internal/configuration.py": "clean"
-  },
-  "3fbb009d7277f16e59b7adf73b52dbffbf49d386": {
-   "src/pip/_internal/metadata/base.py": "clean"
-  },
-  "2b57bdf368aa6b86f695980897793e9ec666a2ab": {
-   "src/pip/_internal/resolution/resolvelib/factory.py": "conflict"
-  },
-  "3377910fe1ea7c64073e0791a5270931e06bb832": {
-   "src/pip/_internal/commands/install.py": "conflict"
-  },
-  "0b9c2d304e1a64858df076ac59ce2f60ffb99a15": {
-   "src/pip/_internal/models/link.py": "conflict"
-  },
-  "1e93397aa66603d0dcabba261f45f7b384f66c38": {
-   "src/pip/_internal/exceptions.py": "conflict"
-  },
-  "7ba242d4642b8583b735473ccdacbeb046e4d8dd": {
-   "src/pip/_internal/index/package_finder.py": "conflict"
-  },
-  "d3e377cd85c4da60b51404fc328b1cc197ff9f13": {
-   "tests/functional/test_install_reqs.py": "conflict"
-  },
-  "7bc0e927614a8525db07a68b153bd57507a9295e": {
-   "tests/unit/resolution_resolvelib/test_provider.py": "conflict"
-  },
-  "107c1c2ba493b315b445a620de3cc36f28af2fe6": {
-   "tests/unit/resolution_resolvelib/test_provider.py": "conflict"
-  },
-  "99b4a419054e207fad06a768e73cc27b2a404ab8": {
-   "tests/unit/resolution_resolvelib/test_provider.py": "conflict"
-  },
-  "ac5c8dff29f83a3e14f4901af0580699e96bc9ee": {
-   "tests/functional/test_bad_url.py": "conflict"
-  },
-  "082a6c6185bb4151495ac7b01eca8e50fca1a758": {
-   "tests/functional/test_completion.py": "conflict"
-  },
-  "1e56064444815bcb9fd3446d4fe62d874f1d97ac": {
-   "noxfile.py": "conflict"
-  },
-  "2fad07e6e231bd886f9438698f0bc4faa6c66455": {
-   "tests/conftest.py": "conflict"
-  },
-  "89b68c6bf9de1347483a7b375e3b5bdfa68f261b": {
-   "src/pip/_internal/resolution/resolvelib/candidates.py": "conflict",
-   "src/pip/_internal/resolution/resolvelib/factory.py": "conflict",
-   "src/pip/_internal/resolution/resolvelib/requirements.py": "conflict"
-  },
-  "99bea32523a4ba198692d9b4c9f72ed3d7cdf7a3": {
-   "tests/functional/test_install_extras.py": "conflict"
-  },
-  "3f3ae6f24d5933c80cadad9f8d1aa5377199d1bd": {
-   "tests/functional/test_install_report.py": "conflict"
-  },
-  "05fe41747425162634531930cb6551f0b700975f": {
-   "src/pip/_internal/configuration.py": "conflict"
-  },
-  "110a26f0edf0a016d7207abc94a18c1c8762053e": {
-   "tests/functional/test_config_settings.py": "conflict"
-  },
-  "01b13881659ead1b697de4fa33f6470dc379c9da": {
-   "src/pip/_internal/req/req_uninstall.py": "conflict"
-  },
-  "69cfd23c1730f58c9e0654c6440f61af61265a12": {
-   "tests/functional/test_install_reqs.py": "conflict",
-   "tests/unit/test_req_file.py": "conflict"
-  },
-  "6affad8032beaafe86a068233f83435e571220bb": {
-   "src/pip/_internal/network/auth.py": "conflict"
-  },
-  "0d6fadac6c7f4385734dbc434e1485d36e35083c": {
-   "src/pip/__pip-runner__.py": "conflict"
-  },
-  "2e5e9e54bc3c80c93adc8525bf9ae9cbb168a655": {
-   "tests/unit/test_index.py": "conflict"
-  },
-  "b974673a18a5a9670764793bfb12341675b7562d": {
-   "src/pip/_internal/locations/__init__.py": "conflict"
-  },
-  "75981eccd2a0c98fc43b260a5e08e6a110669767": {
-   "src/pip/_internal/exceptions.py": "conflict"
-  },
-  "5db63be6f6704b912e0e9829705385fb243adc74": {
-   "src/pip/_internal/operations/install/legacy.py": "conflict"
-  },
-  "4c45c6447120e0f94be1f2bbe2e79a4264a86756": {
-   "src/pip/_internal/locations/__init__.py": "conflict"
-  },
-  "257106721599f9124b39857d9612985ebbef5274": {
-   "docs/pip_sphinxext.py": "conflict"
-  },
-  "2720e4a22879da86a23c1c71ed9ee3fa353fc82e": {
-   "src/pip/_internal/cli/cmdoptions.py": "conflict"
-  },
-  "74ee827def01888b621cbfbc876fb0308aeed34f": {
-   "tests/unit/test_self_check_outdated.py": "conflict"
-  },
-  "b3d348d6e7db3ef4f12de172dae80966d53ee663": {
-   "src/pip/_internal/vcs/bazaar.py": "conflict",
-   "src/pip/_internal/vcs/mercurial.py": "conflict",
-   "src/pip/_internal/vcs/versioncontrol.py": "conflict"
-  },
-  "d869e0cbfda75bc63b0e77d6549f7d7c77478d0f": {
-   "src/pip/_internal/resolution/resolvelib/factory.py": "conflict"
-  },
-  "709ad6714a96e5d721f3bc73209e59f0e3c5099e": {
-   "src/pip/_internal/commands/install.py": "conflict"
-  },
-  "8664218164e3f1f40e0d37def749ce9f2368f08d": {
-   "src/pip/_internal/resolution/resolvelib/resolver.py": "conflict",
-   "tests/functional/test_new_resolver.py": "conflict"
-  },
-  "1599cc2a365c49e486d8d4c90053da05e6d1182b": {
-   "tests/functional/test_new_resolver.py": "conflict"
-  },
-  "ea391b2aabf706800b8c6bb2385431118161ecec": {
-   "src/pip/_internal/resolution/resolvelib/resolver.py": "conflict"
-  },
-  "3acf8b7e4b4c9ab80092b31f332e298d242b9648": {
-   "src/pip/_internal/commands/list.py": "conflict"
-  },
-  "fea9766fa2b247d5aef29caed23b1f623e6fcdf9": {
-   "tests/functional/test_new_resolver.py": "conflict"
-  },
-  "1aa27c459574b8114b2bb508070aa8a927fc1d1c": {
-   "src/pip/_internal/operations/install/legacy.py": "conflict"
-  },
-  "1405a403fec53e8c9ee3fdf24822a69d22df6e75": {
-   "tests/unit/test_req.py": "conflict"
-  },
-  "bcbaee7aa5e7e44c812b486d01be487c0527d94f": {
-   "src/pip/_internal/utils/misc.py": "conflict",
-   "src/pip/_internal/vcs/git.py": "conflict",
-   "src/pip/_internal/vcs/mercurial.py": "conflict"
-  },
-  "ff041cc5b01e5675bc3ef2231e2613511e3938c0": {
-   "src/pip/_internal/wheel.py": "conflict"
-  },
-  "0839db5537ec4c0e9cf3e6c22df433448a2a7b04": {
-   "src/pip/__init__.py": "conflict",
-   "tests/unit/test_download.py": "conflict"
-  },
-  "4e339f537d82fe57f793a84669ddb26a717db267": {
-   "tests/unit/test_req_uninstall.py": "conflict"
-  },
-  "fcbefc01e11fb433b4e198bcbae7e1d4cc63c109": {
-   "src/pip/_internal/vcs/subversion.py": "conflict"
-  },
-  "2d3cd4de868ee6c6ba2c0bc62050e58a3de3ba29": {
-   "src/pip/_internal/req/__init__.py": "conflict",
-   "src/pip/_internal/req/constructors.py": "conflict",
-   "src/pip/_internal/req/req_file.py": "conflict",
-   "src/pip/_internal/req/req_install.py": "conflict",
-   "src/pip/_internal/req/req_set.py": "conflict",
-   "src/pip/_internal/req/req_tracker.py": "conflict",
-   "src/pip/_internal/req/req_uninstall.py": "conflict"
-  },
-  "e64742d745150f00dfd5fb107b4ffb2cc1db3dac": {
-   "src/pip/_internal/models/format_control.py": "conflict"
-  },
-  "b13cee6388adea5ddaf1ddb982beeec37d07ffda": {
-   "src/pip/_internal/commands/freeze.py": "conflict",
-   "src/pip/_internal/commands/search.py": "conflict"
-  },
-  "8df8e53901f65d28c764dce716aef435075660bc": {
-   "src/pip/_internal/models/index.py": "conflict",
-   "src/pip/_internal/req/req_install.py": "conflict",
-   "src/pip/_internal/vcs/subversion.py": "conflict"
-  },
-  "c2a4ea47318f04b79cf23465a58338a32e69c58e": {
-   "src/pip/_internal/req/req_set.py": "conflict",
-   "src/pip/_internal/resolve.py": "conflict"
-  },
-  "80cf173c9319d31c067ef3e30db04cd89807292d": {
-   "tests/functional/test_uninstall.py": "conflict",
-   "tests/unit/test_wheel.py": "conflict"
-  },
-  "255a5181570285475e37b026b59f4ce9c60b2b29": {
-   "src/pip/_internal/operations/prepare.py": "conflict",
-   "src/pip/_internal/resolve.py": "conflict"
-  },
-  "6caca659427db5917b48647c7dd910cad863a5f1": {
-   "src/pip/_internal/req/req_set.py": "conflict"
-  },
-  "55458fc1798f2a46c291757cb2eeec9bf1a97e71": {
-   "src/pip/_internal/build_env.py": "conflict",
-   "src/pip/_internal/operations/prepare.py": "conflict"
-  },
-  "cdb8d71fed69f8485763c0350782a5c8429b3572": {
-   "src/pip/_internal/operations/prepare.py": "conflict",
-   "src/pip/_internal/resolve.py": "conflict"
-  },
-  "33cc74427fede674f79e6da4911bf30e1828b932": {
-   "src/pip/_internal/baseparser.py": "conflict"
-  },
-  "5ae396d18867fb9f686cf288d0968968b977f9e4": {
-   "src/pip/_internal/req/req_set.py": "conflict",
-   "src/pip/_internal/resolve.py": "conflict"
-  },
-  "01d97e71f0d0a471433c2b8e96caf9cf1f7b9e65": {
-   "src/pip/_internal/wheel.py": "conflict"
-  },
-  "e36bb6d5c3e5079633062f84b5660d6f8cb5b993": {
-   "src/pip/_internal/resolve.py": "conflict"
-  },
-  "d4e2d7ec2a09c6701ed093db35ec1f4aec1bba0b": {
-   "src/pip/_internal/operations/prepare.py": "conflict"
-  },
-  "ebf06ceb9d680f3e1158482022d72b9c4b7e3dc4": {
-   "tests/functional/test_install.py": "conflict"
-  },
-  "11451c54ec09317704942f4fc5f043f0ab4fe6fe": {
-   "tasks/vendoring/__init__.py": "conflict"
-  },
-  "b0ed0f7e9b3d17c6d2fac253562a98d3eb8f2baf": {
-   "tests/unit/test_options.py": "conflict"
-  },
-  "d3bcbbdb05fc917b667714f52e045c3590726b4a": {
-   "pip/commands/install.py": "conflict"
-  },
-  "f4dd076b6049b6538a91da1731e90d12a3704d99": {
-   "pip/commands/install.py": "conflict"
+  "c238febce1b1e4ab138cfd67f5c470f65697d84c": {
+   "setupbase.py": "conflict"
   }
  }
 }

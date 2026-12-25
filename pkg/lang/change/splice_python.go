@@ -530,8 +530,9 @@ func mostLines(old, text string) bool {
 }
 
 // joinImports merges a gap that both sides changed only by adding whole import
-// lines to one import block. Lines added at one place are sorted, "import x"
-// before "from x", then by module.
+// lines to one import block. Lines both added at one place are interleaved,
+// "import x" before "from x", then by module and name. Each side keeps its own order, and
+// two sides that order the same lines differently are refused.
 func joinImports(base, ours, theirs string) (string, bool) {
 	old := slices.Collect(strings.Lines(base))
 	isImport := func(line string) bool {
@@ -550,9 +551,10 @@ func joinImports(base, ours, theirs string) (string, bool) {
 			block[i] = count
 		}
 	}
-	added := map[int][]string{}
+	var added [2]map[int][]string
 	blocks := map[int]bool{}
-	for _, side := range []string{ours, theirs} {
+	for i, side := range []string{ours, theirs} {
+		added[i] = map[int][]string{}
 		at := 0
 		for line := range strings.Lines(side) {
 			if at < len(old) && line == old[at] {
@@ -573,8 +575,8 @@ func joinImports(base, ours, theirs string) (string, bool) {
 				return "", false
 			}
 			blocks[in] = true
-			if !slices.Contains(added[at], line) {
-				added[at] = append(added[at], line)
+			if !slices.Contains(added[i][at], line) {
+				added[i][at] = append(added[i][at], line)
 			}
 		}
 		if at != len(old) {
@@ -587,14 +589,31 @@ func joinImports(base, ours, theirs string) (string, bool) {
 	key := func(line string) string {
 		words := strings.Fields(line)
 		if words[0] == "from" {
-			return "1" + words[1]
+			return "1" + strings.Join(words[1:], " ")
 		}
-		return "0" + words[1]
+		return "0" + strings.Join(words[1:], " ")
 	}
 	var out strings.Builder
 	for at := 0; at <= len(old); at++ {
-		slices.SortStableFunc(added[at], func(a, b string) int { return cmp.Compare(key(a), key(b)) })
-		out.WriteString(strings.Join(added[at], ""))
+		o, t := added[0][at], added[1][at]
+		for len(o) > 0 && len(t) > 0 {
+			// A line the other side adds further down waits for the lines before it.
+			late, early := slices.Contains(t, o[0]), slices.Contains(o, t[0])
+			switch {
+			case o[0] == t[0]:
+				out.WriteString(o[0])
+				o, t = o[1:], t[1:]
+			case late && early:
+				return "", false
+			case early || !late && key(o[0]) <= key(t[0]):
+				out.WriteString(o[0])
+				o = o[1:]
+			default:
+				out.WriteString(t[0])
+				t = t[1:]
+			}
+		}
+		out.WriteString(strings.Join(o, "") + strings.Join(t, ""))
 		if at < len(old) {
 			out.WriteString(old[at])
 		}

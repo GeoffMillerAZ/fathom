@@ -17,7 +17,7 @@ import (
 )
 
 // splicePyDigest pins the cases.json that lp2-64c/record.py writes.
-const splicePyDigest = "3b77c28c2c4073e4eb7c363a6445976b9a5ee20d4471e9ff6c0f94a261f95a17"
+const splicePyDigest = "3bb563529d53fd3587d89a30a528c10006577cb3d10a3b73137abd480cd39e1d"
 
 // The bar of LP2-64c beyond that of LP2-64b.
 const splicePyResolved = 10
@@ -41,7 +41,7 @@ func TestSplicePythonOracleSeesOrder(t *testing.T) {
 		{"a = 1\nb = 2\n\n\ndef f():\n    pass\n", "def f():\n    pass\n\n\na = 1\nb = 2\n", false},
 		{"    x = 1\n\n    def m(self):\n        pass\n", "    def m(self):\n        pass\n\n    x = 1\n", false},
 	}
-	var pairs [][2]string
+	var pairs [][]string
 	dir := t.TempDir()
 	want := filepath.Join(dir, "want.py")
 	if err := os.WriteFile(want, []byte(src), 0o644); err != nil {
@@ -52,7 +52,7 @@ func TestSplicePythonOracleSeesOrder(t *testing.T) {
 		if err := os.WriteFile(have, []byte(strings.Replace(src, c.old, c.new, 1)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		pairs = append(pairs, [2]string{have, want})
+		pairs = append(pairs, []string{have, want})
 	}
 	for i, verdict := range pythonVerdicts(t, python, pairs) {
 		if (verdict == "") != cases[i].same {
@@ -65,8 +65,53 @@ func splicePython() string {
 	return cmp.Or(os.Getenv("FATHOM_LP2_64C_PYTHON"), "python3.13")
 }
 
-// pythonVerdicts runs the oracle on pairs of merged and committed files.
-func pythonVerdicts(t *testing.T, python string, pairs [][2]string) []string {
+// The check sees a lost, a doubled and a foreign unit, and takes each change
+// of one side.
+func TestSplicePythonOracleSeesLoss(t *testing.T) {
+	python := splicePython()
+	if _, err := exec.LookPath(python); err != nil {
+		t.Skipf("no %s", python)
+	}
+	const (
+		base   = "import a\n\nX = 1\n\n\n# Part.\ndef f():\n    return 1\n\n\nclass C:\n    y = 2\n\n    def m(self):\n        pass\n"
+		merged = "import a\nimport b\n\nX = 3\n\n\n# Part.\ndef f():\n    return 4\n\n\nclass C:\n    y = 2\n\n    def m(self):\n        pass\n"
+	)
+	ours := strings.Replace(base, "X = 1", "X = 3", 1)
+	theirs := strings.Replace(strings.Replace(base, "import a\n", "import a\nimport b\n", 1), "return 1", "return 4", 1)
+	cases := []struct{ name, old, new, want string }{
+		{"each change", "", "", ""},
+		{"a lost def change", "return 4", "return 1", "a change lost: def f"},
+		{"a lost name change", "X = 3", "X = 1", "a change lost: name X"},
+		{"a lost import", "import b\n", "", "lost: import b"},
+		{"a removed method", "\n    def m(self):\n        pass\n", "", "lost: def C.m"},
+		{"a doubled def", "return 4\n", "return 4\n\n\ndef f():\n    return 4\n", "doubled: def f"},
+		{"a doubled comment", "# Part.\n", "# Part.\n\n# Part.\n", "doubled: a comment"},
+		{"a doubled statement", "    y = 2\n", "    y = 2\n    print()\n", "held by neither side: a statement in C."},
+		{"a foreign def", "return 4\n", "return 4\n\n\ndef h():\n    pass\n", "held by neither side: def h"},
+	}
+	dir := t.TempDir()
+	write := func(name, src string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	b, o, th := write("base.py", base), write("ours.py", ours), write("theirs.py", theirs)
+	var list [][]string
+	for i, c := range cases {
+		list = append(list, []string{b, o, th, write(strconv.Itoa(i)+".py", strings.Replace(merged, c.old, c.new, 1))})
+	}
+	for i, got := range pythonVerdicts(t, python, list) {
+		if got != cases[i].want {
+			t.Errorf("%s: %q, want %q", cases[i].name, got, cases[i].want)
+		}
+	}
+}
+
+// pythonVerdicts runs the oracle on pairs of merged and committed files, or on
+// base, ours, theirs and merged for what is lost, doubled or foreign.
+func pythonVerdicts(t *testing.T, python string, pairs [][]string) []string {
 	t.Helper()
 	list, err := json.Marshal(pairs)
 	if err != nil {
@@ -112,11 +157,12 @@ func TestSpliceEqualsRecordedPythonMerges(t *testing.T) {
 	if keep := os.Getenv("FATHOM_LP2_64C_MISSES"); keep != "" {
 		out = keep
 	}
+	listed := spliceDifferences(t, "lp2-64c")
 	projects := map[string]bool{}
 	reasons := map[string]map[string]int{"clean": {}, "conflict": {}}
-	files, merged := map[string]int{}, map[string]int{}
-	var pairs [][2]string
-	var names []string
+	files, merged, differing := map[string]int{}, map[string]int{}, map[string]int{}
+	var pairs, sides [][]string
+	var names, keys []string
 	for _, c := range spliceCorpus(t, dir, splicePyDigest) {
 		where := c.Project + " " + c.Merge[:12] + " " + c.Path
 		projects[c.Project] = true
@@ -137,15 +183,36 @@ func TestSpliceEqualsRecordedPythonMerges(t *testing.T) {
 		if err := os.WriteFile(file, got.Merged, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		pairs = append(pairs, [2]string{file, filepath.Join(dir, "blobs", c.Blobs[3])})
+		blob := func(i int) string { return filepath.Join(dir, "blobs", c.Blobs[i]) }
+		pairs = append(pairs, []string{file, blob(3)})
+		sides = append(sides, []string{blob(0), blob(1), blob(2), file})
 		names = append(names, where+", git "+c.Git)
+		keys = append(keys, c.Project+" "+c.Merge+" "+c.Path)
 	}
-	verdicts := pythonVerdicts(t, splicePython(), pairs)
-	for i, v := range verdicts {
+	for i, v := range pythonVerdicts(t, splicePython(), sides) {
 		if v != "" {
-			t.Errorf("%s: %s: %s", names[i], v, filepath.Base(pairs[i][0]))
+			t.Errorf("%s: %s", names[i], v)
 		}
 	}
+	for i, v := range pythonVerdicts(t, splicePython(), pairs) {
+		entry, isListed := listed[keys[i]]
+		delete(listed, keys[i])
+		switch {
+		case strings.HasPrefix(v, "the "):
+			t.Errorf("%s: %s", names[i], v)
+		case v != "" && !isListed:
+			t.Errorf("%s: %s, and is not listed: %s", names[i], v, filepath.Base(pairs[i][0]))
+		case v == "" && isListed:
+			t.Errorf("%s: listed as differing and does not differ", names[i])
+		case v != "":
+			differing[entry.Cause]++
+		}
+	}
+	// An entry left over names no merged file of the corpus.
+	for key := range listed {
+		t.Errorf("%s: listed and not merged", key)
+	}
+	t.Logf("differing by cause: %v", differing)
 	t.Logf("%d projects, files %v, merged %v", len(projects), files, merged)
 	for _, kind := range slices.Sorted(maps.Keys(reasons)) {
 		t.Logf("%s refused: %v", kind, reasons[kind])

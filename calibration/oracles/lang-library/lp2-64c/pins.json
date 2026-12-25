@@ -1,26 +1,30 @@
 [
  {
-  "project": "pallets/flask",
-  "head": "49943b5a94413a530761350f04e896f76e8d620e"
+  "project": "mesonbuild/meson",
+  "head": "bc776db55b8ed81bf1caf7f2a4acf8a6fedf1c11"
  },
  {
-  "project": "celery/celery",
-  "head": "e24fb61da5c4f12feb76c4480422cbde993db64d"
+  "project": "getmoto/moto",
+  "head": "62a4706b514fcd1c3428acb5bafd5e75dabe3af2"
  },
  {
-  "project": "scrapy/scrapy",
-  "head": "5a327c210739f002b1ab422f1d1a4b332df826a3"
+  "project": "astropy/astropy",
+  "head": "859c5de8489f6e115d2672aff21be24dacd377b3"
  },
  {
-  "project": "django/django",
-  "head": "bb4be85f88aa6535bcebf2cf2f7ea5661d8b45b5"
+  "project": "spyder-ide/spyder",
+  "head": "3b4af79887071c33d317f0b22fe58b56e3d37985"
  },
  {
-  "project": "psf/black",
-  "head": "5e66582788b1b7f418060f8b1ed60b8c10019237"
+  "project": "pypa/virtualenv",
+  "head": "63129fe2c1a9afa0d84cca0aa991a803ff9d19ce"
  },
  {
-  "project": "pypa/pip",
-  "head": "4a58567566995695d5b3ca5c7699316cc92a30c0"
+  "project": "pallets/jinja",
+  "head": "b09c8735acaa4c2672efd24a254c417c161c0ded"
+ },
+ {
+  "project": "jupyter-server/jupyter_server",
+  "head": "db93ba3c9272b81655b5a70b42e29035a68d5fc6"
  }
 ]

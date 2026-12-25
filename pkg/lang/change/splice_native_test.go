@@ -390,9 +390,9 @@ type spliceDifference struct {
 
 // spliceDifferences reads the list beside cases.json of the merged files that
 // differ from the committed ones, keyed by project, merge and path.
-func spliceDifferences(t *testing.T) map[string]spliceDifference {
+func spliceDifferences(t *testing.T, row string) map[string]spliceDifference {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "calibration", "oracles", "lang-library", "lp2-64b", "differences.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "calibration", "oracles", "lang-library", row, "differences.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -453,7 +453,7 @@ func TestSpliceEqualsRecordedGoMerges(t *testing.T) {
 	if got, faults, differs := spliceMiss(t, reader, fixture); got.Status != change.SpliceMerged || len(faults) != 0 || differs {
 		t.Errorf("fixture: %s %s %q, differs %v", got.Status, got.Reason, faults, differs)
 	}
-	listed := spliceDifferences(t)
+	listed := spliceDifferences(t, "lp2-64b")
 	dir := os.Getenv("FATHOM_LP2_64B_ORACLE")
 	if dir == "" {
 		t.Log("set FATHOM_LP2_64B_ORACLE to the folder record.py writes to replay the recorded merges")
