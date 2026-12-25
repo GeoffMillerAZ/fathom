@@ -586,7 +586,7 @@ func mdLinksAndAnchors(relPath string, src []byte) (links []MarkdownLocalLink, h
 		case *goldast.Image:
 			images++
 		case *goldast.Link:
-			add(string(v.Destination), v.Pos(), ends[v])
+			add(markdownDestination(v.Destination), v.Pos(), ends[v])
 		case *goldast.Heading:
 			headings = append(headings, slugs.unique(mdSlug(mdRenderedText(v, src))))
 		case *goldast.HTMLBlock:
@@ -649,6 +649,13 @@ func (s mdSlugger) unique(slug string) string {
 	}
 	s[out] = 0
 	return out
+}
+
+// markdownDestination decodes the backslash escapes and character references
+// of a Markdown link destination, as CommonMark applies them there. An HTML
+// href is not decoded here: its backslashes are literal.
+func markdownDestination(dest []byte) string {
+	return string(util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations(dest))))
 }
 
 // markdownLocalTarget reads one destination. ok is false for a destination

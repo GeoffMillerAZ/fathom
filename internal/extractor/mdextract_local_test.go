@@ -39,3 +39,30 @@ func TestMarkdownLocalLinks(t *testing.T) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
 	}
 }
+
+func TestMarkdownLocalDestinationEscapes(t *testing.T) {
+	src := "# T\n\n" +
+		"[a](#a\\_b) [b](c\\_d.md) [c][r] [d](<g\\_h.md>) [e](i&#95;j.md)\n\n" +
+		"<a href=\"k\\_l\">h</a>\n\n" +
+		"[r]: e\\_f.md\n"
+	links, _, _ := extractor.MarkdownLocalLinks("docs/x.md", []byte(src))
+	type row struct {
+		target, fragmentText string
+		fragment             bool
+	}
+	var got []row
+	for _, l := range links {
+		got = append(got, row{l.Target, l.FragmentText, l.Fragment})
+	}
+	want := []row{
+		{target: "docs/x.md", fragmentText: "a_b", fragment: true},
+		{target: "docs/c_d.md"},
+		{target: "docs/e_f.md"},
+		{target: "docs/g_h.md"},
+		{target: "docs/i_j.md"},
+		{target: "docs/k\\_l"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got  %+v\nwant %+v", got, want)
+	}
+}
