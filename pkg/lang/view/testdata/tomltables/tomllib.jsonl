@@ -1,0 +1,2 @@
+{"path":"crlf.toml","error":"","tables":[["dependencies.tokio",1,5],["profile",7,7]],"bad":[]}
+{"path":"shapes.toml","error":"","tables":[["a",4,9],["a.b",12,18],["x[0]",20,21],["x[1]",24,25],["x[1].sub",27,28],["x[1].items[0]",30,30],["x[1].items[1]",32,33],["[\"dotted.key\"][\"sp ace\"]",35,35],["target.cfg(unix).dependencies",36,37]],"bad":[]}

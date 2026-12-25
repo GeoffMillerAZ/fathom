@@ -147,10 +147,10 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		}
 		reads[f.Path] = r
 	}
-	var candidates []string
+	candidates := map[string]lang.Result{}
 	for _, f := range files {
-		if f.Result != nil && f.Result.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result.Result) {
-			candidates = append(candidates, f.Path)
+		if f.Result != nil && f.Result.Result != nil && keyCandidate(f.Path, *f.Result.Result) {
+			candidates[f.Path] = *f.Result.Result
 		}
 	}
 	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
@@ -159,8 +159,12 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	}
 	reasons := map[string]string{}
 	for p, k := range keyed {
-		if reasons[p] = k.reason; k.reason == "" {
-			reads[p] = read{ix: view.NewIndex(k.result), lines: k.lines}
+		if reasons[p] = k.reason; k.result != nil {
+			lines := k.lines
+			if lines == 0 {
+				lines = reads[p].lines
+			}
+			reads[p] = read{ix: view.NewIndex(*k.result), lines: lines}
 		}
 	}
 	answers := make([]windowAnswer, 0, len(queries))

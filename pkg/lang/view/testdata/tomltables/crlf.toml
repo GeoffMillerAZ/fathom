@@ -1,0 +1,7 @@
+[dependencies.tokio]
+version = "1"
+features = [
+  "rt",
+]
+
+[profile]

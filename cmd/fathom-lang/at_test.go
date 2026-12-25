@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -194,5 +195,33 @@ func TestAtUsageMarksProvisional(t *testing.T) {
 	i := strings.Index(u, "fathom-lang at")
 	if i >= 0 && !strings.Contains(strings.ToLower(u[i:]), "provisional") {
 		t.Error("usage does not mark at as provisional")
+	}
+}
+
+// LP2-177: at, window and outline name the table of a .toml line, and a refused file is unknown.
+func TestAtOutlineWindowTOMLTables(t *testing.T) {
+	root := t.TempDir()
+	for name, src := range map[string]string{
+		"Cargo.toml": "[package]\nname = \"m\"\nversion = \"0.1.0\"\n\n[dependencies]\n\n[dependencies.tokio]\nversion = \"1\"\n",
+		"bad.toml":   "[t]\n[t]\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, verb := range [][]string{{"at"}, {"window"}} {
+		args := append(verb, "-root", root, "Cargo.toml:8", "bad.toml:1")
+		out, errw, code := runCmd(t, args...)
+		if code != 0 || !strings.Contains(out, "dependencies.tokio") || !strings.Contains(out, `"reason": "toml-refused"`) {
+			t.Errorf("%s exit %d: %s%s", verb[0], code, out, errw)
+		}
+		inProc, _, _ := runCmd(t, append([]string{verb[0], "-in-process"}, args[1:]...)...)
+		if inProc != out {
+			t.Errorf("%s: supervised and in-process differ\n%s\n%s", verb[0], out, inProc)
+		}
+	}
+	out, errw, code := runCmd(t, "outline", "-root", root, "Cargo.toml")
+	if code != 0 || !strings.Contains(out, "7-8 section dependencies.tokio") {
+		t.Errorf("outline exit %d: %s%s", code, out, errw)
 	}
 }

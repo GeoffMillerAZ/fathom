@@ -355,6 +355,12 @@ const (
     conservation, beside those of a Go or Python file.
 
 const (
+	TOMLRefused = "toml-refused" // the parser or its size and nesting guard refused the file
+	TOMLUnread  = "toml-unread"  // the bytes could not be read again or parsed within the limits
+)
+    The reasons a .toml file has no tables. The set is closed.
+
+const (
 	DeltaAdded   = "added"
 	DeltaRemoved = "removed"
 	DeltaChanged = "changed"
@@ -539,6 +545,21 @@ func Slice(src []byte, s lang.Symbol) ([]byte, bool)
 func SuppressionDialect(name string) string
     SuppressionDialect is the dialect ReadSuppressions reads a file named name
     as, "" when it reads none. It is for a file the reader did not classify.
+
+func TOMLTableCandidate(p string, r lang.Result) bool
+    TOMLTableCandidate reports whether r, the read of the file at p, is one
+    TOMLTables answers: a .toml file that was read.
+
+func TOMLTables(ctx context.Context, r lang.Result, src []byte) (lang.Result, string)
+    TOMLTables returns r, a TOMLTableCandidate read of src, with one TOMLTable
+    symbol per table and array table. A table is left out when a symbol of r
+    starts on its header line and reaches its last line. A generic TOML symbol
+    with no line is dropped. On a refusal r keeps its symbols, is Incomplete and
+    holds the reason in Notes.
+
+func TOMLTablesRefused(r lang.Result, reason string) lang.Result
+    TOMLTablesRefused returns r as a read that cannot say which table holds a
+    line.
 
 func UnfitSyntax(r lang.Result) bool
     UnfitSyntax reports whether r is a read of an honoured dialect (TypeScript,

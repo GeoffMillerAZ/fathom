@@ -75,10 +75,10 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	var candidates []string
+	candidates := map[string]lang.Result{}
 	for _, f := range files {
-		if f.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result) {
-			candidates = append(candidates, f.Path)
+		if f.Result != nil && keyCandidate(f.Path, *f.Result) {
+			candidates[f.Path] = *f.Result
 		}
 	}
 	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
@@ -87,9 +87,9 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	}
 	entries := make([]outlineFile, 0, len(files))
 	for _, f := range files {
-		k, plain := keyed[f.Path]
-		if plain && k.reason == "" {
-			f.Result = &k.result
+		k := keyed[f.Path]
+		if k.result != nil {
+			f.Result = k.result
 		}
 		o := opts
 		if f.Result != nil {

@@ -1,0 +1,39 @@
+# keys before any header belong to no table
+top = 1
+
+[a]
+x = 1
+list = [
+  "[not.a.table]",
+  [2],
+]
+
+# a comment before the next header is no part of [a]
+[a.b]
+text = """
+[also.not]
+# nor a comment
+"""
+raw = '''
+[[nor.this]]'''
+
+[[x]]
+n = 1
+
+  # indented comment
+[[x]]
+inline = { k = 1, deep = { j = 2 } }
+
+[x.sub]
+p.q = 1 # trailing
+
+[[x.items]]
+
+[[x.items]]
+v = 1979-05-27
+
+["dotted.key".'sp ace']
+[ target . 'cfg(unix)' . dependencies ]
+last = true
+
+# tail

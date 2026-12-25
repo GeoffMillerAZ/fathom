@@ -136,10 +136,10 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 		}
 		reads[f.Path] = r
 	}
-	var candidates []string
+	candidates := map[string]lang.Result{}
 	for _, f := range files {
-		if f.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result) {
-			candidates = append(candidates, f.Path)
+		if f.Result != nil && keyCandidate(f.Path, *f.Result) {
+			candidates[f.Path] = *f.Result
 		}
 	}
 	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
@@ -148,8 +148,8 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	}
 	reasons := map[string]string{}
 	for p, k := range keyed {
-		if reasons[p] = k.reason; k.reason == "" {
-			reads[p] = read{ix: view.NewIndex(k.result)}
+		if reasons[p] = k.reason; k.result != nil {
+			reads[p] = read{ix: view.NewIndex(*k.result)}
 		}
 	}
 	answers := make([]atAnswer, 0, len(queries))

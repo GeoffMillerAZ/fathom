@@ -197,6 +197,7 @@ symbol holding the whole range, touched every symbol the range reaches, complete
 without an end line may reach into it. LINE and END are at least 1 and END is not below LINE, else exit 2.
 For a .yml or .yaml file that no dialect claims, at, window and outline answer key paths (provisional)
 such as server.tls.enabled or jobs[2].name, or give "reason" when they cannot.
+For a .toml file they also answer its tables (provisional) such as dependencies.tokio or bin[1].
 No source text is printed. Exit codes as extract.
 fathom-lang window (provisional: its JSON shape may change in a minor release) reads each distinct PATH once,
 in one bounded read (the deadline, the 2 MiB read limit), and plans the lines to show around each PATH:LINE (a
