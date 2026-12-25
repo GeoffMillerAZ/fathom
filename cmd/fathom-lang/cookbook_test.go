@@ -917,7 +917,7 @@ exit "$rc"
 			}
 		}},
 		"unused-exports": {0, "unused-exports", "json", func(t *testing.T, out, _ string) {
-			if !strings.Contains(out, `"spare"`) || !strings.Contains(out, `"typescript"`) {
+			if !strings.Contains(out, `"spare"`) || !strings.Contains(out, `"page"`) {
 				t.Errorf("unused-exports: %s", out)
 			}
 		}},

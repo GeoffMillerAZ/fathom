@@ -41,7 +41,8 @@ type UnusedExportsGap struct {
 
 // UnusedExportsResult lists candidates in path and position order. Status is "unknown" when a script
 // file was not read or parsed, or when no module was read and the tree holds TypeScript. Then there
-// are no candidates. Unknown names what was not read, the TypeScript files and the CommonJS modules.
+// are no candidates. Unknown names what was not read, the CommonJS modules and the star targets that
+// are not listed.
 type UnusedExportsResult struct {
 	Status     string             `json:"status"`
 	Candidates []UnusedExport     `json:"candidates"`
@@ -65,19 +66,31 @@ type esModule struct {
 	stars             []string
 	uses              []esUse
 	commonJS, dynamic bool
-	src               []byte
-	targets           map[string]string
+	// imports says the file names another module. global says it puts every export in a global name.
+	imports, global bool
+	src             []byte
+	targets         map[string]string
 }
 
 type esRead struct {
 	module   *esModule
 	manifest []byte
+	// declaration says the module is a declaration file, which is no exporter.
+	declaration bool
 }
 
 func scriptModuleExt(name string) bool {
 	switch path.Ext(name) {
-	case ".js", ".jsx", ".mjs", ".cjs":
+	case ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts":
 		return true
+	}
+	return false
+}
+
+func declarationFile(name string) bool {
+	switch ext := path.Ext(name); ext {
+	case ".ts", ".mts", ".cts":
+		return strings.HasSuffix(strings.TrimSuffix(name, ext), ".d")
 	}
 	return false
 }
@@ -85,25 +98,18 @@ func scriptModuleExt(name string) bool {
 // unreadImporter holds for a file that can import a module and is not read.
 func unreadImporter(name string) bool {
 	switch path.Ext(name) {
-	case ".html", ".htm", ".vue", ".svelte", ".astro", ".tsx":
+	case ".html", ".htm", ".vue", ".svelte", ".astro":
 		return true
-	case ".ts", ".mts", ".cts":
-		return !strings.HasSuffix(strings.TrimSuffix(name, path.Ext(name)), ".d")
 	}
 	return false
 }
 
-// gapNoJavaScript says the tree holds no JavaScript module, so no export was looked at.
-const gapNoJavaScript = "no-javascript-module"
+// gapNoModule says the tree holds no module, so no export was looked at.
+const gapNoModule = "no-javascript-module"
 
-// typescriptGaps names the TypeScript files, which are never read.
-func typescriptGaps(names []string) []UnusedExportsGap {
-	gaps := make([]UnusedExportsGap, len(names))
-	for i, name := range names {
-		gaps[i] = UnusedExportsGap{Path: name, Reason: "typescript"}
-	}
-	return gaps
-}
+// gapStarTarget names a file a star re-exports whole, where no export has a use and no import keeps
+// it a module. Removing them all breaks the star, so none is listed.
+const gapStarTarget = "star-target"
 
 // ModuleResolver gives, for each script file, the tree file each of its specifiers names.
 type ModuleResolver func(ctx context.Context, files []string) (map[string]map[string]string, error)
@@ -114,7 +120,6 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 	out := UnusedExportsResult{Status: "read", Candidates: []UnusedExport{}, Unknown: []UnusedExportsGap{}}
 	var mu sync.Mutex
 	unread := false
-	var typescript []string
 	scanned := scanTree(ctx, fsys, opts, func(name string) string {
 		if scriptModuleExt(name) || path.Base(name) == "package.json" {
 			return ""
@@ -123,11 +128,6 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			mu.Lock()
 			defer mu.Unlock()
 			unread = true
-			switch path.Ext(name) {
-			case ".ts", ".tsx", ".mts", ".cts":
-				// unreadImporter lets a .d.tsx through, which is not a declaration file.
-				typescript = append(typescript, name)
-			}
 		}
 		return "not-script"
 	}, func() (treeReader[esRead], func(), error) {
@@ -136,7 +136,7 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 				return &esRead{manifest: file.Src}, ""
 			}
 			module, reason := readESModule(ctx, file)
-			return &esRead{module: module}, reason
+			return &esRead{module: module, declaration: declarationFile(file.Path)}, reason
 		}, func() {}, nil
 	})
 	out.FilesRead = scanned.filesRead
@@ -151,11 +151,15 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			gap(skip.Path, skip.Reason)
 		}
 	}
-	out.Unknown = append(out.Unknown, typescriptGaps(typescript)...)
 	modules := map[string]*esModule{}
 	manifests := map[string][]byte{}
 	var inputs []string
+	tree := map[string]bool{}
+	for _, skip := range scanned.skipped {
+		tree[skip.Path] = true
+	}
 	for _, file := range scanned.files {
+		tree[file.path] = true
 		switch {
 		case file.reason == "not-script" || file.reason == "vcs-metadata" || file.reason == lang.SkipFolder:
 		case file.reason != "" || file.result == nil:
@@ -163,6 +167,8 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			gap(file.path, cmp.Or(file.reason, "unreadable"))
 		case file.result.module == nil:
 			manifests[path.Dir(file.path)] = file.result.manifest
+		case file.result.declaration:
+			unread = unread || file.result.module.imports
 		default:
 			modules[file.path] = file.result.module
 			inputs = append(inputs, file.path)
@@ -191,9 +197,9 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 		}
 	}
 	if len(modules) == 0 {
-		// An unread file or a TypeScript one is already a gap. Else nothing would say why the list is empty.
-		if out.Status != "unknown" && len(typescript) == 0 {
-			gap(".", gapNoJavaScript)
+		// An unread file is already a gap. Else nothing would say why the list is empty.
+		if out.Status != "unknown" {
+			gap(".", gapNoModule)
 		}
 		out.Status = "unknown"
 	}
@@ -216,6 +222,8 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 		}
 	}
 
+	// A module a star passes on must stay a module.
+	starred := map[string]bool{}
 	graph := esGraph{modules: modules, marks: map[esKey]map[string]bool{}, seen: map[esVisit]bool{}}
 	dynamic := false
 	for name, module := range modules {
@@ -239,14 +247,16 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			follow(export.from)
 		}
 		for _, star := range module.stars {
-			follow(star)
+			if target, ok := follow(star); ok {
+				starred[target] = true
+			}
 		}
 		// These exports are never deleted, so what they re-export stays used.
-		if module.commonJS || roles[name] == RoleGenerated || roles[name] == RoleVendored {
+		if module.commonJS || module.global || roles[name] == RoleGenerated || roles[name] == RoleVendored {
 			graph.all(name, true, "")
 		}
 	}
-	for _, name := range packageEntries(manifests, modules) {
+	for _, name := range packageEntries(manifests, modules, tree) {
 		graph.all(name, true, UnusedPackageEntry)
 	}
 
@@ -259,7 +269,22 @@ func ReadUnusedExports(ctx context.Context, fsys fs.FS, opts TreeOptions, resolv
 			continue
 		}
 		index := lang.NewSourceIndex(module.src)
+		// Without its last export and with no import, a file is no module and the star fails to compile.
+		if starred[name] && !module.imports && !slices.ContainsFunc(module.exports, func(export esExport) bool {
+			return graph.marks[esKey{name, export.as}][""]
+		}) {
+			if len(module.exports) > 0 {
+				gap(name, gapStarTarget)
+			}
+			continue
+		}
+		// Declarations that merge are one export.
+		listed := map[string]bool{}
 		for _, export := range module.exports {
+			if listed[export.as] {
+				continue
+			}
+			listed[export.as] = true
 			marks := graph.marks[esKey{name, export.as}]
 			if marks[""] {
 				continue
@@ -315,8 +340,28 @@ func (g *esGraph) target(from, spec string) (string, bool) {
 	return moduleFile(g.modules, path.Join(path.Dir(from), spec))
 }
 
+// moduleEndings are what a specifier can leave off.
+var moduleEndings = []string{
+	".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx", ".cjs",
+	"/index.ts", "/index.tsx", "/index.mts", "/index.cts", "/index.js", "/index.mjs", "/index.jsx",
+}
+
+// sourceEndings are the sources a written JavaScript ending can name.
+var sourceEndings = map[string][]string{
+	".js": {".ts", ".tsx"}, ".jsx": {".tsx"}, ".mjs": {".mts"}, ".cjs": {".cts"},
+}
+
 func moduleFile(modules map[string]*esModule, base string) (string, bool) {
-	for _, end := range []string{"", ".js", ".mjs", ".jsx", ".cjs", "/index.js", "/index.mjs", "/index.jsx"} {
+	if name := path.Clean(base); modules[name] != nil {
+		return name, true
+	}
+	ext := path.Ext(base)
+	for _, end := range sourceEndings[ext] {
+		if name := path.Clean(strings.TrimSuffix(base, ext) + end); modules[name] != nil {
+			return name, true
+		}
+	}
+	for _, end := range moduleEndings {
 		if name := path.Clean(base + end); modules[name] != nil {
 			return name, true
 		}
@@ -381,8 +426,8 @@ func (g *esGraph) all(module string, withDefault bool, tag string) {
 }
 
 // packageEntries gives the modules that their nearest package.json names as an entry. Every module
-// under a manifest that does not decode is one.
-func packageEntries(manifests map[string][]byte, modules map[string]*esModule) []string {
+// of a package is one when its manifest does not decode or names a file that is not in the tree.
+func packageEntries(manifests map[string][]byte, modules map[string]*esModule, tree map[string]bool) []string {
 	nearest := func(name string) string {
 		for dir := path.Dir(name); ; dir = path.Dir(dir) {
 			if _, ok := manifests[dir]; ok || dir == "." {
@@ -393,7 +438,7 @@ func packageEntries(manifests map[string][]byte, modules map[string]*esModule) [
 	var out []string
 	for dir, src := range manifests {
 		var doc struct {
-			Main, Module, Browser, Bin, Exports any
+			Main, Module, Browser, Bin, Exports, Types, Typings any
 		}
 		var patterns []string
 		if json.Unmarshal(src, &doc) != nil {
@@ -414,9 +459,13 @@ func packageEntries(manifests map[string][]byte, modules map[string]*esModule) [
 					}
 				}
 			}
-			for _, value := range []any{doc.Main, doc.Module, doc.Browser, doc.Bin, doc.Exports} {
+			for _, value := range []any{doc.Main, doc.Module, doc.Bin, doc.Exports, doc.Types, doc.Typings} {
 				add(value)
 			}
+			if slices.ContainsFunc(patterns, func(pattern string) bool { return !inTree(tree, path.Join(dir, pattern)) }) {
+				patterns = append(patterns, "*")
+			}
+			add(doc.Browser)
 			if doc.Main == nil && doc.Exports == nil {
 				patterns = append(patterns, "index.js")
 			}
@@ -438,6 +487,21 @@ func packageEntries(manifests map[string][]byte, modules map[string]*esModule) [
 		}
 	}
 	return out
+}
+
+// inTree reports whether a manifest path, or a pattern with one star, names a file of the tree.
+func inTree(tree map[string]bool, name string) bool {
+	before, after, star := strings.Cut(name, "*")
+	if !star {
+		return slices.ContainsFunc([]string{"", ".js", ".json", ".node", "/index.js", "/index.json", "/index.node"},
+			func(end string) bool { return tree[path.Clean(name+end)] })
+	}
+	for file := range tree {
+		if strings.HasPrefix(file, before) && strings.HasSuffix(file, after) {
+			return true
+		}
+	}
+	return false
 }
 
 type specifierName struct {
@@ -462,6 +526,10 @@ func specifier(src []byte, spec *pyNode) (name, as specifierName) {
 		}
 		found = append(found, specifierName{text, start, end})
 	}
+	// { type x } marks a type only import.
+	if len(found) > 1 && found[0].text == "type" && !(len(found) == 3 && found[1].text == "as") {
+		found = found[1:]
+	}
 	if len(found) == 0 {
 		return name, as
 	}
@@ -475,7 +543,7 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 	if !utf8.Valid(file.Src) || bytes.IndexByte(file.Src, 0) >= 0 {
 		return nil, "unreadable"
 	}
-	root, broken, err := parseCallNodes(ctx, "javascript", "tree_sitter_javascript", file.Src)
+	root, broken, err := parseModule(ctx, path.Ext(file.Path), file.Src)
 	switch {
 	case err != nil:
 		return nil, "unreadable"
@@ -494,6 +562,7 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 	var collect func(*pyNode)
 	collect = func(n *pyNode) {
 		if n.kind == "import_statement" {
+			out.imports = true
 			var from string
 			for _, kid := range n.kids {
 				if kid.kind == "string" {
@@ -501,6 +570,10 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 				}
 			}
 			for _, clause := range n.kids {
+				// import x = require("s") can use every name.
+				if clause.kind == "import_require_clause" {
+					out.uses = append(out.uses, esUse{from: moduleName(clause.kids[len(clause.kids)-1])})
+				}
 				if clause.kind != "import_clause" {
 					continue
 				}
@@ -544,12 +617,20 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 			for _, kid := range n.kids {
 				bindings(kid, declare)
 			}
-		case "function_declaration", "generator_function_declaration", "class_declaration":
+		case "function_declaration", "generator_function_declaration":
 			for _, kid := range n.kids {
 				if kid.kind == "identifier" {
 					declare(kid)
 					return
 				}
+			}
+		case "ambient_declaration":
+			for _, kid := range n.kids {
+				bindings(kid, declare)
+			}
+		default:
+			if name := readTSModuleSyntax(js, n, out); name != nil {
+				declare(name)
 			}
 		}
 	}
@@ -569,6 +650,7 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 			}
 		}
 		star := from != ""
+		out.imports = out.imports || star
 		add := func(node *pyNode, as, name string) {
 			out.exports = append(out.exports, esExport{as: as, name: name, from: from, start: node.start, end: node.end})
 		}
@@ -601,7 +683,21 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 		case "import_statement":
 			return
 		case "export_statement":
-			export(n)
+			// An export inside a namespace is no export of the file.
+			if parent != nil && parent.kind == "program" && !tsExportForm.Match(file.Src[n.start:n.end]) {
+				export(n)
+			}
+			readTSModuleSyntax(js, n, out)
+		case "module":
+			readTSModuleSyntax(js, n, out)
+		case "nested_type_identifier", "nested_identifier":
+			// ns.T in a type position uses the one name.
+			if len(n.kids) == 2 {
+				if from, ok := namespaces[js.text(n.kids[0])]; ok {
+					out.uses = append(out.uses, esUse{from, js.text(n.kids[1])})
+					return
+				}
+			}
 		case "identifier", "shorthand_property_identifier":
 			from, ok := namespaces[js.text(n)]
 			if !ok {
@@ -639,6 +735,7 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 				break
 			}
 			args := n.kids[len(n.kids)-1]
+			out.imports = true
 			if args.kind == "arguments" && len(args.kids) > 0 {
 				if value := js.literal(args.kids[0]); value.literal && args.kids[0].kind != "number" {
 					out.uses = append(out.uses, esUse{from: value.value})
@@ -653,4 +750,102 @@ func readESModule(ctx context.Context, file lang.File) (*esModule, string) {
 	}
 	walk(root, nil)
 	return out, ""
+}
+
+// tsExportForm matches export = x and export as namespace x.
+var tsExportForm = regexp.MustCompile(`^export\s*(=|as\s+namespace\b)`)
+
+// readTSModuleSyntax reads the nodes only TypeScript has, and class declarations, which the two
+// grammars name differently. It returns the name a declaration declares, or nil.
+func readTSModuleSyntax(js *jsFile, n *pyNode, out *esModule) *pyNode {
+	switch n.kind {
+	case "export_statement":
+		switch form := tsExportForm.FindSubmatch(js.source[n.start:n.end]); {
+		case form == nil:
+		case string(form[1]) == "=":
+			out.commonJS = true
+		default:
+			out.global = true
+		}
+		return nil
+	case "class_declaration", "abstract_class_declaration", "interface_declaration", "type_alias_declaration",
+		"enum_declaration", "function_signature", "internal_module", "module", "import_alias":
+	default:
+		return nil
+	}
+	for _, kid := range n.kids {
+		switch kid.kind {
+		case "identifier", "type_identifier":
+			return kid
+		case "nested_identifier":
+			return kid.kids[0]
+		case "string":
+			// declare module "s" can use every name of s.
+			out.imports = true
+			out.uses = append(out.uses, esUse{from: js.literal(kid).value})
+			return nil
+		}
+	}
+	return nil
+}
+
+// tsUnparsed are forms the grammar rejects. The first group of each is blanked for a second parse,
+// which keeps every position.
+var tsUnparsed = []*regexp.Regexp{
+	regexp.MustCompile(`\bexport\s+(type)\s+\*`),
+	regexp.MustCompile(`\b(export)\s+import\s+[\w$]+\s*=\s*require\b`),
+	regexp.MustCompile(`\bexport\s+default\s+(abstract)\s+class\b`),
+	regexp.MustCompile(`\bimport\(\s*['"][^'"\n]*['"]\s*\)(?:\.[\w$]+)*(<(?:[^<>;]|<(?:[^<>;]|<[^<>;]*>)*>)*>)`),
+}
+
+// parseModule parses one script file with the grammar of its extension.
+func parseModule(ctx context.Context, ext string, src []byte) (*pyNode, bool, error) {
+	entry := scriptGrammar(ext)
+	grammar := entry
+	if entry == "tsx" {
+		grammar = "typescript"
+	}
+	root, broken, err := parseCallNodes(ctx, grammar, "tree_sitter_"+entry, src)
+	if err != nil || !broken || grammar != "typescript" {
+		return root, broken, err
+	}
+	blanked := slices.Clone(src)
+	for _, form := range tsUnparsed {
+		for _, at := range form.FindAllSubmatchIndex(src, -1) {
+			for i := at[2]; i < at[3]; i++ {
+				if blanked[i] != '\n' {
+					blanked[i] = ' '
+				}
+			}
+		}
+	}
+	separateSignatures(blanked)
+	return parseCallNodes(ctx, grammar, "tree_sitter_"+entry, blanked)
+}
+
+// separateSignatures puts a ; before a line that starts a generic signature, over one space of its
+// indent. The grammar reads such a line as type arguments of the line before.
+func separateSignatures(src []byte) {
+	ended := false // the last code line can end a member
+	for start := 0; start < len(src); {
+		end := start + bytes.IndexByte(src[start:], '\n')
+		if end < start {
+			end = len(src)
+		}
+		line := bytes.TrimSpace(src[start:end])
+		switch {
+		case len(line) == 0 || bytes.HasPrefix(line, []byte("//")) || bytes.HasPrefix(line, []byte("/*")) || line[0] == '*':
+		default:
+			if at := start + bytes.IndexByte(src[start:end], '<'); ended && line[0] == '<' && at > start && src[at-1] == ' ' {
+				src[at-1] = ';'
+			}
+			last := line[len(line)-1]
+			ended = !bytes.HasSuffix(line, []byte("=>")) && (last == ')' || last == '>' || last == ']' || last == '}' || identifierByte(last))
+		}
+		start = end + 1
+	}
+}
+
+func identifierByte(c byte) bool {
+	return c == '_' || c == '$' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }

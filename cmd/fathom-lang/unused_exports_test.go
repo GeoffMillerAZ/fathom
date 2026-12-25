@@ -37,15 +37,12 @@ func TestUnusedExports(t *testing.T) {
 }
 
 func TestUnusedExportsTypeScriptExit(t *testing.T) {
-	for name, c := range map[string]struct {
-		files map[string]string
-		code  int
-	}{
-		"TypeScript only": {map[string]string{"a.ts": "export const a = 1\n"}, 1},
-		"mixed":           {map[string]string{"a.js": "export const a = 1;\n", "b.ts": "export const b = 1\n"}, 0},
+	for name, files := range map[string]map[string]string{
+		"TypeScript only": {"a.ts": "export const a = 1\n"},
+		"mixed":           {"a.js": "export const a = 1;\n", "b.ts": "export const b = 1\n"},
 	} {
-		out, stderr, code := runCmd(t, "unused-exports", "-root", writeTree(t, c.files))
-		if code != c.code || !strings.Contains(out, `"typescript"`) {
+		out, stderr, code := runCmd(t, "unused-exports", "-root", writeTree(t, files))
+		if code != 0 || strings.Contains(out, `"typescript"`) || !strings.Contains(out, `"a"`) {
 			t.Fatalf("%s: exit %d: %s%s", name, code, out, stderr)
 		}
 		if err := validator(t, "unused-exports")([]byte(out)); err != nil {

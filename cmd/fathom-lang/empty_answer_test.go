@@ -42,13 +42,13 @@ func TestEmptyAnswerSaysWhy(t *testing.T) {
 		t.Error(err, out)
 	}
 
-	// A TypeScript-only tree already names its files, so only its status is pinned here.
+	// A TypeScript-only tree is read.
 	for root, want := range map[string]struct {
 		code   int
 		reason string
-	}{py: {0, `"no-javascript-module"`}, ts: {1, `"typescript"`}} {
+	}{py: {0, `"no-javascript-module"`}, ts: {0, `"candidates"`}} {
 		out, stderr, code = runCmd(t, "unused-exports", "-root", root)
-		if code != want.code || !strings.Contains(out, `"status": "unknown"`) || !strings.Contains(out, want.reason) {
+		if code != want.code || strings.Contains(out, `"status": "unknown"`) != (root == py) || !strings.Contains(out, want.reason) {
 			t.Errorf("unused-exports: exit %d: %s%s", code, out, stderr)
 		}
 		if err := validator(t, "unused-exports")([]byte(out)); err != nil {

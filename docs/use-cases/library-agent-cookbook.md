@@ -1416,15 +1416,15 @@ Each site is a call, or a function taken as a value, from the Go `crypto` packag
 
 **Unknown here.** An algorithm that is absent is not proven unused. A `computed` site builds its algorithm or key size, a `withheld` site has a literal outside the list, and an `unresolved` site writes a name the file does not bind or gives no such argument. Not looked for: methods on a value such as `PrivateKey.Sign` or `crypto.SHA256.New`, packages outside `packages` such as `golang.org/x/crypto`, `crypto/tls`, `crypto/x509`, `crypto/hpke` or Python `cryptography`, a module reached through `getattr`, and other languages. `skipped` names the files that were not read.
 
-## Which exports of JavaScript modules no file imports
+## Which exports of JavaScript and TypeScript modules no file imports
 
 ```sh recipe=unused-exports
 fathom-lang unused-exports
 ```
 
-Each candidate is a name an ES module exports and no file of the tree imports. It is never a verdict. `reasons` says why it could still be used: `package-entry`, `dynamic-import`, `test-only`, `unread-importer` (HTML, a component file, TypeScript, or an unresolved `#` or `/` specifier) or `none-found`. The output validates against `fathom-lang schema unused-exports`.
+Each candidate is a name a JavaScript or TypeScript ES module exports and no file of the tree imports. It is never a verdict. A package whose manifest names a file that is not in the tree gives every export the reason `package-entry`. `reasons` says why it could still be used: `package-entry`, `dynamic-import`, `test-only`, `unread-importer` (HTML, a component file, a declaration file that imports, or an unresolved `#` or `/` specifier) or `none-found`. The output validates against `fathom-lang schema unused-exports`.
 
-**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A TypeScript file other than a declaration file is named in `unknown` with the reason `typescript`. When no module was read and a TypeScript file exists, `status` is `unknown` and the exit is 1. A tree with no JavaScript module and no TypeScript file reads `unknown` with the reason `no-javascript-module` and exit 0. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
+**Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A declaration file lists nothing. A file that an `export * from` passes on, with no import and no used export, is named in `unknown` with the reason `star-target`, because removing its exports breaks the star. A tree with no module reads `unknown` with the reason `no-javascript-module` and exit 0. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
 
 ## Maintained
 

@@ -3,7 +3,10 @@ package view_test
 import (
 	"context"
 	"fmt"
+	"io/fs"
+	"os"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -149,13 +152,6 @@ func TestUnusedExportsUnknown(t *testing.T) {
 }
 
 func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
-	gaps := func(names ...string) []view.UnusedExportsGap {
-		out := []view.UnusedExportsGap{}
-		for _, name := range names {
-			out = append(out, view.UnusedExportsGap{Path: name, Reason: "typescript"})
-		}
-		return out
-	}
 	only := unusedExports(t, map[string]string{
 		"a.ts":   "export function used(){}\nexport function dead(){}\n",
 		"b.ts":   "import { used } from './a.js'\n",
@@ -165,14 +161,15 @@ func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
 		"f.d.ts": "export declare const f: number\n",
 		"g.html": "<p></p>\n",
 	})
-	if only.Status != "unknown" || len(only.Candidates) != 0 || !slices.Equal(only.Unknown, gaps("a.ts", "b.ts", "c.tsx", "d.mts", "e.cts")) {
+	want := []string{"a.ts dead unread-importer", "c.tsx c unread-importer", "d.mts d unread-importer", "e.cts e unread-importer"}
+	if only.Status != "read" || !slices.Equal(candidateKeys(only), want) || len(only.Unknown) != 0 {
 		t.Fatalf("TypeScript only: %+v", only)
 	}
 	mixed := unusedExports(t, map[string]string{
 		"a.js": "export const dead = 1;\n",
 		"b.ts": "export const b = 1\n",
 	})
-	if mixed.Status != "read" || !slices.Equal(candidateKeys(mixed), []string{"a.js dead unread-importer"}) || !slices.Equal(mixed.Unknown, gaps("b.ts")) {
+	if mixed.Status != "read" || !slices.Equal(candidateKeys(mixed), []string{"a.js dead none-found", "b.ts b none-found"}) {
 		t.Fatalf("mixed: %+v", mixed)
 	}
 	declared := unusedExports(t, map[string]string{
@@ -182,5 +179,112 @@ func TestUnusedExportsNamesUnreadTypeScript(t *testing.T) {
 	})
 	if declared.Status != "unknown" || !slices.Equal(declared.Unknown, []view.UnusedExportsGap{{Path: ".", Reason: "no-javascript-module"}}) {
 		t.Fatalf("declarations: %+v", declared)
+	}
+}
+
+// TestUnusedTypeScriptExports reads a seeded tree. A name starting with dead has no use and a name
+// starting with used has one.
+func TestUnusedTypeScriptExports(t *testing.T) {
+	root := os.DirFS("testdata/unusedts")
+	got, err := view.ReadUnusedExports(context.Background(), root, view.TreeOptions{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != "read" || len(got.Unknown) != 0 {
+		t.Fatalf("status %s, unknown %v", got.Status, got.Unknown)
+	}
+	seed := regexp.MustCompile(`\b(?:dead|used)[A-Z]\w*`)
+	dead, used := map[string]bool{}, map[string]bool{}
+	err = fs.WalkDir(root, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		src, err := fs.ReadFile(root, name)
+		for _, word := range seed.FindAllString(string(src), -1) {
+			// Members of a namespace are no export of the file.
+			switch {
+			case strings.HasSuffix(word, "Inner") || word == "usedRequired" || word == "usedReexported":
+			case strings.HasPrefix(word, "dead"):
+				dead[word] = true
+			default:
+				used[word] = true
+			}
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dead) < 40 || len(used) < 40 {
+		t.Fatalf("%d unused and %d uses seeded", len(dead), len(used))
+	}
+	listed := map[string]int{}
+	for _, c := range got.Candidates {
+		if strings.HasPrefix(c.Name, "used") {
+			t.Errorf("use listed: %s %s", c.Path, c.Name)
+		}
+		if !slices.Equal(c.Reasons, []string{view.UnusedNoneFound}) {
+			t.Errorf("reasons: %s %s %v", c.Path, c.Name, c.Reasons)
+		}
+		listed[c.Name]++
+	}
+	for name := range dead {
+		if listed[name] != 1 {
+			t.Errorf("%s listed %d times", name, listed[name])
+		}
+	}
+}
+
+func TestUnusedTypeScriptExportsReasons(t *testing.T) {
+	for name, c := range map[string]struct {
+		files map[string]string
+		want  []string
+	}{
+		"declaration file with an import": {map[string]string{
+			"a.ts": `export const x = 1;`, "env.d.ts": `import type { y } from "y";`,
+		}, []string{"a.ts x unread-importer"}},
+		"declaration file without": {map[string]string{
+			"a.ts": `export const x = 1;`, "env.d.ts": `export declare const y: number;`,
+		}, []string{"a.ts x none-found"}},
+		"manifest names a built file": {map[string]string{
+			"p/package.json": `{"types":"./dist/index.d.ts"}`, "p/src/a.ts": `export const x = 1;`,
+			"q/package.json": `{"main":"./a.ts"}`, "q/a.ts": `export const y = 1;`, "q/b.ts": `export const z = 1;`,
+		}, []string{"p/src/a.ts x package-entry", "q/a.ts y package-entry", "q/b.ts z none-found"}},
+		"export assignment": {map[string]string{
+			"a.ts": `const x = 1; export = x;`, "b.ts": `export const y = 1;`,
+		}, []string{"b.ts y none-found"}},
+		"star target with no use": {map[string]string{
+			"a.ts": `export type A = 1;`, "i.ts": `export * from "./a";`,
+		}, []string{}},
+		"abstract default class": {map[string]string{
+			"a.ts": `export default abstract class {}`,
+		}, []string{"a.ts default none-found"}},
+	} {
+		if got := candidateKeys(unusedExports(t, c.files)); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+	broken := unusedExports(t, map[string]string{"a.ts": `export const x = 1;`, "b.ts": `export interface = ;`})
+	if broken.Status != "unknown" || len(broken.Candidates) != 0 {
+		t.Fatalf("syntax error: %s %v", broken.Status, broken.Candidates)
+	}
+}
+
+// The grammar rejects these valid forms, so they are blanked for a second parse.
+func TestUnusedTypeScriptExportsGrammarGaps(t *testing.T) {
+	got := unusedExports(t, map[string]string{
+		"a.ts": `export interface Get {
+  (key: string): Array<string>
+  // second
+  <K>(key: K): K
+}
+export type * from "./b";
+export type T = import("./b").Box<string>;
+`,
+		"b.ts": `export type Box<T> = T;`,
+	})
+	want := []string{"a.ts Get none-found", "a.ts T none-found"}
+	if got.Status != "read" || !slices.Equal(candidateKeys(got), want) {
+		t.Fatalf("status %s %v: %q", got.Status, got.Unknown, candidateKeys(got))
 	}
 }

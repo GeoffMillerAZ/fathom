@@ -24,8 +24,8 @@ type unusedExportsReport struct {
 	view.UnusedExportsResult
 }
 
-// cmdUnusedExports lists the exports of JavaScript modules that no file of the tree imports.
-// It exits 1 when a script file was not read or parsed, or when only TypeScript was found to read.
+// cmdUnusedExports lists the exports of JavaScript and TypeScript modules that no file of the tree imports.
+// It exits 1 when a script file was not read or parsed.
 func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("unused-exports", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
@@ -57,7 +57,7 @@ func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io
 		var skips []view.TreeSkip
 		for _, gap := range got.Unknown {
 			// A tree with no module was read in full.
-			if gap.Reason != "commonjs" && gap.Reason != "no-javascript-module" {
+			if gap.Reason != "commonjs" && gap.Reason != "no-javascript-module" && gap.Reason != "star-target" {
 				skips = append(skips, view.TreeSkip{Path: gap.Path, Reason: gap.Reason})
 			}
 		}
