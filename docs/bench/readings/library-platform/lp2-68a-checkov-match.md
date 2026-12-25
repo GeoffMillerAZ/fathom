@@ -1,11 +1,14 @@
-# LP2-68a verdict: PASS: 41 of 415 checks read unknown (0.099) and the bar allows 0.10
+# LP2-68a: closed below its bar, the second reading missed with 42 of 412 checks unknown (0.102) against 0.10
+
+The table shows a third reading at 41 of 415 (0.099). It was taken after the reader learned the lists that the second
+one missed. The plan allows one more reading after a miss, so the second one decides and the family stays experimental.
 
 The `checkov-resource` links are compared with Checkov 3.2.500's own calls. They stay experimental.
 No check disagrees with Checkov. The rules came from the misses of earlier readings.
 
 ## Result
 
-| Measure | Bar | This reading | Without the last project | First reading |
+| Measure | Bar | Third reading | Without the last project | First reading |
 |---|---|---|---|---|
 | Checks with a native match | at least 40 | 318 | 315 | 304 |
 | Python checks with a native match | at least 15 | 283 | 283 | 272 |
