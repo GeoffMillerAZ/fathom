@@ -196,8 +196,9 @@ func TestDeltaComparesNoTypeScriptOrJavaScriptSymbol(t *testing.T) {
 }
 
 // N-D7 (LX-53s): a review side of a TypeScript or JavaScript file is not
-// covered, flagged or not. A row that makes review cover either dialect meets
-// this test first, and carries the file rule of LX-53s with it.
+// covered, flagged or not. Review compares JavaScript since LP2-141 through
+// Delta, which carries the file rule of LX-53s. A row that makes review
+// compare TypeScript meets this test first.
 func TestReviewSideOfTypeScriptOrJavaScriptIsNotCovered(t *testing.T) {
 	for _, c := range []struct{ path, before, after string }{
 		{"a.ts", lx53bCleanTS, lx53bFlaggedTS},
@@ -205,6 +206,9 @@ func TestReviewSideOfTypeScriptOrJavaScriptIsNotCovered(t *testing.T) {
 	} {
 		doc := Review(reviewChangedInput(c.path, reviewTestRead(t, c.path, c.before), reviewTestRead(t, c.path, c.after)))
 		want := []ReviewUnknownFile{{c.path, ReviewDialectUnmeasured}}
+		if c.path == "a.js" {
+			want[0].Reason = ReviewAbsenceUnmeasured
+		}
 		if !slices.Equal(doc.Symbols.Unknown, want) || len(doc.Symbols.Files) != 0 {
 			t.Errorf("%s: symbols unknown %+v files %+v, want %+v", c.path, doc.Symbols.Unknown, doc.Symbols.Files, want)
 		}

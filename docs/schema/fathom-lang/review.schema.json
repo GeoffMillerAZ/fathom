@@ -271,7 +271,7 @@
     },
     "Symbols": {
       "type": "object",
-      "description": "The delta view per compared path. Go, Python and CUE are compared; other dialects are listed in unknown_files with dialect-unmeasured. A Python or CUE path is also listed there with absence-unmeasured: its entries are changes found, and what has no entry is not shown to be kept.",
+      "description": "The delta view per compared path. Go, Python, CUE, JavaScript, shell and Markdown are compared; other dialects are listed in unknown_files with dialect-unmeasured. A compared path that is not Go is also listed there with absence-unmeasured: its entries are changes found, and what has no entry is not shown to be kept.",
       "properties": {
         "files": {
           "type": "array",

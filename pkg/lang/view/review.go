@@ -678,6 +678,16 @@ func Review(in ReviewInput) ReviewDoc {
 	return doc
 }
 
+// reviewsDeltaDialect reports whether review lists a dialect's Delta entries.
+func reviewsDeltaDialect(dialect string) bool {
+	switch dialect {
+	case "go", "python", "cue", "javascript", "bash", "markdown":
+		return true
+	default:
+		return false
+	}
+}
+
 // reviewState accumulates what the per-path comparisons found.
 type reviewState struct {
 	doc                           *ReviewDoc
@@ -714,23 +724,24 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 	case len(unread) != 0:
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, unread[0].Reason})
-	case (dialect != "go" && dialect != "python" && dialect != "cue") || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
+	case !reviewsDeltaDialect(dialect) || (oldSide != nil && oldSide.Dialect != dialect) || (newSide != nil && newSide.Dialect != dialect):
 		st.covered = false
 		doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewDialectUnmeasured})
 	default:
-		// A Python or CUE entry is a change delta found. That nothing else
+		// Outside Go an entry is a change delta found. That nothing else
 		// changed is not measured: an import or an assignment can add a name
 		// delta does not compare, and CUE is compared only in part. So such a
 		// file never helps a property read yes.
-		if dialect == "python" || dialect == "cue" {
+		if dialect != "go" {
 			st.covered = false
 			doc.Symbols.Unknown = append(doc.Symbols.Unknown, ReviewUnknownFile{path, ReviewAbsenceUnmeasured})
 		}
 		before, after := reviewSnapshot(oldRead), reviewSnapshot(newRead)
 		sources := Sources{Before: before.Source, After: after.Source}
 		delta := Delta(path, before.Result, after.Result, sources)
-		if dialect == "python" {
-			// A Python signature holds the comments written inside its brackets.
+		if dialect == "python" || dialect == "javascript" {
+			// These signatures hold the comments and default values written
+			// inside their brackets.
 			for i, e := range delta.Entries {
 				delta.Entries[i].Before, delta.Entries[i].After = unsigned(e.Before), unsigned(e.After)
 			}
@@ -739,6 +750,10 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 			doc.Symbols.Files = append(doc.Symbols.Files, ReviewSymbolFile{Path: path, Entries: delta.Entries})
 		}
 		for _, entry := range delta.Entries {
+			// The properties speak of code, so a Markdown heading turns none.
+			if dialect == "markdown" {
+				break
+			}
 			switch entry.Kind {
 			case "added", "removed":
 				st.symbolChange = true
