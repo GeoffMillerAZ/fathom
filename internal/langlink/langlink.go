@@ -29,6 +29,17 @@ type Family struct {
 	// Occurrences reads one whole file of the family for the places that write
 	// name, or gives the reason the file is not read.
 	Occurrences func(path string, src []byte, name string) (Occurrences, string)
+	// Embeds reads one whole file of the family for the files it embeds, or
+	// gives the reason the file is not read.
+	Embeds func(path string, src []byte) ([]Embed, string)
+}
+
+// Embed is one embed declaration. It names File or Glob as written, unless
+// Unread says the reader does not know its form.
+type Embed struct {
+	Line               int
+	File, Glob         string
+	AllowEmpty, Unread bool
 }
 
 // Occurrences holds byte spans, start and exclusive end, of one file.

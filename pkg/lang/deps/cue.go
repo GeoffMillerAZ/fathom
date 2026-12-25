@@ -260,8 +260,8 @@ func readCUEDependencies(ctx context.Context, repo repositoryFS, src []byte, res
 	if self.gap != "" {
 		gap(self.gap)
 	}
-	if bytes.Contains(src, []byte("@embed(")) {
-		gap(UnknownUnsupportedConstruct)
+	if self.gap == "" {
+		readCUEEmbeds(repo, src, out)
 	}
 	if resolver != nil {
 		for _, s := range self.imports {

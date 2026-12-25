@@ -30,7 +30,7 @@ func TestCUEDeps(t *testing.T) {
 		"named/n.cue":                          file("package other\n"),
 		"named/skip.cue":                       file("package named\n"),
 		"reg/r.cue":                            file("package reg\nimport \"registry.test/x\"\n"),
-		"embed/e.cue":                          file("@extern(embed)\npackage embed\nx: _ @embed(file=x.json)\n"),
+		"embed/e.cue":                          file("@extern(embed)\npackage embed\nx: _ @embed(file=x.json, x=1)\n"),
 		"bad/b.cue":                            file("package bad\nx: {\n"),
 		"gone/g.cue":                           file("package gone\nimport \"example.com/m/absent\"\n"),
 		"tag/t.cue":                            file("package tag\n"),

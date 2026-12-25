@@ -26,6 +26,7 @@ func init() {
 			}
 		},
 		Occurrences: cuelang.Occurrences,
+		Embeds:      cuelang.Embeds,
 	})
 }
 
