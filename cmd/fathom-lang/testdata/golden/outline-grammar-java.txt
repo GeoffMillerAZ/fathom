@@ -1,0 +1,5 @@
+# Point.java dialect=java level=<level>
+1-7 class Point
+  2-2 field x
+  4-6 method Point.shift  int shift(int by)
+# symbols=3 references=0 unresolved=0 facts=0 notes=0

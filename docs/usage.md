@@ -50,6 +50,8 @@ child process, so a file that hangs, overflows the stack or allocates without bo
 a `read-killed:` note) and not the batch; `-deadline`, `-max-memory` and `-in-process` tune it.
 A `wasip1` build cannot start a process, so there the same reads run in the calling process and one line on standard
 error says so. The host's instance is then the only memory cap, and only the host can end a stuck read.
+The WASI target is unsupported: its output differs from the native binary on some commands and some reads take minutes
+([reading](bench/readings/library-platform/lp2-69f-wasi.md)).
 Guide: [use-cases/lang-library.md](use-cases/lang-library.md).
 
 ---
