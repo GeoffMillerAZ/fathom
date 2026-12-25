@@ -137,7 +137,9 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
     Core follows an arc only when its source has no stop classed may.
     An image-name arc is a candidate and never extends Core. The superset adds
     every node with a stop classed may, and all that reaches one, so a hidden
-    arc of a followed kind that carries a stop cannot leave a file out.
+    arc of a followed kind that carries a stop cannot leave a file out. It also
+    adds the pytest files at or below the folder of each conftest.py it holds,
+    since pytest loads that file for them without an import.
 
     A changed file that is not in the tree, such as a deleted one, may have left
     no trace in the files that used it. It is then a stopper, and the superset
