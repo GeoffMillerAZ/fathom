@@ -438,18 +438,7 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 		if cmd == nil || cmd.Kind != yaml.ScalarNode {
 			return
 		}
-		line := cmd.Line
-		if cmd.Style == yaml.LiteralStyle {
-			line++
-		}
-		changedDir := false
-		for j, text := range strings.Split(strings.ReplaceAll(cmd.Value, "\\\n", " "), "\n") {
-			at := line
-			if cmd.Style == yaml.LiteralStyle {
-				at += j
-			}
-			var found []runSite
-			found, changedDir = commandSites(text, false, changedDir)
+		shellLines(cmd, false, func(_ string, at int, found []runSite) {
 			for _, s := range found {
 				s.key, s.line, s.dir = key, at, dir
 				if r := wordReason(dir, false); r != "" && s.reason == "" {
@@ -457,12 +446,7 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 				}
 				sites = append(sites, s)
 			}
-			// The lines after a here-document are data, not commands.
-			if strings.Contains(text, "<<") {
-				sites = append(sites, runSite{key: key, edge: "runs", line: at, reason: "computed-path"})
-				break
-			}
-		}
+		})
 	}
 	// variables reads the sh: entries of a vars or env map.
 	variables := func(key, dir string, node *yaml.Node) {
@@ -524,6 +508,71 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 		}
 	}
 	return sites, true
+}
+
+// shellLines reads one block of shell lines and gives each command line with
+// its line number and the calls it writes. skipDocuments goes past the body of
+// a here-document, and one that never ends is unknown. Without it the lines
+// after one are unknown.
+func shellLines(cmd *yaml.Node, skipDocuments bool, visit func(text string, at int, found []runSite)) {
+	line := cmd.Line
+	if cmd.Style == yaml.LiteralStyle {
+		line++
+	}
+	changedDir, opened := false, 0
+	var documents []hereDocument
+	unknown := runSite{edge: "runs", reason: "computed-path"}
+	lines := strings.Split(cmd.Value, "\n")
+	for j := 0; j < len(lines); j++ {
+		text, at := lines[j], line
+		if cmd.Style == yaml.LiteralStyle {
+			at += j
+		}
+		if len(documents) > 0 {
+			if documents[0].tabs {
+				text = strings.TrimLeft(text, "\t")
+			}
+			if text == documents[0].end {
+				documents = documents[1:]
+			}
+			continue
+		}
+		// A backslash joins the next line, which keeps its own number.
+		for strings.HasSuffix(text, `\`) && j+1 < len(lines) {
+			j++
+			text = text[:len(text)-1] + " " + lines[j]
+		}
+		command := text
+		if skipDocuments {
+			command = actionVar.ReplaceAllLiteralString(workspaceVar.ReplaceAllLiteralString(text, workflowRoot), actionRoot)
+		}
+		var found []runSite
+		found, changedDir = commandSites(command, false, changedDir)
+		if !skipDocuments {
+			// The lines after a here-document are data, not commands.
+			if strings.Contains(text, "<<") {
+				visit(command, at, append(found, unknown))
+				return
+			}
+			visit(command, at, found)
+			continue
+		}
+		// A substitution that a later line closes starts its command here.
+		if i := strings.LastIndex(command, "$("); i >= 0 && !strings.Contains(command[i:], ")") {
+			inner, _ := commandSites(command[i+2:], false, changedDir)
+			found = append(found, inner...)
+		}
+		docs, unread := hereDocuments(text)
+		if unread {
+			visit(command, at, append(found, unknown))
+			return
+		}
+		documents, opened = docs, at
+		visit(command, at, found)
+	}
+	if len(documents) > 0 {
+		visit("", opened, []runSite{unknown})
+	}
 }
 
 func yamlValue(node *yaml.Node, key string) *yaml.Node {

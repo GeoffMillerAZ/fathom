@@ -1,0 +1,7 @@
+[
+  ["pytorch/pytorch", "b729f95795a40ba80165fb412a0498f1d51234b3"],
+  ["apache/arrow", "d636e11ec504f03fd25cafaae11fbb883b9956ac"],
+  ["duckdb/duckdb", "0a7e8df597f639b8e9d582962b9ae329a76e38e9"],
+  ["ggml-org/llama.cpp", "5090ef2882aa8c665218b633b840ef48afd186c0"],
+  ["cilium/cilium", "7fd225f729ef079cc26a3eaf95c0da867edb0ab3"]
+]

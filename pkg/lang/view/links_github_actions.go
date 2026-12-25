@@ -10,6 +10,7 @@ import (
 
 func githubActionsLinks(file FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	out = inFileNameLinks(file, byPath, out)
+	out = workflowRunSites(file, byPath, out)
 	for _, ref := range file.Result.References {
 		if ref.Edge == "calls_workflow" || ref.Edge == "uses_action" {
 			out = append(out, withPathOperand(ghaSourceLink(file, byPath, ref, ""), ref.Range, ref.RangeWithheld))

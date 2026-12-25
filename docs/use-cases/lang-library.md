@@ -714,6 +714,16 @@ unknown. Remote callees and remote actions have an unknown link with a
 reason. A check reports names and declaration properties. It leaves the
 policy decision to its consumer.
 
+The same command lists the scripts that the `run` steps of workflows and
+composite actions call, as `runs` edges: `./x.sh`, `bash x.sh`, `python x.py`
+and `source x`, from the step's working directory. `$GITHUB_WORKSPACE` is the
+tree root and `github.action_path` is the action folder. A script that was
+renamed reads `missing`. It reads `unknown` for a computed word or directory,
+a shell other than sh or bash, a call after `cd`, a step after a checkout into
+another path, and a script an earlier step may write. A script reads `missing`
+only after commands that are known to write no file. In a composite action
+that holds only under `github.action_path`.
+
 ## Doc spans and windows
 
 `Symbol.DocLine` and `DocEndLine` give the lines of the comment block bound to a
