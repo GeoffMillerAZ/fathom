@@ -1,0 +1,12 @@
+.f, /* after a comma */
+.g {
+  color: red;
+}
+
+.h /* inside */ > .i,
+.j {
+  --kept: 1; /* trailing */
+}
+
+/* before a rule */
+.k { color: red; }

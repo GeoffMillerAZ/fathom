@@ -1,0 +1,23 @@
+@media (min-width: 10px) {
+  .m,
+  .n {
+    --in-media: 1;
+  }
+  @supports (display: grid) {
+    .o {
+      display: grid;
+    }
+  }
+}
+
+.p {
+  & .q,
+  &:focus {
+    --deep: 2;
+  }
+}
+
+@keyframes spin {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

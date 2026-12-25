@@ -1,0 +1,216 @@
+{
+ "broken.css": [
+  {
+   "name": ".ok",
+   "line": 1,
+   "end_line": 3
+  },
+  {
+   "name": ".lost",
+   "line": 6,
+   "end_line": 9
+  },
+  {
+   "name": ".gone",
+   "line": 6,
+   "end_line": 9
+  },
+  {
+   "name": "--z",
+   "line": 8,
+   "end_line": 8
+  }
+ ],
+ "comments.css": [
+  {
+   "name": ".f",
+   "line": 1,
+   "end_line": 4
+  },
+  {
+   "name": ".g",
+   "line": 1,
+   "end_line": 4
+  },
+  {
+   "name": ".h > .i",
+   "line": 6,
+   "end_line": 9
+  },
+  {
+   "name": ".j",
+   "line": 6,
+   "end_line": 9
+  },
+  {
+   "name": "--kept",
+   "line": 8,
+   "end_line": 8
+  },
+  {
+   "name": ".k",
+   "line": 12,
+   "end_line": 12
+  }
+ ],
+ "lists.css": [
+  {
+   "name": ":root",
+   "line": 2,
+   "end_line": 7
+  },
+  {
+   "name": "--gap",
+   "line": 3,
+   "end_line": 3
+  },
+  {
+   "name": "--stack",
+   "line": 4,
+   "end_line": 6
+  },
+  {
+   "name": ".a",
+   "line": 9,
+   "end_line": 15
+  },
+  {
+   "name": ".b:hover",
+   "line": 9,
+   "end_line": 15
+  },
+  {
+   "name": ".c > .d",
+   "line": 9,
+   "end_line": 15
+  },
+  {
+   "name": "[data-kind=\"x\"] ~ .e",
+   "line": 9,
+   "end_line": 15
+  },
+  {
+   "name": "--inner",
+   "line": 13,
+   "end_line": 13
+  },
+  {
+   "name": ".wrapped .descendant .chain",
+   "line": 17,
+   "end_line": 21
+  }
+ ],
+ "nested-parent.css": [
+  {
+   "name": ".p",
+   "line": 1,
+   "end_line": 5
+  },
+  {
+   "name": ".r &",
+   "line": 2,
+   "end_line": 4
+  },
+  {
+   "name": "--deep",
+   "line": 3,
+   "end_line": 3
+  }
+ ],
+ "nesting.css": [
+  {
+   "name": ".m",
+   "line": 2,
+   "end_line": 5
+  },
+  {
+   "name": ".n",
+   "line": 2,
+   "end_line": 5
+  },
+  {
+   "name": "--in-media",
+   "line": 4,
+   "end_line": 4
+  },
+  {
+   "name": ".o",
+   "line": 7,
+   "end_line": 9
+  },
+  {
+   "name": ".p",
+   "line": 13,
+   "end_line": 18
+  },
+  {
+   "name": "& .q",
+   "line": 14,
+   "end_line": 17
+  },
+  {
+   "name": "&:focus",
+   "line": 14,
+   "end_line": 17
+  },
+  {
+   "name": "--deep",
+   "line": 16,
+   "end_line": 16
+  }
+ ],
+ "oneline.css": [
+  {
+   "name": ".s",
+   "line": 1,
+   "end_line": 1
+  },
+  {
+   "name": ".t",
+   "line": 1,
+   "end_line": 1
+  },
+  {
+   "name": "--u",
+   "line": 1,
+   "end_line": 1
+  },
+  {
+   "name": ".v",
+   "line": 1,
+   "end_line": 1
+  },
+  {
+   "name": ".w",
+   "line": 1,
+   "end_line": 1
+  },
+  {
+   "name": "--x",
+   "line": 1,
+   "end_line": 1
+  }
+ ],
+ "tailwind.css": [
+  {
+   "name": "--color-a",
+   "line": 4,
+   "end_line": 4
+  },
+  {
+   "name": ".x",
+   "line": 7,
+   "end_line": 11
+  },
+  {
+   "name": ".y",
+   "line": 7,
+   "end_line": 11
+  },
+  {
+   "name": "--z",
+   "line": 10,
+   "end_line": 10
+  }
+ ]
+}

@@ -14,6 +14,7 @@ import (
 var byteFingerprintFixtures = []struct{ dialect, path, name, src string }{
 	{"php", "a.php", "f", "<?php\nfunction f() {\n  return 1;\n}\n"},
 	{"jenkinsfile", "Jenkinsfile", "f", "def f() {\n  return 1\n}\n"},
+	{"css", "a.css", ".f", ".f {\n  order: 1;\n}\n"},
 }
 
 func TestFingerprintBytesChangesOnSingleTokenMutation(t *testing.T) {
@@ -69,6 +70,8 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 		{"Jenkinsfile", "f", "def f() {\n  login('hunter2')\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login(/hunter2/)\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login($/hunter2/$)\n}\n"},
+		{"a.css", ".f", ".f {\n  content: \"hunter2\";\n}\n"},
+		{"a.css", ".f", ".f {\n  background: url('hunter2');\n}\n"},
 	} {
 		got := tsFingerprintSymbol(t, tsFingerprintRead(t, reader, tc.path, tc.src), tc.name)
 		if got.ByteFingerprint != "" || got.FingerprintWithheld != "withheld-scalar" {

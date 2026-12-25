@@ -1107,6 +1107,22 @@
       ]
     },
     {
+      "dialects": ["css"],
+      "name": "span",
+      "state": "proven",
+      "reason": "LP2-154 gives every selector and custom property that both this reader and postcss list the same first and last line.",
+      "scope": "Selectors and custom properties of six pinned projects and hand-written files. A skipped or incomplete file and keyframe steps are not graded.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-154-css-spans-agree.md"
+        },
+        {
+          "path": "internal/extractor/css_spans_test.go",
+          "test": "TestCSSSpansAgreeWithPostCSS"
+        }
+      ]
+    },
+    {
       "dialects": ["markdown"],
       "name": "span",
       "state": "proven",

@@ -1,0 +1,21 @@
+/* lists and custom properties */
+:root {
+  --gap: 4px;
+  --stack:
+    one,
+    two;
+}
+
+.a,
+.b:hover,
+.c > .d,
+[data-kind="x"] ~ .e {
+  --inner: var(--gap);
+  color: red;
+}
+
+.wrapped
+  .descendant
+  .chain {
+  margin: 0;
+}

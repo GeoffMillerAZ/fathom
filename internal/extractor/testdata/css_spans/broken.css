@@ -1,0 +1,10 @@
+.ok {
+  color: red;
+}
+
+@-moz-document url-prefix() {
+  .lost,
+  .gone {
+    --z: 1;
+  }
+}

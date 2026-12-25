@@ -868,6 +868,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	defs = oneDefPerNode(defs)
+	if rules.id == "css" {
+		if unread := shapeCSSRead(p, tree, defs); unread != "" {
+			e.noteReadFault(unread)
+		}
+	}
 	script := rules.id == "javascript" || rules.id == "typescript"
 	if script {
 		methods, err := scriptObjectMethods(p, tree, src, rules.kinds["method"])

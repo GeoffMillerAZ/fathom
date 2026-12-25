@@ -20,7 +20,7 @@
       "name": "html input[type=\"button\"]",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 2,
+      "line": 1,
       "end_line": 7,
       "tier": "verified"
     },
@@ -28,7 +28,7 @@
       "name": "input[type=\"reset\"]",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 3,
+      "line": 1,
       "end_line": 7,
       "tier": "verified"
     },
@@ -36,7 +36,7 @@
       "name": "input[type=\"submit\"]",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 4,
+      "line": 1,
       "end_line": 7,
       "tier": "verified"
     },
@@ -52,7 +52,7 @@
       "name": ".c > .d",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 10,
+      "line": 9,
       "end_line": 14,
       "tier": "verified"
     },
@@ -60,7 +60,7 @@
       "name": ".e ~ .f",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 11,
+      "line": 9,
       "end_line": 14,
       "tier": "verified"
     },
@@ -68,7 +68,7 @@
       "name": ".g + .h",
       "kind": "CSSSelector",
       "package": "comments",
-      "line": 12,
+      "line": 9,
       "end_line": 14,
       "tier": "verified"
     }

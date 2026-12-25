@@ -97,7 +97,7 @@
       "tier": "verified"
     },
     {
-      "name": "&:hover",
+      "name": "&:focus",
       "kind": "CSSSelector",
       "package": "tailwind",
       "line": 36,
@@ -105,10 +105,10 @@
       "tier": "verified"
     },
     {
-      "name": "&:focus",
+      "name": "&:hover",
       "kind": "CSSSelector",
       "package": "tailwind",
-      "line": 37,
+      "line": 36,
       "end_line": 39,
       "tier": "verified"
     },
@@ -186,7 +186,7 @@
       "name": "[data-invalid=\"true\"] &",
       "kind": "CSSSelector",
       "package": "tailwind",
-      "line": 69,
+      "line": 68,
       "end_line": 72,
       "tier": "verified"
     },
