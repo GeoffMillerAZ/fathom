@@ -15,7 +15,8 @@
         "address": {"type": "string", "description": "Empty when the extractor reads no symbol for the declaration."},
         "step": {"enum": ["anchor", "header", "body", "referrer"]},
         "bytes": {"type": "integer", "minimum": 0},
-        "candidate": {"type": "boolean", "description": "A name match chose the span and nothing proved what the name means."}
+        "candidate": {"type": "boolean", "description": "A name match chose the span and nothing proved what the name means."},
+        "partial": {"const": true, "description": "The span is the lines around an anchored line of a declaration that an omitted row lists whole."}
       },
       "required": ["schema_version", "row", "path", "range", "address", "step", "bytes", "candidate"],
       "additionalProperties": false

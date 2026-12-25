@@ -242,7 +242,7 @@ func TestPackScriptHeadersBeforeALargeAnchor(t *testing.T) {
 		"a.js": "/** A long note on the limit. */\nconst limit = 1\n\nfunction f() {\n  return limit\n" + strings.Repeat("  // filler\n", 6) + "}\n",
 	}
 	got := scriptPlan(t, files, 110, "a.js", "return limit")
-	if len(got.Spans) != 1 || got.Spans[0].Step != PackHeaderStep || spanText(files, got.Spans, PackHeaderStep)["a.js:2"] != "const limit = 1" {
+	if len(got.Spans) != 2 || !got.Spans[0].Partial || got.Spans[1].Step != PackHeaderStep || spanText(files, got.Spans, PackHeaderStep)["a.js:2"] != "const limit = 1" {
 		t.Fatalf("spans %v", got.Spans)
 	}
 	if len(got.Omitted) != 1 || got.Omitted[0].Step != PackAnchorStep {

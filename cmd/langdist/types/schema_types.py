@@ -2873,6 +2873,7 @@ Pack_Span = TypedDict("Pack_Span", {
     "address": str,
     "bytes": int,
     "candidate": bool,
+    "partial": NotRequired[Literal[True]],
     "path": str,
     "range": "Pack_SourceRange",
     "row": Literal["span", "omitted"],

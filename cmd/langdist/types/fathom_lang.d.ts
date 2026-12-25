@@ -2870,6 +2870,7 @@ export interface Pack_Span {
   "address": string;
   "bytes": number;
   "candidate": boolean;
+  "partial"?: true;
   "path": string;
   "range": Pack_SourceRange;
   "row": "span" | "omitted";

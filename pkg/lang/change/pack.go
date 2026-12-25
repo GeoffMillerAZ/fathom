@@ -47,7 +47,9 @@ type PackAnchor struct {
 }
 
 // PackSpan is whole lines of one file. Candidate says that a name match chose
-// it and nothing proved that the name means it. Provisional.
+// it and nothing proved that the name means it. Partial says that the lines are
+// those around an anchor of a declaration that Omitted lists whole.
+// Provisional.
 type PackSpan struct {
 	Path      string           `json:"path"`
 	Range     lang.SourceRange `json:"range"`
@@ -55,6 +57,7 @@ type PackSpan struct {
 	Step      string           `json:"step"`
 	Bytes     int              `json:"bytes"`
 	Candidate bool             `json:"candidate"`
+	Partial   bool             `json:"partial,omitempty"`
 }
 
 // PackGap is a file that was not read, or a place where the closure stopped,
@@ -123,6 +126,8 @@ type packer struct {
 	addrs  map[*packFile]map[string]string
 	out    PackPlanResult
 	taken  map[string][][2]int
+	// asked is the anchors of each held declaration.
+	asked map[*packDecl][]PackAnchor
 	// scriptTried is the Python, TypeScript and JavaScript files parsed or
 	// refused.
 	scriptTried map[string]bool
@@ -133,18 +138,31 @@ type packer struct {
 // the anchors, then the headers of the declarations in the same package or in
 // imported in-tree packages whose names they write, then those declarations'
 // bodies, then the headers of the declarations that name an anchored one. A
-// span is taken whole or listed in Omitted. The first of bounds, if given,
+// span is taken whole or listed in Omitted. An anchored declaration that is
+// listed there also gives the whole lines around its anchors, marked Partial,
+// in at most half the budget each, or the first anchored line alone when that
+// is larger and fits. The first of bounds, if given,
 // replaces lang.DefaultTreeBounds for the tree read; a zero Deadline sets
 // none beyond ctx. A large TypeScript or JavaScript anchor comes after
 // the headers, and their headers leave out doc comments. Provisional.
 func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int, bounds ...lang.TreeBounds) (PackPlanResult, error) {
+	p, err := newPacker(ctx, repo, bounds...)
+	if err != nil {
+		return PackPlanResult{}, err
+	}
+	defer p.reader.Close()
+	return p.plan(anchors, budget)
+}
+
+// newPacker reads the tree of repo.
+func newPacker(ctx context.Context, repo *os.Root, bounds ...lang.TreeBounds) (*packer, error) {
 	read := lang.DefaultTreeBounds()
 	if len(bounds) > 0 {
 		read = bounds[0]
 	}
 	dependencies, err := deps.New()
 	if err != nil {
-		return PackPlanResult{}, err
+		return nil, err
 	}
 	tree, err := compose.ReadTree(ctx, repo, compose.ReadOptions{
 		Reader: dependencies,
@@ -152,19 +170,17 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 		Limits: compose.Limits{Entries: read.Entries, Files: read.Files, Bytes: read.Bytes, FileBytes: lang.DefaultMaxFileBytes},
 	})
 	if err != nil {
-		return PackPlanResult{}, err
+		return nil, err
 	}
 	reader, err := lang.New()
 	if err != nil {
-		return PackPlanResult{}, err
+		return nil, err
 	}
-	defer reader.Close()
 	p := &packer{
 		ctx: ctx, fsys: repo.FS(), tree: tree, reader: reader,
 		files: map[string]*packFile{}, unread: map[string]string{}, goDirs: map[string][]string{},
 		edges: map[string][]deps.Edge{}, addrs: map[*packFile]map[string]string{}, taken: map[string][][2]int{},
-		scriptTried: map[string]bool{},
-		out:         PackPlanResult{Budget: budget, Spans: []PackSpan{}, Omitted: []PackSpan{}, Unheld: []PackGap{}},
+		scriptTried: map[string]bool{}, asked: map[*packDecl][]PackAnchor{},
 	}
 	for _, name := range tree.Inventory {
 		if strings.HasSuffix(name, ".go") {
@@ -174,18 +190,15 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 	for _, fd := range tree.Deps {
 		p.edges[fd.Path] = fd.Edges
 	}
+	return p, nil
+}
 
+// plan packs the anchors from what p has read, and may be called again.
+func (p *packer) plan(anchors []PackAnchor, budget int) (PackPlanResult, error) {
+	ctx := p.ctx
+	p.out = PackPlanResult{Budget: budget, Unheld: []PackGap{}}
+	clear(p.asked)
 	held := p.anchored(anchors)
-	// A TypeScript or JavaScript anchor that would fill more than its share of
-	// the budget waits until the headers of the names it writes are in.
-	var late []*packDecl
-	for _, d := range held {
-		if d.code > 0 && p.out.Used+d.end-d.start > budget/packAnchorShare {
-			late = append(late, d)
-			continue
-		}
-		p.take(d, PackAnchorStep, d.start, d.end, false)
-	}
 	var goHeld []*packDecl
 	for _, d := range held {
 		if d.file.script == nil {
@@ -193,6 +206,26 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 		}
 	}
 	named := append(p.named(goHeld), p.packScriptCandidates(held)...)
+	referrers := append(p.referrers(goHeld), p.scriptReferrers(held)...)
+	// A late anchor that the headers leave no room for takes its window before
+	// them in a new fill.
+	for windowed := map[*packDecl]bool{}; !p.fill(held, named, referrers, windowed); {
+	}
+	if err := ctx.Err(); err != nil {
+		return PackPlanResult{}, err
+	}
+	p.finish(held)
+	return p.out, nil
+}
+
+// fill takes the spans in order. It reports false, and marks the anchor in
+// windowed, when a late anchor turns out not to fit.
+func (p *packer) fill(held, named, referrers []*packDecl, windowed map[*packDecl]bool) bool {
+	p.out.Used, p.out.Spans, p.out.Omitted = 0, []PackSpan{}, []PackSpan{}
+	clear(p.taken)
+	// A TypeScript or JavaScript anchor that would fill more than its share of
+	// the budget waits until the headers of the names it writes are in.
+	late := p.takeAnchors(held, windowed)
 	// A method needs its class header too.
 	headed := map[*packDecl]bool{}
 	head := func(d *packDecl) {
@@ -213,21 +246,143 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 		head(d)
 	}
 	for _, d := range late {
-		p.take(d, PackAnchorStep, d.start, d.end, false)
+		switch {
+		case p.fits(d):
+			p.take(d, PackAnchorStep, d.start, d.end, false)
+		case !p.holdsAsked(d):
+			windowed[d] = true
+			return false
+		}
 	}
 	for _, d := range named {
 		if d.bodyStart < d.end {
 			p.take(d, PackBodyStep, d.bodyStart, d.end, true)
 		}
 	}
-	for _, d := range append(p.referrers(goHeld), p.scriptReferrers(held)...) {
+	for _, d := range referrers {
 		p.take(d, PackReferrerStep, d.headStart(), d.header, true)
 	}
-	if err := ctx.Err(); err != nil {
-		return PackPlanResult{}, err
+	return true
+}
+
+// takeAnchors takes each anchored declaration whole, or lists it as omitted and
+// takes a window for each of its anchors, in the order of their ranks. It
+// returns the late ones.
+func (p *packer) takeAnchors(held []*packDecl, windowed map[*packDecl]bool) []*packDecl {
+	type ask struct {
+		d *packDecl
+		a PackAnchor
 	}
-	p.finish(held)
-	return p.out, nil
+	var asks []ask
+	for _, d := range held {
+		for _, a := range p.asked[d] {
+			asks = append(asks, ask{d, a})
+		}
+	}
+	// held is in rank order, so a stable sort keeps the order of declarations.
+	slices.SortStableFunc(asks, func(a, b ask) int { return cmp.Compare(a.a.Rank, b.a.Rank) })
+	var late []*packDecl
+	seen, cut := map[*packDecl]bool{}, map[*packDecl]bool{}
+	for _, k := range asks {
+		d := k.d
+		if !seen[d] {
+			seen[d] = true
+			fits := p.fits(d)
+			switch {
+			case fits && !windowed[d] && d.code > 0 && p.out.Used+d.end-d.start > p.out.Budget/packAnchorShare:
+				late = append(late, d)
+			case fits && !windowed[d]:
+				p.take(d, PackAnchorStep, d.start, d.end, false)
+			case !p.inWholeSpan(d) || !p.holdsAsked(d):
+				p.out.Omitted = append(p.out.Omitted, p.span(d, PackAnchorStep, d.start, d.end, false))
+				cut[d] = true
+			}
+		}
+		if cut[d] {
+			p.window(d, k.a)
+		}
+	}
+	return late
+}
+
+func (p *packer) fits(d *packDecl) bool {
+	return d.end-d.start <= p.out.Budget-p.out.Used && !p.overlaps(d.file.path, d.start, d.end)
+}
+
+func (p *packer) overlaps(name string, start, end int) bool {
+	return slices.ContainsFunc(p.taken[name], func(t [2]int) bool { return start < t[1] && end > t[0] })
+}
+
+// inWholeSpan reports that a span which is not partial has lines of d.
+func (p *packer) inWholeSpan(d *packDecl) bool {
+	return slices.ContainsFunc(p.out.Spans, func(s PackSpan) bool {
+		return !s.Partial && s.Path == d.file.path && d.start < int(s.Range.EndByte) && int(s.Range.StartByte) < d.end
+	})
+}
+
+// holdsAsked reports that the pack already has every anchored line of d.
+func (p *packer) holdsAsked(d *packDecl) bool {
+	lines := d.lines()
+	return !slices.ContainsFunc(p.asked[d], func(a PackAnchor) bool {
+		for n := max(a.Line, d.line); n <= min(a.EndLine, d.endLine); n++ {
+			if l := lines[n-d.line]; !p.overlaps(d.file.path, l[0], l[1]) {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// lines is the offsets of each line of d, newline excluded.
+func (d *packDecl) lines() [][2]int {
+	var out [][2]int
+	for at := d.start; len(out) <= d.endLine-d.line; {
+		end := d.file.lineEnd(at)
+		out = append(out, [2]int{at, end})
+		at = min(end+1, d.end)
+	}
+	return out
+}
+
+// window takes the lines of d at the anchor that the pack lacks, or the first of
+// them, then one line up and one down in turn.
+func (p *packer) window(d *packDecl, a PackAnchor) {
+	lines, name := d.lines(), d.file.path
+	free := func(i int) bool { return !p.overlaps(name, lines[i][0], lines[i][1]) }
+	i, last := max(a.Line, d.line)-d.line, min(a.EndLine, d.endLine)-d.line
+	for i <= last && !free(i) {
+		i++
+	}
+	if i > last {
+		return
+	}
+	j := i
+	for j < last && free(j+1) {
+		j++
+	}
+	left := p.out.Budget - p.out.Used
+	most := min(left, p.out.Budget/packAnchorShare)
+	if lines[j][1]-lines[i][0] > most {
+		j = i
+	}
+	if lines[j][1]-lines[i][0] > left {
+		return
+	}
+	grows := func(k, from, to int) bool {
+		return k >= 0 && k < len(lines) && free(k) && lines[to][1]-lines[from][0] <= most
+	}
+	for grown := true; grown; {
+		grown = false
+		if i > 0 && grows(i-1, i-1, j) {
+			i, grown = i-1, true
+		}
+		if j+1 < len(lines) && grows(j+1, i, j+1) {
+			j, grown = j+1, true
+		}
+	}
+	out := p.span(d, PackAnchorStep, lines[i][0], lines[j][1], false)
+	out.Partial = true
+	p.add(out)
 }
 
 // load parses one Go file of the tree once. A file that cannot be read or
@@ -415,6 +570,7 @@ func (p *packer) anchored(anchors []PackAnchor) []*packDecl {
 		for _, d := range f.decls {
 			if d.line <= a.EndLine && d.endLine >= a.Line && !f.onlyMembers(d, a) {
 				found = true
+				p.asked[d] = append(p.asked[d], a)
 				if old, ok := rank[d]; !ok {
 					rank[d] = a.Rank
 					out = append(out, d)
@@ -701,22 +857,28 @@ func (d *packDecl) headStart() int { return max(d.start, d.code) }
 // Lines already in the pack are not taken twice.
 func (p *packer) take(d *packDecl, step string, start, end int, candidate bool) {
 	name := d.file.path
-	for _, t := range p.taken[name] {
-		if start < t[1] && end > t[0] {
-			return
-		}
+	if p.overlaps(name, start, end) {
+		return
 	}
 	// A body goes in only after its header.
 	headerless := step == PackBodyStep && !slices.ContainsFunc(p.taken[name], func(t [2]int) bool { return t[0] == d.headStart() })
-	span, _ := d.file.index.Range(start, end)
-	out := PackSpan{Path: name, Range: span, Address: p.address(d), Step: step, Bytes: end - start, Candidate: candidate}
+	out := p.span(d, step, start, end, candidate)
 	if headerless || out.Bytes > p.out.Budget-p.out.Used {
 		p.out.Omitted = append(p.out.Omitted, out)
 		return
 	}
-	p.out.Used += out.Bytes
-	p.out.Spans = append(p.out.Spans, out)
-	p.taken[name] = append(p.taken[name], [2]int{start, end})
+	p.add(out)
+}
+
+func (p *packer) span(d *packDecl, step string, start, end int, candidate bool) PackSpan {
+	span, _ := d.file.index.Range(start, end)
+	return PackSpan{Path: d.file.path, Range: span, Address: p.address(d), Step: step, Bytes: end - start, Candidate: candidate}
+}
+
+func (p *packer) add(s PackSpan) {
+	p.out.Used += s.Bytes
+	p.out.Spans = append(p.out.Spans, s)
+	p.taken[s.Path] = append(p.taken[s.Path], [2]int{int(s.Range.StartByte), int(s.Range.EndByte)})
 }
 
 // address is the address of the symbol the Go extractor reads for d, and empty

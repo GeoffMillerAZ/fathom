@@ -522,10 +522,12 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
     declarations in the same package or in imported in-tree packages whose
     names they write, then those declarations' bodies, then the headers of the
     declarations that name an anchored one. A span is taken whole or listed in
-    Omitted. The first of bounds, if given, replaces lang.DefaultTreeBounds for
-    the tree read; a zero Deadline sets none beyond ctx. A large TypeScript or
-    JavaScript anchor comes after the headers, and their headers leave out doc
-    comments. Provisional.
+    Omitted. An anchored declaration that is listed there also gives the whole
+    lines around its anchors, marked Partial, in at most half the budget each,
+    or the first anchored line alone when that is larger and fits. The first of
+    bounds, if given, replaces lang.DefaultTreeBounds for the tree read; a zero
+    Deadline sets none beyond ctx. A large TypeScript or JavaScript anchor comes
+    after the headers, and their headers leave out doc comments. Provisional.
 
 type PackRefusal struct {
 	Reason string // "malformed", "not-in-tree", "too-large"
@@ -543,9 +545,12 @@ type PackSpan struct {
 	Step      string           `json:"step"`
 	Bytes     int              `json:"bytes"`
 	Candidate bool             `json:"candidate"`
+	Partial   bool             `json:"partial,omitempty"`
 }
     PackSpan is whole lines of one file. Candidate says that a name match chose
-    it and nothing proved that the name means it. Provisional.
+    it and nothing proved that the name means it. Partial says that the lines
+    are those around an anchor of a declaration that Omitted lists whole.
+    Provisional.
 
 type Predicate struct {
 	Name  string
