@@ -60,7 +60,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return err
 	}
 	if *child {
-		return runDeltaChild(ctx, rootAbs, memory, in, out)
+		return runDeltaChild(ctx, rootAbs, memory, in, unredacted(out))
 	}
 	if *schema && *parameters {
 		return usageError{errors.New("use -schema or -parameters, not both")}

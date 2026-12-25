@@ -57,7 +57,7 @@ func cmdReview(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{err}
 	}
 	if *child {
-		return serveReviewChild(ctx, memory, in, out)
+		return serveReviewChild(ctx, memory, in, unredacted(out))
 	}
 	patched := *base != "" || *diff != ""
 	switch {

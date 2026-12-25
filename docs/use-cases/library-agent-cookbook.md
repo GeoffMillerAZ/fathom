@@ -370,7 +370,7 @@ With `-git DIR` (provisional), `OLD` and `NEW` are revisions of the repository `
 fathom-lang resources infra/main.tf
 ```
 
-Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to `var.acl`. No value is printed unless you pass `-values`, and a value the source marks secret never is.
+Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to `var.acl`. No value is printed unless you pass `-values`, and a value the source marks secret never is. A cloud key, a forge token or a password in a URL prints as `[redacted:cloud-key]`, `[redacted:forge-token]` or `[redacted:url-password]`. Every verb but `annotate` does this, with or without `-values`, and only for these known shapes. A high-entropy string can still print.
 
 **Unknown here.** A `reference` or `expression` attribute has a value the file does not state: its value is decided by a variable, a module or a provider, and `resources` does not evaluate it. A file no reader reads has an `error`, not an empty resource list. `evidence.unread` and `evidence.unknowns` name what a read left out. `coverage` (provisional) holds one record per file: state `vouched` means nothing unread can hide a resource, and `partial` or `unvouched` come with ground codes.
 
@@ -1228,7 +1228,7 @@ Each entry is a `symbol` with its address or a `gap` named by the symbol it foll
 fathom-lang splice -path pkg/a.go pkg/a.go pkg/a.go pkg/a.go
 ```
 
-It writes no file. Send stdout to a new file, and use that file only on exit 0. On exit 1 stdout is empty and stderr holds `splice refused: REASON at NAME`.
+It writes no file. Send stdout to a new file, and use that file only on exit 0. On exit 1 stdout is empty and stderr holds `splice refused: REASON at NAME`. A merged file that holds a cloud key, a forge token or a URL password is refused with `credential_in_output`.
 
 Each symbol, import and gap comes from the side that changed it. Two new functions at one place are both kept, ours first, and so are two new imports. Line endings and the final newline follow the side that changed them.
 

@@ -75,16 +75,17 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 			}
 			var buf bytes.Buffer
 			err := run(ctx, append([]string{"-root", *root}, args...), &buf)
+			answer := redactSecrets(buf.Bytes())
 			var usage usageError
 			switch {
 			case errors.Is(err, flag.ErrHelp) || errors.As(err, &usage):
 				return supervise.ServeAnswer{}, err
 			case errors.Is(err, errUnreadable):
-				return supervise.ServeAnswer{Exit: 1, Output: buf.Bytes()}, nil
+				return supervise.ServeAnswer{Exit: 1, Output: answer}, nil
 			case err != nil:
-				return supervise.ServeAnswer{Exit: 1, Output: buf.Bytes(), Error: verbFailed}, nil
+				return supervise.ServeAnswer{Exit: 1, Output: answer, Error: verbFailed}, nil
 			}
-			return supervise.ServeAnswer{Output: buf.Bytes()}, nil
+			return supervise.ServeAnswer{Output: answer}, nil
 		}
 	}
 	// The root's own FS keeps an overlay's reads of unchanged files inside the tree.

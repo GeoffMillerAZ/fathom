@@ -88,7 +88,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return usageError{err}
 	}
 	if *child {
-		return serveLinksChild(ctx, memory, in, out)
+		return serveLinksChild(ctx, memory, in, unredacted(out))
 	}
 	families := view.LinkFamilies()
 	if *family != "" && !slices.Contains(families, *family) {

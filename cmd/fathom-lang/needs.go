@@ -110,7 +110,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return err
 	}
 	if *child {
-		return runNeedsChild(ctx, rootAbs, memory, in, out)
+		return runNeedsChild(ctx, rootAbs, memory, in, unredacted(out))
 	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("needs takes no PATH: name the provider with -provider")}

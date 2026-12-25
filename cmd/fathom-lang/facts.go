@@ -100,7 +100,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	cfg := resourcesConfig{deadline: iac.DefaultReadDeadline, values: *values}
 	if *child {
-		return serveFactsResources(ctx, cfg, memory, in, out)
+		return serveFactsResources(ctx, cfg, memory, in, unredacted(out))
 	}
 	rootAbs, err := filepath.Abs(*root)
 	if err != nil {

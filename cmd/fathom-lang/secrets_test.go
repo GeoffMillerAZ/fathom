@@ -199,6 +199,17 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 	} {
 		files[m.path] += at(m.dialect).plant("high-entropy", m.format) + "\n"
 	}
+	// The three ruled kinds where a reference goes: an import specifier, a COPY --from operand and a uses: ref.
+	s = at("javascript")
+	files["web/index.js"] += "import " + s.url("", "https", "cdn.example.test/u.js") + ";\nimport " + s.str("") + ";\nimport " + s.tok("") + ";\n"
+	s = at("go")
+	// A build-ignored file, so the go command does not try to resolve these.
+	files["lib/refs.go"] = "//go:build ignore\n\npackage lib\n\nimport " + s.url("", "https", "example.test/p") + "\nimport " + s.plant("cloud-key", `"example.test/%s"`) + "\nimport " + s.plant("forge-token", `"example.test/%s"`) + "\n"
+	dialects["lib/refs.go"] = "go"
+	s = at("dockerfile")
+	files["Dockerfile"] += s.bare("COPY --from=", "https", "files.example.test/c") + " /x /y\nCOPY --from=" + s.plant("cloud-key", "%s") + " /x /y\nCOPY --from=" + s.plant("forge-token", "%s") + " /x /y\n"
+	s = at("github-actions")
+	files[".github/workflows/ci.yml"] += "      - uses: " + s.bare("", "https", "git.example.test/a@v1") + "\n      - uses: " + s.plant("cloud-key", "org/action@%s") + "\n      - uses: " + s.plant("forge-token", "org/action@%s") + "\n" + s.bare("      - uses: ", "docker", "registry.example.test/img") + "\n"
 	locate(files, seeds)
 	return files, dialects, seeds
 }
@@ -410,10 +421,10 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 	return runs
 }
 
-// secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. They miss the
-// LP2-31 bar. No verb prints a digest. A change in either direction fails the test.
+// secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. Outside annotate they
+// are high-entropy strings only, which the ruled LP2-31 bar does not cover. A change in either direction fails.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16 .gitlab-ci.yml:2,4,6,8,10,11 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7,8 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 env/env.go:6,7,8,9,11 infra/main.tf:2,5,8,11,12,15,18 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5 web/lib.ts:1,2,3,4,5",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16,17,18,19,20 .gitlab-ci.yml:2,4,6,8,10,11 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10,11,12,13 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7,8 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 env/env.go:6,7,8,9,11 infra/main.tf:2,5,8,11,12,15,18 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 lib/refs.go:5,6,7 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5,6,7,8 web/lib.ts:1,2,3,4,5",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",
@@ -425,12 +436,12 @@ var secretLeaks = map[string]string{
 	"extract -rows":     ".github/workflows/ci.yml:11",
 	"dossier":           ".github/workflows/ci.yml:11 Dockerfile:6 web/index.js:2",
 	"facts":             ".github/workflows/ci.yml:11 Dockerfile:6 web/index.js:2",
-	"facts -values":     ".github/workflows/ci.yml:11 Dockerfile:6 cfn/stack.yaml:10,12,13 infra/main.tf:8,11,12 web/index.js:2",
+	"facts -values":     ".github/workflows/ci.yml:11 Dockerfile:6 cfn/stack.yaml:13 infra/main.tf:11 web/index.js:2",
 	"inventory":         ".github/workflows/ci.yml:11",
 	"outline":           ".github/workflows/ci.yml:11",
 	"outline -skeleton": ".github/workflows/ci.yml:11",
 	"pathfilters":       "web/index.js:2",
-	"resources -values": "cfn/stack.yaml:10,12,13 infra/main.tf:8,11,12",
+	"resources -values": "cfn/stack.yaml:13 infra/main.tf:11",
 	"review -graph":     "web/index.js:2",
 	"sbom":              ".github/workflows/ci.yml:11",
 	"treedelta -graph":  "web/index.js:2",
@@ -523,6 +534,18 @@ func TestSeededSecretsAcrossVerbs(t *testing.T) {
 	for path, dialect := range dialects {
 		if !hasFileRow(out, path, dialect) {
 			t.Errorf("%s was not read as %s: %.200s", path, dialect, errw)
+		}
+	}
+	// The ruled bar: no key, token or URL password outside annotate, and no digest anywhere.
+	kinds := map[string]string{}
+	for _, s := range seeds {
+		kinds[s.at] = s.kind
+	}
+	for _, l := range sortedPaths(found) {
+		verb, rest, _ := strings.Cut(l, ": ")
+		at, what, digest := strings.Cut(rest, " ")
+		if digest || (verb != "annotate" && kinds[at] != "high-entropy") {
+			t.Errorf("%s printed the %s seed at %s %s", verb, kinds[at], at, what)
 		}
 	}
 	got := leakTable(found)

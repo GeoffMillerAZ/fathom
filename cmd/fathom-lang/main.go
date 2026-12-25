@@ -483,6 +483,14 @@ func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) 
 		fmt.Fprintln(errw, usageText())
 		return 2
 	}
+	// annotate returns the caller's input, and serve redacts each answer itself. A command that writes frames turns
+	// the rule off with unredacted, after it has parsed its own flags.
+	if args[0] != "annotate" && args[0] != "serve" {
+		outw, errs := &redactingWriter{w: out}, &redactingWriter{w: errw}
+		defer outw.flush()
+		defer errs.flush()
+		out, errw = outw, errs
+	}
 	var err error
 	switch args[0] {
 	case "extract":
@@ -655,10 +663,10 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 			}
 		}
 		if *archiveChild {
-			return runArchiveChild(ctx, cfg, memory, in, out)
+			return runArchiveChild(ctx, cfg, memory, in, unredacted(out))
 		}
 		cfg.git, cfg.rev = *gitDir, *rev
-		return runChild(ctx, cfg, *root, memory, *sent, in, out)
+		return runChild(ctx, cfg, *root, memory, *sent, in, unredacted(out))
 	}
 	given := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
@@ -672,7 +680,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 			return usageError{errors.New("extract -archive takes no PATH")}
 		}
 		archive.cache, archive.memory = *cache, memory
-		return extractArchive(ctx, cfg, archive, out)
+		return extractArchive(ctx, cfg, archive, unredacted(out))
 	}
 	for _, name := range []string{"out", "shards", "max-tree-bytes"} {
 		if given[name] {

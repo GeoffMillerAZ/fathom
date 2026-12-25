@@ -295,7 +295,9 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 			return errors.New("cannot write dependency JSON")
 		}
 	}
-	digest := sha256.Sum256(transport.Bytes())
+	// The digest is of the bytes as they are printed.
+	printed := redactSecrets(transport.Bytes())
+	digest := sha256.Sum256(printed)
 	commitFact := depsTreeCommit{State: "unknown"}
 	if commitSet {
 		commitFact = depsTreeCommit{State: "asserted", Value: commit, Source: "caller"}
@@ -316,10 +318,10 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 	if err := writeJSON(&companionBytes, companion); err != nil {
 		return errors.New("cannot encode dependency tree companion")
 	}
-	if err := os.WriteFile(companionPath, companionBytes.Bytes(), 0o644); err != nil {
+	if err := os.WriteFile(companionPath, redactSecrets(companionBytes.Bytes()), 0o644); err != nil {
 		return errors.New("cannot write dependency tree companion")
 	}
-	if _, err := out.Write(transport.Bytes()); err != nil {
+	if _, err := out.Write(printed); err != nil {
 		return errors.New("cannot write dependency tree transport")
 	}
 	return treeReadExit(ctx, tree.Skipped, "deps -tree read incomplete; see companion skips")

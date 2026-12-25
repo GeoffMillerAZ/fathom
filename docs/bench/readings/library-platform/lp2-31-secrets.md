@@ -1,47 +1,53 @@
-LP2-31 verdict: FAIL
+LP2-31 verdict: PASS
 
 # LP2-31: seeded secrets through every JSON verb
 
-Bar: no verb prints a seeded secret, and no printed digest equals SHA-256 of a seeded secret or of its
-key-and-value span.
+Bar, as ruled 2026-12-24: no verb prints a seeded cloud key, forge token or URL password, in a value position or a
+reference position. `annotate` is excepted because it returns the caller's own input. No printed digest equals SHA-256
+of any seeded secret or of its key-and-value span, high-entropy strings included.
 
 Test: `TestSeededSecretsAcrossVerbs` in `cmd/fathom-lang/secrets_test.go`. It builds four kinds of seed at run time:
 a cloud key, a forge token, a URL userinfo password and a high-entropy string. It plants them in a fixture for each
 ring 1 dialect, in a Markdown file and in a catalog export. It runs every verb of the dispatch switch and searches
 stdout, stderr and written files. Not every dialect holds all four kinds.
 
-## Digests
+## Result
 
-No digest of a seed or of its span was found. The search covered the whole digest and its first 16 hex digits, in
-hex and base64.
+- Seeded cloud keys, forge tokens and URL passwords printed outside `annotate`: 0.
+- Digests of a seed or of its span: 0. The search covered the whole digest and its first 16 hex digits, in hex and
+  base64.
 
-## Verbs that print a seeded value
+The three kinds are also planted where a reference goes: JavaScript and Go import specifiers, `COPY --from` operands
+and `uses:` refs.
 
-The test pins each leak in `secretLeaks` by verb and by the `path:line` of the seed. Paths are those of the fixtures,
-and each line holds one seed. A listed verb that prints any other seed fails the test.
+The output of every verb but `annotate` passes through one redaction step (`cmd/fathom-lang/redact_output.go`). It
+writes a marker that names the kind. It matches known shapes only. `splice` refuses such a merge, since a marker would
+be saved as source.
 
-| Verb | Seeds printed | Kinds |
-|---|---|---|
-| `annotate` | every fixture seed | every kind planted |
-| `facts -values` | `.github/workflows/ci.yml:11`, `Dockerfile:6`, `cfn/stack.yaml:10,12,13`, `infra/main.tf:8,11,12`, `web/index.js:2` | cloud key, URL userinfo, high-entropy |
-| `resources -values` | `cfn/stack.yaml:10,12,13`, `infra/main.tf:8,11,12` | cloud key, URL userinfo, high-entropy |
-| `facts` | `.github/workflows/ci.yml:11`, `Dockerfile:6`, `web/index.js:2` | high-entropy |
-| `deps`, `deps -rows`, `deps -tree` | `Dockerfile:6`, `web/index.js:2` | high-entropy |
-| `deps -export`, `closure`, `boundaries`, `pathfilters` | `web/index.js:2` | high-entropy |
-| `at`, `window`, `outline`, `outline -skeleton`, `extract`, `extract -rows`, `inventory`, `sbom` | `.github/workflows/ci.yml:11` | high-entropy |
+## High-entropy strings that still print
 
-`annotate` returns the `TEXT` of each input record by its contract. The test passes every fixture line as `TEXT`.
+The ruled bar does not cover them. The test pins each one in `secretLeaks` and fails on a change. `annotate` prints
+every seed.
 
-`-values` asks for values. It prints URL userinfo and cloud keys that the source does not mark secret.
+| Verb | Seeds printed |
+|---|---|
+| `facts -values` | `.github/workflows/ci.yml:11`, `Dockerfile:6`, `cfn/stack.yaml:13`, `infra/main.tf:11`, `web/index.js:2` |
+| `resources -values` | `cfn/stack.yaml:13`, `infra/main.tf:11` |
+| `facts`, `dossier` | `.github/workflows/ci.yml:11`, `Dockerfile:6`, `web/index.js:2` |
+| `deps`, `deps -rows`, `deps -tree` | `Dockerfile:6`, `web/index.js:2` |
+| `deps -export`, `closure`, `boundaries`, `pathfilters`, `review -graph`, `treedelta -graph` | `web/index.js:2` |
+| `at`, `window`, `outline`, `outline -skeleton`, `extract`, `extract -rows`, `inventory`, `sbom` | `.github/workflows/ci.yml:11` |
 
-Without `-values`, and apart from `annotate`, three seeds leak, all high-entropy. Each one is written where a
-reference goes: the import specifier at `web/index.js:2`, the `COPY --from` operand at `Dockerfile:6` and the
-`uses:` ref at `.github/workflows/ci.yml:11`.
+## The first reading (MISSED)
 
-No leak is fixed here.
+No digest was found. Verbs printed seeded values. `facts -values` and `resources -values` printed cloud keys and URL
+passwords that the source did not mark secret. Without `-values`, and apart from `annotate`, high-entropy strings
+printed where a reference goes. The bar then was zero for every kind.
 
 ## What the reading does not show
 
-A verb absent from the table printed no seed from these fixtures. That is not proof for other inputs. `schema`,
-`rows`, `dialects` and `capabilities` read no source file. Digests of other spans, such as the quoted literal alone,
-were not searched.
+- A credential of another shape is not matched. A URL password outside a URL or an image reference is not matched.
+- A verb absent from the table printed no seed from these fixtures. That is not proof for other inputs.
+- `extract -archive` redacts in its reader child. The seeded test does not run it.
+- `serve` redacts each answer. The seeded test does not call it.
+- Digests of other spans, such as the quoted literal alone, were not searched.

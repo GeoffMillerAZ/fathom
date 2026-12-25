@@ -81,7 +81,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{err}
 	}
 	if *child {
-		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment}, *root, memory, *sent, in, out)
+		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment}, *root, memory, *sent, in, unredacted(out))
 	}
 	if len(positional) == 0 {
 		return usageError{errors.New("window needs at least one PATH:LINE")}

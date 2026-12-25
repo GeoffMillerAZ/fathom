@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"flag"
@@ -51,6 +52,10 @@ func cmdSplice(ctx context.Context, args []string, out io.Writer) error {
 			return fmt.Errorf("splice refused: %s at %s", merged.Reason, merged.At)
 		}
 		return fmt.Errorf("splice refused: %s", merged.Reason)
+	}
+	// A merge with a credential cannot print redacted: the caller would save the marker as source.
+	if !bytes.Equal(redactSecrets(merged.Merged), merged.Merged) {
+		return errors.New("splice refused: credential_in_output")
 	}
 	_, err = out.Write(merged.Merged)
 	return err

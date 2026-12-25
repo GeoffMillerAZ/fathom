@@ -58,7 +58,7 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return err
 	}
 	if *child {
-		return runCheckChild(ctx, rootAbs, memory, in, out)
+		return runCheckChild(ctx, rootAbs, memory, in, unredacted(out))
 	}
 	// The interrupt handler covers the read only and ends before the output is
 	// written, so an interrupt keeps the completed rows and a blocked write

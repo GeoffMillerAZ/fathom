@@ -77,9 +77,9 @@ func cmdResources(ctx context.Context, args []string, in io.Reader, out io.Write
 	cfg := resourcesConfig{deadline: *deadline, values: *values, declarations: *declarations}
 	if *child {
 		if *policies {
-			return runPoliciesChild(ctx, cfg, *root, memory, in, out)
+			return runPoliciesChild(ctx, cfg, *root, memory, in, unredacted(out))
 		}
-		return runResourcesChild(ctx, cfg, *root, memory, in, out)
+		return runResourcesChild(ctx, cfg, *root, memory, in, unredacted(out))
 	}
 	items := fs.Args()
 	if *module != "" {
