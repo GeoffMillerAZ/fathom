@@ -303,8 +303,8 @@ func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
 	}{
 		{
 			id:    "cue",
-			facts: map[string]string{"fingerprint": "proven", "read": "proven", "span": "proven"},
-			views: map[string]string{"at": "proven", "delta": "partial", "occurrences": "proven", "rows": "proven", "window": "proven"},
+			facts: map[string]string{"check": "proven", "fingerprint": "proven", "read": "proven", "signature": "proven", "span": "proven"},
+			views: map[string]string{"annotate": "proven", "at": "proven", "delta": "partial", "find": "proven", "occurrences": "proven", "outline": "proven", "rows": "proven", "window": "proven"},
 			span:  []string{"docs/bench/readings/lang/cue.json"}, coverage: [2]int{22020, 22020},
 			viewReading: map[string]string{"delta": platform + "lp2-105-cue-delta.md", "occurrences": platform + "lp2-106-cue-occurrences.md"},
 		},

@@ -1437,8 +1437,18 @@
     "cue": [
       {
         "name": "check",
-        "state": "unmeasured",
-        "reason": "There is no committed native syntax proof for this dialect."
+        "state": "proven",
+        "reason": "The parse verdict agrees with cue fmt. A file skipped as generated gets no verdict.",
+        "scope": "356 valid files and 353 seeded broken files from three public repositories, judged by cue fmt v0.17.1.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-146-cue-check-agrees.md"
+          },
+          {
+            "path": "pkg/lang/cue/check_test.go",
+            "test": "TestCUECheckAgreesWithCue"
+          }
+        ]
       },
       {
         "name": "deps",
@@ -1513,8 +1523,18 @@
       },
       {
         "name": "signature",
-        "state": "unmeasured",
-        "reason": "No public declaration signature proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "The signature is the field label with its ? or ! mark. A quoted label that is no identifier has none.",
+        "scope": "19747 field signatures from the same files, against the CUE v0.17.1 parser.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-146-cue-check-agrees.md"
+          },
+          {
+            "path": "pkg/lang/cue/check_test.go",
+            "test": "TestCUECheckAgreesWithCue"
+          }
+        ]
       },
       {
         "name": "span",
