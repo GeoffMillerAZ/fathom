@@ -682,7 +682,8 @@ func checkoutCommitIntoWorktree(ctx context.Context, cloneDir, base, wtPath stri
 		"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@example.invalid",
 		"GIT_COMMITTER_NAME": "bench", "GIT_COMMITTER_EMAIL": "bench@example.invalid",
 	}
-	if out, err := runInEnv(ctx, wtPath, commitEnv, "git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base "+base); err != nil {
+	// Without the two maintenance settings a commit can leave git's own cleanup running in wtPath after this returns.
+	if out, err := runInEnv(ctx, wtPath, commitEnv, "git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base "+base); err != nil {
 		return fmt.Errorf("preparing subject: git commit: %w (%s)", err, out)
 	}
 	return nil

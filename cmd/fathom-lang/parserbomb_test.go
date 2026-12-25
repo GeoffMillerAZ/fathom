@@ -136,17 +136,17 @@ func TestParserBomb(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			write(t, root, name, src)
 			start := time.Now()
-			deadline, bound := "5s", 15*time.Second
+			deadline, bound := "5s", 5*time.Second+hangLimit
 			switch name {
 			case "balanced.js":
 				deadline = "1s" // well under what the read takes, so a fast machine still passes it
 			case "deep.tf":
 				// The memory cap must end this read, and a slow machine needs more than 5s to reach it. 30s is the most a read may take.
-				deadline, bound = "30s", 45*time.Second
+				deadline, bound = "30s", 30*time.Second+hangLimit
 			default:
 				// A recorded gap reads complete, which takes a slow machine more than 5s too.
 				if _, gap := parserBombGaps[name]; gap {
-					deadline, bound = "30s", 45*time.Second
+					deadline, bound = "30s", 30*time.Second+hangLimit
 				}
 			}
 			files, code, raw, stderr := runBatch(t, "-root", root, "-deadline", deadline, "-max-memory", "512MiB", name, "after.go")
@@ -235,7 +235,7 @@ func TestSupervisedLibraryParserBomb(t *testing.T) {
 			if err != nil || next.Incomplete || len(next.Symbols) != 1 {
 				t.Errorf("the file after %s did not read: %v", name, err)
 			}
-			if took := time.Since(start); took > 15*time.Second {
+			if took := time.Since(start); took > 5*time.Second+hangLimit {
 				t.Errorf("%s took %v", name, took)
 			}
 		})
