@@ -69,8 +69,15 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 	slices.SortFunc(objects, func(a, b k8sLinkObject) int {
 		return cmp.Or(cmp.Compare(a.end.Path, b.end.Path), cmp.Compare(a.end.Key, b.end.Key))
 	})
-	// The kustomizations are read once, and only where a reference has no object.
-	var kustomized *configKeyIndex
+	// The kustomizations are read once, and only where a reference needs them.
+	var read *configKeyIndex
+	kustomized := func() configKeyIndex {
+		if read == nil {
+			index := newConfigKeyIndex(byPath)
+			read = &index
+		}
+		return *read
+	}
 	for id, site := range sites {
 		if site.edge == "" {
 			continue
@@ -94,20 +101,24 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			continue
 		}
 		var endpoints []LinkEnd
+		// A reference with no namespace joins only what is applied with it.
+		var together func(string) bool
+		switch site.edge {
+		case "selects", "service_account", "config_map_ref", "secret_ref":
+			if owners[id.entity].fields["namespace"] == "" {
+				together = func(candidate string) bool { return k8sAppliedTogether(file.Path, candidate, kustomized()) }
+			}
+		}
 		switch {
 		case site.reason != "":
 			row.Reason = site.reason
 		case isSelector:
-			endpoints, row.Reason = k8sSelectorTargets(owners[id.entity], id, site, sites, objects)
+			endpoints, row.Reason = k8sSelectorTargets(owners[id.entity], id, site, sites, objects, together)
 		default:
-			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects, dropped)
+			endpoints, row.Reason = k8sReferenceTargets(owners[id.entity], site, objects, dropped, together)
 			generated := site.edge == "config_map_ref" || site.edge == "secret_ref"
 			if generated && len(endpoints) == 0 && row.Reason != "unreadable" && row.Reason != "ambiguous" {
-				if kustomized == nil {
-					index := newConfigKeyIndex(byPath)
-					kustomized = &index
-				}
-				if made := kustomized.generators(file.Path, owners[id.entity].fields["namespace"], site); len(made) > 0 {
+				if made := kustomized().generators(file.Path, owners[id.entity].fields["namespace"], site); len(made) > 0 {
 					row.Strategy, row.Status, row.Reason = "kustomize-generator", "candidate", ""
 					for _, endpoint := range made {
 						row.To = &endpoint
@@ -129,6 +140,9 @@ func kubernetesLinks(file FileResult, byPath map[string][]FileResult, out []Link
 			out = append(out, row)
 		}
 		row.Status, row.Reason = "linked", ""
+		if together != nil {
+			row.Strategy, row.Status = "applied-together", "candidate"
+		}
 		for _, endpoint := range endpoints {
 			row.To = &endpoint
 			out = append(out, row)
@@ -269,7 +283,7 @@ func (d k8sDropped) couldName(kind, name string) bool {
 	return (d.kind == "" || d.kind == kind) && (d.name == "" || d.name == name)
 }
 
-func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLinkObject, dropped []k8sDropped) ([]LinkEnd, string) {
+func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLinkObject, dropped []k8sDropped, together func(string) bool) ([]LinkEnd, string) {
 	target := site.target
 	kind, name, namespace := target["kind"], target["name"], owner.fields["namespace"]
 	group, version := target["apiGroup"], ""
@@ -319,7 +333,7 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	default:
 		return nil, "needs-render"
 	}
-	if kind == "" || name == "" || (namespace == "" && kind != "ClusterRole") {
+	if kind == "" || name == "" || (namespace == "" && kind != "ClusterRole" && together == nil) {
 		return nil, "needs-render"
 	}
 	var matches []LinkEnd
@@ -335,6 +349,9 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 			unplaced = unplaced || candidateNS == ""
 			continue
 		}
+		if together != nil && !together(candidate.end.Path) {
+			continue
+		}
 		if candidate.unreadable {
 			return nil, "unreadable"
 		}
@@ -343,7 +360,7 @@ func k8sReferenceTargets(owner k8sLinkObject, site k8sLinkSite, objects []k8sLin
 	if len(matches) > 1 {
 		return nil, "ambiguous"
 	}
-	if len(matches) == 0 && unplaced {
+	if len(matches) == 0 && (unplaced || together != nil) {
 		return nil, "needs-render"
 	}
 	if len(matches) == 0 && slices.ContainsFunc(dropped, func(d k8sDropped) bool { return d.couldName(kind, name) }) {
@@ -359,7 +376,7 @@ func k8sAPIVersion(apiVersion string) (group, version string) {
 	return "", apiVersion
 }
 
-func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, sites map[k8sSiteKey]k8sLinkSite, objects []k8sLinkObject) ([]LinkEnd, string) {
+func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, sites map[k8sSiteKey]k8sLinkSite, objects []k8sLinkObject, together func(string) bool) ([]LinkEnd, string) {
 	namespace := owner.fields["namespace"]
 	serviceSelector := site.edge == "selects"
 	if serviceSelector {
@@ -382,7 +399,7 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 	if peer.reason != "" {
 		return nil, peer.reason
 	}
-	if !namespaceOnly && peer.edge == "" && namespace == "" {
+	if !namespaceOnly && peer.edge == "" && namespace == "" && together == nil {
 		return nil, "needs-render"
 	}
 	if site.edge == "disruption-budget-selector" && owner.fields["version"] == "v1beta1" && site.empty() {
@@ -422,6 +439,9 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if !candidate.coreKind("Pod") && !candidate.pod {
 			continue
 		}
+		if together != nil && (candidateNS != "" || !together(candidate.end.Path)) {
+			continue
+		}
 		// Every copy of an object counts, whether or not its labels match.
 		identity := strings.Join([]string{candidate.fields["group"], candidate.fields["kind"], candidateNS, candidate.fields["name"]}, "/")
 		declared[identity]++
@@ -429,7 +449,7 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		if !unavailable && !site.matches(candidate.labels) {
 			continue
 		}
-		if candidateNS == "" {
+		if candidateNS == "" && together == nil {
 			unplaced = true
 			continue
 		}
@@ -463,7 +483,8 @@ func k8sSelectorTargets(owner k8sLinkObject, id k8sSiteKey, site k8sLinkSite, si
 		identities = append(identities, identity)
 		matches = append(matches, candidate.end)
 	}
-	if len(matches) == 0 && unplaced {
+	// No match among what is applied together says nothing of the rest.
+	if len(matches) == 0 && (unplaced || together != nil && len(identities) == 0) {
 		return nil, "needs-render"
 	}
 	if len(matches) == 0 && namespaceAbsent {
