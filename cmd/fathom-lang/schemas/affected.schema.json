@@ -239,6 +239,10 @@
         "role_unknown": {
           "type": "string",
           "description": "Why role is empty. Empty when role is known."
+        },
+        "reached": {
+          "type": "boolean",
+          "description": "Present and true on a widened file that a chain of read arcs, image-name arcs aside, joins to a changed file. Absent means no read arc, not that the file cannot be reached."
         }
       },
       "required": [

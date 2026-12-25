@@ -55,6 +55,7 @@ AffectedKeys_skipped_item = TypedDict("AffectedKeys_skipped_item", {
 # Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
 Affected_AffectedFile = TypedDict("Affected_AffectedFile", {
     "path": str,
+    "reached": NotRequired[bool],
     "role": Literal["", "generated", "vendored", "test", "fixture", "example", "docs", "source"],
     "role_unknown": str,
 })

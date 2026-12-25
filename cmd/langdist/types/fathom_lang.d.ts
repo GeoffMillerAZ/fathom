@@ -52,6 +52,7 @@ export interface AffectedKeys_skipped_item {
 // Narrowed: if {"properties":{"role":{"const":""}}} then {"properties":{"role_unknown":{"minLength":1}}} else {"properties":{"role_unknown":{"const":""}}}
 export interface Affected_AffectedFile {
   "path": string;
+  "reached"?: boolean;
   "role": "" | "generated" | "vendored" | "test" | "fixture" | "example" | "docs" | "source";
   "role_unknown": string;
 }

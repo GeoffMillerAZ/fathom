@@ -156,6 +156,9 @@ func TestComputeAffectedCandidateAndSymbolArcs(t *testing.T) {
 	if core, widened := affectedPaths(got.Core), affectedPaths(got.Widened); !slices.Equal(core, []string{"certain", "changed"}) || !slices.Equal(widened, []string{"candidate"}) {
 		t.Errorf("core %v widened %v", core, widened)
 	}
+	if slices.ContainsFunc(got.Widened, func(f AffectedFile) bool { return f.Reached }) {
+		t.Errorf("an image-name arc marks a file: %+v", got.Widened)
+	}
 	if len(got.Stoppers) != 0 || !slices.Equal(got.UnvouchedKinds, []string{"image-name"}) {
 		t.Errorf("unvouched %v", got.UnvouchedKinds)
 	}
@@ -237,7 +240,7 @@ func TestComputeAffectedMarksRoles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []AffectedFile{{"a.test.ts", view.RoleTest, ""}, {"a.ts", "", "why"}, {"b.test.ts", "", "the file was not classified"}}
+	want := []AffectedFile{{Path: "a.test.ts", Role: view.RoleTest}, {Path: "a.ts", RoleUnknown: "why"}, {Path: "b.test.ts", RoleUnknown: "the file was not classified"}}
 	if !reflect.DeepEqual(got.Core, want) {
 		t.Errorf("core %+v, want %+v", got.Core, want)
 	}
@@ -376,5 +379,34 @@ func TestComputeAffectedArcDeletionProperty(t *testing.T) {
 	}
 	if hidden == 0 || changedAnswers == 0 || widened == 0 {
 		t.Fatalf("the seeds prove nothing: %d hidden, %d changed answers, %d widened", hidden, changedAnswers, widened)
+	}
+}
+
+// b.py imports the changed file and holds a computed import, so it and its test
+// are widened by a written import. c.py is widened only by its own stop.
+func TestAffectedMarksReached(t *testing.T) {
+	b := loadReach(t, map[string]string{
+		"pkg/__init__.py": "",
+		"pkg/a.py":        "X = 1\n",
+		"pkg/b.py":        "import importlib\nfrom .a import X\n\ndef load(n):\n    return importlib.import_module(n)\n",
+		"tests/test_b.py": "from pkg.b import X\n",
+		"c.py":            "import importlib\n\ndef load(n):\n    return importlib.import_module(n)\n",
+	}, importOnly)
+	got := affected(t, b, "pkg/a.py")
+	if core := affectedPaths(got.Core); !slices.Equal(core, []string{"pkg/a.py"}) {
+		t.Errorf("core %v", core)
+	}
+	marks := map[string]bool{}
+	for _, f := range got.Widened {
+		marks[f.Path] = f.Reached
+	}
+	if want := map[string]bool{"c.py": false, "pkg/b.py": true, "tests/test_b.py": true}; !maps.Equal(marks, want) {
+		t.Errorf("widened marks %v, want %v", marks, want)
+	}
+	// A changed file that is not in the tree has no arc to read.
+	for _, f := range affected(t, b, "pkg/gone.py").Widened {
+		if f.Reached {
+			t.Errorf("%s is marked for a file that is not in the tree", f.Path)
+		}
 	}
 }

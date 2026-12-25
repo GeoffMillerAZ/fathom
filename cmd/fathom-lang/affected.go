@@ -31,6 +31,12 @@ directory that may hide an arc to a changed file, with its stop codes. A symbol
 counts under its file. An unknown code counts as one that may hide an arc. An
 image-name arc rests on an equal name, so it widens and never enters the core.
 
+"reached" is true on a widened file that a chain of read arcs, image-name arcs
+aside, joins to a changed file, so run its tests first. An unmarked file means no
+read arc, not that it cannot be reached. A changed file that is not in the tree
+marks nothing. The Go answer of written imports marks no file, since every chain
+it reads is already in core.
+
 Each file has its "role" (see roles), test for a test file. A generated,
 vendored or fixture file has that role even when it is a test. An empty role has
 its reason in "role_unknown".

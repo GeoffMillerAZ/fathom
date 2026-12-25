@@ -134,6 +134,10 @@ type AffectedFile struct {
 	Path        string `json:"path"`
 	Role        string `json:"role"`
 	RoleUnknown string `json:"role_unknown"`
+	// Reached is set on a widened file that a chain of read arcs, image-name
+	// arcs aside, joins to a changed file. False means no such arc was read, not
+	// that the file cannot be reached.
+	Reached bool `json:"reached,omitempty"`
 }
     AffectedFile is one file a change may reach. Role is the role
     view.ClassifyFiles gave it, view.RoleTest for a test file. An empty Role has

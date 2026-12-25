@@ -475,6 +475,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if (s.def == "Cited" || s.def == "Leaf") && (tag == "line" || tag == "target" || tag == "evidence_line" || tag == "name" || tag == "ranges") {
 					optional = true
 				}
+				// LP2-205: only a widened file that a chain of read arcs joins has the mark.
+				if tag == "reached" && s.def == "AffectedFile" {
+					optional = true
+				}
 				if optional && contains(required, tag) {
 					t.Errorf("%s schema $defs.%s requires optional property %q", which, s.def, tag)
 				}

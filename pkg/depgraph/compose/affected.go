@@ -20,6 +20,10 @@ type AffectedFile struct {
 	Path        string `json:"path"`
 	Role        string `json:"role"`
 	RoleUnknown string `json:"role_unknown"`
+	// Reached is set on a widened file that a chain of read arcs, image-name
+	// arcs aside, joins to a changed file. False means no such arc was read, not
+	// that the file cannot be reached.
+	Reached bool `json:"reached,omitempty"`
 }
 
 // Affected is what a set of changed files reaches. The superset is Core and
@@ -133,6 +137,11 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
 		return Affected{}, err
 	}
 
+	reached, err := b.markReached(start, gone)
+	if err != nil {
+		return Affected{}, err
+	}
+
 	byPath := make(map[string]view.FileRole, len(roles))
 	for _, r := range roles {
 		byPath[r.Path] = r
@@ -147,6 +156,7 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
 		if core[p] {
 			out.Core = append(out.Core, file)
 		} else {
+			file.Reached = reached[p]
 			out.Widened = append(out.Widened, file)
 		}
 	}
@@ -183,6 +193,19 @@ func ComputeAffected(b *Graph, changed []string, roles []view.FileRole) (Affecte
 	out.UnreadFeeders = slices.DeleteFunc(every.Names(), func(name string) bool { return slices.Contains(selected, name) })
 	slices.Sort(out.UnreadFeeders)
 	return out, nil
+}
+
+// markReached is the files that a chain of read arcs joins to a changed file.
+// An image-name arc rests on an equal name, so it is not one. A changed file
+// that is not in the tree starts no chain.
+func (b *Graph) markReached(start []string, gone map[string]bool) (map[string]bool, error) {
+	read := depgraph.Digraph{Nodes: b.g.Nodes}
+	for _, a := range b.g.Arcs {
+		if a.Kind != arcImageName {
+			read.Arcs = append(read.Arcs, a)
+		}
+	}
+	return b.reachingFiles(read, slices.DeleteFunc(slices.Clone(start), func(id string) bool { return gone[id] }))
 }
 
 // unfollowedEdge is a read edge of a kind the graph does not follow.
