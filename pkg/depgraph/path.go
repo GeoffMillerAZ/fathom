@@ -17,6 +17,9 @@ type Path struct {
 // lexicographically smallest, and between parallel arcs the smallest (Kind,
 // Line). from == to is Found with no arcs.
 //
+// A path does not cross a build-context arc into a file and then a contains arc
+// out of it, unless that arc ends the path (see Closure).
+//
 // Found: the path is real. Complete means every node at forward distance
 // below the path length from "from" has no stops, so no shorter path can hide,
 // and the target has no stops either (LU-D3: a reached unknown at the endpoint
@@ -37,27 +40,48 @@ func ShortestPath(g Digraph, from, to string, kinds []string) (Path, error) {
 	}
 	a, b := ix.pos[from], ix.pos[to]
 	n := len(ix.ids)
-	bfs := func(start int, adj [][]ixArc, next func(ixArc) int) []int {
-		d := make([]int, n)
+	target := make([]bool, n)
+	target[b] = true
+	// The search runs over (node, state) pairs: state q of node v is at
+	// v*states+q-1.
+	const states = int(stateFull)
+	at := func(v int, q uint8) int { return v*states + int(q) - 1 }
+	bfs := func(starts []int, step func(u int, q uint8, visit func(int))) []int {
+		d := make([]int, n*states)
 		for i := range d {
 			d[i] = -1
 		}
-		d[start] = 0
-		q := []int{start}
-		for len(q) > 0 {
-			u := q[0]
-			q = q[1:]
-			for _, e := range adj[u] {
-				v := next(e)
+		for _, s := range starts {
+			d[s] = 0
+		}
+		for q := starts; len(q) > 0; q = q[1:] {
+			c := q[0]
+			step(c/states, uint8(c%states)+1, func(v int) {
 				if d[v] < 0 {
-					d[v] = d[u] + 1
+					d[v] = d[c] + 1
 					q = append(q, v)
 				}
-			}
+			})
 		}
 		return d
 	}
-	distA := bfs(a, ix.out, func(e ixArc) int { return e.to })
+	fromStates := bfs([]int{at(a, stateFull)}, func(u int, q uint8, visit func(int)) {
+		for _, e := range ix.out[u] {
+			if followsFileBytes(false, q, e.kind) {
+				visit(at(e.to, grantedState(false, e, q, target)))
+			}
+		}
+	})
+	// distA[v] is the shortest distance from a to v in any state, -1 if none.
+	distA := make([]int, n)
+	for v := range distA {
+		distA[v] = -1
+		for _, d := range fromStates[v*states : (v+1)*states] {
+			if d >= 0 && (distA[v] < 0 || d < distA[v]) {
+				distA[v] = d
+			}
+		}
+	}
 	p := Path{Arcs: []Arc{}, Stoppers: []Stopper{}}
 	collect := func(keep func(i int) bool) {
 		for i := 0; i < n; i++ {
@@ -71,14 +95,25 @@ func ShortestPath(g Digraph, from, to string, kinds []string) (Path, error) {
 		collect(func(int) bool { return true })
 		return p, nil
 	}
-	distB := bfs(b, ix.in, func(e ixArc) int { return e.from })
+	distB := bfs([]int{at(b, stateLeaf), at(b, stateCopy), at(b, stateFull)}, func(v int, q uint8, visit func(int)) {
+		for _, e := range ix.in[v] {
+			for p := stateLeaf; p <= stateFull; p++ {
+				if followsFileBytes(false, p, e.kind) && grantedState(false, e, p, target) == q {
+					visit(at(e.from, p))
+				}
+			}
+		}
+	})
 	d := distA[b]
-	cur := a
-	for cur != b {
+	cur, q := a, stateFull
+	for left := d; left > 0; left-- {
 		for _, e := range ix.out[cur] { // sorted by (to, kind, line)
-			if distB[e.to] == distB[cur]-1 {
+			if !followsFileBytes(false, q, e.kind) {
+				continue
+			}
+			if next := grantedState(false, e, q, target); distB[at(e.to, next)] == left-1 {
 				p.Arcs = append(p.Arcs, ix.arc(e))
-				cur = e.to
+				cur, q = e.to, next
 				break
 			}
 		}

@@ -5,6 +5,13 @@ import (
 	"slices"
 )
 
+// The arc kinds the walk reads: a file contains its declarations, and a build
+// context copies files.
+const (
+	arcContains     = "contains"
+	arcBuildContext = "build-context"
+)
+
 // WalkOptions configures Closure. Depth 0 is unbounded. Empty Kinds follows
 // every arc kind.
 type WalkOptions struct {
@@ -46,6 +53,14 @@ type Reach struct {
 // says there may be more beyond Depth: some node at depth Depth has an arc to
 // an unreached node, or (forward) has stops.
 //
+// A build context copies the bytes of its files, not the services a copied
+// file declares. So a "build-context" arc into a file followed by a "contains"
+// arc from that file ends at the contained node, unless that node is a seed
+// (reverse) or the walk also reached the file some other way. In a reverse walk
+// such a file, reached only through contains arcs from nodes that are not
+// seeds, keeps its incoming build-context arcs unfollowed. Skipped arcs are
+// not in Arcs.
+//
 // Stops are not per kind. A stop on a node applies whatever Kinds selects, and
 // Kinds filters every arc kind alike, "contains" included: a caller that wants
 // containment arcs always followed must add that kind itself, and a caller
@@ -60,7 +75,9 @@ type Reach struct {
 // that are not Outward.
 // Stops on nodes INSIDE the reached set do not matter in an unbounded reverse
 // walk: their unknown arcs are their own dependencies, not dependents of the
-// seeds. With Depth > 0 one exception holds: an inside node at depth 2 or more
+// seeds. A file whose incoming build-context arcs were skipped (below) is the
+// exception: a hidden arc from it could make them count, so it is a stopper.
+// With Depth > 0 one more exception holds: an inside node at depth 2 or more
 // with a stop that is not Outward is a stopper when some unreached node
 // reaches it in at most Depth-1 arcs, because a hidden arc from it to a seed
 // would put that node inside the bound.
@@ -92,13 +109,17 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 	visits := 0
 	n := len(ix.ids)
 	depth := make([]int, n)
+	// state is how much of a node the walk may cross, done the state it was
+	// last expanded in, pending the state it takes at the next level.
+	state, done, pending := make([]uint8, n), make([]uint8, n), make([]uint8, n)
+	seed := make([]bool, n)
 	for i := range depth {
 		depth[i] = -1
 	}
 	var frontier []int
 	for _, s := range seeds {
 		i := ix.pos[s]
-		depth[i] = 0
+		depth[i], state[i], seed[i] = 0, stateFull, true
 		frontier = append(frontier, i)
 	}
 	neighbor := func(a ixArc) int { return a.to }
@@ -107,35 +128,64 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 		neighbor = func(a ixArc) int { return a.from }
 		adj = ix.in
 	}
+	// opens says an unreached node lies behind an arc that state q of v follows
+	// and the present one does not.
+	opens := func(v int, q uint8) bool {
+		for _, a := range adj[v] {
+			if followsFileBytes(o.Reverse, q, a.kind) && !followsFileBytes(o.Reverse, state[v], a.kind) && depth[neighbor(a)] < 0 {
+				return true
+			}
+		}
+		return !o.Reverse && ix.hasStops[v] && state[v] == stateLeaf && q > stateLeaf
+	}
 	cut := false
 	var followed []ixArc
 	for level := 0; len(frontier) > 0; level++ {
 		var next []int
 		for _, u := range frontier {
-			if o.Depth > 0 && level == o.Depth {
-				// Every node at depth <= Depth is labelled by now, so an arc
-				// to an unlabelled node is a real cut. In a forward walk a
-				// stop on the node may also hide arcs beyond the bound.
-				if !o.Reverse && ix.hasStops[u] {
-					cut = true
-				}
-				for _, a := range adj[u] {
-					visits++
-					if depth[neighbor(a)] < 0 {
-						cut = true
-					}
-				}
-				continue
+			was, now := done[u], state[u]
+			done[u] = now
+			atBound := o.Depth > 0 && level == o.Depth
+			// In a forward walk a stop on a node at the bound may also hide
+			// arcs beyond it.
+			if atBound && !o.Reverse && ix.hasStops[u] && now > stateLeaf {
+				cut = true
 			}
 			for _, a := range adj[u] {
-				visits++
-				followed = append(followed, a)
+				if !followsFileBytes(o.Reverse, now, a.kind) {
+					continue
+				}
 				v := neighbor(a)
+				grant := grantedState(o.Reverse, a, now, seed)
+				first := !followsFileBytes(o.Reverse, was, a.kind)
+				if !first && grant == grantedState(o.Reverse, a, was, seed) {
+					continue
+				}
+				visits++
+				if atBound {
+					// Every node at depth <= Depth is labelled by now, so an arc
+					// to an unlabelled node is a real cut.
+					if depth[v] < 0 || grant > state[v] && opens(v, grant) {
+						cut = true
+					}
+					continue
+				}
+				if first {
+					followed = append(followed, a)
+				}
+				if grant > max(state[v], pending[v]) {
+					if pending[v] == 0 {
+						next = append(next, v)
+					}
+					pending[v] = grant
+				}
 				if depth[v] < 0 {
 					depth[v] = level + 1
-					next = append(next, v)
 				}
 			}
+		}
+		for _, v := range next {
+			state[v], pending[v] = pending[v], 0
 		}
 		frontier = next
 	}
@@ -162,7 +212,12 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 			if len(ix.inward[i]) == 0 {
 				continue
 			}
-			if inside && !(o.Depth > 0 && depth[i] >= 2 && pull[i] > 0) {
+			// A hidden arc from a file whose build-context arcs were skipped
+			// could make its bytes affected.
+			skipped := state[i] == stateCopy && slices.ContainsFunc(ix.in[i], func(a ixArc) bool {
+				return !followsFileBytes(true, stateCopy, a.kind)
+			})
+			if inside && !skipped && !(o.Depth > 0 && depth[i] >= 2 && pull[i] > 0) {
 				continue
 			}
 			r.Stoppers = append(r.Stoppers, ix.stopperInward(i))
@@ -179,6 +234,41 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 	}
 	r.Complete = len(r.Stoppers) == 0
 	return r, visits, nil
+}
+
+// The states of a reached node, weakest first. A forward walk uses all three:
+// a leaf is a node a copied file declares, and a copy is a file reached by a
+// build-context arc. A reverse walk uses stateCopy for a file reached only
+// through what it declares.
+const (
+	stateLeaf uint8 = iota + 1
+	stateCopy
+	stateFull
+)
+
+// followsFileBytes says whether a walk crosses an arc of this kind from a node
+// in this state. State 0 is unreached and crosses nothing. A forward leaf is a
+// declaration inside copied bytes, so nothing follows it. A reverse walk does
+// not take the build-context arcs into a file whose own bytes are not affected.
+func followsFileBytes(reverse bool, state uint8, kind string) bool {
+	if reverse {
+		return state == stateFull || state == stateCopy && kind != arcBuildContext
+	}
+	return state > stateLeaf
+}
+
+// grantedState is the state an arc gives the node it leads to, crossed from a
+// node in state from.
+func grantedState(reverse bool, a ixArc, from uint8, seed []bool) uint8 {
+	switch {
+	case reverse && a.kind == arcContains && !seed[a.to]:
+		return stateCopy
+	case !reverse && a.kind == arcBuildContext:
+		return stateCopy
+	case !reverse && a.kind == arcContains && from == stateCopy && !seed[a.to]:
+		return stateLeaf
+	}
+	return stateFull
 }
 
 // distanceFromUnreached returns, for every node, the length of the shortest
