@@ -145,6 +145,9 @@ func secretCorpus(variant string) (map[string]string, map[string]string, []seed)
 	s = at("docker-compose")
 	add("docker-compose", "docker-compose.yml", "services:\n  app:\n    image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:1")+"\n    build:\n      context: "+
 		s.bare("", "https", "git.example.test/ctx.git")+"\n    environment:\n      "+s.plant("cloud-key", "API_KEY"+v+": %s")+"\n      "+s.plant("high-entropy", "BLOB"+v+": %s")+"\n")
+	// Entries reached through a merge key and an alias, a defaulted one included (LP2-48b).
+	files["docker-compose.yml"] += "  merged:\n    image: app\n    environment:\n      <<: &shared\n        " + s.plant("cloud-key", "DB_PASSWORD"+v+": %s") +
+		"\n        " + s.plant("forge-token", "API_TOKEN"+v+": ${UNSET:-%s}") + "\n  aliased:\n    image: app\n    environment: *shared\n"
 	s = at("kubernetes")
 	add("kubernetes", "k8s/deployment.yaml", "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: app\n  annotations:\n    "+s.plant("high-entropy", "note"+v+": %s")+
 		"\nspec:\n  template:\n    spec:\n      containers:\n        - name: app\n          image: "+s.plant("url-userinfo", "deploy:%s@registry.example.test/app:2")+
@@ -427,7 +430,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 // secretLeaks are the leaks that stand today, by verb, as the path:lines of the seeds printed. Outside annotate they
 // are high-entropy strings only, which the ruled LP2-31 bar does not cover. A change in either direction fails.
 var secretLeaks = map[string]string{
-	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16,17,18,19,20 .gitlab-ci.yml:2,4,6,8,10,11 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10,11,12,13 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7,8 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8 env/env.go:6,7,8,9,11 infra/main.tf:2,5,8,11,12,15,18 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 lib/refs.go:5,6,7 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5,6,7,8 web/lib.ts:1,2,3,4,5",
+	"annotate":          ".github/workflows/ci.yml:7,9,11,13,14,16,17,18,19,20 .gitlab-ci.yml:2,4,6,8,10,11 Cargo.toml:6 Dockerfile:1,2,3,4,5,6,7,8,9,10,11,12,13 Jenkinsfile:2,5,8,11,15 README.md:3,5 app/main.py:2,5,6,7,8 cfn/stack.yaml:5,10,12,13 chart/Chart.yaml:7 chart/templates/cm.yaml:6 chart/values.yaml:1,2,3 docker-compose.yml:3,5,7,8,13,14 env/env.go:6,7,8,9,11 infra/main.tf:2,5,8,11,12,15,18 k8s/deployment.yaml:6,12,15,17,18,29,30 k8s/kustomization.yaml:3,6,10,14 lib/lib.go:3,4,6,8,11,14 lib/refs.go:5,6,7 package.json:4,5 requirements.txt:1,2 src/App.cs:2,4,5,6 src/App.java:2,4,5,6 src/Calls.java:3,6,10,14 src/app.cpp:2,3,4,5 src/calls.php:3,6,9,12,16 src/calls.rs:2,5,9,13 src/lib.rs:1,2,3 src/main.c:2,3,4,5 src/util.h:1 util.py:1 web/index.js:1,2,3,4,5,6,7,8 web/lib.ts:1,2,3,4,5",
 	"at":                ".github/workflows/ci.yml:11",
 	"boundaries":        "web/index.js:2",
 	"closure":           "web/index.js:2",

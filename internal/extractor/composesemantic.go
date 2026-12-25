@@ -68,6 +68,7 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		composeIncludeOperands(result, ranges, composeRawField(root, "include"))
 	}
 	readComposeVariables(result, owner, root)
+	(&composeEnvReader{out: result}).environments(owner, root)
 	services := composeField(root, "services")
 	if services == nil || services.Kind != yaml.MappingNode {
 		if merge := composeInherits(root, "services"); merge != nil {
@@ -80,7 +81,6 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		composeMergedImage(result, owner, merge.Line)
 	}
 	servicesAliased := yamlIsAlias(composeRawField(root, "services"))
-	env := &composeEnvReader{out: result}
 	lines := strings.Split(string(src), "\n")
 	for i := 0; i+1 < len(services.Content); i += 2 {
 		key := services.Content[i]
@@ -116,7 +116,6 @@ func addComposeFacts(result *DocResult, relPath string, src []byte) {
 		if depends := composeField(c, "depends_on"); depends != nil {
 			readComposeDepends(result, name, depends)
 		}
-		env.readComposeEnvironment(name, c, aliased)
 	}
 }
 

@@ -33,3 +33,33 @@ merged.yaml env plain A literal
 merged.yaml env plain B defaulted
 merged.yaml env plain C inherited
 merged.yaml envfile merged 0 literal path=base.env
+precedence.yaml env alias_keys A literal
+precedence.yaml env alias_keys B defaulted
+precedence.yaml env alias_keys C inherited
+precedence.yaml env aliased_service FROM_SERVICE literal
+precedence.yaml env earlier A expression
+precedence.yaml env earlier B defaulted
+precedence.yaml env earlier C inherited
+precedence.yaml env earlier D literal
+precedence.yaml env explicit A literal
+precedence.yaml env explicit B literal
+precedence.yaml env explicit C inherited
+precedence.yaml env later A literal
+precedence.yaml env later B defaulted
+precedence.yaml env later C inherited
+precedence.yaml env later D literal
+precedence.yaml env nested A literal
+precedence.yaml env nested B defaulted
+precedence.yaml env nested C inherited
+precedence.yaml env nested D defaulted
+precedence.yaml env nested E literal
+precedence.yaml env replaced OWN literal
+precedence.yaml env scalar F expression
+precedence.yaml env scalar G expression
+precedence.yaml env sequence ONE literal
+precedence.yaml env sequence TWO inherited
+precedence.yaml env whole FROM_SERVICE literal
+precedence.yaml envfile alias_keys 0 literal path=key.env
+precedence.yaml envfile aliased_service 0 literal path=service.env
+precedence.yaml envfile replaced 0 defaulted
+precedence.yaml envfile whole 0 literal path=service.env

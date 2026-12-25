@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,9 +29,9 @@ import (
 
 type slot struct{ class, path string }
 
-// The corpus measured 30196 definite of 37022 native entries. That is the
+// The corpus measured 37056 definite of 37064 native entries. That is the
 // regression floor. It is not the row's bar of 0.90.
-const floorDefinite, floorNative = 30196, 37022
+const floorDefinite, floorNative = 37056, 37064
 
 // class reads one scalar with compose-go's template package.
 func class(value any) string {
@@ -312,7 +313,8 @@ func main() {
 						withheld[service(file.Path, u.From)]++
 					}
 				}
-				for key, n := range want {
+				for _, key := range slices.Sorted(maps.Keys(want)) {
+					n := want[key]
 					t.Native++
 					fields := strings.SplitN(key, " ", 3)
 					if fields[0] == "envfile" {
@@ -350,7 +352,7 @@ func main() {
 						fmt.Println("differs", s.Subject, file.Path, key, "native="+n.class, "fathom="+g.class)
 					}
 				}
-				for key := range got {
+				for _, key := range slices.Sorted(maps.Keys(got)) {
 					if _, ok := want[key]; !ok {
 						t.Extra++
 						if *verbose {

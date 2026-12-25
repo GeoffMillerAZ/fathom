@@ -10,41 +10,176 @@ import (
 // maxComposeEnvEntries bounds one file's slots: aliased blocks multiply.
 const maxComposeEnvEntries = 10_000
 
+// Merges are bounded in nesting, and per file in the pairs they visit.
+const maxComposeMergeDepth, maxComposeMergeWork = 64, 1 << 20
+
 type composeEnvReader struct {
 	out     *DocResult
 	entries int
+	work    int
+	merged  map[*yaml.Node]composeMapping
+}
+
+// composePair is one entry of a mapping as written, at its own position.
+type composePair struct{ key, value *yaml.Node }
+
+// composeMapping is a mapping with its merge keys resolved. A reason says that
+// a merge was not resolved, so pairs holds only what is certain, and line is
+// where that merge is written.
+type composeMapping struct {
+	pairs  []composePair
+	reason string
+	line   int
+}
+
+func (m composeMapping) value(name string) *yaml.Node {
+	for _, pair := range m.pairs {
+		if pair.key.Value == name {
+			return pair.value
+		}
+	}
+	return nil
+}
+
+// composeKey is the key an alias names, at the position it is written. One that
+// cannot be followed has no name.
+func composeKey(key *yaml.Node) *yaml.Node {
+	if named := composeNode(key, key.Line); named != nil {
+		return named
+	}
+	return &yaml.Node{Kind: yaml.ScalarNode, Line: key.Line}
+}
+
+// resolve reads mapping as YAML merges it: a written key wins over a merged
+// one, and in a merge list the earlier source wins. A quoted "<<" is an
+// ordinary key.
+func (r *composeEnvReader) resolve(mapping *yaml.Node, depth int) composeMapping {
+	if done, ok := r.merged[mapping]; ok {
+		if done.line < 0 {
+			return composeMapping{reason: "merged-configuration"} // still being resolved: a cycle
+		}
+		return done
+	}
+	if depth >= maxComposeMergeDepth {
+		return composeMapping{reason: "read-limit"}
+	}
+	if r.merged == nil {
+		r.merged = make(map[*yaml.Node]composeMapping)
+	}
+	r.merged[mapping] = composeMapping{line: -1}
+	var out composeMapping
+	seen := make(map[string]bool)
+	merges := 0
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		if key := mapping.Content[i]; key.Tag != "!!merge" {
+			seen[composeKey(key).Value] = true
+		}
+	}
+	for i := 0; i+1 < len(mapping.Content); i += 2 {
+		key, value := mapping.Content[i], mapping.Content[i+1]
+		if key.Tag != "!!merge" {
+			out.pairs = append(out.pairs, composePair{composeKey(key), value})
+			continue
+		}
+		merges++
+		sources := []*yaml.Node{value}
+		if list := composeNode(value, 0); list != nil && list.Kind == yaml.SequenceNode {
+			sources = list.Content
+		}
+		var pairs []composePair
+		reason := ""
+		for _, raw := range sources {
+			source := composeNode(raw, 0)
+			if source == nil || source.Kind != yaml.MappingNode {
+				reason = "merged-configuration"
+				break
+			}
+			if r.work >= maxComposeMergeWork {
+				reason = "read-limit"
+				break
+			}
+			inner := r.resolve(source, depth+1)
+			if reason = inner.reason; reason != "" {
+				break
+			}
+			r.work += len(inner.pairs) + 1
+			for _, pair := range inner.pairs {
+				if !seen[pair.key.Value] {
+					seen[pair.key.Value] = true
+					pairs = append(pairs, pair)
+				}
+			}
+		}
+		// Two merge keys are not YAML. A source that was not read may override
+		// any later one, so nothing merged here is certain.
+		if merges > 1 && reason == "" {
+			reason = "merged-configuration"
+		}
+		if reason != "" {
+			out.reason, out.line = reason, key.Line
+			continue
+		}
+		out.pairs = append(out.pairs, pairs...)
+	}
+	r.merged[mapping] = out
+	return out
+}
+
+// environments reads the environment slots of every service of the file, those
+// a merge key brings in included.
+func (r *composeEnvReader) environments(owner string, root *yaml.Node) {
+	if root == nil || root.Kind != yaml.MappingNode {
+		return
+	}
+	top := r.resolve(root, 0)
+	services := composeNode(top.value("services"), 0)
+	if services == nil || services.Kind != yaml.MappingNode {
+		r.unresolved(owner, top)
+		return
+	}
+	all := r.resolve(services, 0)
+	// A service that an unresolved merge hides has no name to say it under.
+	r.unresolved(owner, all)
+	for _, pair := range all.pairs {
+		if service := composeNode(pair.value, 0); service != nil && service.Kind == yaml.MappingNode {
+			r.readComposeEnvironment(pair.key.Value, service)
+		}
+	}
+}
+
+func (r *composeEnvReader) unresolved(owner string, mapping composeMapping) {
+	if mapping.reason != "" {
+		composeUnknown(r.out, owner, "compose.env", mapping.reason, mapping.line)
+		composeUnknown(r.out, owner, "compose.envfile", mapping.reason, mapping.line)
+	}
 }
 
 // readComposeEnvironment writes the environment slots of one service as facts:
 // `compose.env.<index>.<NAME>.value_class`, `.cleartext` for a literal under a
 // credential-shaped name, and per env_file entry
-// `compose.envfile.<index>.value_class` and `.path` for a literal path. A slot
-// reached through a merge key, an alias or extends is unknown. No value of a
-// slot is written.
-func (r *composeEnvReader) readComposeEnvironment(owner string, service *yaml.Node, aliased bool) {
-	merge := composeField(service, "<<")
-	extends := composeField(service, "extends")
-	if extends != nil {
+// `compose.envfile.<index>.value_class` and `.path` for a literal path. Aliases
+// and merge keys are resolved inside the file, and a slot keeps the line it is
+// written on. What extends or an unresolved merge would give is unknown. No
+// value of a slot is written.
+func (r *composeEnvReader) readComposeEnvironment(owner string, service *yaml.Node) {
+	resolved := r.resolve(service, 0)
+	if extends := resolved.value("extends"); extends != nil {
 		composeUnknown(r.out, owner, "compose.env", "merged-configuration", extends.Line)
 		composeUnknown(r.out, owner, "compose.envfile", "merged-configuration", extends.Line)
 	}
-	for _, field := range []string{"environment", "env_file"} {
-		node := composeField(service, field)
-		if node == nil {
-			if merge != nil && composeMergedField(composeMergeKey(service), field) {
-				edge := "compose.env"
-				if field == "env_file" {
-					edge = "compose.envfile"
-				}
-				composeUnknown(r.out, owner, edge, "merged-configuration", merge.Line)
+	for _, field := range []struct{ name, set string }{{"environment", "compose.env"}, {"env_file", "compose.envfile"}} {
+		raw := resolved.value(field.name)
+		switch node := composeNode(raw, 0); {
+		case raw == nil:
+			if resolved.reason != "" {
+				composeUnknown(r.out, owner, field.set, resolved.reason, resolved.line)
 			}
-			continue
-		}
-		indirect := aliased || yamlIsAlias(composeRawField(service, field))
-		if field == "environment" {
-			r.environment(owner, node, indirect)
-		} else {
-			r.envFiles(owner, node, indirect)
+		case node == nil:
+			composeUnknown(r.out, owner, field.set, "unsupported-source-shape", raw.Line)
+		case field.name == "environment":
+			r.environment(owner, node)
+		default:
+			r.envFiles(owner, node)
 		}
 	}
 }
@@ -60,14 +195,11 @@ func (r *composeEnvReader) room(owner, set string, line int) bool {
 	return true
 }
 
-func (r *composeEnvReader) environment(owner string, node *yaml.Node, indirect bool) {
+func (r *composeEnvReader) environment(owner string, node *yaml.Node) {
 	switch {
 	case node.Kind == yaml.SequenceNode:
 		for i, raw := range node.Content {
 			key, line := "compose.env."+strconv.Itoa(i), raw.Line
-			if indirect {
-				line = node.Line
-			}
 			if !r.room(owner, "compose.env", line) {
 				return
 			}
@@ -81,32 +213,21 @@ func (r *composeEnvReader) environment(owner string, node *yaml.Node, indirect b
 			if written {
 				class, reason = composeTemplateClass(value)
 			}
-			if indirect || yamlIsAlias(raw) {
-				class, reason = "unknown", "merged-configuration"
-			}
 			r.slot(owner, key, name, class, reason, value != "", line)
 		}
 	case node.Kind == yaml.MappingNode:
-		index := 0
-		for i := 0; i+1 < len(node.Content); i += 2 {
-			name, raw := node.Content[i], node.Content[i+1]
-			if name.Value == "<<" {
-				composeUnknown(r.out, owner, "compose.env", "merged-configuration", name.Line)
-				continue
-			}
-			key, line := "compose.env."+strconv.Itoa(index), name.Line
-			if indirect {
-				line = node.Line
-			}
-			index++
+		resolved := r.resolve(node, 0)
+		if resolved.reason != "" {
+			composeUnknown(r.out, owner, "compose.env", resolved.reason, resolved.line)
+		}
+		for index, pair := range resolved.pairs {
+			key, line := "compose.env."+strconv.Itoa(index), pair.key.Line
 			if !r.room(owner, "compose.env", line) {
 				return
 			}
-			value := composeNode(raw, line)
+			value := composeNode(pair.value, line)
 			class, reason, filled := "unknown", "unsupported-source-shape", false
 			switch {
-			case indirect || yamlIsAlias(raw):
-				reason = "merged-configuration"
 			case value == nil || value.Kind != yaml.ScalarNode:
 			case value.Tag == "!!null":
 				class, reason = "inherited", ""
@@ -114,7 +235,7 @@ func (r *composeEnvReader) environment(owner string, node *yaml.Node, indirect b
 				class, reason = composeTemplateClass(value.Value)
 				filled = value.Value != ""
 			}
-			r.slot(owner, key, name.Value, class, reason, filled, line)
+			r.slot(owner, key, pair.key.Value, class, reason, filled, line)
 		}
 	case node.Tag != "!!null":
 		composeUnknown(r.out, owner, "compose.env", "unsupported-source-shape", node.Line)
@@ -137,7 +258,7 @@ func (r *composeEnvReader) slot(owner, key, name, class, reason string, filled b
 	}
 }
 
-func (r *composeEnvReader) envFiles(owner string, node *yaml.Node, indirect bool) {
+func (r *composeEnvReader) envFiles(owner string, node *yaml.Node) {
 	items := []*yaml.Node{node}
 	switch {
 	case node.Kind == yaml.SequenceNode:
@@ -150,23 +271,19 @@ func (r *composeEnvReader) envFiles(owner string, node *yaml.Node, indirect bool
 	}
 	for i, raw := range items {
 		key, line := "compose.envfile."+strconv.Itoa(i), raw.Line
-		if indirect {
-			line = node.Line
-		}
 		if !r.room(owner, "compose.envfile", line) {
 			return
 		}
-		item, through := composeNode(raw, line), indirect || yamlIsAlias(raw)
+		item := composeNode(raw, line)
+		missing := "unsupported-source-shape"
 		if item != nil && item.Kind == yaml.MappingNode {
-			through = through || yamlIsAlias(composeRawField(item, "path")) ||
-				composeRawField(item, "path") == nil && composeField(item, "<<") != nil
-			item = composeField(item, "path")
+			resolved := r.resolve(item, 0)
+			if item = composeNode(resolved.value("path"), 0); item == nil && resolved.reason != "" {
+				missing = resolved.reason
+			}
 		}
-		class, reason := "unknown", "unsupported-source-shape"
-		switch {
-		case through:
-			reason = "merged-configuration"
-		case composeString(item):
+		class, reason := "unknown", missing
+		if composeString(item) {
 			class, reason = composeTemplateClass(item.Value)
 		}
 		composeFact(r.out, owner, key+".value_class", class, line)

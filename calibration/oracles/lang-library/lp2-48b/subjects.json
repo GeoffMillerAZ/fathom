@@ -12,5 +12,6 @@
   {"subject": "Dokploy-templates", "repository": "Dokploy/templates", "revision": "9e71cec2cc25d4144104d494992edcd5c63852b3"},
   {"subject": "1Panel-dev-appstore", "repository": "1Panel-dev/appstore", "revision": "5a5eda2f786d72aa4e5013e198d81d7afa28a514"},
   {"subject": "vulhub-vulhub", "repository": "vulhub/vulhub", "revision": "45b1db10b7d45f20013686aa8e5cdf03893eb72d"},
-  {"subject": "Haxxnet-Compose-Examples", "repository": "Haxxnet/Compose-Examples", "revision": "c36339d64fb7d52d941c83c204537823c5d85a23"}
+  {"subject": "Haxxnet-Compose-Examples", "repository": "Haxxnet/Compose-Examples", "revision": "c36339d64fb7d52d941c83c204537823c5d85a23"},
+  {"subject": "chatwoot-chatwoot", "repository": "chatwoot/chatwoot", "revision": "08c1f4657840b9f72a8e2ddc1f5553b190f40ce0"}
 ]

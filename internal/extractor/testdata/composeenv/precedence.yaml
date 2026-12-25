@@ -1,0 +1,57 @@
+x-base: &base
+  A: base
+  B: ${B:-hidden}
+  C:
+x-over: &over
+  A: ${A}
+  D: over
+x-nested: &nested
+  <<: *base
+  D: ${D:-hidden}
+x-list: &list
+  - ONE=x
+  - TWO
+x-service: &service
+  image: app
+  environment:
+    FROM_SERVICE: a
+  env_file: [service.env]
+x-file: &file
+  path: ${DIR:-.}/anchor.env
+services:
+  explicit:
+    environment:
+      B: local
+      <<: *base
+  earlier:
+    environment:
+      <<: [*over, *base]
+  later:
+    environment:
+      <<: [*base, *over]
+  nested:
+    environment:
+      <<: *nested
+      E: e
+  replaced:
+    <<: *service
+    environment:
+      OWN: b
+    env_file:
+      - *file
+  whole:
+    <<: *service
+  sequence:
+    environment: *list
+  aliased_service: *service
+  scalar:
+    environment:
+      F: &value ${F:?hidden}
+      G: *value
+  alias_keys:
+    labels: [&key A, &field path]
+    environment:
+      *key : written
+      <<: *base
+    env_file:
+      - *field : key.env

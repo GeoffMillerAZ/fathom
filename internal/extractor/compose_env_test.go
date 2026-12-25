@@ -98,19 +98,18 @@ services:
 		"29 map compose.envfile.0.path=a$b.env",
 		"30 map compose.envfile.1.value_class=defaulted",
 		"32 map compose.envfile.2.value_class=unknown",
-		"36 merged compose.env.0.LOCAL.value_class=literal",
-		"38 aliased compose.env.0.SHARED.value_class=unknown",
+		"2 merged compose.env.0.SHARED.value_class=literal",
+		"36 merged compose.env.1.LOCAL.value_class=literal",
+		"2 aliased compose.env.0.SHARED.value_class=literal",
 		"41 extended compose.env.0.KEEP.value_class=literal",
+		"43 inherits compose.env.0.A.value_class=literal",
 		"17 list ?compose.env.11.BAD=invalid-interpolation",
 		"18 list ?compose.env.12=name-withheld",
 		"27 map ?compose.env.4.SEQ=unsupported-source-shape",
 		"30 map ?compose.envfile.1.path=interpolation",
 		"32 map ?compose.envfile.2.path=unsupported-source-shape",
-		"35 merged ?compose.env=merged-configuration",
-		"38 aliased ?compose.env.0.SHARED=merged-configuration",
 		"40 extended ?compose.env=merged-configuration",
 		"40 extended ?compose.envfile=merged-configuration",
-		"43 inherits ?compose.env=merged-configuration",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -119,7 +118,7 @@ services:
 
 // composeEnvFloorDefinite of composeEnvFloorNative is the definite share these
 // fixtures measured. It is a regression floor, not the row's bar.
-const composeEnvFloorDefinite, composeEnvFloorNative = 32, 35
+const composeEnvFloorDefinite, composeEnvFloorNative = 65, 65
 
 // The expected rows are what compose-go reads, written by the lp2-48b oracle's -record.
 // An entry may be unknown, or absent under an unknown of its service. It may not
@@ -217,4 +216,71 @@ func TestReadComposeEnvironmentPastTheBound(t *testing.T) {
 	if read != maxComposeEnvEntries || !slices.Equal(lost, want) {
 		t.Errorf("read %d, lost %q, want %d, %q", read, lost, maxComposeEnvEntries, want)
 	}
+}
+
+// A merge is resolved as YAML says, and one the reader cannot resolve is unknown.
+func TestReadComposeEnvironmentMerges(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"a source that is not a mapping", `x-a: &a text
+services:
+  s:
+    environment:
+      <<: *a
+      KEEP: x
+`, []string{"6 s compose.env.0.KEEP.value_class=literal", "5 s ?compose.env=merged-configuration"}},
+		{"a cycle", `services:
+  s:
+    environment: &a
+      <<: *a
+      KEEP: x
+`, []string{"5 s compose.env.0.KEEP.value_class=literal", "4 s ?compose.env=merged-configuration"}},
+		{"a service merge that cannot be resolved", `services:
+  s:
+    <<: [text]
+    environment: [KEEP=x]
+`, []string{"4 s compose.env.0.KEEP.value_class=literal", "3 s ?compose.envfile=merged-configuration"}},
+		{"services brought in by a merge", `x-s: &s
+  app:
+    environment: [A=x]
+services:
+  <<: *s
+`, []string{"3 app compose.env.0.A.value_class=literal"}},
+		{"extends brought in by a merge", `x-s: &s
+  extends: {service: other}
+services:
+  app:
+    <<: *s
+`, []string{"2 app ?compose.env=merged-configuration", "2 app ?compose.envfile=merged-configuration"}},
+		{"an aliased env_file entry", `x-f: &f {path: one.env}
+x-n: &n two.env
+services:
+  s:
+    env_file:
+      - *f
+      - *n
+      - {<<: *f, required: false}
+`, []string{
+			"6 s compose.envfile.0.value_class=literal", "6 s compose.envfile.0.path=one.env",
+			"7 s compose.envfile.1.value_class=literal", "7 s compose.envfile.1.path=two.env",
+			"8 s compose.envfile.2.value_class=literal", "8 s compose.envfile.2.path=one.env",
+		}},
+		{"a merge past the depth bound", "x-0: &a0 {K: v}\n" + composeMergeChain(maxComposeMergeDepth) +
+			"services:\n  s:\n    environment: {<<: *a64}\n",
+			[]string{"68 s ?compose.env=read-limit"}},
+	} {
+		if got := composeEnvLines(t, tc.source); !slices.Equal(got, tc.want) {
+			t.Errorf("%s:\ngot:\n%s\nwant:\n%s", tc.name, strings.Join(got, "\n"), strings.Join(tc.want, "\n"))
+		}
+	}
+}
+
+func composeMergeChain(n int) string {
+	var b strings.Builder
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&b, "x-%d: &a%d {<<: *a%d}\n", i, i, i-1)
+	}
+	return b.String()
 }
