@@ -159,7 +159,9 @@ const usage = `usage:
 
 delta compares exact Go and Python symbol fingerprints, shell function fingerprints, Markdown sections,
 CUE definitions and fields written once and reached through plain struct braces (provisional), and the
-lines of Dockerfile stages, Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use
+lines of Dockerfile stages, Dockerfile arguments above the first stage, Compose services, Taskfile tasks and
+workflow jobs in OLD and NEW. For Compose, Taskfile and workflow files a change outside every block is counted
+as outside-blocks. Use
 -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
 JavaScript (.js, .cjs, .mjs; provisional) symbols with unique names are compared too. The document then adds

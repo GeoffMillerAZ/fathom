@@ -5968,9 +5968,8 @@
     "github-actions": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
-        "reason": "LP2-160 moved this grade by rule alone. No reading covers the delta view here.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-171-entry-delta.md",
+        "reason": "Workflow jobs are graded against libyaml node marks on seeded edits. Text outside them is one residual."
       },
       {
         "view": "closure",
@@ -6524,9 +6523,8 @@
     "taskfile": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-platform/lp2-162-tool-document-ranges.md",
-        "reason": "LP2-162 proved the ranges. The delta verb does not compare this dialect, and no reading covers the view.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-171-entry-delta.md",
+        "reason": "Taskfile tasks are graded against libyaml node marks on seeded edits. Text outside them is one residual."
       },
       {
         "view": "occurrences",

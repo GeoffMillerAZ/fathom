@@ -717,11 +717,6 @@
     "row": "LX-54"
   },
   {
-    "dialect": "github-actions",
-    "view": "delta",
-    "row": "LX-54"
-  },
-  {
     "dialect": "helm",
     "view": "delta",
     "row": "LX-54"
@@ -743,11 +738,6 @@
   },
   {
     "dialect": "package-json",
-    "view": "delta",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "taskfile",
     "view": "delta",
     "row": "LX-54"
   },

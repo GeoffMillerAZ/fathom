@@ -879,14 +879,14 @@ type DeltaDoc struct {
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
     Delta compares exact Go, Python, JavaScript, Bash function, CUE field and
     Markdown fingerprints supplied by the door, and the lines of Dockerfile
-    stages, global build arguments and Compose services. Go occurrence positions
-    come from source bytes. Python compares unique identities. Markdown compares
-    unique names as before and repeated names by source-attested heading
-    paths when section spans tile the document from the first heading on,
-    so text before it may be a preamble or front matter. The path tier assumes
-    each result is the door's whole output for its file: a caller that drops the
-    first heading leaves a preamble tiling cannot tell apart. Module or document
-    coverage appears as a residual.
+    stages, global build arguments, Compose services, Taskfile tasks and
+    workflow jobs. Go occurrence positions come from source bytes. Python
+    compares unique identities. Markdown compares unique names as before and
+    repeated names by source-attested heading paths when section spans tile the
+    document from the first heading on, so text before it may be a preamble or
+    front matter. The path tier assumes each result is the door's whole output
+    for its file: a caller that drops the first heading leaves a preamble tiling
+    cannot tell apart. Module or document coverage appears as a residual.
 
 func JavaScriptTreeDelta(tree DeltaResult, oldFiles, newFiles []FileResult) []DeltaDoc
     JavaScriptTreeDelta runs Delta on each differing .js, .cjs, .mjs and .jsx

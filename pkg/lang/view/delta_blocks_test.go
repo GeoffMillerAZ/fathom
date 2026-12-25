@@ -108,3 +108,94 @@ func TestDeltaBlocks(t *testing.T) {
 		})
 	}
 }
+
+// LP2-171: delta names the Taskfile tasks and workflow jobs that were added, removed or changed. Each edit is
+// seeded at lines written here, so no other entry may be listed, and a change outside every block is a residual.
+func TestDeltaTaskAndJobBlocksAgreeWithSeededEdits(t *testing.T) {
+	const flow = ".github/workflows/ci.yml"
+	const workflow = "on: push\njobs:\n  build:\n    name: Build all\n    # why\n    runs-on: a\n    steps:\n      - run: |\n          one\n          # two\n\n  test:\n    runs-on: b\n"
+	const tasks = "version: '3'\nvars:\n  X: y\ntasks:\n  build:\n    cmds:\n      - go build\n  lint: golangci-lint run\n\n  test:\n    deps: [build]\n"
+	edit := func(src, old, new string) string {
+		if !strings.Contains(src, old) {
+			t.Fatalf("no %q to edit", old)
+		}
+		return strings.Replace(src, old, new, 1)
+	}
+	for _, tc := range []struct {
+		name, path, before, after string
+		entries, residuals        []string
+		outside                   bool
+	}{
+		{name: "job changed in a block scalar", path: flow, before: workflow, after: edit(workflow, "# two", "# three"),
+			entries: []string{"changed GHAJob build 3-10>3-10"}},
+		{name: "job added at the end", path: flow, before: workflow, after: workflow + "  ship:\n    runs-on: c\n",
+			entries: []string{"added GHAJob ship ->14-15"}},
+		{name: "job removed", path: flow, before: workflow, after: edit(workflow, "  test:\n    runs-on: b\n", ""),
+			entries: []string{"removed GHAJob test 12-13>-"}, outside: false},
+		{name: "job renamed", path: flow, before: workflow, after: edit(workflow, "  test:", "  check:"),
+			entries: []string{"added GHAJob check ->12-13", "removed GHAJob test 12-13>-"}},
+		{name: "line outside the jobs", path: flow, before: workflow, after: edit(workflow, "on: push", "on: pull_request"),
+			outside: true},
+		{name: "workflow line ends", path: flow, before: workflow, after: strings.ReplaceAll(workflow, "\n", "\r\n")},
+		{name: "task changed", path: "Taskfile.yml", before: tasks, after: edit(tasks, "go build", "go build ./..."),
+			entries: []string{"changed TaskfileTask build 5-7>5-7"}},
+		{name: "task added", path: "Taskfile.yml", before: tasks, after: tasks + "  fmt: gofmt -l .\n",
+			entries: []string{"added TaskfileTask fmt ->12-12"}},
+		{name: "task removed", path: "Taskfile.yml", before: tasks, after: edit(tasks, "  lint: golangci-lint run\n", ""),
+			entries: []string{"removed TaskfileTask lint 8-8>-"}},
+		{name: "task renamed", path: "Taskfile.yml", before: tasks, after: edit(tasks, "  lint:", "  vet:"),
+			entries: []string{"added TaskfileTask vet ->8-8", "removed TaskfileTask lint 8-8>-"}},
+		{name: "line outside the tasks", path: "Taskfile.yml", before: tasks, after: edit(tasks, "X: y", "X: z"), outside: true},
+		{name: "comment above a task", path: "Taskfile.yml", before: tasks, after: edit(tasks, "  build:\n", "  # b\n  build:\n"),
+			outside: true},
+		{name: "tasks reordered", path: "Taskfile.yml", before: "version: '3'\ntasks:\n  a: x\n  b: y\n",
+			after: "version: '3'\ntasks:\n  b: y\n  a: x\n", outside: true},
+		{name: "alias to a changed anchor", path: "Taskfile.yml",
+			before:    "version: '3'\nx-c: &c [a]\ntasks:\n  one:\n    cmds: *c\n  two:\n    <<: {cmds: *c}\n",
+			after:     "version: '3'\nx-c: &c [b]\ntasks:\n  one:\n    cmds: *c\n  two:\n    <<: {cmds: *c}\n",
+			residuals: []string{"merged-configuration 2/2"}, outside: true},
+		{name: "repeated task name", path: "Taskfile.yml", before: "version: '3'\ntasks:\n  a: x\n  \"a\": y\n",
+			after: "version: '3'\ntasks:\n  a: z\n  \"a\": y\n", residuals: []string{"repeated-name 1/1"}, outside: true},
+		{name: "repeated namespaced task", path: "Taskfile.yml", before: "version: '3'\ntasks:\n  a:b: x\n  a:b: y\n",
+			after: "version: '3'\ntasks:\n  a:b: z\n  a:b: y\n", residuals: []string{"repeated-name 1/1"}, outside: true},
+		{name: "task and job named like their section", path: "Taskfile.yml", before: "version: '3'\ntasks:\n  tasks: x\n  jobs: y\n",
+			after:   "version: '3'\ntasks:\n  tasks: z\n  jobs: w\n",
+			entries: []string{"changed TaskfileTask jobs 4-4>4-4", "changed TaskfileTask tasks 3-3>3-3"}},
+		{name: "job named jobs", path: flow, before: "on: push\njobs:\n  jobs:\n    runs-on: x\n",
+			after: "on: push\njobs:\n  jobs:\n    runs-on: y\n", entries: []string{"changed GHAJob jobs 3-4>3-4"}},
+		{name: "tasks on one line", path: "Taskfile.yml", before: "version: '3'\ntasks: {a: x, b: y}\n",
+			after: "version: '3'\ntasks: {a: x, b: z}\n", residuals: []string{"shared-lines 2/2"}, outside: true},
+		{name: "repeated job name", path: flow, before: "on: push\njobs:\n  a:\n    runs-on: x\n  a:\n    runs-on: y\n",
+			after:     "on: push\njobs:\n  a:\n    runs-on: z\n  a:\n    runs-on: y\n",
+			residuals: []string{"partial-input 2/2"}},
+		{name: "broken workflow", path: flow, before: workflow, after: workflow + "  x: [\n",
+			residuals: []string{"partial-input 4/0"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entries, residuals := blockDelta(t, tc.path, tc.before, tc.after)
+			if !slices.Equal(entries, tc.entries) || !slices.Equal(residuals, tc.residuals) {
+				t.Errorf("entries %q residuals %q, want %q %q", entries, residuals, tc.entries, tc.residuals)
+			}
+			if got := outsideBlocks(t, tc.path, tc.before, tc.after); got != tc.outside {
+				t.Errorf("outside-blocks %v, want %v", got, tc.outside)
+			}
+		})
+	}
+}
+
+func outsideBlocks(t *testing.T, path, before, after string) bool {
+	t.Helper()
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	var results [2]lang.Result
+	for i, src := range []string{before, after} {
+		if results[i], err = reader.Extract(t.Context(), lang.File{Path: path, Src: []byte(src)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc := view.Delta(path, results[0], results[1], view.Sources{Before: []byte(before), After: []byte(after)})
+	return slices.ContainsFunc(doc.Residuals, func(r view.DeltaDocResidual) bool { return r.Reason == "outside-blocks" })
+}

@@ -9,8 +9,8 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
-// Dockerfile stages, the build arguments above the first stage and Compose services have no structural
-// fingerprint. Delta compares the whole lines of each, comments included and line ends read as LF. No digest and
+// Dockerfile stages, the build arguments above the first stage, Compose services, Taskfile tasks and workflow
+// jobs have no structural fingerprint. Delta compares the whole lines of each, comments included and line ends read as LF. No digest and
 // no text of those lines reaches the document.
 
 var (
@@ -18,6 +18,9 @@ var (
 	// a string, which only reads an unchanged service as unknown.
 	deltaBlockMerge = regexp.MustCompile(`(^|[\s\[{,:])\*[^\s,\[\]{}]|<<\s*:|\bextends["']?\s*:`)
 	// deltaBlockNext matches the lines that may follow a service: a mapping key or a document marker.
+	// deltaEntriesLine matches the key that holds tasks or jobs, and deltaEntryKey takes the key of an entry.
+	deltaEntriesLine = regexp.MustCompile(`^["']?(tasks|jobs)["']?\s*:`)
+	deltaEntryKey    = regexp.MustCompile(`^\s*(?:"([^"]*)"|'([^']*)'|([^\s"'#].*?))\s*:(\s|$)`)
 	// deltaOneArg matches an ARG instruction that declares one name.
 	deltaOneArg       = regexp.MustCompile(`(?i)^\s*ARG\s+[^\s=]+(=("[^"]*"|'[^']*'|[^\s"']*))?\s*$`)
 	deltaServicesLine = regexp.MustCompile(`^\s*["']?services["']?\s*:`)
@@ -30,20 +33,56 @@ type deltaBlock struct {
 }
 
 func blockDeltaDocument(before, after string) bool {
-	admitted := func(dialect string) bool { return dialect == "dockerfile" || dialect == "docker-compose" }
+	admitted := func(dialect string) bool {
+		return dialect == "dockerfile" || dialect == "docker-compose" || dialect == "taskfile" || dialect == "github-actions"
+	}
 	return admitted(before) && (after == before || after == "") || before == "" && admitted(after)
 }
 
 func (doc *DeltaDoc) compareBlocks(before, after lang.Result, src Sources) {
 	// Dockerfile blocks come from the instruction scanner, which reports its own failures as an incomplete read,
-	// so a grammar error does not refuse them. Compose services come from the syntax tree.
-	if (before.Dialect == "docker-compose" && before.SyntaxErrorCount > 0) ||
-		(after.Dialect == "docker-compose" && after.SyntaxErrorCount > 0) {
+	// so a grammar error does not refuse them. The others come from the syntax tree.
+	broken := func(r lang.Result) bool { return r.Dialect != "dockerfile" && r.SyntaxErrorCount > 0 }
+	if broken(before) || broken(after) {
 		doc.residual("symbol", "syntax-errors", len(before.Symbols), len(after.Symbols))
 		return
 	}
 	differ := !bytes.Equal(src.Before, src.After)
-	doc.compare(deltaReadBlocks(before, src.Before, differ), deltaReadBlocks(after, src.After, differ))
+	old, new := deltaReadBlocks(before, src.Before, differ), deltaReadBlocks(after, src.After, differ)
+	doc.compare(old, new)
+	// A Dockerfile's residual is not measured here.
+	if before.Dialect != "dockerfile" && after.Dialect != "dockerfile" &&
+		!slices.Equal(deltaOutside(old, new), deltaOutside(new, old)) {
+		doc.Residuals = append(doc.Residuals, DeltaDocResidual{
+			Record: "<document>", Reason: "outside-blocks",
+			Before: deltaSourcePresent(src.Before), After: deltaSourcePresent(src.After),
+		})
+	}
+}
+
+// deltaOutside returns the lines no compared block holds. A block both sides have leaves its name, so a line that
+// moves across it still counts.
+func deltaOutside(side, other deltaSnapshot) []string {
+	held := map[int]DeltaIdentity{}
+	for id, rows := range side.groups {
+		for _, row := range rows {
+			if row.reason == "" {
+				for line := row.span.start; line < row.span.end; line++ {
+					held[line] = id
+				}
+			}
+		}
+	}
+	var out []string
+	for i, text := range side.lines {
+		id, inside := held[i+1]
+		if !inside {
+			out = append(out, text)
+		} else if _, both := other.groups[id]; both && (i == 0 || held[i] != id) {
+			out = append(out, "\x00"+id.Name)
+		}
+	}
+	return out
 }
 
 func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot {
@@ -52,11 +91,15 @@ func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot 
 		return snapshot
 	}
 	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(src), "\r\n", "\n"), "\n"), "\n")
+	snapshot.lines = lines
 	var blocks []deltaBlock
-	if result.Dialect == "dockerfile" {
+	switch result.Dialect {
+	case "dockerfile":
 		blocks = dockerDeltaBlocks(result, lines)
-	} else {
+	case "docker-compose":
 		blocks = composeDeltaBlocks(result, lines)
+	default:
+		blocks = entryDeltaBlocks(result, lines)
 	}
 	for _, b := range blocks {
 		s := b.symbol
@@ -72,7 +115,7 @@ func deltaReadBlocks(result lang.Result, src []byte, differ bool) deltaSnapshot 
 		snapshot.names[deltaName{id.Owner, id.Name}] = false
 		snapshot.groups[id] = append(snapshot.groups[id], deltaObservation{
 			symbol: s, reason: b.reason, exact: true, span: deltaSpan{s.Line, max(s.Line, s.EndLine) + 1},
-			block: text, merged: differ && result.Dialect == "docker-compose" && deltaBlockMerge.MatchString(text),
+			block: text, merged: differ && result.Dialect != "dockerfile" && deltaBlockMerge.MatchString(text),
 		})
 	}
 	return snapshot
@@ -249,4 +292,51 @@ func composeDeltaBlocks(result lang.Result, lines []string) []deltaBlock {
 		s.EndLine = end
 	}
 	return blocks
+}
+
+// entryDeltaBlocks takes each Taskfile task and workflow job from the lines of its symbol. A step is part of its
+// job's block.
+func entryDeltaBlocks(result lang.Result, lines []string) []deltaBlock {
+	var blocks []deltaBlock
+	for _, s := range result.Symbols {
+		if s.Kind == "TaskfileTask" || s.Kind == "GHAJob" {
+			blocks = append(blocks, deltaBlock{symbol: s})
+		}
+	}
+	slices.SortStableFunc(blocks, func(a, b deltaBlock) int { return a.symbol.Line - b.symbol.Line })
+	last := 0
+	for i := range blocks {
+		s := blocks[i].symbol
+		if s.Line < 1 || s.Line > len(lines) {
+			continue
+		}
+		switch {
+		case s.Line <= last || i+1 < len(blocks) && blocks[i+1].symbol.Line <= s.EndLine ||
+			deltaEntriesLine.MatchString(lines[s.Line-1]):
+			blocks[i].reason = "shared-lines"
+		case deltaRepeatedEntry(lines, s):
+			blocks[i].reason = "repeated-name"
+		}
+		last = max(last, s.EndLine)
+	}
+	return blocks
+}
+
+// deltaRepeatedEntry reports a second key of the entry's name beside it. The reader keeps one symbol for both.
+func deltaRepeatedEntry(lines []string, s lang.Symbol) bool {
+	indent := func(text string) int { return len(text) - len(strings.TrimLeft(text, " ")) }
+	top := func(text string) bool {
+		return strings.TrimSpace(text) != "" && indent(text) == 0 && !strings.HasPrefix(text, "#")
+	}
+	first := s.Line - 1
+	for first > 0 && !top(lines[first]) {
+		first--
+	}
+	key, count := indent(lines[s.Line-1]), 0
+	for i := first; i < len(lines) && (i == first || !top(lines[i])); i++ {
+		if m := deltaEntryKey.FindStringSubmatch(lines[i]); m != nil && indent(lines[i]) == key && m[1]+m[2]+m[3] == s.Name {
+			count++
+		}
+	}
+	return count > 1
 }

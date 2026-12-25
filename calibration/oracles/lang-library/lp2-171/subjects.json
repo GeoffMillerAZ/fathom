@@ -1,0 +1,5 @@
+[
+  {"subject": "go-task-task", "repository": "go-task/task", "revision": "8de77aa19d57a0640e9e7117d436d9639f37ba01"},
+  {"subject": "arduino-tooling-project-assets", "repository": "arduino/tooling-project-assets", "revision": "e7345cd772ae06338f9286783f1fe8aa86e68640"},
+  {"subject": "cli-cli", "repository": "cli/cli", "revision": "fdd9e7646b7b8ce1d77f738e412ffc608c2f0545"}
+]
