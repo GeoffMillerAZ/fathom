@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"regexp"
+	"slices"
 )
 
 // The LP2-31 rule: cloud keys, forge tokens and URL passwords print from no verb but annotate, which returns the
@@ -27,10 +28,43 @@ var urlPasswordRe = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.\-]*://?[^/\\?#\s"'
 var barePasswordRe = regexp.MustCompile(`((?:^|[\s"'=,(\[{>|;]|\\[nrt])([A-Za-z0-9._%+\-]+):)(` + passwordChar + `+)@` +
 	`((?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}|localhost|(?:[0-9]{1,3}\.){3}[0-9]{1,3})`)
 
-// redactSecrets replaces each credential of a known shape with a marker that names its kind.
+// Every match of a rule holds one of its marks. No match holds a newline, so a line without a mark is written as it is.
+var (
+	cloudKeyMarks   = [][]byte{[]byte("AKIA"), []byte("ASIA")}
+	forgeTokenMarks = [][]byte{
+		[]byte("ghp_"), []byte("gho_"), []byte("ghu_"), []byte("ghs_"), []byte("ghr_"), []byte("github_pat_"), []byte("glpat-"),
+	}
+	passwordMarks = [][]byte{[]byte("@")}
+)
+
+func holdsMark(b []byte, marks [][]byte) bool {
+	return slices.ContainsFunc(marks, func(m []byte) bool { return bytes.Contains(b, m) })
+}
+
+// redactSecrets replaces each credential of a known shape with a marker that names its kind. It returns b itself when
+// nothing in it can match.
 func redactSecrets(b []byte) []byte {
-	b = cloudKeyRe.ReplaceAll(b, []byte("${1}[redacted:cloud-key]"))
-	b = forgeTokenRe.ReplaceAll(b, []byte("${1}[redacted:forge-token]"))
+	cloud, forge, password := holdsMark(b, cloudKeyMarks), holdsMark(b, forgeTokenMarks), holdsMark(b, passwordMarks)
+	if !cloud && !forge && !password {
+		return b
+	}
+	out := make([]byte, 0, len(b))
+	for line := range bytes.Lines(b) {
+		if cloud && holdsMark(line, cloudKeyMarks) {
+			line = cloudKeyRe.ReplaceAll(line, []byte("${1}[redacted:cloud-key]"))
+		}
+		if forge && holdsMark(line, forgeTokenMarks) {
+			line = forgeTokenRe.ReplaceAll(line, []byte("${1}[redacted:forge-token]"))
+		}
+		if password && holdsMark(line, passwordMarks) {
+			line = redactPasswords(line)
+		}
+		out = append(out, line...)
+	}
+	return out
+}
+
+func redactPasswords(b []byte) []byte {
 	b = urlPasswordRe.ReplaceAllFunc(b, func(m []byte) []byte {
 		sub := urlPasswordRe.FindSubmatch(m)
 		// docker://alpine:3.19@sha256:... is an image pinned by digest, not a user and a password.
