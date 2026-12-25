@@ -101,6 +101,7 @@ var orderEdges = map[string]string{
 	"gitlab-ci":      "needs",
 	"docker-compose": "depends_on",
 	"arm-templates":  "depends_on",
+	"taskfile":       "deps",
 }
 
 // Capability facts that gate a kind (LU-D8): links edges rest on the links
@@ -126,6 +127,8 @@ type Tree struct {
 	goTaggedMembers map[string]bool
 	// implied lists the Compose dependencies no depends_on entry writes.
 	implied map[string][]impliedDep
+	// taskfiles is what OrderClosure needs of each Taskfile.
+	taskfiles map[string]taskfileRead
 }
 
 type graphNodeInfo struct {
@@ -135,9 +138,10 @@ type graphNodeInfo struct {
 // Graph accumulates a Digraph and the facts the engine does not carry:
 // node descriptions, arc details and stop reasons.
 type Graph struct {
-	// results and implied are the order reading OrderClosure asks again.
-	results []view.FileResult
-	implied map[string][]impliedDep
+	// results, implied and taskfiles are the order reading OrderClosure asks again.
+	results   []view.FileResult
+	implied   map[string][]impliedDep
+	taskfiles map[string]taskfileRead
 	// skippedFolders are the folders the tree read did not walk.
 	skippedFolders map[string]bool
 	g              depgraph.Digraph
@@ -722,7 +726,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 	}
 	if kinds.Order {
 		b.addOrder(tree.Results)
-		b.results, b.implied = tree.Results, tree.implied
+		b.results, b.implied, b.taskfiles = tree.Results, tree.implied, tree.taskfiles
 		for _, fr := range tree.Results {
 			keys := map[string]int{}
 			for _, s := range fr.Result.Symbols {
@@ -1064,6 +1068,7 @@ func ReadTree(ctx context.Context, repo *os.Root, opts ReadOptions) (Tree, error
 		tree.Results, tree.Skipped, tree.FilesRead = results, skipped, filesRead
 		if kinds.Order {
 			tree.implied = readImplied(fsys, results)
+			tree.taskfiles = readTaskfiles(fsys, results)
 		}
 	}
 	if kinds.BuildContext {

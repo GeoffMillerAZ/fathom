@@ -17,22 +17,24 @@ import (
 const composeDialect = "docker-compose"
 
 // orderProven is the closed table of the dialects whose order names are proven,
-// each with the path of its reading. It claims needs and depends_on only, and
-// only for closure: the capability matrix and the other verbs do not change.
+// each with the path of its reading. It claims needs, depends_on and Taskfile
+// deps only, and only
+// for closure: the capability matrix and the other verbs do not change.
 var orderProven = map[string]string{
 	"github-actions": "docs/bench/readings/library-platform/lp2-170-order-names.md",
 	composeDialect:   "docs/bench/readings/library-platform/lp2-170-order-names.md",
+	taskfileDialect:  "docs/bench/readings/library-platform/lp2-179-taskfile-order.md",
 }
 
 // orderStopApplies reports whether a stop on the node of stopping can hide an
 // order edge into a seed of seedFile. needs never crosses a workflow file, and
-// depends_on crosses only a joined Compose file (see composeJoined). A Compose
-// file nothing read may be such a file.
+// depends_on and deps cross only a joined file (see composeJoined and
+// taskfileJoined). A YAML file nothing read may be such a file.
 func orderStopApplies(seedDialect, seedFile string, stopping NodeOut, code string) bool {
 	if stopping.Path == seedFile {
 		return true
 	}
-	if seedDialect != composeDialect || code != depgraph.StopNotRead {
+	if seedDialect != composeDialect && seedDialect != taskfileDialect || code != depgraph.StopNotRead {
 		return false
 	}
 	ext := path.Ext(stopping.Path)
@@ -69,12 +71,16 @@ func (b *Graph) OrderClosure(seeds []string, o depgraph.WalkOptions) (depgraph.R
 		if _, ok := b.nodes[id]; !ok {
 			gap(p, "order-unresolved", "undeclared-symbol")
 		}
-		for _, joined := range b.composeJoined(p, files) {
+		for _, joined := range append(b.composeJoined(p, files), b.taskfileJoined(p, files)...) {
 			gap(joined, "order-unresolved", "joined-file")
 		}
 		if unreadOrder(files[p]) {
 			gap(p, "read-limit", "incomplete-read")
 		}
+		if reason := b.taskfiles[p].unread; reason != "" {
+			gap(p, "order-unresolved", reason)
+		}
+		b.taskfileOrderStops(files[p])
 		b.composeUnread(files[p])
 	}
 	b.finish()
