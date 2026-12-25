@@ -2,7 +2,8 @@
  {
   "file": "admission.rego",
   "line": 5,
-  "verdict": "open"
+  "verdict": "open",
+  "own": "open"
  },
  {
   "file": "admission.rego",
@@ -11,7 +12,8 @@
   "field": "kind",
   "types": [
    "Pod"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
@@ -20,7 +22,8 @@
   "field": "request.kind.kind",
   "types": [
    "Deployment"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
@@ -30,7 +33,8 @@
   "types": [
    "DaemonSet",
    "StatefulSet"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
@@ -39,7 +43,8 @@
   "field": "request.object.kind",
   "types": [
    "Service"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
@@ -49,12 +54,14 @@
   "types": [
    "CronJob",
    "Job"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
   "line": 28,
-  "verdict": "open"
+  "verdict": "open",
+  "own": "open"
  },
  {
   "file": "admission.rego",
@@ -63,7 +70,8 @@
   "field": "kind",
   "types": [
    "Pod"
-  ]
+  ],
+  "own": "open"
  },
  {
   "file": "admission.rego",
@@ -72,27 +80,32 @@
   "field": "kind",
   "types": [
    "Pod"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "admission.rego",
   "line": 36,
-  "verdict": "open"
+  "verdict": "open",
+  "own": "open"
  },
  {
   "file": "admission.rego",
   "line": 38,
-  "verdict": "uncompiled"
+  "verdict": "uncompiled",
+  "own": "uncompiled"
  },
  {
   "file": "admission.rego",
   "line": 42,
-  "verdict": "open"
+  "verdict": "open",
+  "own": "open"
  },
  {
   "file": "admission.rego",
   "line": 47,
-  "verdict": "open"
+  "verdict": "open",
+  "own": "open"
  },
  {
   "file": "admission.rego",
@@ -101,7 +114,8 @@
   "field": "kind",
   "types": [
    "Pod"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "members.rego",
@@ -111,7 +125,87 @@
   "types": [
    "aws_iam_policy",
    "aws_iam_role"
-  ]
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 5,
+  "verdict": "open",
+  "own": "open"
+ },
+ {
+  "file": "names.rego",
+  "line": 7,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "DaemonSet",
+   "Deployment"
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 9,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "DaemonSet",
+   "Deployment"
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 11,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Job",
+   "Pod"
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 16,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Secret"
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 21,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Secret"
+  ],
+  "own": "open"
+ },
+ {
+  "file": "names.rego",
+  "line": 23,
+  "verdict": "limited",
+  "field": "kind",
+  "types": [
+   "Secret"
+  ],
+  "own": "limited"
+ },
+ {
+  "file": "names.rego",
+  "line": 25,
+  "verdict": "limited",
+  "field": "request.kind.kind",
+  "types": [
+   "Service"
+  ],
+  "own": "limited"
  },
  {
   "file": "plan.rego",
@@ -120,7 +214,8 @@
   "field": "resource_changes[].type",
   "types": [
    "aws_s3_bucket"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "plan.rego",
@@ -130,7 +225,8 @@
   "types": [
    "aws_subnet",
    "aws_vpc"
-  ]
+  ],
+  "own": "limited"
  },
  {
   "file": "plan.rego",
@@ -139,6 +235,7 @@
   "field": "resource_changes[].type",
   "types": [
    "aws_iam_role"
-  ]
+  ],
+  "own": "limited"
  }
 ]

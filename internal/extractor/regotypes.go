@@ -7,6 +7,7 @@ package extractor
 // not-limited-here, which says nothing about what the rule matches.
 
 import (
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -44,6 +45,7 @@ type regoTypes struct {
 	f       *regoFile
 	imports map[string][]string // an import of an input path, by its local name
 	helpers map[string]bool     // the file's rules that mention a type, or may
+	top     map[string][]string // a name the file binds once, to a literal collection
 }
 
 type regoStmtRule struct {
@@ -59,15 +61,30 @@ func readRegoTypeTests(src []byte) []DocFact {
 	if !ok {
 		stmts, _, _ = splitRego(toks, true)
 	}
-	t := &regoTypes{f: parseRego(src), imports: map[string][]string{}, helpers: map[string]bool{}}
+	t := &regoTypes{f: parseRego(src), imports: map[string][]string{}, helpers: map[string]bool{}, top: map[string][]string{}}
 	var rules []regoStmtRule
+	heads := map[string]int{}
 	for _, s := range stmts {
 		ts := toks[s[0]:s[1]]
 		switch {
 		case ts[0].ident("import"):
 			t.inputImport(ts)
 		case !ts[0].ident("package"):
-			rules = append(rules, regoRuleBodies(ts)...)
+			one := regoRuleBodies(ts)
+			rules = append(rules, one...)
+			for _, r := range one {
+				heads[r.name]++
+			}
+			if len(ts) > 2 && (ts[1].is(":=") || ts[1].is("=")) {
+				if set, ok := regoLiterals(ts[2:]); ok {
+					t.top[ts[0].text] = set
+				}
+			}
+		}
+	}
+	for name := range t.top {
+		if heads[name] != 1 {
+			delete(t.top, name)
 		}
 	}
 	// A rule is a helper when its body mentions a type or names a helper.
@@ -253,7 +270,8 @@ func (p regoPath) field() string {
 // regoBody is what a body has bound so far.
 type regoBody struct {
 	alias map[string]regoPath
-	lost  map[string]bool // bound through more than one alias
+	lost  map[string]bool     // bound through more than one alias
+	sets  map[string][]string // a name that reads as a literal collection
 }
 
 // path reads ts as one reference into input: from input itself, an import of
@@ -336,7 +354,49 @@ func (t *regoTypes) bindAll(stmts [][]regoTok) regoBody {
 			t.bind(b, s)
 		}
 	}
+	b.sets = t.literalNames(stmts)
 	return b
+}
+
+// literalNames is the file's literal names, less each one the body binds, plus
+// each one the body binds once, to a literal collection.
+func (t *regoTypes) literalNames(stmts [][]regoTok) map[string][]string {
+	bound, local := map[string]int{}, map[string][]string{}
+	for _, s := range stmts {
+		some := s[0].ident("some")
+		// Every variable left of `:=` is bound, also inside a pattern.
+		assign := slices.IndexFunc(s, func(x regoTok) bool { return x.is(":=") })
+		for i, x := range s {
+			if some && x.ident("in") {
+				break
+			}
+			if x.kind == regoIdent && (some || i < assign || i+1 < len(s) && s[i+1].is("=")) {
+				bound[x.text]++
+			}
+		}
+		if len(s) > 2 && (s[1].is(":=") || s[1].is("=")) {
+			if set, ok := regoLiterals(s[2:]); ok {
+				local[s[0].text] = set
+			}
+		}
+	}
+	out := maps.Clone(t.top)
+	for name, n := range bound {
+		delete(out, name)
+		if set, ok := local[name]; ok && n == 1 {
+			out[name] = set
+		}
+	}
+	return out
+}
+
+// literals reads ts as a literal collection, or as a name of one.
+func (b regoBody) literals(ts []regoTok) ([]string, bool) {
+	if len(ts) == 1 && ts[0].kind == regoIdent {
+		set, ok := b.sets[ts[0].text]
+		return slices.Clone(set), ok
+	}
+	return regoLiterals(ts)
 }
 
 // bind records `x := <input path>`, `x = <input path>` and `some x in <input
@@ -400,9 +460,9 @@ func (t *regoTypes) test(b regoBody, s []regoTok) (regoPath, []string, bool) {
 		if len(lit) == 1 && lit[0].kind == regoString {
 			return p, []string{lit[0].text}, true
 		}
-		// {"A", "B"}[_]
+		// {"A", "B"}[_] or names[_]
 		if n := len(lit); n > 3 && lit[n-1].is("]") && lit[n-2].ident("_") && lit[n-3].is("[") {
-			if set, ok := regoLiterals(lit[:n-3]); ok {
+			if set, ok := b.literals(lit[:n-3]); ok {
 				return p, set, true
 			}
 		}
@@ -418,7 +478,7 @@ func (t *regoTypes) test(b regoBody, s []regoTok) (regoPath, []string, bool) {
 		}
 		if depth == 0 && x.ident("in") && !s[0].ident("some") {
 			p, ok, _ := t.path(b, s[:i])
-			set, literal := regoLiterals(s[i+1:])
+			set, literal := b.literals(s[i+1:])
 			return p, set, ok && literal && p.field() != ""
 		}
 		depth, _ = regoDepth(x, depth)

@@ -7,11 +7,13 @@
 // Each body is partially evaluated, alone under its name, with input unknown. In the
 // residual, every reference to one type field is then replaced by one type and
 // evaluated again. A body is limited to S when exactly the types of S, out of
-// the project's own list and one type no project has, leave a residual.
+// the project's own list and one type no project has, leave a residual. The own
+// verdict asks the same of the body with every rule it calls left unknown.
 package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -27,6 +29,7 @@ import (
 
 	"github.com/open-policy-agent/opa/v1/ast"
 	"github.com/open-policy-agent/opa/v1/rego"
+	"github.com/open-policy-agent/opa/v1/topdown"
 	"github.com/open-policy-agent/opa/v1/types"
 )
 
@@ -38,6 +41,7 @@ type answer struct {
 	Verdict string   `json:"verdict"` // limited, open or uncompiled
 	Field   string   `json:"field,omitempty"`
 	Types   []string `json:"types,omitempty"`
+	Own     string   `json:"own"` // the verdict with the called rules unknown
 }
 
 type source struct {
@@ -48,9 +52,12 @@ type source struct {
 var typeShape = regexp.MustCompile(`^([A-Z][A-Za-z0-9]{0,62}|[a-z][a-z0-9]*(_[a-z0-9]+)+)$`)
 
 // result.new is a builtin that the Trivy host adds. Declaring it lets OPA
-// compile those rules. It has no body, so a residual keeps the call.
+// compile those rules. It returns its first operand.
 func init() {
 	ast.RegisterBuiltin(&ast.Builtin{Name: "result.new", Decl: types.NewFunction(types.Args(types.A, types.A), types.A)})
+	topdown.RegisterBuiltinFunc("result.new", func(_ topdown.BuiltinContext, ops []*ast.Term, iter func(*ast.Term) error) error {
+		return iter(ops[0])
+	})
 }
 
 func isTest(p string) bool {
@@ -241,7 +248,7 @@ func evaluate(all []source, at, rule int, list []string) (out answer) {
 	if all[at].mod.Rules[rule].Default {
 		return out
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	var mods []*ast.Module
 	var self *ast.Module
@@ -388,15 +395,213 @@ func evaluate(all []source, at, rule int, list []string) (out answer) {
 	return out
 }
 
+// literal reports a value written out, with no reference, variable or call.
+func literal(t *ast.Term) bool {
+	ok := true
+	ast.WalkTerms(t, func(x *ast.Term) bool {
+		switch x.Value.(type) {
+		case ast.Ref, ast.Var, ast.Call, *ast.ArrayComprehension, *ast.SetComprehension, *ast.ObjectComprehension:
+			ok = false
+		}
+		return !ok
+	})
+	return ok
+}
+
+// ownBody is the rule alone, with each reference to a rule or function of a
+// loaded module replaced by an unknown part of input. A constant is data, not a
+// helper, and stays.
+func ownBody(all []source, at, rule int) []source {
+	path := func(s source, r *ast.Rule) string {
+		return s.mod.Package.Path.String() + "." + r.Head.Ref().GroundPrefix().String()
+	}
+	arity, defs := map[string]int{}, map[string]int{}
+	for _, s := range all {
+		for _, r := range s.mod.Rules {
+			arity[path(s, r)] = len(r.Head.Args)
+			defs[path(s, r)]++
+		}
+	}
+	constant := func(s source, r *ast.Rule) bool {
+		return defs[path(s, r)] == 1 && len(r.Head.Args) == 0 && !r.Default && r.Else == nil && r.Head.Key == nil &&
+			r.Head.Value != nil && literal(r.Head.Value) && r.Body.Equal(ast.NewBody(ast.NewExpr(ast.BooleanTerm(true))))
+	}
+	m := all[at].mod.Copy()
+	head := m.Rules[rule]
+	m.Rules = []*ast.Rule{head}
+	var constants []source
+	for i, s := range all {
+		c := s.mod.Copy()
+		c.Rules = slices.DeleteFunc(c.Rules, func(r *ast.Rule) bool { return !constant(s, r) })
+		for _, r := range c.Rules {
+			delete(arity, path(s, r))
+		}
+		switch {
+		case i == at:
+			for _, r := range c.Rules {
+				if r.Location.Row != head.Location.Row {
+					r.Module = m
+					m.Rules = append(m.Rules, r)
+				}
+			}
+		case len(c.Rules) > 0:
+			constants = append(constants, source{s.path, c})
+		}
+	}
+	imports := map[ast.Var]ast.Ref{}
+	for _, i := range m.Imports {
+		if r, ok := i.Path.Value.(ast.Ref); ok && r[0].Equal(ast.DefaultRootDocument) {
+			imports[i.Name()] = r
+		}
+	}
+	local := map[ast.Var]bool{}
+	bind := func(t *ast.Term) {
+		ast.WalkVars(t, func(v ast.Var) bool {
+			local[v] = true
+			return false
+		})
+	}
+	ast.WalkExprs(head, func(e *ast.Expr) bool {
+		if d, ok := e.Terms.(*ast.SomeDecl); ok {
+			for _, t := range d.Symbols {
+				if c, ok := t.Value.(ast.Call); ok {
+					for _, x := range c[1 : len(c)-1] {
+						bind(x)
+					}
+				} else {
+					bind(t)
+				}
+			}
+		} else if e.IsAssignment() {
+			bind(e.Operand(0))
+		}
+		return false
+	})
+	n := 0
+	opaque := func(tail ast.Ref) ast.Ref {
+		n++
+		return append(ast.Ref{ast.InputRootDocument, ast.StringTerm("zz_opaque"), ast.StringTerm(fmt.Sprint(n))}, tail...)
+	}
+	// called is the path of the rule r refers to, and what follows it.
+	called := func(r ast.Ref) (string, ast.Ref, bool) {
+		full := r
+		if v, ok := r[0].Value.(ast.Var); ok && !r[0].Equal(ast.DefaultRootDocument) && !r[0].Equal(ast.InputRootDocument) {
+			if local[v] {
+				return "", nil, false
+			}
+			if to, ok := imports[v]; ok {
+				full = slices.Concat(to, r[1:])
+			} else {
+				full = slices.Concat(m.Package.Path, ast.Ref{ast.StringTerm(string(v))}, r[1:])
+			}
+		}
+		for k := len(full); k > 1; k-- {
+			if _, ok := arity[full[:k].String()]; ok {
+				return full[:k].String(), full[k:], true
+			}
+		}
+		return "", nil, false
+	}
+	function := func(op *ast.Term) (int, bool) {
+		r, ok := op.Value.(ast.Ref)
+		if !ok {
+			return 0, false
+		}
+		p, _, ok := called(r)
+		return arity[p], ok && arity[p] > 0
+	}
+	var walk func(x any)
+	visit := func(t *ast.Term) bool {
+		switch v := t.Value.(type) {
+		case ast.Var:
+			if _, tail, ok := called(ast.Ref{t}); ok {
+				t.Value = opaque(tail)
+				return true
+			}
+		case ast.Ref:
+			if _, tail, ok := called(v); ok {
+				walk(tail)
+				t.Value = opaque(tail)
+			} else {
+				for _, x := range v[1:] {
+					walk(x)
+				}
+			}
+			return true
+		case ast.Call:
+			if _, ok := function(v[0]); ok {
+				t.Value = opaque(nil)
+			} else {
+				for _, x := range v[1:] {
+					walk(x)
+				}
+			}
+			return true
+		}
+		return false
+	}
+	walk = func(x any) { ast.WalkTerms(x, visit) }
+	ast.WalkExprs(head, func(e *ast.Expr) bool {
+		if ts, ok := e.Terms.([]*ast.Term); ok {
+			if a, ok := function(ts[0]); ok {
+				if len(ts) == a+2 {
+					e.Terms = []*ast.Term{ast.NewTerm(ast.Equality.Ref()), ts[a+1], ast.NewTerm(opaque(nil))}
+				} else {
+					e.Terms = ast.NewTerm(opaque(nil))
+				}
+			}
+		}
+		return false
+	})
+	for r := head; r != nil; r = r.Else {
+		walk(r.Body)
+		if r.Head.Key != nil {
+			walk(r.Head.Key)
+		}
+		if r.Head.Value != nil {
+			walk(r.Head.Value)
+		}
+	}
+	return append([]source{{all[at].path, m}}, constants...)
+}
+
+// fileAnswers is the answers for the rules of one file.
+func fileAnswers(all []source, i int, list []string) []answer {
+	out := []answer{}
+	for j, r := range all[i].mod.Rules {
+		if len(r.Head.Args) == 0 {
+			a := evaluate(all, i, j, list)
+			a.Own = evaluate(ownBody(all, i, j), 0, 0, list).Verdict
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 func answers(dir string) []answer {
 	all, list := load(dir)
 	out := []answer{}
-	for i, s := range all {
-		for j, r := range s.mod.Rules {
-			if len(r.Head.Args) == 0 {
-				out = append(out, evaluate(all, i, j, list))
-			}
-		}
+	for i := range all {
+		out = append(out, fileAnswers(all, i, list)...)
+	}
+	return out
+}
+
+// saved is fileAnswers, kept under save so that a second start goes on from
+// there.
+func saved(save, project string, all []source, i int, list []string) []answer {
+	if save == "" {
+		return fileAnswers(all, i, list)
+	}
+	name := filepath.Join(save, fmt.Sprintf("%s-%x.json", project, sha256.Sum256([]byte(all[i].path))))
+	var out []answer
+	if raw, err := os.ReadFile(name); err == nil && json.Unmarshal(raw, &out) == nil {
+		return out
+	}
+	out = fileAnswers(all, i, list)
+	raw, _ := json.Marshal(out)
+	if err := os.WriteFile(name+".tmp", raw, 0o644); err == nil {
+		_ = os.Rename(name+".tmp", name)
 	}
 	return out
 }
@@ -464,6 +669,8 @@ func main() {
 	bin := flag.String("bin", "", "the fathom-lang binary")
 	corpus := flag.String("corpus", "", "a folder of checked-out projects")
 	verbose := flag.Bool("v", false, "list the disagreements and the unclaimed limited rules")
+	save := flag.String("save", "", "a folder that keeps each file's answers")
+	shard := flag.String("shard", "", "I/N: only answer and keep every Nth file from the Ith, and print nothing")
 	flag.Parse()
 	if *golden != "" {
 		enc := json.NewEncoder(os.Stdout)
@@ -476,16 +683,35 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	var total [6]int
-	fmt.Println("project\trules\tlimited\tclaimed\tagree\tclaimed_limited\tuncompiled")
+	var part, parts int
+	if *shard != "" {
+		if _, err := fmt.Sscanf(*shard, "%d/%d", &part, &parts); err != nil || parts < 1 || *save == "" {
+			fmt.Fprintln(os.Stderr, "-shard is I/N and needs -save")
+			os.Exit(2)
+		}
+	}
+	var total [9]int
+	if parts == 0 {
+		fmt.Println("project\trules\tlimited\tclaimed\tagree\tclaimed_limited\tuncompiled\town_limited\tclaimed_own\town_uncompiled")
+	}
 	for _, e := range entries {
 		if !e.IsDir() {
 			continue
 		}
 		dir := filepath.Join(*corpus, e.Name())
-		var n [6]int
+		all, list := load(dir)
+		var found []answer
+		for i := range all {
+			if parts == 0 || i%parts == part {
+				found = append(found, saved(*save, e.Name(), all, i, list)...)
+			}
+		}
+		if parts != 0 {
+			continue
+		}
+		var n [9]int
 		byFile := map[string]map[int]*claim{}
-		for _, a := range answers(dir) {
+		for _, a := range found {
 			if _, ok := byFile[a.File]; !ok {
 				byFile[a.File] = claims(*bin, dir, a.File)
 			}
@@ -496,6 +722,17 @@ func main() {
 			}
 			if a.Verdict == "uncompiled" {
 				n[5]++
+			}
+			if a.Own == "limited" {
+				n[6]++
+				if c != nil && c.state == "limited" && agrees(c, a) {
+					n[7]++
+				} else if *verbose {
+					fmt.Fprintf(os.Stderr, "unclaimed-own %s/%s:%d %s\n", e.Name(), a.File, a.Line, a.Verdict)
+				}
+			}
+			if a.Own == "uncompiled" {
+				n[8]++
 			}
 			switch {
 			case c != nil && c.state == "limited":
@@ -514,10 +751,19 @@ func main() {
 				fmt.Fprintf(os.Stderr, "unclaimed %s/%s:%d %s\n", e.Name(), a.File, a.Line, state)
 			}
 		}
-		fmt.Printf("%s\t%d\t%d\t%d\t%d\t%d\t%d\n", e.Name(), n[0], n[1], n[2], n[3], n[4], n[5])
+		fmt.Printf("%s%s\n", e.Name(), row(n))
 		for i := range total {
 			total[i] += n[i]
 		}
 	}
-	fmt.Printf("total\t%d\t%d\t%d\t%d\t%d\t%d\n", total[0], total[1], total[2], total[3], total[4], total[5])
+	if parts == 0 {
+		fmt.Printf("total%s\n", row(total))
+	}
+}
+
+func row(n [9]int) (s string) {
+	for _, v := range n {
+		s += fmt.Sprintf("\t%d", v)
+	}
+	return s
 }

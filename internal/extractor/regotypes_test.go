@@ -70,6 +70,37 @@ func TestReadRegoTypeTests(t *testing.T) {
 			t.Errorf("%q: got %+v, want %+v", c.body, got, c.want)
 		}
 	}
+	for _, c := range []struct {
+		top, body string
+		want      regoTypeClaim
+	}{
+		{``, "names := {\"Pod\", \"Job\"}\n\tinput.kind == names[_]", limited("kind", "Job", "Pod")},
+		{``, "input.kind in names\n\tnames = [\"Pod\"]", limited("kind", "Pod")},
+		{`names := {"Pod"}`, `input.kind == names[_]`, limited("kind", "Pod")},
+		{`names = ["Pod", "Job"]`, `names[_] == input.kind`, limited("kind", "Job", "Pod")},
+		{`names := {"Pod"}`, `input.kind in names`, limited("kind", "Pod")},
+		{"names := {\"Pod\"}\nnames := {\"Job\"}", `input.kind in names`, unknown("unread-test")},
+		{"names contains \"Pod\"\nnames contains \"Job\"", `input.kind in names`, unknown("unread-test")},
+		{`names := {x | x := data.kinds[_]}`, `input.kind in names`, unknown("unread-test")},
+		{`names := {"Pod"} if input.x`, `input.kind in names`, unknown("unread-test")},
+		{`names := {"Pod"}`, "names := input.kinds\n\tinput.kind in names", unknown("unread-test")},
+		{`names := {"Pod"}`, "some names in input.kinds\n\tinput.kind in names", unknown("unread-test")},
+		{`names := {"Pod"}`, "[names, _] := input.pair\n\tinput.kind in names", unknown("unread-test")},
+		{`names := {"Pod"}`, "{\"k\": names} := input\n\tinput.kind == names[_]", unknown("unread-test")},
+		{``, "names := {\"Pod\"}\n\tnames := {\"Job\"}\n\tinput.kind in names", unknown("unread-test")},
+	} {
+		src := "package p\n\nimport rego.v1\n\n" + c.top + "\n\nr if {\n\t" + c.body + "\n}\n"
+		var got *regoTypeClaim
+		for line, claim := range regoTypeClaims([]byte(src)) {
+			if strings.HasPrefix(strings.Split(src, "\n")[line-1], "r if") {
+				got = claim
+			}
+		}
+		if got == nil || got.state != c.want.state || got.reason != c.want.reason || got.field != c.want.field ||
+			!slices.Equal(got.types, c.want.types) {
+			t.Errorf("%q %q: got %+v, want %+v", c.top, c.body, got, c.want)
+		}
+	}
 	if got := ReadRegoTypeTests([]byte("package p\n\nf(x) := x.kind == \"Pod\"\n")); len(got) != 0 {
 		t.Errorf("a function has no facts: %+v", got)
 	}
@@ -78,17 +109,17 @@ func TestReadRegoTypeTests(t *testing.T) {
 // opa.json is what OPA partial evaluation answers for the same fixtures. The
 // program in calibration/oracles/lang-library/lp2-68b records it.
 func TestRegoTypeTestsAgreeWithPartialEvaluation(t *testing.T) {
-	// The regression floor, measured on these fixtures. It is not the bar of
-	// the reading, which was missed.
-	const floorClaimed, floorLimited = 10, 12
+	// The regression floor, measured on these fixtures over the rules OPA shows
+	// limited by their own body. It is not the bar of the reading.
+	const floorClaimed, floorLimited = 16, 17
 	raw, err := os.ReadFile("testdata/regotypes/opa.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var answers []struct {
-		File, Verdict, Field string
-		Line                 int
-		Types                []string
+		File, Verdict, Field, Own string
+		Line                      int
+		Types                     []string
 	}
 	if err := json.Unmarshal(raw, &answers); err != nil {
 		t.Fatal(err)
@@ -103,7 +134,7 @@ func TestRegoTypeTestsAgreeWithPartialEvaluation(t *testing.T) {
 			}
 			files[a.File] = regoTypeClaims(src)
 		}
-		if a.Verdict == "limited" {
+		if a.Own == "limited" {
 			limited++
 		}
 		c := files[a.File][a.Line]
@@ -115,7 +146,9 @@ func TestRegoTypeTestsAgreeWithPartialEvaluation(t *testing.T) {
 		if c.state != "limited" {
 			continue
 		}
-		claimed++
+		if a.Own == "limited" {
+			claimed++
+		}
 		// A withheld type leaves the printed ones a part of OPA's list.
 		ok := a.Verdict == "limited" && c.field == a.Field && !slices.ContainsFunc(c.types, func(n string) bool { return !slices.Contains(a.Types, n) })
 		if ok && c.withheld == "" {
