@@ -349,16 +349,18 @@ embed expands proven unconditional Go directories. Its package-member arcs reach
 Other directory dependencies carry directory-dependency. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.
-fathom-lang pack (provisional) lists the Go and Python spans worth reading before a change, at most -budget bytes of source
-(default 32768): the declarations holding the anchors, then the headers of the same-package and imported in-tree
-declarations whose names they write, then those bodies, then the headers of the declarations naming an anchored one.
+fathom-lang pack (provisional) lists the Go, Python, TypeScript and JavaScript spans worth reading before a
+change, at most -budget bytes of source (default 32768): the declarations holding the anchors, then the
+headers of the same-package and imported in-tree declarations whose names they write, then those bodies, then
+the headers of the declarations naming an anchored one.
 A name match is a candidate. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.
 Exit 0 on success, 1 when a file could not be read or the diff does not match the tree, 2 on misuse.
 fathom-lang align (provisional) says which symbols of one Go or Python file two sides changed from a base. Each
 symbol and gap is unchanged, ours, theirs, same, both or removed_changed, with byte ranges and no file text. Pass
 /dev/null for an absent side. Exit 0 on success, 1 when a file is unread or the answer is unknown, 2 on misuse.
-Python searches the same file and the in-tree files it imports, through one re-export. TypeScript and JavaScript
-anchors are unheld with reason unmeasured.
+Python, TypeScript and JavaScript search the same file and the in-tree files they import, through one
+re-export. A TypeScript or JavaScript anchor that would take over half the budget comes after those headers,
+which leave out comments. Such a file with a syntax error gives the declarations still found and is a stop.
 A name match is a candidate. -trace reads a Go panic, Python traceback or Node stack and anchors on its frames in
 the tree, nearest the failure first, naming ambiguous and stale frames. It prints no text of the trace and refuses
 one with no readable frame. Omitted spans, unread files, closure stops and unheld anchors are named. Positions only.

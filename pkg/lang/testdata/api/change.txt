@@ -515,15 +515,16 @@ type PackPlanResult struct {
     Omitted in the order they did not fit. Provisional.
 
 func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int, bounds ...lang.TreeBounds) (PackPlanResult, error)
-    PlanPack lists the spans of Go and Python source worth reading before
-    a change at the anchors, under budget bytes. The order is fixed: the
-    declarations that hold the anchors, then the headers of the declarations
-    in the same package or in imported in-tree packages whose names they write,
-    then those declarations' bodies, then the headers of the declarations that
-    name an anchored one. A span is taken whole or listed in Omitted. The first
-    of bounds, if given, replaces lang.DefaultTreeBounds for the tree read;
-    a zero Deadline sets none beyond ctx. A TypeScript or JavaScript anchor is
-    unheld with reason unmeasured. Provisional.
+    PlanPack lists the spans of Go, Python, TypeScript and JavaScript source
+    worth reading before a change at the anchors, under budget bytes. The order
+    is fixed: the declarations that hold the anchors, then the headers of the
+    declarations in the same package or in imported in-tree packages whose
+    names they write, then those declarations' bodies, then the headers of the
+    declarations that name an anchored one. A span is taken whole or listed in
+    Omitted. The first of bounds, if given, replaces lang.DefaultTreeBounds for
+    the tree read; a zero Deadline sets none beyond ctx. A large TypeScript or
+    JavaScript anchor comes after the headers, and their headers leave out doc
+    comments. Provisional.
 
 type PackRefusal struct {
 	Reason string // "malformed", "not-in-tree", "too-large"

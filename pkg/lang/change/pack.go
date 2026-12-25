@@ -26,6 +26,10 @@ const (
 	PackReferrerStep = "referrer"
 )
 
+// packAnchorShare is the part of the budget, one in this many, that TypeScript
+// and JavaScript anchors take before the headers.
+const packAnchorShare = 2
+
 // Reasons an anchor or a file has no spans, beyond the tree reader's own.
 const (
 	packNotGo         = "not-go"
@@ -87,6 +91,7 @@ type packDecl struct {
 	bodyStart          int
 	parent             *packDecl // the class of a script method
 	isDefault          bool
+	code               int // first line after the doc comment, or 0 for start
 }
 
 type packFile struct {
@@ -123,15 +128,15 @@ type packer struct {
 	scriptTried map[string]bool
 }
 
-// PlanPack lists the spans of Go and Python source worth reading before a change at the
+// PlanPack lists the spans of Go, Python, TypeScript and JavaScript source worth reading before a change at the
 // anchors, under budget bytes. The order is fixed: the declarations that hold
 // the anchors, then the headers of the declarations in the same package or in
 // imported in-tree packages whose names they write, then those declarations'
 // bodies, then the headers of the declarations that name an anchored one. A
 // span is taken whole or listed in Omitted. The first of bounds, if given,
 // replaces lang.DefaultTreeBounds for the tree read; a zero Deadline sets
-// none beyond ctx. A TypeScript or JavaScript anchor is unheld with reason
-// unmeasured. Provisional.
+// none beyond ctx. A large TypeScript or JavaScript anchor comes after
+// the headers, and their headers leave out doc comments. Provisional.
 func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget int, bounds ...lang.TreeBounds) (PackPlanResult, error) {
 	read := lang.DefaultTreeBounds()
 	if len(bounds) > 0 {
@@ -171,7 +176,14 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 	}
 
 	held := p.anchored(anchors)
+	// A TypeScript or JavaScript anchor that would fill more than its share of
+	// the budget waits until the headers of the names it writes are in.
+	var late []*packDecl
 	for _, d := range held {
+		if d.code > 0 && p.out.Used+d.end-d.start > budget/packAnchorShare {
+			late = append(late, d)
+			continue
+		}
 		p.take(d, PackAnchorStep, d.start, d.end, false)
 	}
 	var goHeld []*packDecl
@@ -184,9 +196,9 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 	// A method needs its class header too.
 	headed := map[*packDecl]bool{}
 	head := func(d *packDecl) {
-		if !headed[d] {
+		if !headed[d] && !slices.Contains(late, d.parent) {
 			headed[d] = true
-			p.take(d, PackHeaderStep, d.start, d.header, true)
+			p.take(d, PackHeaderStep, d.headStart(), d.header, true)
 		}
 	}
 	for _, d := range held {
@@ -200,13 +212,16 @@ func PlanPack(ctx context.Context, repo *os.Root, anchors []PackAnchor, budget i
 		}
 		head(d)
 	}
+	for _, d := range late {
+		p.take(d, PackAnchorStep, d.start, d.end, false)
+	}
 	for _, d := range named {
 		if d.bodyStart < d.end {
 			p.take(d, PackBodyStep, d.bodyStart, d.end, true)
 		}
 	}
 	for _, d := range append(p.referrers(goHeld), p.scriptReferrers(held)...) {
-		p.take(d, PackReferrerStep, d.start, d.header, true)
+		p.take(d, PackReferrerStep, d.headStart(), d.header, true)
 	}
 	if err := ctx.Err(); err != nil {
 		return PackPlanResult{}, err
@@ -679,6 +694,9 @@ func (p *packer) referrers(held []*packDecl) []*packDecl {
 	return out
 }
 
+// headStart is where the header of a named or naming declaration starts.
+func (d *packDecl) headStart() int { return max(d.start, d.code) }
+
 // take adds the span from start to end when it fits, and lists it when not.
 // Lines already in the pack are not taken twice.
 func (p *packer) take(d *packDecl, step string, start, end int, candidate bool) {
@@ -689,7 +707,7 @@ func (p *packer) take(d *packDecl, step string, start, end int, candidate bool) 
 		}
 	}
 	// A body goes in only after its header.
-	headerless := step == PackBodyStep && !slices.ContainsFunc(p.taken[name], func(t [2]int) bool { return t[0] == d.start })
+	headerless := step == PackBodyStep && !slices.ContainsFunc(p.taken[name], func(t [2]int) bool { return t[0] == d.headStart() })
 	span, _ := d.file.index.Range(start, end)
 	out := PackSpan{Path: name, Range: span, Address: p.address(d), Step: step, Bytes: end - start, Candidate: candidate}
 	if headerless || out.Bytes > p.out.Budget-p.out.Used {

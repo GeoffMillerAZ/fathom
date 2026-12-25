@@ -18,7 +18,7 @@ import (
 // packGradedLanguages names the languages whose anchors are planned: those
 // with a grade that meets the bar. An anchor of another language that pack
 // reads is refused as unmeasured. Only tests set it.
-var packGradedLanguages = []string{"go", "python"}
+var packGradedLanguages = []string{"go", "python", "typescript", "javascript"}
 
 // packLanguage is the language of a file pack reads, or empty.
 func packLanguage(name string) string {
@@ -47,6 +47,7 @@ const (
 // packFile.
 type packScript struct {
 	python     bool
+	partial    bool     // parsed around a syntax error
 	names      [][2]int // identifier occurrences
 	links      []packLink
 	aliases    map[string]string // local name to the name its module gives it
@@ -121,6 +122,20 @@ const packTypedQuery = `
 (enum_declaration name: (_) @name body: (_) @body) @var
 `
 
+// packWordQuery and packTypeWordQuery find the identifiers of a tree that has
+// a syntax error, where the lexical scan answers nothing.
+const packWordQuery = `
+(identifier) @name
+(property_identifier) @name
+(shorthand_property_identifier) @name
+(private_property_identifier) @name
+(comment) @comment
+`
+
+const packTypeWordQuery = `
+(type_identifier) @name
+`
+
 // packNode is one declaration as the grammar gives it.
 type packNode struct {
 	kind              string
@@ -135,6 +150,7 @@ type packNode struct {
 // returns the reason it could not.
 func (p *packer) loadScript(f *packFile, python bool) string {
 	var names [][2]int
+	partial := false
 	grammar, entry, query := "python", "tree_sitter_python", packPythonQuery
 	if python {
 		read, reason := extractor.ScanPythonLexical(p.ctx, f.src)
@@ -144,10 +160,10 @@ func (p *packer) loadScript(f *packFile, python bool) string {
 		names = read.Names
 	} else {
 		read, reason := extractor.ScanScriptLexical(p.ctx, f.path, f.src)
-		if reason != "" {
+		if reason != "" && reason != extractor.ScriptSyntaxError {
 			return packReason(reason)
 		}
-		names = read.Names
+		names, partial = read.Names, reason != ""
 		grammar, entry, query = "javascript", "tree_sitter_javascript", packScriptQuery+packJavaScriptQuery
 		switch path.Ext(f.path) {
 		case ".ts", ".mts", ".cts":
@@ -156,11 +172,31 @@ func (p *packer) loadScript(f *packFile, python bool) string {
 			grammar, entry, query = "typescript", "tree_sitter_tsx", packScriptQuery+packTypedQuery
 		}
 	}
-	matches, err := p.query(grammar, entry, query, f.src)
+	matches, err := p.query("pack", grammar, entry, query, f.src)
 	if err != nil {
 		return "unreadable"
 	}
-	s := &packScript{python: python, names: names, aliases: map[string]string{}, modules: map[string]bool{}}
+	if partial {
+		// The parser recovers around an error, so the declarations it still
+		// finds are used and the file is a stop.
+		words := packWordQuery
+		if grammar == "typescript" {
+			words += packTypeWordQuery
+		}
+		found, err := p.query("pack-words", grammar, entry, words, f.src)
+		if err != nil {
+			return "unreadable"
+		}
+		for _, m := range found {
+			for _, c := range m.Captures {
+				if c.Name == "name" {
+					names = append(names, [2]int{int(c.Node.StartByte), int(c.Node.EndByte)})
+				}
+			}
+		}
+		slices.SortFunc(names, func(a, b [2]int) int { return cmp.Compare(a[0], b[0]) })
+	}
+	s := &packScript{python: python, partial: partial, names: names, aliases: map[string]string{}, modules: map[string]bool{}}
 	f.script = s
 	nodes := map[[2]int]*packNode{}
 	decorated := map[int]int{}
@@ -231,19 +267,19 @@ func quoted(s string) bool {
 	return len(s) > 1 && strings.ContainsRune("'\"`", rune(s[0])) && !strings.Contains(s, "${")
 }
 
-func (p *packer) query(grammar, entry, text string, src []byte) ([]tsengine.Match, error) {
+func (p *packer) query(cache, grammar, entry, text string, src []byte) ([]tsengine.Match, error) {
 	lease, err := tsengine.AcquireParser(p.ctx, "pack-"+entry, grammar, entry)
 	if err != nil {
 		return nil, err
 	}
 	defer lease.Release()
 	parser := lease.Parser()
-	query, ok := parser.Cached("pack").(*tsengine.Query)
+	query, ok := parser.Cached(cache).(*tsengine.Query)
 	if !ok {
 		if query, err = parser.CompileQuery(text); err != nil {
 			return nil, err
 		}
-		parser.SetCached("pack", query)
+		parser.SetCached(cache, query)
 	}
 	tree, err := parser.Parse(src)
 	if err != nil {
@@ -405,6 +441,9 @@ func (f *packFile) declare(nodes map[[2]int]*packNode, decorated map[int]int, co
 		}
 		first = f.documented(first, comments)
 		d := &packDecl{file: f, name: n.name, start: f.lineStart(first), end: f.lineEnd(n.end - 1)}
+		if !python {
+			d.code = f.uncommentedStart(d.start, n.start, comments)
+		}
 		d.header, d.bodyStart = d.end, d.end
 		if parent != nil {
 			d.parent = made[parent]
@@ -465,6 +504,19 @@ func (f *packFile) documented(first int, comments [][2]int) int {
 		first = c[0]
 	}
 	return first
+}
+
+// uncommentedStart is the first line from start that is past the comments
+// before the declaration at node. Decorators stay.
+func (f *packFile) uncommentedStart(start, node int, comments [][2]int) int {
+	at := start
+	for _, c := range comments {
+		if c[0] >= at && c[1] <= node && f.src[c[0]] == '/' {
+			next := c[1] + len(f.src[c[1]:node]) - len(bytes.TrimLeft(f.src[c[1]:node], " \t\r\n"))
+			at = f.lineStart(next)
+		}
+	}
+	return at
 }
 
 // splitScript ends the header where the body field starts: at the line of an
@@ -837,6 +889,9 @@ func (p *packer) scriptStops(held []*packDecl) []PackGap {
 		}
 	}
 	for name := range p.scriptTried {
+		if f := p.files[name]; f != nil && f.script.partial {
+			out = append(out, PackGap{Path: name, Reason: packSyntax})
+		}
 		if reason := p.unread[name]; reason != "" {
 			out = append(out, PackGap{Path: name, Reason: reason})
 		}

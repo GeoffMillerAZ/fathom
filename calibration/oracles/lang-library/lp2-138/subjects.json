@@ -1,0 +1,9 @@
+[
+  {"language": "typescript", "subject": "vue", "repository": "https://github.com/vuejs/core", "revision": "b5448f0c6a6deac5307b09e012aeb035f277004f"},
+  {"language": "typescript", "subject": "trpc", "repository": "https://github.com/trpc/trpc", "revision": "cc244082da130563811707d8d3bd0bbfef1c99dd"},
+  {"language": "typescript", "subject": "redux-toolkit", "repository": "https://github.com/reduxjs/redux-toolkit", "revision": "69820b1eeba213891b8b32c113358c8b748801c6"},
+  {"language": "javascript", "subject": "express", "repository": "https://github.com/expressjs/express", "revision": "43fca52d28a422c8be48fd489cbd4f2d6152bab6"},
+  {"language": "javascript", "subject": "preact", "repository": "https://github.com/preactjs/preact", "revision": "bf02792cee3c2669924f784159f3150ab84708e7"},
+  {"language": "javascript", "subject": "eslint", "repository": "https://github.com/eslint/eslint", "revision": "a317552d1ecd184c5ec85c3feccf66235ac58cc9"},
+  {"language": "javascript", "subject": "videojs", "repository": "https://github.com/videojs/video.js", "revision": "3732efc5711a56dd86a52ed746aecce9b74c6fd0"}
+]

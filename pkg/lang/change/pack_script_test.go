@@ -105,17 +105,14 @@ func TestPackScriptCandidatesPython(t *testing.T) {
 	}
 }
 
-// admitScript plans TypeScript and JavaScript anchors for one test.
-func admitScript(t *testing.T) {
-	graded := packGradedLanguages
-	packGradedLanguages = append(slices.Clone(graded), "javascript", "typescript")
-	t.Cleanup(func() { packGradedLanguages = graded })
-}
-
 func TestPackOpensOnlyGradedLanguages(t *testing.T) {
-	if want := []string{"go", "python"}; !slices.Equal(packGradedLanguages, want) {
-		t.Fatalf("graded %v, want %v", packGradedLanguages, want)
+	graded := packGradedLanguages
+	if want := []string{"go", "python", "typescript", "javascript"}; !slices.Equal(graded, want) {
+		t.Fatalf("graded %v, want %v", graded, want)
 	}
+	// A language off the list is refused.
+	packGradedLanguages = []string{"go", "python"}
+	t.Cleanup(func() { packGradedLanguages = graded })
 	for _, c := range []struct {
 		name, source string
 		graded       bool
@@ -140,15 +137,7 @@ func TestPackOpensOnlyGradedLanguages(t *testing.T) {
 	}
 }
 
-func TestPackScriptCandidatesTypeScriptRefused(t *testing.T) {
-	got := scriptPlan(t, packTypeScript, 1<<20, "src/main.ts", "return twice")
-	if len(got.Spans) != 0 || len(got.Unheld) != 1 || got.Unheld[0].Reason != "unmeasured" {
-		t.Fatalf("spans %v, unheld %v", got.Spans, got.Unheld)
-	}
-}
-
 func TestPackScriptCandidatesTypeScript(t *testing.T) {
-	admitScript(t)
 	got := scriptPlan(t, packTypeScript, 1<<20, "src/main.ts", "return twice")
 	headers := spanText(packTypeScript, got.Spans, PackHeaderStep)
 	want := []string{"src/deep.ts:1", "src/load.ts:1", "src/store.ts:3", "src/store.ts:4", "src/store.ts:9", "src/util.js:1"}
@@ -186,7 +175,6 @@ func TestPackScriptCandidatesUnread(t *testing.T) {
 }
 
 func TestPackCoversNeededScriptDeclarations(t *testing.T) {
-	admitScript(t)
 	for _, c := range []struct {
 		files    map[string]string
 		name, at string
@@ -226,5 +214,42 @@ func TestPackScriptCandidatesPythonImportForms(t *testing.T) {
 	want := []string{"app/importer.py:1", "app/importer.py:5", "app/util.py:1", "importlib_x.py:1"}
 	if headers := keys(spanText(files, got.Spans, PackHeaderStep)); !slices.Equal(headers, want) {
 		t.Fatalf("headers %v, want %v", headers, want)
+	}
+}
+
+// A TypeScript or JavaScript file with a syntax error still gives the
+// declarations the parser recovers, and the file is a stop.
+func TestPackScriptRecoversFromSyntaxError(t *testing.T) {
+	for _, name := range []string{"b.ts", "b.js"} {
+		files := map[string]string{
+			"a.ts": "import { g } from './" + name + "'\n\nexport function f() {\n  return g()\n}\n",
+			name:   "export function g() {\n  return 1\n}\n\nexport const broken = )\n",
+		}
+		got := scriptPlan(t, files, 1<<20, "a.ts", "g()")
+		if headers := keys(spanText(files, got.Spans, PackHeaderStep)); !slices.Equal(headers, []string{name + ":1"}) {
+			t.Errorf("%s: headers %v", name, headers)
+		}
+		if gap := (PackGap{Path: name, Reason: "syntax"}); !slices.Contains(got.Stops, gap) || len(got.Unread) != 0 {
+			t.Errorf("%s: unread %v, stops %v", name, got.Unread, got.Stops)
+		}
+	}
+}
+
+// A large script anchor waits for the headers of what it writes, which are
+// given without their doc comments.
+func TestPackScriptHeadersBeforeALargeAnchor(t *testing.T) {
+	files := map[string]string{
+		"a.js": "/** A long note on the limit. */\nconst limit = 1\n\nfunction f() {\n  return limit\n" + strings.Repeat("  // filler\n", 6) + "}\n",
+	}
+	got := scriptPlan(t, files, 110, "a.js", "return limit")
+	if len(got.Spans) != 1 || got.Spans[0].Step != PackHeaderStep || spanText(files, got.Spans, PackHeaderStep)["a.js:2"] != "const limit = 1" {
+		t.Fatalf("spans %v", got.Spans)
+	}
+	if len(got.Omitted) != 1 || got.Omitted[0].Step != PackAnchorStep {
+		t.Fatalf("omitted %v", got.Omitted)
+	}
+	roomy := scriptPlan(t, files, 150, "a.js", "return limit")
+	if len(roomy.Spans) != 2 || roomy.Spans[0].Step != PackHeaderStep || roomy.Spans[1].Step != PackAnchorStep || len(roomy.Omitted) != 0 {
+		t.Fatalf("spans %v, omitted %v", roomy.Spans, roomy.Omitted)
 	}
 }

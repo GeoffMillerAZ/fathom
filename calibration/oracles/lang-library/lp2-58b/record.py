@@ -11,7 +11,7 @@ on every tenth taken commit.
 
     python -I record.py --checkouts DIR --out DIR --tools DIR --pack FATHOM_LANG
                         [--language NAME] [--only SUBJECT]
-                        [--limit N] [--record NAME]
+                        [--limit N] [--record NAME] [--subjects FILE]
 
 --checkouts holds one full clone per subject. The program checks them out and
 cleans them, so give it clones of its own. --tools holds node_modules with
@@ -24,7 +24,8 @@ counted. A run without --only writes --record (record.json) with each language
 whose subjects all have --limit commits, and takes the first --limit of each.
 A limit under 50 is a sample and grades nothing. With --write-only nothing is
 measured. Python is in record.json, TypeScript in record-typescript.json and
-JavaScript in record-javascript.json. To run two commits at a time, start one run per --only
+JavaScript in record-javascript.json. --subjects takes another subject list, and
+a --record path is read from this folder. To run two commits at a time, start one run per --only
 subject, two at once.
 
 The pack binary must plan the language it grades. Build it with every
@@ -267,10 +268,11 @@ def main():
     parser.add_argument("--limit", type=int, default=PER_SUBJECT)
     parser.add_argument("--write-only", action="store_true")
     parser.add_argument("--record", default="record.json")
+    parser.add_argument("--subjects", default=os.path.join(HERE, "subjects.json"))
     args = parser.parse_args()
     checkouts, tools = os.path.realpath(args.checkouts), os.path.realpath(args.tools)
     binary = os.path.realpath(args.pack)
-    with open(os.path.join(HERE, "subjects.json")) as f:
+    with open(args.subjects) as f:
         subjects = [s for s in json.load(f) if args.language in (None, s["language"])]
     aider = compiler = None
     scratch = tempfile.mkdtemp(prefix="lp258b-")
