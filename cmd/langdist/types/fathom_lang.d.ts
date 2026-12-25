@@ -2151,7 +2151,18 @@ export interface Facts_Unknown {
   "reason": string;
 }
 
-export type Find = Find_Match | Find_Summary;
+export type Find = Find_Match | Find_Summary | Find_BriefSummary;
+
+export interface Find_BriefSummary {
+  "brief": true;
+  "files_read": number;
+  "files_skipped": number;
+  "row": "summary";
+  "schema_version": 1;
+  "skipped_counts": Find_SkipCount[];
+  "truncated": boolean;
+  "unfit_counts"?: Find_SkipCount[];
+}
 
 export interface Find_Match {
   "dialect": string;
@@ -2167,6 +2178,14 @@ export interface Find_Skip {
   "path_bytes"?: string;
   "reason": string;
   "subtree"?: boolean;
+}
+
+export interface Find_SkipCount {
+  "count": number;
+  "first_paths": string[];
+  "reason": string;
+  "side"?: "old" | "new";
+  "subtrees"?: number;
 }
 
 export interface Find_Summary {
@@ -2436,6 +2455,84 @@ export interface Links {
   "schema_version": 1;
   "skipped": Links_Skip[];
   "undecided"?: Links_Undecided[];
+}
+
+export interface LinksBrief {
+  "brief": true;
+  "files_read": number;
+  "links": LinksBrief_Link[];
+  "markdown_images"?: number;
+  "schema_version": 1;
+  "skipped_counts": LinksBrief_SkipCount[];
+  "undecided"?: LinksBrief_Undecided[];
+}
+
+export interface LinksBrief_Check {
+  "name": string;
+  "outcome": "matched" | "defaulted" | "missing-required" | "undeclared" | "unknown";
+  "subject": string;
+}
+
+export interface LinksBrief_Endpoint {
+  "key": string;
+  "path": string;
+}
+
+// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined","property-not-defined","name-not-declared","port-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
+export interface LinksBrief_Link {
+  "checks"?: LinksBrief_Check[];
+  "edge": string;
+  "family": string;
+  "fragment"?: boolean;
+  "from": LinksBrief_Endpoint;
+  "line": number;
+  "off_by_default"?: true;
+  "operands"?: LinksBrief_Operand[];
+  "range"?: LinksBrief_Range;
+  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error" | "runtime-path" | "site-route" | "not-markdown" | "line-anchor" | "anchor-not-in-file" | "template-set-not-read" | "template-not-defined" | "receiver-not-traced" | "computed-name" | "computed-pattern" | "computed-file-system" | "working-directory-not-known" | "pattern-matches-directory" | "bad-pattern" | "property-not-defined" | "fallback" | "computed-property" | "outside-sheet" | "unread-style-source" | "escaped-name" | "too-many-definitions" | "template-action" | "utility-or-unknown" | "external-script" | "name-not-declared" | "optional-dependency" | "too-many-matches" | "skipped-folder" | "port-not-declared" | "package-name" | "built-output" | "pattern-matches-nothing";
+  "status": "linked" | "candidate" | "unmatched" | "unknown" | "missing";
+  "strategy": string;
+  "target"?: LinksBrief_Endpoint;
+  "to": LinksBrief_Endpoint | null;
+}
+
+// Narrowed: oneOf {"required":["range"]} | {"required":["withheld"]}
+export interface LinksBrief_Operand {
+  "range"?: LinksBrief_Operand_range;
+  "role": "path" | "context" | "dockerfile";
+  "withheld"?: "block-scalar" | "multi-line" | "escape" | "alias" | "property" | "merge" | "interpolation" | "readback" | "not-written";
+}
+
+export interface LinksBrief_Operand_range {
+  "col": number;
+  "end_byte": number;
+  "end_col": number;
+  "end_line": number;
+  "line": number;
+  "start_byte": number;
+}
+
+export interface LinksBrief_Range {
+  "col": number;
+  "end_byte": number;
+  "end_col": number;
+  "end_line": number;
+  "line": number;
+  "start_byte": number;
+}
+
+export interface LinksBrief_SkipCount {
+  "count": number;
+  "first_paths": string[];
+  "reason": string;
+  "side"?: "old" | "new";
+  "subtrees"?: number;
+}
+
+export interface LinksBrief_Undecided {
+  "count": number;
+  "family": string;
+  "reason": string;
 }
 
 export interface Links_Check {
@@ -2901,11 +2998,20 @@ export interface Needs_package_record {
   "sha256": string;
 }
 
-export type Occurrences = Occurrences_File | Occurrences_Summary;
+export type Occurrences = Occurrences_File | Occurrences_Summary | Occurrences_BriefSummary;
+
+export interface Occurrences_BriefSummary {
+  "brief": true;
+  "files_read": number;
+  "files_skipped": number;
+  "row": "summary";
+  "schema_version": 1;
+  "skipped_counts": Occurrences_SkipCount[];
+}
 
 export interface Occurrences_File {
   "comment_matches": number;
-  "dialect": "bash" | "cue" | "github-actions" | "go" | "java" | "javascript" | "python" | "terraform" | "typescript";
+  "dialect": "bash" | "csharp" | "cue" | "github-actions" | "go" | "java" | "javascript" | "python" | "terraform" | "typescript";
   "path": string;
   "ranges": Occurrences_SourceRange[];
   "row": "file";
@@ -2924,6 +3030,14 @@ export interface Occurrences_Skip {
   "path_bytes"?: string;
   "reason": string;
   "subtree"?: boolean;
+}
+
+export interface Occurrences_SkipCount {
+  "count": number;
+  "first_paths": string[];
+  "reason": string;
+  "side"?: "old" | "new";
+  "subtrees"?: number;
 }
 
 export interface Occurrences_SourceRange {
@@ -3013,7 +3127,7 @@ export interface Owners_unsupported_item {
   "reason": string;
 }
 
-export type Pack = Pack_Span | Pack_Gap | Pack_Summary | Pack_Frame | Pack_Trace;
+export type Pack = Pack_Span | Pack_Gap | Pack_Summary | Pack_Frame | Pack_Trace | Pack_OmittedCount | Pack_GapCount;
 
 export interface Pack_Frame {
   "format": "go" | "python" | "node";
@@ -3030,6 +3144,21 @@ export interface Pack_Gap {
   "reason": string;
   "row": "unread" | "stop" | "unheld";
   "schema_version": 1;
+}
+
+export interface Pack_GapCount {
+  "count": number;
+  "first_paths": string[];
+  "reason": string;
+  "row": "unread_counts" | "stop_counts" | "unheld_counts";
+  "schema_version": 1;
+}
+
+export interface Pack_OmittedCount {
+  "count": number;
+  "row": "omitted_counts";
+  "schema_version": 1;
+  "step": "anchor" | "header" | "body" | "referrer";
 }
 
 export interface Pack_SourceRange {
@@ -3054,6 +3183,7 @@ export interface Pack_Span {
 }
 
 export interface Pack_Summary {
+  "brief"?: true;
   "budget": number;
   "files_read": number;
   "omitted": number;

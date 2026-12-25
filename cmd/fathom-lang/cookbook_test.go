@@ -425,6 +425,7 @@ var schemaVerb = map[string]string{
 	"deps-rows":           "deps",
 	"deps-tree":           "deps",
 	"links":               "links",
+	"links-brief":         "links",
 	"inventory":           "inventory",
 	"facts":               "facts",
 	"closure":             "closure",

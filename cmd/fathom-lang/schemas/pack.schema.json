@@ -3,8 +3,33 @@
   "x-tier": "provisional",
   "$id": "https://fathom.invalid/schema/fathom-lang/pack.schema.json",
   "title": "fathom-lang pack row (provisional)",
-  "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}, {"$ref": "#/$defs/Frame"}, {"$ref": "#/$defs/Trace"}],
+  "oneOf": [{"$ref": "#/$defs/Span"}, {"$ref": "#/$defs/Gap"}, {"$ref": "#/$defs/Summary"}, {"$ref": "#/$defs/Frame"}, {"$ref": "#/$defs/Trace"}, {"$ref": "#/$defs/OmittedCount"}, {"$ref": "#/$defs/GapCount"}],
   "$defs": {
+    "OmittedCount": {
+      "description": "-brief (provisional): the omitted spans of one step. Only the first 20 referrer spans also have an omitted row.",
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"const": "omitted_counts"},
+        "step": {"enum": ["anchor", "header", "body", "referrer"]},
+        "count": {"type": "integer", "minimum": 1}
+      },
+      "required": ["schema_version", "row", "step", "count"],
+      "additionalProperties": false
+    },
+    "GapCount": {
+      "description": "-brief (provisional): the unread, stop or unheld rows of one reason, counted, with the first five paths in path order.",
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"enum": ["unread_counts", "stop_counts", "unheld_counts"]},
+        "reason": {"type": "string", "minLength": 1},
+        "count": {"type": "integer", "minimum": 1},
+        "first_paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 5}
+      },
+      "required": ["schema_version", "row", "reason", "count", "first_paths"],
+      "additionalProperties": false
+    },
     "Span": {
       "type": "object",
       "properties": {
@@ -74,7 +99,8 @@
         "omitted": {"type": "integer", "minimum": 0},
         "unread": {"type": "integer", "minimum": 0},
         "stops": {"type": "integer", "minimum": 0},
-        "unheld": {"type": "integer", "minimum": 0}
+        "unheld": {"type": "integer", "minimum": 0},
+        "brief": {"const": true}
       },
       "required": ["schema_version", "row", "budget", "used", "files_read", "spans", "omitted", "unread", "stops", "unheld"],
       "additionalProperties": false

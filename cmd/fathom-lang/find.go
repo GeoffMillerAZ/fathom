@@ -28,6 +28,17 @@ type (
 	treeSkipWire = view.TreeSkipWire
 )
 
+type findBriefRow struct {
+	SchemaVersion int         `json:"schema_version"`
+	Row           string      `json:"row"`
+	Brief         bool        `json:"brief"`
+	FilesRead     int         `json:"files_read"`
+	FilesSkipped  int         `json:"files_skipped"`
+	Truncated     bool        `json:"truncated"`
+	SkippedCounts []briefSkip `json:"skipped_counts"`
+	UnfitCounts   []briefSkip `json:"unfit_counts,omitempty"`
+}
+
 func treeSkipDisplay(skipped []linkSkip) []treeSkipWire { return view.TreeSkipDisplay(skipped) }
 
 func cmdFind(ctx context.Context, args []string, out io.Writer) error {
@@ -38,6 +49,7 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	kind := flags.String("kind", "", "only symbols with this canonical kind")
 	dialect := flags.String("dialect", "", "only results from this dialect")
 	max := flags.Int("max", findDefaultMax, "maximum number of matching symbols")
+	brief := flags.Bool("brief", false, "count the skipped and unfit files by reason (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -89,7 +101,16 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	if err := writer.Encode(found.Summary); err != nil {
+	var summary any = found.Summary
+	if *brief {
+		s := found.Summary
+		summary = findBriefRow{
+			SchemaVersion: s.SchemaVersion, Row: s.Row, Brief: true, FilesRead: s.FilesRead,
+			FilesSkipped: s.FilesSkipped, Truncated: s.Truncated,
+			SkippedCounts: briefTreeSkips(treeSkipDisplay(s.Skipped)), UnfitCounts: briefTreeSkips(treeSkipDisplay(s.Unfit)),
+		}
+	}
+	if err := writer.Encode(summary); err != nil {
 		return err
 	}
 	skipped, unfit := found.Summary.Skipped, found.Summary.Unfit

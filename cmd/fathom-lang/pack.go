@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"path"
 	"slices"
 
@@ -41,6 +42,20 @@ type packSummaryRow struct {
 	Unread        int    `json:"unread"`
 	Stops         int    `json:"stops"`
 	Unheld        int    `json:"unheld"`
+	Brief         bool   `json:"brief,omitempty"`
+}
+
+type packOmittedCountRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	Step          string `json:"step"`
+	Count         int    `json:"count"`
+}
+
+type packGapCountRow struct {
+	SchemaVersion int    `json:"schema_version"`
+	Row           string `json:"row"`
+	briefSkip
 }
 
 type packFrameRow struct {
@@ -80,6 +95,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	budget := flags.Int("budget", packDefaultBudget, "the most bytes of source the spans may hold")
 	diff := flags.String("diff", "", "unified diff whose new side is the tree, in place of -at")
 	trace := flags.String("trace", "", "Go panic, Python traceback or Node stack of the tree, in place of -at")
+	brief := flags.Bool("brief", false, "count the omitted spans by step and the gaps by reason (provisional)")
 	var anchors packAnchors
 	flags.Var(&anchors, "at", "PATH:LINE or PATH:LINE-END the change is at; may repeat")
 	if err := flags.Parse(args); err != nil {
@@ -141,25 +157,8 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 	}
-	for _, list := range []struct {
-		row   string
-		spans []change.PackSpan
-	}{{"span", plan.Spans}, {"omitted", plan.Omitted}} {
-		for _, s := range list.spans {
-			if err := writer.Encode(packSpanRow{schemaVersion, list.row, s}); err != nil {
-				return err
-			}
-		}
-	}
-	for _, list := range []struct {
-		row  string
-		gaps []change.PackGap
-	}{{"unread", plan.Unread}, {"stop", plan.Stops}, {"unheld", plan.Unheld}} {
-		for _, g := range list.gaps {
-			if err := writer.Encode(packGapRow{schemaVersion, list.row, g}); err != nil {
-				return err
-			}
-		}
+	if err := writePackLists(writer, plan, *brief); err != nil {
+		return err
 	}
 	if traced != nil {
 		if err := writer.Encode(packTraceRow{schemaVersion, "trace", traced.Read, len(traced.Frames), traced.External, traced.Ambiguous, traced.Stale}); err != nil {
@@ -170,6 +169,7 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 		SchemaVersion: schemaVersion, Row: "summary", Budget: plan.Budget, Used: plan.Used,
 		FilesRead: plan.FilesRead, Spans: len(plan.Spans), Omitted: len(plan.Omitted),
 		Unread: len(plan.Unread), Stops: len(plan.Stops), Unheld: len(plan.Unheld),
+		Brief: *brief,
 	}); err != nil {
 		return err
 	}
@@ -179,6 +179,60 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if err := treeReadExit(ctx, []linkSkip{{Path: g.Path, Reason: g.Reason}}, "pack tree read incomplete; see unread rows"); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// writePackLists writes the span and omitted rows, then the gap rows. brief
+// lists only the first omitted referrers, counts the omitted spans by step and
+// writes each gap list as one count per reason.
+func writePackLists(writer *json.Encoder, plan change.PackPlanResult, brief bool) error {
+	omitted, steps := plan.Omitted, map[string]int{}
+	if brief {
+		omitted = nil
+		for _, s := range plan.Omitted {
+			steps[s.Step]++
+			if s.Step == change.PackReferrerStep && len(omitted) < briefReferrers {
+				omitted = append(omitted, s)
+			}
+		}
+	}
+	for _, list := range []struct {
+		row   string
+		spans []change.PackSpan
+	}{{"span", plan.Spans}, {"omitted", omitted}} {
+		for _, s := range list.spans {
+			if err := writer.Encode(packSpanRow{schemaVersion, list.row, s}); err != nil {
+				return err
+			}
+		}
+	}
+	for _, step := range slices.Sorted(maps.Keys(steps)) {
+		if err := writer.Encode(packOmittedCountRow{schemaVersion, "omitted_counts", step, steps[step]}); err != nil {
+			return err
+		}
+	}
+	for _, list := range []struct {
+		row  string
+		gaps []change.PackGap
+	}{{"unread", plan.Unread}, {"stop", plan.Stops}, {"unheld", plan.Unheld}} {
+		if brief {
+			skipped := make([]linkSkip, len(list.gaps))
+			for i, g := range list.gaps {
+				skipped[i] = linkSkip{Path: g.Path, Reason: g.Reason}
+			}
+			for _, count := range briefTreeSkips(treeSkipDisplay(skipped)) {
+				if err := writer.Encode(packGapCountRow{schemaVersion, list.row + "_counts", count}); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		for _, g := range list.gaps {
+			if err := writer.Encode(packGapRow{schemaVersion, list.row, g}); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

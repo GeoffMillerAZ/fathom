@@ -27,11 +27,21 @@ type occurrenceSummaryRow struct {
 	Skipped       []treeSkipWire `json:"skipped"`
 }
 
+type occurrenceBriefRow struct {
+	SchemaVersion int         `json:"schema_version"`
+	Row           string      `json:"row"`
+	Brief         bool        `json:"brief"`
+	FilesRead     int         `json:"files_read"`
+	FilesSkipped  int         `json:"files_skipped"`
+	SkippedCounts []briefSkip `json:"skipped_counts"`
+}
+
 func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("occurrences", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "directory to read")
 	of := flags.String("of", "", "PATH#NAME of one Go package level declaration")
+	brief := flags.Bool("brief", false, "count the skipped files by reason (provisional)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
@@ -75,9 +85,15 @@ func cmdOccurrences(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	summary := occurrenceSummaryRow{
+	var summary any = occurrenceSummaryRow{
 		SchemaVersion: schemaVersion, Row: "summary", FilesRead: report.FilesRead,
 		FilesSkipped: len(report.Skipped), Skipped: treeSkipDisplay(report.Skipped),
+	}
+	if *brief {
+		summary = occurrenceBriefRow{
+			SchemaVersion: schemaVersion, Row: "summary", Brief: true, FilesRead: report.FilesRead,
+			FilesSkipped: len(report.Skipped), SkippedCounts: briefTreeSkips(treeSkipDisplay(report.Skipped)),
+		}
 	}
 	if err := writer.Encode(summary); err != nil {
 		return err

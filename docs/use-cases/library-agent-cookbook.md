@@ -1504,6 +1504,22 @@ old=$(mktemp -d) && new=$(mktemp -d) && git archive HEAD | tar -x -C "$old" && t
 
 **Unknown here.** A count says how much was cut, not what. Run the verb without `-brief` to see every file, stop and record.
 
+## Which search answer is short enough to read
+
+`-brief` (provisional) on `occurrences`, `find`, `pack` and `links` keeps every match, span and link row as the full output writes it. Skipped files become `skipped_counts`: one entry per reason with its count, the first five paths and the count of directories left unread whole. `find` counts unfit files the same way in `unfit_counts`. `pack` lists only the first 20 omitted referrers, adds an `omitted_counts` row per step, and writes `unread_counts`, `stop_counts` and `unheld_counts` rows in place of the gap rows. Exit codes and the error line do not change. `links -brief` has its own schema, `links-brief`, and no SARIF form.
+
+```sh recipe=links-brief
+fathom-lang links -brief -root .
+```
+
+```sh
+fathom-lang occurrences -brief NAME
+fathom-lang find -brief PATTERN
+fathom-lang pack -brief -budget 8192 -at PATH:LINE
+```
+
+**Unknown here.** A skipped file may hold a match. A count does not say it holds none.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

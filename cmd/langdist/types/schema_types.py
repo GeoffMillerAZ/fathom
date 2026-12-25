@@ -2154,7 +2154,18 @@ Facts_Unknown = TypedDict("Facts_Unknown", {
     "reason": str,
 })
 
-Find: TypeAlias = Union["Find_Match", "Find_Summary"]
+Find: TypeAlias = Union["Find_Match", "Find_Summary", "Find_BriefSummary"]
+
+Find_BriefSummary = TypedDict("Find_BriefSummary", {
+    "brief": Literal[True],
+    "files_read": int,
+    "files_skipped": int,
+    "row": Literal["summary"],
+    "schema_version": Literal[1],
+    "skipped_counts": List["Find_SkipCount"],
+    "truncated": bool,
+    "unfit_counts": NotRequired[List["Find_SkipCount"]],
+})
 
 Find_Match = TypedDict("Find_Match", {
     "dialect": str,
@@ -2170,6 +2181,14 @@ Find_Skip = TypedDict("Find_Skip", {
     "path_bytes": NotRequired[str],
     "reason": str,
     "subtree": NotRequired[bool],
+})
+
+Find_SkipCount = TypedDict("Find_SkipCount", {
+    "count": int,
+    "first_paths": List[str],
+    "reason": str,
+    "side": NotRequired[Literal["old", "new"]],
+    "subtrees": NotRequired[int],
 })
 
 Find_Summary = TypedDict("Find_Summary", {
@@ -2439,6 +2458,84 @@ Links = TypedDict("Links", {
     "schema_version": Literal[1],
     "skipped": List["Links_Skip"],
     "undecided": NotRequired[List["Links_Undecided"]],
+})
+
+LinksBrief = TypedDict("LinksBrief", {
+    "brief": Literal[True],
+    "files_read": int,
+    "links": List["LinksBrief_Link"],
+    "markdown_images": NotRequired[int],
+    "schema_version": Literal[1],
+    "skipped_counts": List["LinksBrief_SkipCount"],
+    "undecided": NotRequired[List["LinksBrief_Undecided"]],
+})
+
+LinksBrief_Check = TypedDict("LinksBrief_Check", {
+    "name": str,
+    "outcome": Literal["matched", "defaulted", "missing-required", "undeclared", "unknown"],
+    "subject": str,
+})
+
+LinksBrief_Endpoint = TypedDict("LinksBrief_Endpoint", {
+    "key": str,
+    "path": str,
+})
+
+# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"enum":["target-not-in-tree","anchor-not-in-file","template-not-defined","property-not-defined","name-not-declared","port-not-declared"]},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
+LinksBrief_Link = TypedDict("LinksBrief_Link", {
+    "checks": NotRequired[List["LinksBrief_Check"]],
+    "edge": str,
+    "family": str,
+    "fragment": NotRequired[bool],
+    "from": "LinksBrief_Endpoint",
+    "line": int,
+    "off_by_default": NotRequired[Literal[True]],
+    "operands": NotRequired[List["LinksBrief_Operand"]],
+    "range": NotRequired["LinksBrief_Range"],
+    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route", "not-markdown", "line-anchor", "anchor-not-in-file", "template-set-not-read", "template-not-defined", "receiver-not-traced", "computed-name", "computed-pattern", "computed-file-system", "working-directory-not-known", "pattern-matches-directory", "bad-pattern", "property-not-defined", "fallback", "computed-property", "outside-sheet", "unread-style-source", "escaped-name", "too-many-definitions", "template-action", "utility-or-unknown", "external-script", "name-not-declared", "optional-dependency", "too-many-matches", "skipped-folder", "port-not-declared", "package-name", "built-output", "pattern-matches-nothing"]],
+    "status": Literal["linked", "candidate", "unmatched", "unknown", "missing"],
+    "strategy": str,
+    "target": NotRequired["LinksBrief_Endpoint"],
+    "to": Union["LinksBrief_Endpoint", None],
+})
+
+# Narrowed: oneOf {"required":["range"]} | {"required":["withheld"]}
+LinksBrief_Operand = TypedDict("LinksBrief_Operand", {
+    "range": NotRequired["LinksBrief_Operand_range"],
+    "role": Literal["path", "context", "dockerfile"],
+    "withheld": NotRequired[Literal["block-scalar", "multi-line", "escape", "alias", "property", "merge", "interpolation", "readback", "not-written"]],
+})
+
+LinksBrief_Operand_range = TypedDict("LinksBrief_Operand_range", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
+})
+
+LinksBrief_Range = TypedDict("LinksBrief_Range", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
+})
+
+LinksBrief_SkipCount = TypedDict("LinksBrief_SkipCount", {
+    "count": int,
+    "first_paths": List[str],
+    "reason": str,
+    "side": NotRequired[Literal["old", "new"]],
+    "subtrees": NotRequired[int],
+})
+
+LinksBrief_Undecided = TypedDict("LinksBrief_Undecided", {
+    "count": int,
+    "family": str,
+    "reason": str,
 })
 
 Links_Check = TypedDict("Links_Check", {
@@ -2904,11 +3001,20 @@ Needs_package_record = TypedDict("Needs_package_record", {
     "sha256": str,
 })
 
-Occurrences: TypeAlias = Union["Occurrences_File", "Occurrences_Summary"]
+Occurrences: TypeAlias = Union["Occurrences_File", "Occurrences_Summary", "Occurrences_BriefSummary"]
+
+Occurrences_BriefSummary = TypedDict("Occurrences_BriefSummary", {
+    "brief": Literal[True],
+    "files_read": int,
+    "files_skipped": int,
+    "row": Literal["summary"],
+    "schema_version": Literal[1],
+    "skipped_counts": List["Occurrences_SkipCount"],
+})
 
 Occurrences_File = TypedDict("Occurrences_File", {
     "comment_matches": int,
-    "dialect": Literal["bash", "cue", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"],
+    "dialect": Literal["bash", "csharp", "cue", "github-actions", "go", "java", "javascript", "python", "terraform", "typescript"],
     "path": str,
     "ranges": List["Occurrences_SourceRange"],
     "row": Literal["file"],
@@ -2927,6 +3033,14 @@ Occurrences_Skip = TypedDict("Occurrences_Skip", {
     "path_bytes": NotRequired[str],
     "reason": str,
     "subtree": NotRequired[bool],
+})
+
+Occurrences_SkipCount = TypedDict("Occurrences_SkipCount", {
+    "count": int,
+    "first_paths": List[str],
+    "reason": str,
+    "side": NotRequired[Literal["old", "new"]],
+    "subtrees": NotRequired[int],
 })
 
 Occurrences_SourceRange = TypedDict("Occurrences_SourceRange", {
@@ -3016,7 +3130,7 @@ Owners_unsupported_item = TypedDict("Owners_unsupported_item", {
     "reason": str,
 })
 
-Pack: TypeAlias = Union["Pack_Span", "Pack_Gap", "Pack_Summary", "Pack_Frame", "Pack_Trace"]
+Pack: TypeAlias = Union["Pack_Span", "Pack_Gap", "Pack_Summary", "Pack_Frame", "Pack_Trace", "Pack_OmittedCount", "Pack_GapCount"]
 
 Pack_Frame = TypedDict("Pack_Frame", {
     "format": Literal["go", "python", "node"],
@@ -3033,6 +3147,21 @@ Pack_Gap = TypedDict("Pack_Gap", {
     "reason": str,
     "row": Literal["unread", "stop", "unheld"],
     "schema_version": Literal[1],
+})
+
+Pack_GapCount = TypedDict("Pack_GapCount", {
+    "count": int,
+    "first_paths": List[str],
+    "reason": str,
+    "row": Literal["unread_counts", "stop_counts", "unheld_counts"],
+    "schema_version": Literal[1],
+})
+
+Pack_OmittedCount = TypedDict("Pack_OmittedCount", {
+    "count": int,
+    "row": Literal["omitted_counts"],
+    "schema_version": Literal[1],
+    "step": Literal["anchor", "header", "body", "referrer"],
 })
 
 Pack_SourceRange = TypedDict("Pack_SourceRange", {
@@ -3057,6 +3186,7 @@ Pack_Span = TypedDict("Pack_Span", {
 })
 
 Pack_Summary = TypedDict("Pack_Summary", {
+    "brief": NotRequired[Literal[True]],
     "budget": int,
     "files_read": int,
     "omitted": int,

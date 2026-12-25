@@ -67,6 +67,37 @@ type linksReport struct {
 	MarkdownImages int `json:"markdown_images,omitempty"`
 }
 
+type linksBriefReport struct {
+	SchemaVersion  int              `json:"schema_version"`
+	Brief          bool             `json:"brief"`
+	Links          []view.Link      `json:"links"`
+	FilesRead      int              `json:"files_read"`
+	SkippedCounts  []briefSkip      `json:"skipped_counts"`
+	Undecided      []linksUndecided `json:"undecided,omitzero"`
+	MarkdownImages int              `json:"markdown_images,omitempty"`
+}
+
+// briefLinks is report with its skipped paths counted by side and reason.
+func briefLinks(report linksReport) linksBriefReport {
+	out := linksBriefReport{
+		SchemaVersion: report.SchemaVersion, Brief: true, Links: report.Links, FilesRead: report.FilesRead,
+		SkippedCounts: []briefSkip{}, Undecided: report.Undecided, MarkdownImages: report.MarkdownImages,
+	}
+	for _, side := range []string{"", "new", "old"} {
+		var skipped []linkSkip
+		for _, s := range report.Skipped {
+			if s.Side == side {
+				skipped = append(skipped, s.linkSkip)
+			}
+		}
+		for _, count := range briefTreeSkips(treeSkipDisplay(skipped)) {
+			count.Side = side
+			out.SkippedCounts = append(out.SkippedCounts, count)
+		}
+	}
+	return out
+}
+
 // linksSkip is a skipped path. Side is old or new with -base, else empty.
 type linksSkip struct {
 	linkSkip
@@ -99,6 +130,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	broken := flags.Bool("broken", false, "list only missing references; exit 1 when one is listed, 3 when a file was not read (provisional)")
 	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0, with -broken (provisional)")
 	base := flags.String("base", "", "with -broken, list only what is not missing in this old tree (provisional)")
+	brief := flags.Bool("brief", false, "count the skipped paths by reason (provisional)")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process (internal)")
 	if err := flags.Parse(args); err != nil {
@@ -117,6 +149,9 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	if !*broken && (*sarif || *base != "") {
 		return usageError{errors.New("links -sarif and -base need -broken")}
+	}
+	if *brief && *sarif {
+		return usageError{errors.New("links -brief has no SARIF form")}
 	}
 	families := view.LinkFamilies()
 	if *family != "" && !slices.Contains(families, *family) {
@@ -169,8 +204,14 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 			unread = append(unread, linksSkip{skip, name})
 		}
 	}
+	write := func() error {
+		if *brief {
+			return writeJSON(out, briefLinks(report))
+		}
+		return writeJSON(out, report)
+	}
 	if !*broken {
-		if err := writeJSON(out, report); err != nil {
+		if err := write(); err != nil {
 			return err
 		}
 		return treeReadExit(ctx, tree.skipped, "links tree read incomplete; see skipped paths")
@@ -181,7 +222,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *sarif {
 		err = writeVerbSARIF(out, "links", header, linksSARIF(report.Links, unread))
 	} else {
-		err = writeJSON(out, report)
+		err = write()
 	}
 	switch {
 	case err != nil:

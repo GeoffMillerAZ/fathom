@@ -9,9 +9,35 @@
     },
     {
       "$ref": "#/$defs/Summary"
-    }
-  ],
+    }, {"$ref": "#/$defs/BriefSummary"}],
   "$defs": {
+    "BriefSummary": {
+      "description": "The summary row with -brief: skipped paths are counted by reason.",
+      "type": "object",
+      "properties": {
+        "schema_version": {"const": 1},
+        "row": {"const": "summary"},
+        "brief": {"const": true},
+        "files_read": {"type": "integer", "minimum": 0},
+        "files_skipped": {"type": "integer", "minimum": 0},
+        "skipped_counts": {"type": "array", "items": {"$ref": "#/$defs/SkipCount"}}
+      },
+      "required": ["schema_version", "row", "brief", "files_read", "files_skipped", "skipped_counts"],
+      "additionalProperties": false
+    },
+    "SkipCount": {
+      "description": "-brief (provisional): the entries of one reason, counted, with the first five paths in path order. subtrees counts the entries that are directories left unread whole. side is old or new with links -base.",
+      "type": "object",
+      "properties": {
+        "reason": {"type": "string", "minLength": 1},
+        "count": {"type": "integer", "minimum": 1},
+        "first_paths": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 5},
+        "subtrees": {"type": "integer", "minimum": 1},
+        "side": {"enum": ["old", "new"]}
+      },
+      "required": ["reason", "count", "first_paths"],
+      "additionalProperties": false
+    },
     "File": {
       "type": "object",
       "properties": {

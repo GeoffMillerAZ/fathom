@@ -256,3 +256,195 @@ func TestBriefClosureNamesRoot(t *testing.T) {
 		}
 	}
 }
+
+// briefRows runs args with and without -brief and returns both outputs' rows
+// by their row name, after the exit code, stderr line, rerun and schema match.
+func briefRows(t *testing.T, args ...string) (full, brief map[string][]string, out string) {
+	t.Helper()
+	long, errw, code := runGraph(t, args...)
+	shortArgs := append([]string{args[0], "-brief"}, args[1:]...)
+	short, shortErr, shortCode := runGraph(t, shortArgs...)
+	if shortCode != code || shortErr != errw {
+		t.Fatalf("%v: exit %d %q, with -brief %d %q", args, code, errw, shortCode, shortErr)
+	}
+	if again, _, _ := runGraph(t, shortArgs...); again != short {
+		t.Errorf("%v: a rerun differs", args)
+	}
+	if err := validateRows(validator(t, args[0]), short); err != nil {
+		t.Errorf("%v: %v", args, err)
+	}
+	split := func(s string) map[string][]string {
+		rows := map[string][]string{}
+		for _, line := range strings.Split(strings.TrimSuffix(s, "\n"), "\n") {
+			var r struct {
+				Row string `json:"row"`
+			}
+			if err := json.Unmarshal([]byte(line), &r); err != nil {
+				t.Fatal(err)
+			}
+			rows[r.Row] = append(rows[r.Row], line)
+		}
+		return rows
+	}
+	return split(long), split(short), short
+}
+
+// reasonCounts counts the entries of a full list by reason.
+func reasonCounts(list any) map[string]int {
+	counts := map[string]int{}
+	entries, _ := list.([]any)
+	for _, e := range entries {
+		counts[e.(map[string]any)["reason"].(string)]++
+	}
+	return counts
+}
+
+func briefCounts(t *testing.T, list any) map[string]int {
+	t.Helper()
+	counts := map[string]int{}
+	entries, _ := list.([]any)
+	for _, e := range entries {
+		g := e.(map[string]any)
+		counts[g["reason"].(string)] += int(g["count"].(float64))
+		paths := g["first_paths"].([]any)
+		if len(paths) == 0 || len(paths) > 5 {
+			t.Errorf("first paths %v", paths)
+		}
+	}
+	return counts
+}
+
+func object(t *testing.T, line string) map[string]any {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(line), &m); err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestBriefTreeSkipsCounts(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module m\n\ngo 1.22\n")
+	write("a.go", "package m\n\nfunc Target() int { return 1 }\n")
+	for i := range 30 {
+		write(fmt.Sprintf("c%02d.go", i), fmt.Sprintf("package m\n\nfunc Caller%02d() int { return Target() }\n", i))
+	}
+	for i := range 2000 {
+		name := fmt.Sprintf("unread%04d.go", i)
+		write(name, "package m\n")
+		if err := os.Chmod(filepath.Join(root, name), 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.ReadFile(filepath.Join(root, "unread0000.go")); err == nil {
+		t.Skip("this user reads a file with no read permission")
+	}
+	bound := []string{"-root", root}
+	under := func(out string) {
+		t.Helper()
+		if len(out) >= 16<<10 {
+			t.Errorf("brief answer is %d bytes", len(out))
+		}
+	}
+
+	for _, c := range []struct {
+		verb, row string
+		arg       string
+	}{{"occurrences", "file", "Target"}, {"find", "symbol", "Target"}} {
+		full, brief, out := briefRows(t, append(append([]string{c.verb}, bound...), c.arg)...)
+		under(out)
+		if len(full[c.row]) == 0 || !slices.Equal(full[c.row], brief[c.row]) {
+			t.Errorf("%s rows differ: %v / %v", c.verb, full[c.row], brief[c.row])
+		}
+		whole, short := object(t, full["summary"][0]), object(t, brief["summary"][0])
+		want, got := reasonCounts(whole["skipped"]), briefCounts(t, short["skipped_counts"])
+		if want["unreadable"] != 2000 || !reflect.DeepEqual(want, got) || short["skipped"] != nil ||
+			short["brief"] != true || short["files_read"] != whole["files_read"] {
+			t.Errorf("%s summary %v, want counts %v", c.verb, short, want)
+		}
+	}
+
+	full, brief, out := briefRows(t, append(append([]string{"pack"}, bound...), "-budget", "400", "-at", "a.go:3")...)
+	under(out)
+	if !slices.Equal(full["span"], brief["span"]) {
+		t.Errorf("spans differ: %v / %v", full["span"], brief["span"])
+	}
+	steps, referrers := map[string]int{}, []string{}
+	for _, line := range full["omitted"] {
+		step := object(t, line)["step"].(string)
+		steps[step]++
+		if step == "referrer" && len(referrers) < 20 {
+			referrers = append(referrers, line)
+		}
+	}
+	if steps["referrer"] <= 20 || !slices.Equal(brief["omitted"], referrers) {
+		t.Errorf("omitted rows %v of %v", brief["omitted"], steps)
+	}
+	got := map[string]int{}
+	for _, line := range brief["omitted_counts"] {
+		g := object(t, line)
+		got[g["step"].(string)] = int(g["count"].(float64))
+	}
+	if !reflect.DeepEqual(steps, got) {
+		t.Errorf("omitted counts %v, want %v", got, steps)
+	}
+	for _, kind := range []string{"unread", "stop", "unheld"} {
+		want, got := map[string]int{}, map[string]int{}
+		for _, line := range full[kind] {
+			want[object(t, line)["reason"].(string)]++
+		}
+		for _, line := range brief[kind+"_counts"] {
+			g := object(t, line)
+			got[g["reason"].(string)] = int(g["count"].(float64))
+		}
+		if len(brief[kind]) != 0 || !reflect.DeepEqual(want, got) {
+			t.Errorf("%s counts %v, want %v", kind, got, want)
+		}
+	}
+	if len(full["unread"]) < 2000 {
+		t.Errorf("%d unread rows", len(full["unread"]))
+	}
+	whole, short := object(t, full["summary"][0]), object(t, brief["summary"][0])
+	if delete(short, "brief"); !reflect.DeepEqual(whole, short) {
+		t.Errorf("pack summary %v, want %v", short, whole)
+	}
+
+	write("doc.md", "[gone](missing.md) [here](a.go)\n")
+	for _, extra := range [][]string{nil, {"-broken"}, {"-broken", "-base", root}} {
+		args := append(append([]string{"links"}, bound...), extra...)
+		long, errw, code := runGraph(t, args...)
+		out, shortErr, shortCode := runGraph(t, append(args, "-brief")...)
+		if shortCode != code || shortErr != errw {
+			t.Fatalf("%v: exit %d %q, with -brief %d %q", args, code, errw, shortCode, shortErr)
+		}
+		under(out)
+		if err := validator(t, "links-brief")([]byte(out)); err != nil {
+			t.Errorf("%v: %v", args, err)
+		}
+		whole, short := object(t, long), object(t, out)
+		sameKeys(t, whole, short, "links", "files_read", "undecided", "markdown_images")
+		sides := func(list any, count func(map[string]any) int) map[string]int {
+			m := map[string]int{}
+			for _, e := range list.([]any) {
+				g := e.(map[string]any)
+				side, _ := g["side"].(string)
+				m[side+" "+g["reason"].(string)] += count(g)
+			}
+			return m
+		}
+		want := sides(whole["skipped"], func(map[string]any) int { return 1 })
+		got := sides(short["skipped_counts"], func(g map[string]any) int { return int(g["count"].(float64)) })
+		if len(want) == 0 || !reflect.DeepEqual(want, got) || short["skipped"] != nil || short["brief"] != true {
+			t.Errorf("%v: skips %v, want %v", args, got, want)
+		}
+	}
+	if _, _, code := runGraph(t, "links", "-root", root, "-broken", "-sarif", "-brief"); code != 2 {
+		t.Errorf("links -brief -sarif exit %d", code)
+	}
+}

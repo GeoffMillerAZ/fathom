@@ -136,6 +136,7 @@ var schemaNames = []string{
 	"window",
 	"outline",
 	"links",
+	"links-brief",
 	"inventory",
 	"check",
 	"find",

@@ -136,6 +136,52 @@ func signatureChanged(before, after lang.Symbol) string {
 	return "no"
 }
 
+// briefSkip is the skipped paths, or the gaps, of one reason: how many, and
+// the first five paths.
+type briefSkip struct {
+	Reason     string   `json:"reason"`
+	Count      int      `json:"count"`
+	FirstPaths []string `json:"first_paths"`
+	// Subtrees counts the entries that are directories left unread whole.
+	Subtrees int `json:"subtrees,omitempty"`
+	// Side is old or new with links -base, else empty.
+	Side string `json:"side,omitempty"`
+}
+
+const (
+	briefFirstPaths = 5
+	briefReferrers  = 20
+)
+
+// briefTreeSkips groups skipped by reason, in reason order. A path that is not
+// UTF-8 keeps the quoted form of the full output.
+func briefTreeSkips(skipped []treeSkipWire) []briefSkip {
+	reasons := map[string]*briefSkip{}
+	paths := map[string][]string{}
+	for _, s := range skipped {
+		g := reasons[s.Reason]
+		if g == nil {
+			g = &briefSkip{Reason: s.Reason}
+			reasons[s.Reason] = g
+		}
+		g.Count++
+		if s.Subtree {
+			g.Subtrees++
+		}
+		paths[s.Reason] = append(paths[s.Reason], s.Path)
+	}
+	out := make([]briefSkip, 0, len(reasons))
+	for _, reason := range slices.Sorted(maps.Keys(reasons)) {
+		g := reasons[reason]
+		first := paths[reason]
+		slices.Sort(first)
+		first = slices.Compact(first)
+		g.FirstPaths = first[:min(len(first), briefFirstPaths)]
+		out = append(out, *g)
+	}
+	return out
+}
+
 // briefProvenance is p with each inputs list as its count. The tree digest
 // still names the bytes.
 func briefProvenance(p *provenance) *provenance {

@@ -210,3 +210,5 @@ See [configuration and the default-off pre-push snippet](configuration.md#gate-r
 and [the use-case guide](use-cases/spec-verification.md#local-gate-evidence-and-record-ids).
 
 `fathom-lang closure -brief`, `affected -brief` and `review -brief` (provisional) print the answer without input lists, records and repeated stops. They have no MCP tool.
+
+`fathom-lang occurrences -brief`, `find -brief`, `pack -brief` and `links -brief` (provisional) keep matches, spans and links and count the skipped and omitted rows. They have no MCP tool.

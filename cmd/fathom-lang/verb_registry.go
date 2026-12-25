@@ -28,6 +28,7 @@ var fixedSchemas = []string{
 	"window",
 	"outline",
 	"links",
+	"links-brief",
 	"inventory",
 	"check",
 	"find",

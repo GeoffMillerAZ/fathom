@@ -11,10 +11,10 @@
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
-//	fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]]
+//	fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
 //	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
-//	fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+//	fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
 //	fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE] (provisional)
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
@@ -35,14 +35,14 @@
 //	    [-max-memory SIZE] A B
 //	fathom-lang align -path PATH BASE OURS THEIRS
 //	fathom-lang splice -path PATH BASE OURS THEIRS
-//	fathom-lang occurrences [-root DIR] NAME
-//	fathom-lang occurrences [-root DIR] -of PATH#NAME
-//	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
+//	fathom-lang occurrences [-root DIR] [-brief] NAME
+//	fathom-lang occurrences [-root DIR] [-brief] -of PATH#NAME
+//	fathom-lang pack [-root DIR] [-budget BYTES] [-brief] (-at PATH:LINE[-END]... | -diff FILE)
 //	fathom-lang roles [-root DIR]
 //	fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
 //	fathom-lang schema NAME
 //	fathom-lang schema -compat DIR
-//	fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
+//	fathom-lang pack [-root DIR] [-budget BYTES] [-brief] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
 //	fathom-lang keys [-check FILE]
 //	fathom-lang dialects [-pack DIR] [-json]
 //	fathom-lang capabilities [-pack DIR]
@@ -108,14 +108,14 @@ const usage = `usage:
                       [-max-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]]
+  fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR] [-statement] [-crypto]
   fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
   fathom-lang annotate [-root DIR]
-  fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] PATTERN
+  fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
@@ -138,14 +138,14 @@ const usage = `usage:
                     [-trust-unmeasured ID] [-max-memory SIZE] A B
   fathom-lang align -path PATH BASE OURS THEIRS
   fathom-lang splice -path PATH BASE OURS THEIRS
-  fathom-lang occurrences [-root DIR] NAME
-  fathom-lang occurrences [-root DIR] -of PATH#NAME
-  fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE)
+  fathom-lang occurrences [-root DIR] [-brief] NAME
+  fathom-lang occurrences [-root DIR] [-brief] -of PATH#NAME
+  fathom-lang pack [-root DIR] [-budget BYTES] [-brief] (-at PATH:LINE[-END]... | -diff FILE)
   fathom-lang roles [-root DIR]
   fathom-lang segment [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH...
   fathom-lang schema NAME
   fathom-lang schema -compat DIR
-  fathom-lang pack [-root DIR] [-budget BYTES] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
+  fathom-lang pack [-root DIR] [-budget BYTES] [-brief] (-at PATH:LINE[-END]... | -diff FILE | -trace FILE)
   fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
   fathom-lang keys [-check FILE]
   fathom-lang dialects [-pack DIR] [-json]
