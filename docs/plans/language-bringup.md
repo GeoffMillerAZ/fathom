@@ -28,7 +28,7 @@ Goal: any dialect reaches a named profile through a queue, a grader and the chea
 
 ## B. Batches
 
-Ruled 2026-12-24: the cells are built through the depth rows of `library-platform.md`, and these rows are read from the capability matrix after the last depth row. What is open in a band then gets a row of its own or a written ceiling. A batch is done when every cell of its band reads proven or at a written ceiling for its profile.
+Ruled 2026-12-24: the cells are built through the depth rows of `library-platform.md`, and these rows are read from the capability matrix after the last depth row. What is open in a band then gets a row of its own or a written ceiling. A batch is done when every cell of its band reads proven or at a written ceiling for its profile. Ruled 2026-12-25: LP2-244 measures the source ranges of the configuration formats and LP2-202 brings every committed reading into the matrix. The six readings below are taken after both. A band that still holds unmeasured cells closes below its target. Its reading names each open cell, and those cells wait for the release after this one.
 
 - [ ] (op) LBU-20 Band A to profile review. {id: LBU-20, oracle: lexical, path: docs/bench/readings/language-bringup/lbu-20-band-a-review.md, pattern: "^LBU-20 verdict: PASS$"}
 - [ ] (op) LBU-21 Band B to profile review. {id: LBU-21, oracle: lexical, path: docs/bench/readings/language-bringup/lbu-21-band-b-review.md, pattern: "^LBU-21 verdict: PASS$"}
