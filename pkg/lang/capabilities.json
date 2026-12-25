@@ -2025,6 +2025,95 @@
         ]
       }
     ],
+    "generic-json": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "A top-level key has the line of the key and the last line of its value. Both agree with the JSON parse of TypeScript.",
+        "scope": "45567 top-level keys in 12167 .json files of three public projects, against the node positions of TypeScript 5.9.3, lines counted by line feeds. tsconfig*.json, jsconfig*.json and devcontainer.json are read with comments and trailing commas. A repeated key has no last line, a root that is no object reads as incomplete, and nested keys are not listed.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-174-generic-json-span.md"
+          },
+          {
+            "path": "internal/extractor/jsonranges_test.go",
+            "test": "TestJSONKeyRangesAgreeWithTypeScript"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "github-actions": [
       {
         "name": "check",
@@ -5978,6 +6067,14 @@
         "view": "needs",
         "reading": "docs/bench/readings/library-excellence/lx-67-needs.md",
         "reason": "The needs verb reads Go imports only (LX-67). It does not read this dialect's imports, and no needs reading exists for it (LX-67f).",
+        "cap": "unmeasured"
+      }
+    ],
+    "generic-json": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers generic JSON.",
         "cap": "unmeasured"
       }
     ],

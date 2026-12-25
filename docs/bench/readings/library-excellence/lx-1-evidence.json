@@ -1128,7 +1128,7 @@
       "reading": "range_agreement"
     },
     {
-      "dialects": ["css", "go-template", "html"],
+      "dialects": ["css", "generic-json", "go-template", "html"],
       "name": "read",
       "state": "proven",
       "reason": "The default standalone reader dispatches and reads a sample of its own.",
@@ -2948,9 +2948,25 @@
           "test": "TestCapabilitiesMarkdownSignature"
         }
       ]
+    },
+    {
+      "dialects": ["generic-json"],
+      "name": "span",
+      "state": "proven",
+      "reason": "A top-level key has the line of the key and the last line of its value. Both agree with the JSON parse of TypeScript.",
+      "scope": "45567 top-level keys in 12167 .json files of three public projects, against the node positions of TypeScript 5.9.3, lines counted by line feeds. tsconfig*.json, jsconfig*.json and devcontainer.json are read with comments and trailing commas. A repeated key has no last line, a root that is no object reads as incomplete, and nested keys are not listed.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-174-generic-json-span.md"
+        },
+        {
+          "path": "internal/extractor/jsonranges_test.go",
+          "test": "TestJSONKeyRangesAgreeWithTypeScript"
+        }
+      ]
     }
   ],
-  "optional_dialects": ["cmake", "cue", "css", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],
+  "optional_dialects": ["cmake", "cue", "css", "generic-json", "go-template", "html", "markdown", "package-json", "rego", "templ", "timoni"],
   "view_fallback": [
     {"view": "facts", "reason": "No reading covers the facts view for this dialect.", "cap": "unmeasured", "row": "LX-49"},
     {"view": "pathrefs", "reason": "No reading covers the pathrefs view for this dialect.", "cap": "unmeasured", "row": "LX-67f"},
@@ -3749,6 +3765,7 @@
     {"view": "sbom", "dialect": "typescript", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the sbom view here.", "cap": "unmeasured"},
     {"view": "treedelta", "dialect": "dockerfile", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the treedelta view here.", "cap": "unmeasured"},
     {"view": "occurrences", "dialect": "css", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers CSS.", "cap": "unmeasured"},
-    {"view": "occurrences", "dialect": "go-template", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers Go templates.", "cap": "unmeasured"}
+    {"view": "occurrences", "dialect": "go-template", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers Go templates.", "cap": "unmeasured"},
+    {"view": "occurrences", "dialect": "generic-json", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers generic JSON.", "cap": "unmeasured"}
   ]
 }

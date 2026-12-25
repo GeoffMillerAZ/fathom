@@ -1,0 +1,14 @@
+// A hand-written fixture.
+{
+  /* a block
+     comment */
+  "compilerOptions": {
+    "strict": true, // tail
+    "paths": { "a/*": ["b/*"] },
+  },
+  "include": [
+    "src",
+  ], /* after */
+  "extends": "./base.json", "files": [],
+  "escaped\"\u0041": null,
+}

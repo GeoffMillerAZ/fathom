@@ -412,11 +412,17 @@ func linkReadReason(entry fileResult, err error) (*lang.Result, string) {
 		return nil, "unreadable"
 	case entry.Result.Skipped == lang.SkipDeadline:
 		return entry.Result, lang.SkipDeadline
-	case entry.Result.Incomplete:
+	case entry.Result.Incomplete && !noRootObject(*entry.Result):
 		return entry.Result, "unreadable"
 	default:
 		return entry.Result, entry.Result.Skipped
 	}
+}
+
+// noRootObject reports a generic JSON file whose only gap is a root that is no object. It has no keys, so a line of
+// it is unknown, but the file was read.
+func noRootObject(r lang.Result) bool {
+	return r.Dialect == "generic-json" && slices.Equal(r.Notes, []string{"incomplete: json decode: the root is not an object"})
 }
 
 var errLinksByteLimit = errors.New("tree exceeds byte budget")

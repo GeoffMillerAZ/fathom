@@ -380,8 +380,14 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		if ex.Doc != nil && ex.Doc.Syntax.Positions != nil {
 			syntax = ex.Doc.Syntax
 		}
+		// The generic JSON reader reads some names with comments, so its syntax and
+		// structure are read from the text it decoded.
+		src := f.Src
+		if _, ok := ex.Extractor.(*extractor.JSONExtractor); ok {
+			src = extractor.JSONSource(path, src)
+		}
 		if syntax.Positions == nil {
-			syntax = extractor.ReadNativeSyntax(ex.Extractor, res.Dialect, path, f.Src, err)
+			syntax = extractor.ReadNativeSyntax(ex.Extractor, res.Dialect, path, src, err)
 		}
 		if res.Dialect == "bash" && syntax.Positions != nil {
 			// The pinned grammar's verdict is not bash's (extractor.BashSyntax).
@@ -392,7 +398,7 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 		}
 		res.fillSyntax(syntax)
 		if res.SyntaxErrors != nil && res.SyntaxErrorCount == 0 {
-			res.fillStructure(extractor.ReadNativeStructure(ex.Extractor, path, f.Src))
+			res.fillStructure(extractor.ReadNativeStructure(ex.Extractor, path, src))
 		}
 	}
 	if res.Dialect == "bash" {

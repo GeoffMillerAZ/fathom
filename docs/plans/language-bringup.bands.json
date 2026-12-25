@@ -120,6 +120,7 @@
         "fathom-config",
         "fathom-layer-packs",
         "fathom-plan-rows",
+        "generic-json",
         "git-hooks-config",
         "glsl",
         "go-mod",

@@ -877,6 +877,11 @@
     "row": "LX-55"
   },
   {
+    "dialect": "generic-json",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
     "dialect": "go-template",
     "view": "occurrences",
     "row": "LX-55"

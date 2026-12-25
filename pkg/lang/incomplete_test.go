@@ -111,11 +111,9 @@ func TestTrailingEmptyDocumentIsComplete(t *testing.T) {
 func TestWellFormedFilesAreComplete(t *testing.T) {
 	r := newReader(t)
 	for path, src := range map[string]string{
-		"list.json":   `[1, 2, 3]`,
-		"empty.json":  ``,
-		"empty.toml":  ``,
-		"blank.yaml":  "\n",
-		"scalar.json": `"x"`,
+		"empty.json": ``,
+		"empty.toml": ``,
+		"blank.yaml": "\n",
 	} {
 		if got := extract(t, r, path, src); got.Incomplete {
 			t.Errorf("%s reads incomplete: %v", path, got.Notes)
