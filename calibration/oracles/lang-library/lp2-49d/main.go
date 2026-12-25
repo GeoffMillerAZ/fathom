@@ -31,6 +31,9 @@ type subject struct {
 	Ecosystem string `json:"ecosystem"`
 	Repo      string `json:"repository"`
 	Revision  string `json:"revision"`
+	// Unseen marks a Go subject that no reading graded before the build tag
+	// rule. Go meets its bar on these alone.
+	Unseen bool `json:"unseen,omitempty"`
 	// Modules limits a large Go workspace to these member directories.
 	Modules []string `json:"modules,omitempty"`
 }
@@ -173,9 +176,11 @@ func split(ecosystem, from, to, member string, all map[string]string) error {
 		}
 		if d.IsDir() {
 			_, nested := all[filepath.ToSlash(rel)]
-			// npm reads no package below a member that is not itself one.
-			_, manifest := os.Stat(filepath.Join(p, "package.json"))
-			outside := ecosystem == "npm" && manifest == nil && !nested && p != top
+			// Neither tool reads a manifest's directory as part of the member
+			// above it, so it cannot answer for the imports there.
+			manifest := map[string]string{"go": "go.mod", "npm": "package.json"}[ecosystem]
+			_, err := os.Stat(filepath.Join(p, manifest))
+			outside := err == nil && !nested && p != top
 			if d.Name() == ".git" || d.Name() == "node_modules" || nested && p != top || outside {
 				return filepath.SkipDir
 			}
@@ -351,8 +356,21 @@ func goNative(checkout string, all map[string]string) (map[string]bool, map[stri
 	for _, dir := range slices.Sorted(maps.Keys(all)) {
 		work = append(work, "./"+dir)
 	}
-	_ = os.Remove(filepath.Join(checkout, "go.work"))
-	_ = os.Remove(filepath.Join(checkout, "go.work.sum"))
+	// The checkout gets its own files back, so that a second run splits what
+	// the first one split.
+	for _, name := range []string{"go.work", "go.work.sum"} {
+		file := filepath.Join(checkout, name)
+		had, err := os.ReadFile(file)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			defer func() { _ = os.Remove(file) }()
+		case err != nil:
+			return nil, nil, err
+		default:
+			defer func() { _ = os.WriteFile(file, had, 0o644) }()
+		}
+		_ = os.Remove(file)
+	}
 	env := []string{"GOWORK=" + filepath.Join(checkout, "go.work"), "GOFLAGS=", "GOTOOLCHAIN=auto"}
 	if _, err := output(checkout, []string{"GOWORK="}, "go", work...); err != nil {
 		return nil, nil, err

@@ -3,8 +3,11 @@ LP2-49d verdict: PASS
 # LP2-49d: joining roots on ecosystem and package name
 
 Go and npm met the bar. Cargo was not admitted by LP2-49b, so it joins no roots
-and reads `ecosystem-unmeasured`. The Go result depends on one rule applied
-after the first grade, described under "Changes after the first grade".
+and reads `ecosystem-unmeasured`. Go is judged on five subjects pinned after the
+last oracle change. The sample of matcher pairs there is small: 11 of 11 native.
+
+An earlier set of unseen subjects missed the bar at 112 of 113. See "Earlier
+grades".
 
 ## Method
 
@@ -17,35 +20,76 @@ commands. `record.json` holds every pair of both sides. Go 1.27.4 and npm
 ## Result
 
 The bar is precision 1.000 and at least 20 native pairs from at least three
-repositories.
+repositories. Go counts only subjects pinned after both oracle rules and graded
+by no reading before. All five pinned were kept.
 
 | Subject | Ecosystem | Roots | Matcher pairs | Agreed | Native pairs |
 |---|---|---|---|---|---|
-| etcd | go | 14 | 0 | 0 | 34 |
-| google-cloud-go | go | 20 | 44 | 44 | 45 |
-| grpc-go | go | 11 | 1 | 1 | 16 |
-| opentelemetry-go | go | 31 | 0 | 0 | 115 |
+| sys | go | 11 | 2 | 2 | 2 |
+| go-genproto | go | 9 | 5 | 5 | 7 |
+| go-control-plane | go | 7 | 1 | 1 | 8 |
+| consul | go | 15 | 0 | 0 | 24 |
+| go-sdk-contrib | go | 22 | 3 | 3 | 3 |
 | cli | npm | 17 | 27 | 27 | 27 |
 | opentelemetry-js | npm | 50 | 51 | 51 | 224 |
 | socket.io | npm | 13 | 5 | 5 | 13 |
 
 | Ecosystem | Precision | Recall | Bar |
 |---|---|---|---|
-| go | 45/45 (1.000) | 45/210 (0.214) | met |
+| go | 11/11 (1.000) | 11/44 (0.250) | met |
 | npm | 83/83 (1.000) | 83/264 (0.314) | met |
 
-The Go precision rests mostly on one repository, `google-cloud-go`.
+The five new subjects ran one at a time. Two more runs of each matched the
+record. The npm rows were not run again.
+
+The oracle used to leave its `go.work` in the checkout. A second run then copied
+it into a root, and `consul` counted 2848 `identity-unread` in place of 6754.
+The pairs did not change. The run now restores the checkout.
+
+### Go subjects graded before
+
+These rows do not count. They were run again with the current oracle.
+
+| Subject | Roots | Matcher pairs | Agreed | Native pairs |
+|---|---|---|---|---|
+| etcd | 14 | 0 | 0 | 34 |
+| google-cloud-go | 20 | 44 | 44 | 45 |
+| grpc-go | 11 | 1 | 1 | 16 |
+| opentelemetry-go | 31 | 0 | 0 | 115 |
+| azure-sdk-for-go | 35 | 98 | 98 | 99 |
+| contrib | 27 | 1 | 1 | 1 |
+| go-autorest | 11 | 13 | 13 | 15 |
+| storage | 38 | 0 | 0 | 7 |
+
+`azure-sdk-for-go` lists every module below `sdk/` outside
+`sdk/resourcemanager`.
+
+## Earlier grades
+
+- First set (`etcd`, `google-cloud-go`, `grpc-go`, `opentelemetry-go`): 45 of 46.
+  It reached 45 of 45 only with the build tag rule, added after the grade.
+- Second set (`azure-sdk-for-go`, `contrib`, `go-autorest`, `storage`), pinned
+  after that rule: 112 of 113, a miss. The matcher joined `sdk/azidentity` to
+  `sdk/storage/azblob`. The only import is in a module under
+  `sdk/azidentity/testdata`, which the split had copied into the `azidentity`
+  root and `go list` does not read. The split now drops every nested module.
+  Because that rule came after the grade, this set counts no longer.
+
+A real repository root does hold its nested modules. The matcher still reports
+their imports for that root. The split rule only keeps the comparison to what
+the native tool can answer.
 
 ## Why recall is low
 
 - Go: `etcd`, `grpc-go` and `opentelemetry-go` wire their modules with
   `replace` directives. The dependency reader gives no external edge for a
-  replaced module, so there is nothing to match.
+  replaced module, so there is nothing to match. These are subjects graded
+  before. The missed pairs of the new subjects were not examined.
 - npm: a native pair is a declared dependency, and a matcher pair needs an
   import in source that the reader calls external. The reading does not split
   the missed pairs between these causes.
 
-## Changes after the first grade
+## Changes after the first grade of the first set
 
 - A nested `package.json` now names a package only as a workspace member of the
   root's top manifest. In `cli`, a test fixture named `tap` had taken 16 pairs.
@@ -63,6 +107,5 @@ The Go precision rests mostly on one repository, `google-cloud-go`.
 ## Limits
 
 The reading compares names, not versions. An arc says `version_match: unknown`.
-A second full run gave a byte-equal record. The offline test replays a
-hand-written split through the matcher. It does not rerun the pinned
-repositories.
+The offline test replays a hand-written split through the matcher and checks the
+record. It does not rerun the pinned repositories.

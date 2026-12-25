@@ -33,6 +33,7 @@ var nativeSplitPairs = []string{"app example.com/lib", "app example.com/lib/sub"
 // The record of LP2-49d holds, for each pinned workspace repository split into
 // roots, the pairs "importing-directory package" that MatchRootPackages gives
 // and the pairs the native tool gives. The test reads that record after it replays nativeSplit through the matcher.
+// Go meets its bar on the subjects marked unseen alone.
 func TestRootPackagesAgreeWithNativeWorkspaces(t *testing.T) {
 	var roots []Root
 	for name, files := range nativeSplit {
@@ -59,6 +60,7 @@ func TestRootPackagesAgreeWithNativeWorkspaces(t *testing.T) {
 		Subjects []struct {
 			Subject, Ecosystem string
 			Reader, Native     []string
+			Unseen             bool
 		}
 	}
 	if err := json.Unmarshal(data, &rec); err != nil {
@@ -67,7 +69,11 @@ func TestRootPackagesAgreeWithNativeWorkspaces(t *testing.T) {
 	type sum struct{ subjects, native, reader, agree int }
 	sums := map[string]sum{}
 	for _, s := range rec.Subjects {
-		n := sums[s.Ecosystem]
+		key := s.Ecosystem
+		if key == "go" && !s.Unseen {
+			key = "go, graded before"
+		}
+		n := sums[key]
 		n.subjects, n.native, n.reader = n.subjects+1, n.native+len(s.Native), n.reader+len(s.Reader)
 		for _, pair := range s.Reader {
 			if slices.Contains(s.Native, pair) {
@@ -76,7 +82,7 @@ func TestRootPackagesAgreeWithNativeWorkspaces(t *testing.T) {
 				t.Errorf("%s: %q is not a native pair", s.Subject, pair)
 			}
 		}
-		sums[s.Ecosystem] = n
+		sums[key] = n
 	}
 	for ecosystem := range admittedEcosystems {
 		n := sums[ecosystem]

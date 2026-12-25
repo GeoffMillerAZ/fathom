@@ -5,5 +5,14 @@
   {"subject": "opentelemetry-go", "ecosystem": "go", "repository": "open-telemetry/opentelemetry-go", "revision": "a8467500ce9dbacb236b03db0a7d9c1461466106"},
   {"subject": "cli", "ecosystem": "npm", "repository": "npm/cli", "revision": "7acc37758c66bd6c7fb04d80e21b61c2e886a71a"},
   {"subject": "opentelemetry-js", "ecosystem": "npm", "repository": "open-telemetry/opentelemetry-js", "revision": "a1964c49a33c94bad4b89a8639a805c1a8849e7f"},
-  {"subject": "socket.io", "ecosystem": "npm", "repository": "socketio/socket.io", "revision": "14be6b2215da7c359cc3fd4cd7d5b8e0d1850f6f"}
+  {"subject": "socket.io", "ecosystem": "npm", "repository": "socketio/socket.io", "revision": "14be6b2215da7c359cc3fd4cd7d5b8e0d1850f6f"},
+  {"subject": "azure-sdk-for-go", "ecosystem": "go", "repository": "Azure/azure-sdk-for-go", "revision": "6381219e8bcd0a1f32e9daad06b60fdcd24e3fc1", "modules": ["sdk/ai/azopenai", "sdk/azcore", "sdk/azidentity", "sdk/azidentity/cache", "sdk/batch/azbatch", "sdk/containers/azcontainerregistry", "sdk/data/azappconfig", "sdk/data/azcosmos", "sdk/data/azcosmos/valuelist", "sdk/data/aztables", "sdk/internal", "sdk/messaging/azeventhubs", "sdk/messaging/azservicebus", "sdk/messaging/azwebpubsub", "sdk/messaging/eventgrid/azeventgrid", "sdk/messaging/eventgrid/aznamespaces", "sdk/messaging/eventgrid/azsystemevents", "sdk/messaging/stress", "sdk/monitor/azquery", "sdk/monitor/ingestion/azlogs", "sdk/monitor/query/azlogs", "sdk/monitor/query/azmetrics", "sdk/samples/fakes", "sdk/security/keyvault/azadmin", "sdk/security/keyvault/azcertificates", "sdk/security/keyvault/azkeys", "sdk/security/keyvault/azsecrets", "sdk/security/keyvault/internal", "sdk/storage/azblob", "sdk/storage/azdatalake", "sdk/storage/azfile", "sdk/storage/azqueue", "sdk/storage/internal", "sdk/template/aztemplate", "sdk/tracing/azotel"]},
+  {"subject": "contrib", "ecosystem": "go", "repository": "gofiber/contrib", "revision": "8c7e21befc8153639f1ce904d601200ae2f707be"},
+  {"subject": "go-autorest", "ecosystem": "go", "repository": "Azure/go-autorest", "revision": "33e12ab7683c1c236a863ccfbfdd78c626f7fe28"},
+  {"subject": "storage", "ecosystem": "go", "repository": "gofiber/storage", "revision": "65618e1c1aa41b7fafe15e80c8bf253a8968568c"},
+  {"subject": "go-sdk-contrib", "ecosystem": "go", "repository": "open-feature/go-sdk-contrib", "revision": "a34268f384dddc744c559253d8092e07fba7fb03", "unseen": true},
+  {"subject": "sys", "ecosystem": "go", "repository": "moby/sys", "revision": "093b1ccc7f46b5ed66201383ab78fac5288af054", "unseen": true},
+  {"subject": "go-genproto", "ecosystem": "go", "repository": "googleapis/go-genproto", "revision": "6871568f69e553e9279e6b66fdb07ab955fa452c", "unseen": true},
+  {"subject": "consul", "ecosystem": "go", "repository": "hashicorp/consul", "revision": "f0d9b47d7afd4352f4a891ced1c6625fabac3f18", "unseen": true},
+  {"subject": "go-control-plane", "ecosystem": "go", "repository": "envoyproxy/go-control-plane", "revision": "3b7f6ad2bc9ff551f1f1d8138b54f9c7ae03f454", "unseen": true}
 ]
