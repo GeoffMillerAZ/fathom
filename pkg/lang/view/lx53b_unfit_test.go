@@ -185,10 +185,8 @@ func TestDeltaComparesNoTypeScriptOrJavaScriptSymbol(t *testing.T) {
 				symbols = &doc.Residuals[i]
 			}
 		}
-		want := "no-fingerprint"
-		if c.path == "a.js" {
-			want = "syntax-errors"
-		}
+		// LP2-209 compares TypeScript, under the same file rule as JavaScript.
+		want := "syntax-errors"
 		if symbols == nil || symbols.Reason != want || doc.Partial {
 			t.Errorf("%s: residuals %+v partial %v, want every symbol %s", c.path, doc.Residuals, doc.Partial, want)
 		}
@@ -205,10 +203,7 @@ func TestReviewSideOfTypeScriptOrJavaScriptIsNotCovered(t *testing.T) {
 		{"a.js", "function kept(a) {\n  return a\n}\n", lx53bFlaggedJS},
 	} {
 		doc := Review(reviewChangedInput(c.path, reviewTestRead(t, c.path, c.before), reviewTestRead(t, c.path, c.after)))
-		want := []ReviewUnknownFile{{c.path, ReviewDialectUnmeasured}}
-		if c.path == "a.js" {
-			want[0].Reason = ReviewAbsenceUnmeasured
-		}
+		want := []ReviewUnknownFile{{c.path, ReviewAbsenceUnmeasured}}
 		if !slices.Equal(doc.Symbols.Unknown, want) || len(doc.Symbols.Files) != 0 {
 			t.Errorf("%s: symbols unknown %+v files %+v, want %+v", c.path, doc.Symbols.Unknown, doc.Symbols.Files, want)
 		}

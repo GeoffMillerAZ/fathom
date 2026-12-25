@@ -2,13 +2,126 @@
   "schema_version": 1,
   "path": "new.ts",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "typescript",
+        "kind": "JSFunc",
+        "name": "f",
+        "owner": "new",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "new.f",
+        "name": "f",
+        "package": "new",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 1,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:10f6f10642c7c4e616700c4c7e9f202c95e5b16578b484380e80513d16b329e1",
+        "signature_fingerprint": "v1:sha256:4e8ed1a78354bb6548d9f6222a60f6af7abfb5393dd46bc78c3868cdf4a25d86",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 7,
+          "end_byte": 48,
+          "line": 1,
+          "col": 8,
+          "end_line": 1,
+          "end_col": 49
+        },
+        "visibility": "public"
+      },
+      "after": {
+        "key": "new.f",
+        "name": "f",
+        "package": "new",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 1,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:10f6f10642c7c4e616700c4c7e9f202c95e5b16578b484380e80513d16b329e1",
+        "signature_fingerprint": "v1:sha256:2a543c303c8956db392ff7f253e8cabd51af473036bdff76e8f492df3eaebc71",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 7,
+          "end_byte": 48,
+          "line": 1,
+          "col": 8,
+          "end_line": 1,
+          "end_col": 49
+        },
+        "visibility": "public"
+      }
+    },
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "typescript",
+        "kind": "JSFunc",
+        "name": "g",
+        "owner": "new",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "new.g",
+        "name": "g",
+        "package": "new",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 2,
+        "end_line": 2,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:10f6f10642c7c4e616700c4c7e9f202c95e5b16578b484380e80513d16b329e1",
+        "signature_fingerprint": "v1:sha256:bb5e165b26f7be171c58b9d606121b1fd3104f7589c239432d6f5c7ef2092a0e",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 56,
+          "end_byte": 76,
+          "line": 2,
+          "col": 8,
+          "end_line": 2,
+          "end_col": 28
+        },
+        "visibility": "public"
+      },
+      "after": {
+        "key": "new.g",
+        "name": "g",
+        "package": "new",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 2,
+        "end_line": 2,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:10f6f10642c7c4e616700c4c7e9f202c95e5b16578b484380e80513d16b329e1",
+        "signature_fingerprint": "v1:sha256:2b6fffb818d881ca7d90b66a28c83b94ddf174bff2b4a7e2f628d7e171ed3505",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 56,
+          "end_byte": 76,
+          "line": 2,
+          "col": 8,
+          "end_line": 2,
+          "end_col": 28
+        },
+        "visibility": "public"
+      }
+    }
+  ],
   "residuals": [
     {
-      "record": "symbol",
-      "reason": "no-fingerprint",
-      "before": 3,
-      "after": 3
+      "record": "\u003cmodule\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
     }
   ],
   "parameters": {

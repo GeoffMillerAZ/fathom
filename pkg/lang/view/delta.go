@@ -182,6 +182,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	javascript := javaScriptDeltaDocument(path, before.Dialect, after.Dialect)
 	cuelang := cueDeltaDocument(before.Dialect, after.Dialect)
+	typescript := typeScriptDeltaDocument(path, before.Dialect, after.Dialect)
 	// The Java grammar reports a syntax error only as a count, and may lose a
 	// declaration to it.
 	for _, side := range []lang.Result{before, after} {
@@ -189,7 +190,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	}
 	record := ""
 	switch {
-	case python, javascript:
+	case python, javascript, typescript:
 		record = "<module>"
 	case bash:
 		record = "<script>"
@@ -215,6 +216,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.comparePython(before, after, src)
 	case javascript:
 		doc.compareJavaScript(before, after, src)
+	case typescript:
+		doc.compareTypeScript(before, after, src)
 	case bash:
 		doc.compareBash(before, after, src)
 	case markdown:
@@ -241,7 +244,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
 	case "bash", "cue", "go", "java", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
-		"terraform":
+		"terraform", "typescript":
 		return true
 	default:
 		return false
@@ -491,6 +494,9 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 		return readCUEDeltaOccurrence(s)
 	case "javascript":
 		return deltaReadJavaScriptOccurrence(s)
+	case "typescript":
+		// The values have the shape of Java's: a body is optional.
+		return deltaReadJavaOccurrence(s)
 	case "bash":
 		// The exact-node shape is the same. Only functions carry one.
 		return deltaReadPythonOccurrence(s)
@@ -621,7 +627,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 			return
 		}
 		var pairs []deltaPair
-		if id.Dialect == "java" && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "java" || id.Dialect == "typescript") && (len(old) > 1 || len(new) > 1) {
 			var unpairedOld, unpairedNew int
 			pairs, unpairedOld, unpairedNew = pairDeclarationOverloads(old, new)
 			if unpairedOld+unpairedNew != 0 {

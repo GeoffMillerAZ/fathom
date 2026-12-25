@@ -141,7 +141,7 @@ func TestReviewMeasuresDefaultGoDependencyChange(t *testing.T) {
 }
 
 func TestReviewUncoveredDialectReadsUnknown(t *testing.T) {
-	rep, _, _ := runReview(t, map[string]string{"m.ts": "function a() {}\n"}, map[string]string{"m.ts": "function b() {}\n"})
+	rep, _, _ := runReview(t, map[string]string{"m.rb": "def a\nend\n"}, map[string]string{"m.rb": "def b\nend\n"})
 	if len(rep.Symbols.Unknown) != 1 || rep.Symbols.Unknown[0].Reason != view.ReviewDialectUnmeasured {
 		t.Fatalf("unknown %+v", rep.Symbols.Unknown)
 	}

@@ -1,13 +1,70 @@
 {
   "path": "a.ts",
   "partial": false,
-  "entries": [],
+  "entries": [
+    {
+      "kind": "changed",
+      "identity": {
+        "dialect": "typescript",
+        "kind": "JSFunc",
+        "name": "f",
+        "owner": "a",
+        "occurrence": 1
+      },
+      "before": {
+        "key": "a.f",
+        "name": "f",
+        "package": "a",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 1,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:cd78a406963723b8c9d574331c119d4ddf99f0978cc9dffbf17230454c1aad53",
+        "signature_fingerprint": "v1:sha256:a7a7be94ea7bb8fa9d0f8725a64afb934ede7ee0c17a507bf49f9671f1e7efbf",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 7,
+          "end_byte": 42,
+          "line": 1,
+          "col": 8,
+          "end_line": 1,
+          "end_col": 43
+        },
+        "visibility": "public"
+      },
+      "after": {
+        "key": "a.f",
+        "name": "f",
+        "package": "a",
+        "kind": "JSFunc",
+        "canonical": "function",
+        "line": 1,
+        "end_line": 1,
+        "signature": "",
+        "tier": "verified",
+        "body_fingerprint": "v1:sha256:dc23d77b7e7d63dada66f3abd9b85ae4bd6b80d0d2c5e07fcec25b9840685749",
+        "signature_fingerprint": "v1:sha256:a7a7be94ea7bb8fa9d0f8725a64afb934ede7ee0c17a507bf49f9671f1e7efbf",
+        "context": "v1:sha256:dca41c43327f717e98d0b983d202dab5d39c943ea02cbbad917a80f08e79db63",
+        "node": {
+          "start_byte": 7,
+          "end_byte": 42,
+          "line": 1,
+          "col": 8,
+          "end_line": 1,
+          "end_col": 43
+        },
+        "visibility": "public"
+      }
+    }
+  ],
   "residuals": [
     {
-      "record": "symbol",
-      "reason": "no-fingerprint",
-      "before": 2,
-      "after": 2
+      "record": "\u003cmodule\u003e",
+      "reason": "outside-exact-scope",
+      "before": 1,
+      "after": 1
     }
   ]
 }

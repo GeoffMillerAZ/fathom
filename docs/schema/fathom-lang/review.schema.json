@@ -289,7 +289,7 @@
     },
     "Symbols": {
       "type": "object",
-      "description": "The delta view per compared path. Go, Java, Python, CUE, JavaScript, shell and Markdown are compared, and so are Compose services, GitHub Actions jobs, Taskfile tasks, Kubernetes resources and Terraform blocks by their lines; other dialects are listed in unknown_files with dialect-unmeasured. A compared path that is not Go is also listed there with absence-unmeasured: its entries are changes found, and what has no entry is not shown to be kept. A tool document compared by lines is also listed with each reason delta reads it unknown, and a change outside every block is the residual outside-blocks.",
+      "description": "The delta view per compared path. Go, Java, Python, CUE, JavaScript, TypeScript, shell and Markdown are compared, and so are Compose services, GitHub Actions jobs, Taskfile tasks, Kubernetes resources and Terraform blocks by their lines; other dialects are listed in unknown_files with dialect-unmeasured. A compared path that is not Go is also listed there with absence-unmeasured: its entries are changes found, and what has no entry is not shown to be kept. A tool document compared by lines is also listed with each reason delta reads it unknown, and a change outside every block is the residual outside-blocks.",
       "properties": {
         "files": {
           "type": "array",

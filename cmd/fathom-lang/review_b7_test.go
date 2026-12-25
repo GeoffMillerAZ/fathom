@@ -42,7 +42,7 @@ var signatureTextFixtures = []reviewLabel{
 	{"type parameter", goFile("func A(a int) {}\n"), goFile("func A[T any](a T) {}\n"), "no"},
 	{"signature and body", goFile("func A() int { return 1 }\n"), goFile("func A() int64 { return 2 }\n"), "no"},
 	{"python body", map[string]string{"m.py": "def a():\n    return 1\n"}, map[string]string{"m.py": "def a():\n    return 2\n"}, "unknown"},
-	{"typescript param", map[string]string{"m.ts": "export function a(x: number) {}\n"}, map[string]string{"m.ts": "export function a(x: string) {}\n"}, "unknown"},
+	{"typescript param", map[string]string{"m.ts": "export function a(x: number) {}\n"}, map[string]string{"m.ts": "export function a(x: string) {}\n"}, "no"},
 	{"go and python", map[string]string{"p.go": "package p\n\nfunc A() {}\n", "m.py": "x = 1\n"}, map[string]string{"p.go": "package p\n\nfunc A() { println() }\n", "m.py": "x = 2\n"}, "unknown"},
 	{"iota group", goFile("const (\n\tA = iota\n\tB\n)\n"), goFile("const (\n\tA = iota\n\tB\n\tC\n)\n"), "yes"},
 	{"build constraint file", map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A() {}\n"}, map[string]string{"p.go": "//go:build linux\n\npackage p\n\nfunc A(x int) {}\n"}, "no"},

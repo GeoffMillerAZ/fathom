@@ -3196,9 +3196,8 @@
     {
       "view": "delta",
       "dialect": "typescript",
-      "reading": "docs/bench/readings/library-excellence/lx-54e-typescript-fingerprints.md",
-      "reason": "Delta admits Go fingerprints. A separate TypeScript delta reading is owed under the open breadth row.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-209-typescript-delta.md",
+      "reason": "Declarations are compared by their syntax tree tokens, graded against the TypeScript compiler on recorded commits. Imports and text outside declarations are not compared."
     },
     {
       "view": "review",

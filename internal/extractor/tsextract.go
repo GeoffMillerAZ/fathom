@@ -657,7 +657,7 @@ func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want Door
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
 	case "bash", "python", "typescript", "javascript", "rust", "java", "csharp":
-		out.Want.Fingerprints = want.Fingerprints
+		out.Want.Fingerprints, out.Want.Tokens = want.Fingerprints, want.Tokens
 	}
 	switch dialect {
 	case "python", "typescript", "java":
@@ -1018,16 +1018,21 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	var rust *rustFile
 	var java *javaFacts
 	var csharp *csharpFingerprintFile
+	var tokens *tokenFile
+	tokenized := out.wantsFingerprints() && out.Want.Tokens && tokenDialects[rules.id].ends != nil
 	// Java reads its own tokens from src as written; the swapped tree of its
 	// same-length rewrite gives the same ranges. So does the tree of a repaired
 	// TypeScript file (LP2-241), whose blanked words are read back as tokens.
+	// The token reader takes every tree of the same-length TypeScript rewrite.
 	var repair TSRepair
 	repaired := false
 	if swapped && rules.id == "typescript" && out != nil {
 		repair, repaired = RepairTypeScript(written)
 	}
-	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java") {
+	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java" || tokenized) {
 		switch {
+		case tokenized:
+			tokens = readTokenFingerprints(p, tree, rules.id, src, defs, repair.Blanked, guardCount)
 		case rules.id == "csharp":
 			csharp = readCSharpFingerprints(p, tree, src, guardCount)
 		case rules.id == "bash":
@@ -1090,7 +1095,11 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			case "csharp":
 				out.Fingerprints = append(out.Fingerprints, csharp.fingerprint(d))
 			case "typescript":
-				out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
+				if tokenized {
+					out.Fingerprints = append(out.Fingerprints, tokens.fingerprint(d))
+				} else {
+					out.Fingerprints = append(out.Fingerprints, typescript.fingerprint(d))
+				}
 			case "javascript":
 				out.Fingerprints = append(out.Fingerprints, javascript.fingerprint(d))
 			case "bash":

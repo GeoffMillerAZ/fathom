@@ -689,7 +689,7 @@ func Review(in ReviewInput) ReviewDoc {
 // reviewsDeltaDialect reports whether review lists a dialect's Delta entries.
 func reviewsDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "go", "java", "python", "cue", "javascript", "bash", "markdown":
+	case "go", "java", "python", "cue", "javascript", "bash", "markdown", "typescript":
 		return true
 	default:
 		return reviewsBlockDialect(dialect)
@@ -751,7 +751,7 @@ func (st *reviewState) compare(path string, oldSide, newSide *ReviewSide, oldRea
 		before, after := reviewSnapshot(oldRead), reviewSnapshot(newRead)
 		sources := Sources{Before: before.Source, After: after.Source}
 		delta := Delta(path, before.Result, after.Result, sources)
-		if dialect == "python" || dialect == "javascript" {
+		if dialect == "python" || dialect == "javascript" || dialect == "typescript" {
 			// These signatures hold the comments and default values written
 			// inside their brackets.
 			for i, e := range delta.Entries {

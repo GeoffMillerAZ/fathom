@@ -18,6 +18,9 @@ type DoorWant struct {
 	Syntax bool
 	// Visibility asks for each node's declared visibility mark (LP2-40).
 	Visibility bool
+	// Tokens asks that the fingerprints of a dialect with a token reader come
+	// from it (LP2-209). Only delta and review ask.
+	Tokens bool
 }
 
 // DoorOut is the standalone door's side channel (F15-R3): one struct for every
