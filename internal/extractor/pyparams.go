@@ -73,6 +73,7 @@ const pythonParameterQuery = `
 (for_statement left: (identifier) @bind)
 (as_pattern alias: (as_pattern_target (identifier) @bind))
 (named_expression name: (identifier) @bind)
+(delete_statement) @deletion
 (import_statement name: (dotted_name . (identifier) @bind))
 (import_from_statement name: (dotted_name (identifier) @bind))
 (aliased_import alias: (identifier) @bind)
@@ -129,7 +130,7 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	}
 
 	var definitions []pythonDefinition
-	var binds, globals, targets, parameters []tsengine.Node
+	var binds, globals, targets, deletions, parameters []tsengine.Node
 	var sets [][2]tsengine.Node // setattr's receiver and name
 	// keys are the written globals()[key]. unnamed says that a write through
 	// globals() may bind any name of the module.
@@ -169,6 +170,8 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 			globals = append(globals, captures["global"])
 		case captures["target"].EndByte != 0:
 			targets = append(targets, captures["target"])
+		case captures["deletion"].EndByte != 0:
+			deletions = append(deletions, captures["deletion"])
 		case captures["member"].EndByte != 0:
 			members[strings.ReplaceAll(normalizePythonExpression(captures["member"].Text(src)), " ", "")] = true
 		case captures["star"].EndByte != 0:
@@ -249,6 +252,21 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	for _, n := range targets {
 		for _, name := range strings.FieldsFunc(n.Text(src), func(r rune) bool { return !isPythonNameRune(r, false) }) {
 			bind(enclosing(n.StartByte), name)
+		}
+	}
+
+	for _, n := range deletions {
+		names, paths, written := pythonDeletions(n.Text(src))
+		for _, name := range names {
+			bind(enclosing(n.StartByte), name)
+		}
+		for _, path := range paths {
+			members[path] = true
+		}
+		for _, key := range written {
+			name, ok := pythonLiteralName(key)
+			bind(-1, name)
+			unnamed = unnamed || !ok
 		}
 	}
 
@@ -389,6 +407,75 @@ func ReadPythonParameters(ctx context.Context, src []byte) ([]PythonCallable, st
 	return out, ""
 }
 
+// pythonDeletions reads the targets of a del statement at any depth: the
+// deleted names, the deleted attribute paths and the written globals() keys.
+// A subscript or a call deletes none of the names in it.
+func pythonDeletions(statement string) (names, paths, keys []string) {
+	tokens := strings.Split(normalizePythonExpression(statement), " ")[1:]
+	at := func(i int) string {
+		if i < len(tokens) {
+			return tokens[i]
+		}
+		return ""
+	}
+	// closing returns the index of the bracket that closes the one at i.
+	closing := func(i int) int {
+		for depth := 0; i < len(tokens); i++ {
+			switch tokens[i] {
+			case "(", "[", "{":
+				depth++
+			case ")", "]", "}":
+				if depth--; depth == 0 {
+					break
+				}
+				continue
+			default:
+				continue
+			}
+			if depth == 0 {
+				break
+			}
+		}
+		return i
+	}
+	for i := 0; i < len(tokens); i++ {
+		if r, _ := utf8.DecodeRuneInString(tokens[i]); !isPythonNameRune(r, true) {
+			continue
+		}
+		path, attribute := tokens[i], i > 0 && tokens[i-1] == "."
+		for at(i+1) == "." {
+			path += "." + at(i+2)
+			i += 2
+		}
+		if path == "globals" && at(i+1) == "(" && at(i+2) == ")" {
+			j := i + 3
+			for at(j) == ")" {
+				j++
+			}
+			if at(j) == "[" {
+				end := closing(j)
+				keys = append(keys, strings.Join(tokens[j+1:min(end, len(tokens))], " "))
+				i = end
+				continue
+			}
+		}
+		if next := at(i + 1); next == "[" || next == "(" {
+			for at(i+1) == "[" || at(i+1) == "(" {
+				i = closing(i + 1)
+			}
+			continue
+		}
+		switch {
+		case attribute:
+		case strings.Contains(path, "."):
+			paths = append(paths, path)
+		default:
+			names = append(names, path)
+		}
+	}
+	return names, paths, keys
+}
+
 // pythonLiteralName returns the name a plain string literal writes. A false
 // result means the name is not known from the text.
 func pythonLiteralName(text string) (string, bool) {
@@ -500,6 +587,14 @@ func normalizePythonExpression(text string) string {
 				j++
 			}
 			token := text[i:j]
+			// A u prefix does not change the string.
+			if (token == "u" || token == "U") && j < len(text) && (text[j] == '"' || text[j] == '\'') {
+				i = j
+				continue
+			}
+			if token == ")" && len(tokens) > 0 && tokens[len(tokens)-1] == "," && pythonCommas(tokens) > 1 {
+				tokens = tokens[:len(tokens)-1]
+			}
 			if (token == "]" || token == "}") && len(tokens) > 0 && tokens[len(tokens)-1] == "," {
 				tokens = tokens[:len(tokens)-1]
 			}
@@ -508,4 +603,25 @@ func normalizePythonExpression(text string) string {
 		}
 	}
 	return strings.Join(tokens, " ")
+}
+
+// pythonCommas counts the commas of the innermost open parenthesis.
+func pythonCommas(tokens []string) int {
+	depth, commas := 0, 0
+	for i := len(tokens) - 1; i >= 0; i-- {
+		switch tokens[i] {
+		case ")", "]", "}":
+			depth++
+		case "(", "[", "{":
+			if depth == 0 {
+				return commas
+			}
+			depth--
+		case ",":
+			if depth == 0 {
+				commas++
+			}
+		}
+	}
+	return commas
 }

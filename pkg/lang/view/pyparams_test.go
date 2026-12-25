@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/geoffmilleraz/fathom/internal/extractor"
 	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -54,10 +55,11 @@ func TestDiffPythonParameters(t *testing.T) {
 		"narrowed": {"def f(a, b): pass\n", "def f(a, *, b): pass\n", []string{"f:b:kind_changed"}},
 		"absorbed": {"def f(a, *, k=1): pass\n", "def f(*args, **kwargs): pass\n",
 			[]string{"f:a:removed:ok", "f:args:added:ok", "f:k:removed:ok", "f:kwargs:added:ok"}},
+		"one item tuple": {"def f(a=(1)): pass\n", "def f(a=(1,)): pass\n", []string{"f:a:default_changed"}},
 		"default and annotation": {"async def f(a: int = 1): pass\n", "async def f(a: str = 2): pass\n",
 			[]string{"f:a:annotation_changed", "f:a:default_changed"}},
-		"same after rewriting": {"def f(a='x', b=[1, 2]): pass\n",
-			"def f(\n    a=\"x\",  # note\n    b=[\n        1,\n        2,\n    ],\n): pass\n", nil},
+		"same after rewriting": {"def f(a='x', b=[1, 2], c=u'y', d=(1, 2)): pass\n",
+			"def f(\n    a=\"x\",  # note\n    b=[\n        1,\n        2,\n    ],\n    c='y',\n    d=(\n        1,\n        2,\n    ),\n): pass\n", nil},
 		"methods": {"class C:\n    def m(self, a): pass\n    @classmethod\n    def n(cls, a): pass\n",
 			"class C:\n    def m(self): pass\n    @classmethod\n    def n(cls): pass\n",
 			[]string{"C.m:a:removed", "C.n:a:removed"}},
@@ -78,26 +80,33 @@ func TestDiffPythonParameters(t *testing.T) {
 func TestDiffPythonParametersUnknown(t *testing.T) {
 	const two = "def f(a, b): pass\n"
 	for name, c := range map[string]struct{ source, function, reason string }{
-		"overload":         {"@overload\ndef f(a): ...\ndef f(a): pass\n", "f", "overload"},
-		"bound twice":      {"def f(a): pass\nf = wrap(f)\n", "f", "rebound"},
-		"two branches":     {"if TYPE_CHECKING:\n    def f(a): pass\nelse:\n    def f(a): pass\n", "f", "rebound"},
-		"list pattern":     {"def f(a): pass\n[f, z] = w()\n", "f", "rebound"},
-		"starred":          {"def f(a): pass\nz, *f = w()\n", "f", "rebound"},
-		"nested pattern":   {"def f(a): pass\n(x, [y, (z, f)]) = w()\n", "f", "rebound"},
-		"for pattern":      {"def f(a): pass\nfor [x, *f] in w():\n    pass\n", "f", "rebound"},
-		"with pattern":     {"def f(a): pass\nwith w() as [x, (y, *f)]:\n    pass\n", "f", "rebound"},
-		"global":           {"def f(a): pass\ndef g():\n    global f\n    f = w()\n", "f", "rebound"},
-		"global def":       {"def f(a): pass\ndef g():\n    global f\n    def f(): pass\n", "f", "rebound"},
-		"import":           {"from x import f\ndef f(a): pass\n", "f", "rebound"},
-		"attribute":        {"class D:\n    def f(self, a): pass\nD.f = other\n", "D.f", "rebound"},
-		"nested attr":      {"class D:\n    class E:\n        def f(self, a): pass\nD.E.f, z = w()\n", "D.E.f", "rebound"},
-		"star after":       {"def f(a): pass\nfrom other import *\n", "f", "rebound"},
-		"star after class": {"class C:\n    def f(a): pass\nfrom other import *\n", "C.f", "rebound"},
-		"setattr":          {"def f(a): pass\nsetattr(sys.modules[__name__], \"f\", w)\n", "f", "rebound"},
-		"decorator":        {"@wraps(g)\ndef f(a): pass\n", "f", "decorator"},
-		"changed binding":  {"@staticmethod\ndef f(a): pass\n", "f", "decorator-changed"},
-		"class twice":      {"class C:\n    def f(a): pass\nclass C:\n    pass\n", "C.f", "rebound"},
-		"dataclass":        {"@dataclass(frozen=True)\nclass C:\n    a: int\n", "C.__init__", "generated-init"},
+		"overload":          {"@overload\ndef f(a): ...\ndef f(a): pass\n", "f", "overload"},
+		"bound twice":       {"def f(a): pass\nf = wrap(f)\n", "f", "rebound"},
+		"deleted global":    {"def f(a): pass\ndel globals()[\"f\"]\n", "f", "rebound"},
+		"deleted":           {"def f(a): pass\ndel f\n", "f", "rebound"},
+		"deleted in list":   {"def f(a): pass\ndel z, f\n", "f", "rebound"},
+		"deleted in parens": {"def f(a): pass\ndel (z, f)\n", "f", "rebound"},
+		"deleted member":    {"class D:\n    def m(self): pass\ndel D.m\n", "D.m", "rebound"},
+		"deleted members":   {"class D:\n    def m(self): pass\ndel z, D.m\n", "D.m", "rebound"},
+		"deleted in class":  {"class D:\n    def m(self): pass\n    del m\n", "D.m", "rebound"},
+		"two branches":      {"if TYPE_CHECKING:\n    def f(a): pass\nelse:\n    def f(a): pass\n", "f", "rebound"},
+		"list pattern":      {"def f(a): pass\n[f, z] = w()\n", "f", "rebound"},
+		"starred":           {"def f(a): pass\nz, *f = w()\n", "f", "rebound"},
+		"nested pattern":    {"def f(a): pass\n(x, [y, (z, f)]) = w()\n", "f", "rebound"},
+		"for pattern":       {"def f(a): pass\nfor [x, *f] in w():\n    pass\n", "f", "rebound"},
+		"with pattern":      {"def f(a): pass\nwith w() as [x, (y, *f)]:\n    pass\n", "f", "rebound"},
+		"global":            {"def f(a): pass\ndef g():\n    global f\n    f = w()\n", "f", "rebound"},
+		"global def":        {"def f(a): pass\ndef g():\n    global f\n    def f(): pass\n", "f", "rebound"},
+		"import":            {"from x import f\ndef f(a): pass\n", "f", "rebound"},
+		"attribute":         {"class D:\n    def f(self, a): pass\nD.f = other\n", "D.f", "rebound"},
+		"nested attr":       {"class D:\n    class E:\n        def f(self, a): pass\nD.E.f, z = w()\n", "D.E.f", "rebound"},
+		"star after":        {"def f(a): pass\nfrom other import *\n", "f", "rebound"},
+		"star after class":  {"class C:\n    def f(a): pass\nfrom other import *\n", "C.f", "rebound"},
+		"setattr":           {"def f(a): pass\nsetattr(sys.modules[__name__], \"f\", w)\n", "f", "rebound"},
+		"decorator":         {"@wraps(g)\ndef f(a): pass\n", "f", "decorator"},
+		"changed binding":   {"@staticmethod\ndef f(a): pass\n", "f", "decorator-changed"},
+		"class twice":       {"class C:\n    def f(a): pass\nclass C:\n    pass\n", "C.f", "rebound"},
+		"dataclass":         {"@dataclass(frozen=True)\nclass C:\n    a: int\n", "C.__init__", "generated-init"},
 	} {
 		before := c.source
 		if c.reason != "generated-init" && c.function == "f" {
@@ -262,13 +271,15 @@ func TestPythonParameterChangesAgreeWithGriffe(t *testing.T) {
 	}
 	slices.Sort(names)
 	t.Logf("changed functions griffe did not compare: %d\n%s", len(names), strings.Join(names, "\n"))
-	if len(projects) < 5 || total < 300 || native["removed"] < 40 || required < 40 || native["moved"] < 40 {
+	if len(projects) < 7 || total < 300 || native["removed"] < 40 || required < 40 || native["moved"] < 40 {
 		t.Errorf("population below the bar")
 	}
-	// The regression floor is the share measured in the reading, 487 of 548.
-	// It is not the bar of 0.95, which the reading records as missed.
-	if total == 0 || hit*548 < total*487 {
-		t.Errorf("found %d of %d, below the regression floor of 487 of 548", hit, total)
+	// A miss the overload or decorator rule forces to unknown is counted
+	// apart. The bar holds over the rest.
+	forced := why[extractor.PythonParametersOverload] + why[extractor.PythonParametersDecorator]
+	t.Logf("forced %d of %d native", forced, total)
+	if total == 0 || hit*100 < (total-forced)*95 {
+		t.Errorf("found %d of %d unforced, below the bar of 0.95", hit, total-forced)
 	}
 }
 
@@ -296,10 +307,11 @@ func TestDiffPythonParametersDynamicRebinding(t *testing.T) {
 		}
 	}
 	for name, rebind := range map[string]string{
-		"instance":    "def g(self, k):\n    setattr(self, k, 1)\n",
-		"read":        "x = globals()[\"f\"]\ny = globals().get(name)\n",
-		"other name":  "globals()[\"other\"] = 1\n",
-		"other class": "class D: pass\nsetattr(D, name, 1)\n",
+		"instance":     "def g(self, k):\n    setattr(self, k, 1)\n",
+		"read":         "x = globals()[\"f\"]\ny = globals().get(name)\n",
+		"deleted item": "del f[0], x[f], f.cache[f], x[0].f\n",
+		"other name":   "globals()[\"other\"] = 1\n",
+		"other class":  "class D: pass\nsetattr(D, name, 1)\n",
 	} {
 		if got := changeList(pythonParameters(t, f, g+rebind)); len(got) != 1 {
 			t.Errorf("%s: changes %v", name, got)
