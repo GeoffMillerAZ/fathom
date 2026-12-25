@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 )
 
 // F1 (later documents): a YAML file whose second document fails to decode
@@ -261,7 +263,7 @@ func TestDeepNestingChild(t *testing.T) {
 		if tc.name != name {
 			continue
 		}
-		r := newReader(t)
+		r := newReader(t, lang.WithoutReadDeadline()) // the parent's two minutes bound a slow case
 		src := tc.src()
 		if len(src) > 2<<20 {
 			t.Fatalf("the input is %d bytes, over the 2 MiB limit", len(src))

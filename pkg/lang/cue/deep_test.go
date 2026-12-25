@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/cuelang"
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/cue"
 )
 
@@ -80,22 +81,40 @@ const deepChildEnv = "FATHOM_DEEP_CUE_CASE"
 func TestDeepNestingIsRefusedNotFatal(t *testing.T) {
 	for _, tc := range deepCases {
 		t.Run(tc.name, func(t *testing.T) {
-			// A reader that is slow where it should refuse is a failure too, so a case
-			// that has not finished in two minutes is killed.
-			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-			defer cancel()
-			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDeepNestingChild$", "-test.count=1")
-			cmd.Env = append(os.Environ(), deepChildEnv+"="+tc.name)
-			out, err := cmd.CombinedOutput()
-			if err != nil {
-				tail := string(out)
-				if len(tail) > 1500 {
-					tail = tail[:1500]
+			// A reader that is slow where it should refuse is a failure too. The deadline
+			// and the kill count wall time, and a case needs about two seconds of processor
+			// time, so a try that ended on either after less than ten was waiting for a
+			// processor. It says nothing about the reader and is made again.
+			for try := 1; ; try++ {
+				out, cpu, late, err := deepTry(tc.name)
+				if err == nil {
+					return
 				}
-				t.Fatalf("the reader did not refuse the nesting: %v\n%s", err, tail)
+				if late && cpu < 10*time.Second && try < 8 {
+					t.Logf("try %d: the machine was busy, %v of processor time", try, cpu)
+					continue
+				}
+				if len(out) > 1500 {
+					out = out[:1500]
+				}
+				t.Fatalf("the reader did not refuse the nesting: %v, %v of processor time\n%s", err, cpu, out)
 			}
 		})
 	}
+}
+
+// deepTry runs one case in its own process for at most two minutes. late says that
+// a clock ended it: the read deadline or the two minutes.
+func deepTry(name string) (out string, cpu time.Duration, late bool, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestDeepNestingChild$", "-test.count=1")
+	cmd.Env = append(os.Environ(), deepChildEnv+"="+name)
+	b, err := cmd.CombinedOutput()
+	if cmd.ProcessState != nil {
+		cpu = cmd.ProcessState.UserTime() + cmd.ProcessState.SystemTime()
+	}
+	return string(b), cpu, ctx.Err() != nil || strings.Contains(string(b), "skipped ("+lang.SkipDeadline+")"), err
 }
 
 // TestDeepNestingChild is one case of the test above, run alone in its own

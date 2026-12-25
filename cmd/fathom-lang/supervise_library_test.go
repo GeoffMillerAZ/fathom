@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -47,16 +48,23 @@ func TestSupervisedKilledRowsValidate(t *testing.T) {
 	if _, err := s.Extract(t.Context(), supervisedGoFile); err != nil {
 		t.Fatal(err)
 	}
-	child, err := os.FindProcess(s.Pid())
-	if err != nil {
-		t.Fatal(err)
+	// The supervisor may see the death first and start a new reader, which reads the
+	// file. That is right too, so the kill is made again until a read meets it.
+	var killed lang.Result
+	for try := 0; try < 50 && !killed.Incomplete; try++ {
+		child, err := os.FindProcess(s.Pid())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := child.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+			t.Fatal(err)
+		}
+		if killed, err = s.Extract(t.Context(), supervisedGoFile); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := child.Kill(); err != nil {
-		t.Fatal(err)
-	}
-	killed, err := s.Extract(t.Context(), supervisedGoFile)
-	if err != nil || !killed.Incomplete || killed.Stop != supervise.StopDied {
-		t.Fatalf("incomplete=%t stop=%q, %v: want a killed read", killed.Incomplete, killed.Stop, err)
+	if !killed.Incomplete || killed.Stop != supervise.StopDied {
+		t.Fatalf("incomplete=%t stop=%q: want a killed read", killed.Incomplete, killed.Stop)
 	}
 	rowsSchema, docSchema := validator(t, "rows"), validator(t, "extract")
 	for _, stop := range []string{supervise.StopDied, supervise.StopDeadline, supervise.StopMemory} {
