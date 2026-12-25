@@ -1037,6 +1037,59 @@
       "reading": "range_agreement"
     },
     {
+      "dialects": ["cue"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/cue.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["html"],
+      "name": "span",
+      "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+      "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/lang/html.json"
+        }
+      ],
+      "reading": "range_agreement"
+    },
+    {
+      "dialects": ["html"],
+      "name": "read",
+      "state": "proven",
+      "reason": "The default standalone reader dispatches and reads a sample of its own.",
+      "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+      "evidence": [
+        {
+          "path": "pkg/lang/dialects_test.go",
+          "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+        }
+      ]
+    },
+    {
+      "dialects": ["markdown"],
+      "name": "span",
+      "state": "proven",
+      "reason": "LX-74a proves exact Markdown section spans on all 11,144 admitted sections of the native development pool.",
+      "scope": "Admitted ATX sections of the LX-74a native development selection. A file the reader withholds whole is outside this proof.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-74a-markdown-sections.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_markdown_test.go",
+          "test": "TestMarkdownFingerprintSectionRanges"
+        }
+      ]
+    },
+    {
       "dialects": ["bash"],
       "name": "span",
       "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
@@ -2598,7 +2651,7 @@
       "reason": "No native tool binds a documentation comment to an entry."
     }
   ],
-  "optional_dialects": ["cmake", "cue", "markdown", "rego", "templ", "timoni"],
+  "optional_dialects": ["cmake", "cue", "html", "markdown", "rego", "templ", "timoni"],
   "view_fallback": [
     {
       "view": "delta",
@@ -2752,9 +2805,9 @@
     {
       "view": "delta",
       "dialect": "cue",
-      "reading": "docs/bench/readings/library-excellence/lx-74h-count.md",
-      "reason": "The delta verb compares Go, Python and Markdown. CUE comparison stopped at its count (LX-74h).",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-105-cue-delta.md",
+      "reason": "TestDeltaCUE agrees with the CUE parser on 82 expected entries from 38 seeded edits of one fixture. That is a short reading with no native corpus. Records outside plain struct fields stay residuals.",
+      "cap": "partial"
     },
     {
       "view": "occurrences",
@@ -2808,9 +2861,8 @@
     {
       "view": "occurrences",
       "dialect": "cue",
-      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-      "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-106-cue-occurrences.md",
+      "reason": "Renaming exactly the reported ranges kept cue eval succeeding for 30 of 30 definitions (LP2-106)."
     },
     {
       "view": "occurrences",
@@ -3291,6 +3343,13 @@
       "dialect": "typescript",
       "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
       "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+    },
+    {
+      "view": "occurrences",
+      "dialect": "html",
+      "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+      "reason": "LX-55a supplies the Go lexical reader. HTML has no native identifier range reading.",
+      "cap": "unmeasured"
     },
     {
       "view": "occurrences",

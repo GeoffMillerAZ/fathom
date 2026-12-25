@@ -3,8 +3,11 @@ package lang
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/internal/langcapgen"
@@ -261,5 +264,109 @@ func TestSyntaxWithheldDialectsArePinned(t *testing.T) {
 	slices.Sort(got)
 	if want := []string{"cmake", "dockerfile", "templ", "typescript"}; !slices.Equal(got, want) {
 		t.Fatalf("check cells reading ceiling = %v, want %v", got, want)
+	}
+}
+
+// LP2-142: CUE, Markdown and HTML cells rest on committed readings and tests.
+func TestCapabilitiesProvenByCommittedReadings(t *testing.T) {
+	const (
+		excellence = "docs/bench/readings/library-excellence/"
+		platform   = "docs/bench/readings/library-platform/"
+		sample     = "pkg/lang/dialects_test.go TestEveryListedDialectReadsASampleOfItsOwn"
+	)
+	r, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	// CUE is an optional family, and importing it would link it into every test
+	// of this package, so its row is listed from the same table by hand.
+	r.dialects = append(r.dialects, DialectInfo{ID: "cue", Capabilities: r.capabilities.Dialects["cue"]})
+	matrix := r.CapabilityMatrix()
+	cited := func(path, test string) {
+		b, err := os.ReadFile(filepath.Join("..", "..", path))
+		if err != nil {
+			t.Errorf("cited %s: %v", path, err)
+		} else if test != "" && !bytes.Contains(b, []byte("\nfunc "+test+"(")) {
+			t.Errorf("cited %s does not declare %s", path, test)
+		}
+	}
+	// CUE delta cites only its reading, and partial rests on this test.
+	cited("pkg/lang/view/delta_cue_test.go", "TestDeltaCUE")
+	for _, tc := range []struct {
+		id           string
+		facts, views map[string]string // every state that is not unmeasured
+		span         []string          // span citations, "path" or "path test"
+		coverage     [2]int            // zero when span cites no counts
+		viewReading  map[string]string
+	}{
+		{
+			id:    "cue",
+			facts: map[string]string{"fingerprint": "proven", "read": "proven", "span": "proven"},
+			views: map[string]string{"at": "proven", "delta": "partial", "occurrences": "proven", "rows": "proven", "window": "proven"},
+			span:  []string{"docs/bench/readings/lang/cue.json"}, coverage: [2]int{22020, 22020},
+			viewReading: map[string]string{"delta": platform + "lp2-105-cue-delta.md", "occurrences": platform + "lp2-106-cue-occurrences.md"},
+		},
+		{
+			id:    "html",
+			facts: map[string]string{"read": "proven", "span": "proven"},
+			views: map[string]string{"at": "proven", "rows": "proven", "window": "proven"},
+			span:  []string{"docs/bench/readings/lang/html.json"}, coverage: [2]int{353, 353},
+			viewReading: map[string]string{"occurrences": excellence + "lx-55a-go-occurrences.md"},
+		},
+		{
+			id:    "markdown",
+			facts: map[string]string{"fingerprint": "proven", "read": "proven", "span": "proven"},
+			views: map[string]string{"at": "proven", "delta": "proven", "rows": "proven", "window": "proven"},
+			span: []string{excellence + "lx-74a-markdown-sections.md",
+				"pkg/lang/fingerprint_markdown_test.go TestMarkdownFingerprintSectionRanges"},
+			viewReading: map[string]string{"delta": excellence + "lx-74c-markdown-holdout.md", "occurrences": excellence + "lx-74c-markdown-holdout.md"},
+		},
+	} {
+		row := matrix.Dialects[slices.IndexFunc(matrix.Dialects, func(d DialectCapabilities) bool { return d.ID == tc.id })]
+		fact := func(name string) FactCapability {
+			return row.Capabilities[slices.IndexFunc(row.Capabilities, func(f FactCapability) bool { return f.Name == name })]
+		}
+		facts, views := map[string]string{}, map[string]string{}
+		for _, f := range row.Capabilities {
+			if f.State != "unmeasured" {
+				facts[f.Name] = f.State
+			}
+			for _, e := range f.Evidence {
+				cited(e.Path, e.Test)
+			}
+		}
+		for _, v := range row.Views {
+			if v.State != "unmeasured" {
+				views[v.Name] = v.State
+			}
+			reading := ""
+			if v.Evidence != nil {
+				reading = v.Evidence.Reading
+				cited(reading, "")
+			}
+			if want, ok := tc.viewReading[v.Name]; ok && reading != want {
+				t.Errorf("%s %s cites %q, want %q", tc.id, v.Name, reading, want)
+			}
+		}
+		if !maps.Equal(facts, tc.facts) || !maps.Equal(views, tc.views) {
+			t.Errorf("%s states: facts %v views %v", tc.id, facts, views)
+		}
+		if tc.id != "cue" && !slices.ContainsFunc(fact("read").Evidence,
+			func(e CapabilityEvidence) bool { return e.Path+" "+e.Test == sample }) {
+			t.Errorf("%s read does not cite %s", tc.id, sample)
+		}
+		span := fact("span")
+		var got []string
+		for _, e := range span.Evidence {
+			got = append(got, strings.TrimSpace(e.Path+" "+e.Test))
+		}
+		counts := [2]int{}
+		if c := span.Coverage; c != nil {
+			counts = [2]int{c.Numerator, c.Denominator}
+		}
+		if !slices.Equal(got, tc.span) || counts != tc.coverage {
+			t.Errorf("%s span cites %v with counts %v", tc.id, got, counts)
+		}
 	}
 }

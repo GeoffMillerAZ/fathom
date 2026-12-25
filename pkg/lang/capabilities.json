@@ -1439,8 +1439,21 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "coverage": {
+          "measure": "range_agreement",
+          "numerator": 22020,
+          "denominator": 22020,
+          "share": 1,
+          "oracle_tier": "A"
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/lang/cue.json"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -2396,6 +2409,98 @@
         "name": "span",
         "state": "unmeasured",
         "reason": "No public symbol range proof is recorded for this dialect."
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "html": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Range agreement is graded for eligible matched definitions. Unmatched or ineligible definitions are outside this proof.",
+        "scope": "Committed aggregate of eligible matched definitions with comparable oracle ranges; range agreement is not definition recall.",
+        "coverage": {
+          "measure": "range_agreement",
+          "numerator": 353,
+          "denominator": 353,
+          "share": 1,
+          "oracle_tier": "B"
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/lang/html.json"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -3497,8 +3602,18 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "LX-74a proves exact Markdown section spans on all 11,144 admitted sections of the native development pool.",
+        "scope": "Admitted ATX sections of the LX-74a native development selection. A file the reader withholds whole is outside this proof.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-74a-markdown-sections.md"
+          },
+          {
+            "path": "pkg/lang/fingerprint_markdown_test.go",
+            "test": "TestMarkdownFingerprintSectionRanges"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -5221,15 +5336,14 @@
     "cue": [
       {
         "view": "delta",
-        "reading": "docs/bench/readings/library-excellence/lx-74h-count.md",
-        "reason": "The delta verb compares Go, Python and Markdown. CUE comparison stopped at its count (LX-74h).",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-105-cue-delta.md",
+        "reason": "TestDeltaCUE agrees with the CUE parser on 82 expected entries from 38 seeded edits of one fixture. That is a short reading with no native corpus. Records outside plain struct fields stay residuals.",
+        "cap": "partial"
       },
       {
         "view": "occurrences",
-        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
-        "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
-        "cap": "unmeasured"
+        "reading": "docs/bench/readings/library-platform/lp2-106-cue-occurrences.md",
+        "reason": "Renaming exactly the reported ranges kept cue eval succeeding for 30 of 30 definitions (LP2-106)."
       }
     ],
     "docker-compose": [
@@ -5388,6 +5502,14 @@
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",
+        "cap": "unmeasured"
+      }
+    ],
+    "html": [
+      {
+        "view": "occurrences",
+        "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
+        "reason": "LX-55a supplies the Go lexical reader. HTML has no native identifier range reading.",
         "cap": "unmeasured"
       }
     ],

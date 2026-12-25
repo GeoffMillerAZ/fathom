@@ -678,7 +678,7 @@ func TestViewNeedsNonGoCappedOnLX67f(t *testing.T) {
 
 // TestViewDeltaCUECappedOnLX74h is F222's registry control: the delta verb
 // compares CUE only in part (fields written once and reached through plain
-// struct braces), so the CUE delta cell is capped at unmeasured and owes a view
+// struct braces), so the CUE delta cell is capped at partial and owes a view
 // debt on the open row LX-74h.
 func TestViewDeltaCUECappedOnLX74h(t *testing.T) {
 	read := realRead(t, nil, nil)
@@ -690,8 +690,8 @@ func TestViewDeltaCUECappedOnLX74h(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := matrix.FinalViewState("cue", "delta"); got != "unmeasured" {
-		t.Errorf("cue/delta reads %s, want unmeasured", got)
+	if got := matrix.FinalViewState("cue", "delta"); got != "partial" {
+		t.Errorf("cue/delta reads %s, want partial", got)
 	}
 	if !slices.ContainsFunc(rows, func(r debtFileEntry) bool {
 		return r.Dialect == "cue" && r.View == "delta" && r.Row == "LX-74h"

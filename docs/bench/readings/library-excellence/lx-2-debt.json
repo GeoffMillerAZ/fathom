@@ -252,6 +252,11 @@
     "row": "LX-12"
   },
   {
+    "dialect": "html",
+    "view": "occurrences",
+    "row": "LX-55"
+  },
+  {
     "dialect": "templ",
     "view": "occurrences",
     "row": "LX-55"
@@ -500,11 +505,6 @@
     "dialect": "cue",
     "view": "delta",
     "row": "LX-74h"
-  },
-  {
-    "dialect": "cue",
-    "view": "occurrences",
-    "row": "LX-55"
   },
   {
     "dialect": "docker-compose",
