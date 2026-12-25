@@ -323,9 +323,11 @@ The `checkov-resource` family is experimental. It joins each custom Checkov chec
 fathom-lang links
 ```
 
-Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and key, or null), a `line` and a `status` of `linked` or `unknown` with a `reason`. In this tree the kustomization links `deploy/deployment.yaml` and cannot place `missing.yaml` (`target-not-in-tree`), and the workflow's `actions/checkout` and `x/y` are `remote`. The output validates against `fathom-lang schema links`.
+Each link has a `family`, an `edge`, a `from` file and key, a `to` (a path and key, or null), a `line` and a `status`. `linked` and `candidate` name a target. `unknown` and `missing` carry a `reason`, and `missing` also names in `target` the path it looked for. In this tree the kustomization links `deploy/deployment.yaml` and reads `missing.yaml` as `missing` (`target-not-in-tree`), and the workflow's `actions/checkout` and `x/y` are `remote`. The output validates against `fathom-lang schema links`.
 
-**Unknown here.** An `unknown` link is a pointer the reader saw and could not place, not a pointer to nothing: `to` is null and `reason` says why (`remote`, `target-not-in-tree`). In a git tree `skipped` names `.git` (`vcs-metadata`) and any file no reader reads (here `notes.xyz`, `unclassified`), and a path in it was not read, so no link for it is not "points at nothing". A family with no reader for a dialect gives no link at all, and `links` does not say so, so check the dialect with recipe `capabilities`.
+**Missing.** A `missing` link is stated only where the tree was read at `target` and holds nothing there, no `.gitignore` rule matches it and no submodule holds it. Gate broken references on this status.
+
+**Unknown here.** An `unknown` link is a pointer the reader saw and could not place, not a pointer to nothing: `to` is null and `reason` says why. Examples are `remote`, `outside-tree`, `site-route` (a route of a site generator), `runtime-path` (a step action under a directory the tree does not hold) and `target-not-in-tree` (an ignored path, an optional include or a shell path that depends on the working directory). Kubernetes, Helm, image and policy names are never `missing`, because something outside the tree may supply them. In a git tree `skipped` names `.git` (`vcs-metadata`) and any file no reader reads (here `notes.xyz`, `unclassified`), and a path in it was not read, so no link for it is not "points at nothing". A family with no reader for a dialect gives no link at all, and `links` does not say so, so check the dialect with recipe `capabilities`.
 
 ## Which external inputs are unpinned
 

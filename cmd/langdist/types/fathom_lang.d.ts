@@ -1693,7 +1693,7 @@ export interface Facts_InputSite {
   "path": string;
 }
 
-// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"status":{"const":"unknown"},"to":{"type":"null"}},"required":["reason"]}
+// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
 export interface Facts_Link {
   "checks"?: Facts_Check[];
   "edge": string;
@@ -1701,9 +1701,10 @@ export interface Facts_Link {
   "from": Facts_Endpoint;
   "line": number;
   "operands"?: Facts_Operand[];
-  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference";
-  "status": "linked" | "candidate" | "unknown";
+  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "computed-path" | "outside-tree" | "parse-error" | "runtime-path" | "site-route";
+  "status": "linked" | "candidate" | "unknown" | "missing";
   "strategy": string;
+  "target"?: Facts_Endpoint;
   "to": Facts_Endpoint | null;
 }
 
@@ -2091,7 +2092,7 @@ export interface Links_Endpoint {
   "path": string;
 }
 
-// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"to":{"type":"null"}},"required":["status","reason"]}
+// Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
 export interface Links_Link {
   "checks"?: Links_Check[];
   "edge": string;
@@ -2101,9 +2102,10 @@ export interface Links_Link {
   "line": number;
   "operands"?: Links_Operand[];
   "range"?: Links_Range;
-  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error";
-  "status": "linked" | "candidate" | "unmatched" | "unknown";
+  "reason"?: "target-not-in-tree" | "ambiguous" | "needs-render" | "remote" | "unreadable" | "unnamed-build" | "merged-configuration" | "invalid-image-reference" | "directory-target" | "key-not-declared" | "computed-types" | "catalog-types" | "connection-condition" | "or-condition" | "not-condition" | "allowlist" | "duplicate-id" | "no-check-read" | "not-read" | "computed-path" | "working-directory-changed" | "outside-tree" | "parse-error" | "runtime-path" | "site-route";
+  "status": "linked" | "candidate" | "unmatched" | "unknown" | "missing";
   "strategy": string;
+  "target"?: Links_Endpoint;
   "to": Links_Endpoint | null;
 }
 

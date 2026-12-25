@@ -39,7 +39,7 @@
       "to": null,
       "strategy": "repo-path",
       "line": 3,
-      "status": "unknown",
+      "status": "missing",
       "reason": "target-not-in-tree",
       "operands": [
         {
@@ -53,7 +53,11 @@
             "end_col": 31
           }
         }
-      ]
+      ],
+      "target": {
+        "path": "nested/compose.absent.yaml",
+        "key": ""
+      }
     }
   ],
   "files_read": 2,

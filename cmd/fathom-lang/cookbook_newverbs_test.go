@@ -314,7 +314,7 @@ func checkCookbookFacts(t *testing.T, root, out string) {
 
 // cookbookWantLinks is recipe 20's link section: family|status|line|reason, sorted.
 var cookbookWantLinks = []string{"github-actions|unknown|10|remote", "github-actions|unknown|11|remote",
-	"kustomize|unknown|3|target-not-in-tree"}
+	"kustomize|missing|3|target-not-in-tree"}
 
 // cookbookRef is the written reference a component came from (its fathom:reference property), so the occurrence
 // oracle matches the full written text and not a one-letter name.

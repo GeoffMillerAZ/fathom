@@ -451,9 +451,9 @@ func TestLX22DockerfileNamesArePathsWithinTheirBuildContext(t *testing.T) {
 		"compose.explicit":     {5, dockerfile, ""},
 		"compose.remote":       {7, "", "remote"},
 		"compose.remote-url":   {9, "", "remote"},
-		"compose.rooted":       {11, "", "target-not-in-tree"},
-		"compose.rooted-drive": {13, "", "target-not-in-tree"},
-		"compose.outside":      {15, "", "target-not-in-tree"},
+		"compose.rooted":       {11, "", "outside-tree"},
+		"compose.rooted-drive": {13, "", "outside-tree"},
+		"compose.outside":      {15, "", "outside-tree"},
 	}
 	for _, link := range links {
 		if link.Family != "docker-compose" { // the image family reports the same services

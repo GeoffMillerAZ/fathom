@@ -130,13 +130,15 @@ type Result struct {
 // MarkdownLink is one local Markdown link. Target is repository-relative and
 // unescaped, "" when Outside: the destination leaves the repository.
 // Fragment reports a fragment without its text, and TrailingSlash a written
-// trailing slash, which names a directory.
+// trailing slash, which names a directory, and Rooted a written leading
+// slash.
 type MarkdownLink struct {
 	Range         SourceRange `json:"range"`
 	Target        string      `json:"target,omitempty"`
 	Outside       bool        `json:"outside,omitempty"`
 	Fragment      bool        `json:"fragment,omitempty"`
 	TrailingSlash bool        `json:"trailing_slash,omitempty"`
+	Rooted        bool        `json:"rooted,omitempty"`
 }
 
 // SyntaxError is a parser observation with 1-based positions. A zero

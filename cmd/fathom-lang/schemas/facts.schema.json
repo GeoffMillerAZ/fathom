@@ -338,8 +338,13 @@
           "enum": [
             "linked",
             "candidate",
-            "unknown"
+            "unknown",
+            "missing"
           ]
+        },
+        "target": {
+          "description": "The path a missing link looked for. It was read and holds nothing. Present only for a missing link.",
+          "$ref": "#/$defs/Endpoint"
         },
         "reason": {
           "enum": [
@@ -350,7 +355,13 @@
             "unreadable",
             "unnamed-build",
             "merged-configuration",
-            "invalid-image-reference"
+            "invalid-image-reference",
+            "directory-target",
+            "computed-path",
+            "outside-tree",
+            "parse-error",
+            "runtime-path",
+            "site-route"
           ]
         },
         "checks": {
@@ -391,7 +402,26 @@
             "to": {
               "$ref": "#/$defs/Endpoint"
             },
-            "reason": false
+            "reason": false,
+            "target": false
+          }
+        },
+        {
+          "required": [
+            "reason",
+            "target"
+          ],
+          "properties": {
+            "status": {
+              "const": "missing"
+            },
+            "reason": {
+              "const": "target-not-in-tree"
+            },
+            "to": {
+              "type": "null"
+            },
+            "checks": false
           }
         },
         {
@@ -405,7 +435,8 @@
             "to": {
               "type": "null"
             },
-            "checks": false
+            "checks": false,
+            "target": false
           }
         }
       ]

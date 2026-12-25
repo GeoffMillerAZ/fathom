@@ -43,12 +43,15 @@ func terraformModuleLinks(files []FileResult, byPath map[string][]FileResult, ou
 			case !local:
 				link.Reason = "remote"
 			case fact.Value == "":
-				link.Reason = "target-not-in-tree"
+				// The reader records an absolute source without its value.
+				link.Reason = "outside-tree"
 			default:
-				link.To, link.Reason = terraformTarget(dirs, byPath, path.Join(dir, fact.Value))
+				target := path.Join(dir, fact.Value)
+				link.To, link.Reason = terraformTarget(dirs, byPath, target)
 				if link.To != nil {
 					link.Status = "linked"
 				}
+				link.missingIfAbsent(byPath, target)
 			}
 			if op, ok := linkOperand("path", fact.Range, fact.RangeWithheld); ok {
 				link.Operands = []LinkOperand{op}
@@ -123,7 +126,7 @@ func terraformModuleName(entity string) string {
 func terraformTarget(dirs map[string]terraformDir, byPath map[string][]FileResult, target string) (*LinkEnd, string) {
 	switch {
 	case !fs.ValidPath(target):
-		return nil, "target-not-in-tree"
+		return nil, "outside-tree"
 	case dirs[target].tf:
 		return &LinkEnd{Path: target}, ""
 	// The child path makes the check cover the target itself.

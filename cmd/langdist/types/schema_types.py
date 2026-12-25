@@ -1696,7 +1696,7 @@ Facts_InputSite = TypedDict("Facts_InputSite", {
     "path": str,
 })
 
-# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"status":{"const":"unknown"},"to":{"type":"null"}},"required":["reason"]}
+# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}}} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["reason","target"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["reason"]}
 Facts_Link = TypedDict("Facts_Link", {
     "checks": NotRequired[List["Facts_Check"]],
     "edge": str,
@@ -1704,9 +1704,10 @@ Facts_Link = TypedDict("Facts_Link", {
     "from": "Facts_Endpoint",
     "line": int,
     "operands": NotRequired[List["Facts_Operand"]],
-    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference"]],
-    "status": Literal["linked", "candidate", "unknown"],
+    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "computed-path", "outside-tree", "parse-error", "runtime-path", "site-route"]],
+    "status": Literal["linked", "candidate", "unknown", "missing"],
     "strategy": str,
+    "target": NotRequired["Facts_Endpoint"],
     "to": Union["Facts_Endpoint", None],
 })
 
@@ -2094,7 +2095,7 @@ Links_Endpoint = TypedDict("Links_Endpoint", {
     "path": str,
 })
 
-# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"to":{"type":"null"}},"required":["status","reason"]}
+# Narrowed: oneOf {"properties":{"reason":false,"status":{"enum":["linked","candidate"]},"target":false,"to":{"$ref":"#/$defs/Endpoint"}},"required":["status"]} | {"properties":{"checks":false,"reason":false,"status":{"const":"unmatched"},"target":false,"to":{"type":"null"}},"required":["status"]} | {"properties":{"checks":false,"status":{"const":"unknown"},"target":false,"to":{"type":"null"}},"required":["status","reason"]} | {"properties":{"checks":false,"reason":{"const":"target-not-in-tree"},"status":{"const":"missing"},"to":{"type":"null"}},"required":["status","reason","target"]}
 Links_Link = TypedDict("Links_Link", {
     "checks": NotRequired[List["Links_Check"]],
     "edge": str,
@@ -2104,9 +2105,10 @@ Links_Link = TypedDict("Links_Link", {
     "line": int,
     "operands": NotRequired[List["Links_Operand"]],
     "range": NotRequired["Links_Range"],
-    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error"]],
-    "status": Literal["linked", "candidate", "unmatched", "unknown"],
+    "reason": NotRequired[Literal["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route"]],
+    "status": Literal["linked", "candidate", "unmatched", "unknown", "missing"],
     "strategy": str,
+    "target": NotRequired["Links_Endpoint"],
     "to": Union["Links_Endpoint", None],
 })
 

@@ -37,6 +37,8 @@ type runSite struct {
 	include, makeDir, taskDir                        bool
 	// same marks a make of the same Makefile, a pointer only after a cd.
 	same bool
+	// optional marks an include that may name no file.
+	optional bool
 }
 
 func makefileLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
@@ -182,6 +184,14 @@ func runLinks(family, ownStrategy string, named func(string) bool, parseFile fun
 				if link.Reason = reason; reason == "" {
 					link.Status, link.To = "linked", &LinkEnd{Path: target}
 				}
+				// A .mk file that nothing includes has an unknown run directory.
+				ownDir := family == taskfileFamily || s.strategy != "" || len(dirs[name]) > 0 ||
+					slices.Contains(makefileNames, path.Base(name))
+				lookedUp := s.edge != "runs" || s.makeDir || s.taskDir || scriptSuffix(target) ||
+					isMakefileName(target) || isTaskfileName(target)
+				if ownDir && lookedUp && !s.optional && !(family == makefileFamily && madeByRule(read, s.target, target)) {
+					link.missingIfAbsent(byPath, target)
+				}
 			}
 			out = append(out, link)
 		}
@@ -193,14 +203,34 @@ func runLinks(family, ownStrategy string, named func(string) bool, parseFile fun
 	return out
 }
 
-// runTarget is the tree file a site names when it runs in base.
+// madeByRule reports that some Makefile of the tree has a rule that may make
+// the file, so make builds it before it reads it.
+func madeByRule(read map[string]*runFile, written, target string) bool {
+	for _, f := range read {
+		for _, symbol := range f.file.Result.Symbols {
+			if symbol.Kind != "MakeTarget" && symbol.Kind != "MakePatternRule" {
+				continue
+			}
+			prefix, suffix, pattern := strings.Cut(path.Clean(symbol.Name), "%")
+			for _, name := range []string{path.Clean(written), target} {
+				if name == prefix || pattern && strings.HasPrefix(name, prefix) && strings.HasSuffix(name, suffix) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// runTarget is the tree file a site names when it runs in base. A path that
+// the tree does not hold comes back with its reason.
 func runTarget(family string, s runSite, base string, byPath map[string][]FileResult) (string, string) {
 	if rootedComposeInclude(s.target) || rootedComposeInclude(s.dir) {
-		return "", "target-not-in-tree"
+		return "", "outside-tree"
 	}
 	target := path.Join(base, s.dir, s.target)
 	if !fs.ValidPath(target) {
-		return "", "target-not-in-tree"
+		return "", "outside-tree"
 	}
 	var names []string
 	switch {
@@ -222,7 +252,13 @@ func runTarget(family string, s runSite, base string, byPath map[string][]FileRe
 	case len(matches) == 0 && unreadableLinkParent(byPath, target):
 		return "", "unreadable"
 	case len(matches) == 0:
-		return "", "target-not-in-tree"
+		switch ext := path.Ext(target); {
+		case s.makeDir:
+			target = path.Join(target, "Makefile")
+		case s.taskDir && ext != ".yml" && ext != ".yaml":
+			target = path.Join(target, "Taskfile.yml")
+		}
+		return target, reasonAbsent
 	case len(matches) > 1:
 		return "", "ambiguous"
 	case matches[0].Err != "":
@@ -313,7 +349,8 @@ func parseMakefile(file FileResult) ([]runSite, bool) {
 		case "include", "-include", "sinclude":
 			inRule = false
 			for _, w := range shellWords(strings.Join(words[1:], " ")) {
-				s := runSite{edge: "includes", target: w.text, include: true, line: line, reason: wordReason(w.text, true)}
+				s := runSite{edge: "includes", target: w.text, include: true, line: line, reason: wordReason(w.text, true),
+					optional: words[0] != "include"}
 				sites = append(sites, s)
 			}
 			continue
@@ -362,11 +399,16 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 	}
 	var sites []runSite
 	includeDirs := map[int]*yaml.Node{}
+	optional := map[int]bool{}
 	if includes := yamlValue(root, "includes"); includes != nil && includes.Kind == yaml.MappingNode {
 		for i := 1; i < len(includes.Content); i += 2 {
 			if value := includes.Content[i]; value.Kind == yaml.MappingNode {
 				if file := yamlValue(value, "taskfile"); file != nil {
 					includeDirs[file.Line] = yamlValue(value, "dir")
+					flag := yamlValue(value, "optional")
+					// The reference is on the include's name or on its taskfile.
+					optional[includes.Content[i-1].Line] = flag != nil && flag.Value != "false"
+					optional[file.Line] = flag != nil && flag.Value != "false"
 				}
 			}
 		}
@@ -379,7 +421,7 @@ func parseTaskfile(file FileResult) ([]runSite, bool) {
 		if raw == "" {
 			raw = ref.To
 		}
-		s := runSite{edge: "includes", target: raw, line: ref.Line, strategy: "repo-path", include: true, taskDir: true}
+		s := runSite{edge: "includes", target: raw, line: ref.Line, strategy: "repo-path", include: true, taskDir: true, optional: optional[ref.Line]}
 		if strings.Contains(raw, "://") || strings.HasPrefix(raw, "git@") {
 			s.reason = "remote"
 		} else {

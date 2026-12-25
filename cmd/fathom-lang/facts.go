@@ -212,7 +212,7 @@ func projectFacts(files []view.FileResult, matrix lang.CapabilityMatrix) (factsR
 		Inventory:           view.Inventory(files), Links: []view.Link{}, Dependencies: []deps.FileDeps{},
 	}
 	for _, link := range view.TreeLinks(files) {
-		if link.Status == "unknown" && link.To == nil && len(link.Checks) == 0 {
+		if (link.Status == "unknown" || link.Status == "missing") && link.To == nil && len(link.Checks) == 0 {
 			report.Links = append(report.Links, link)
 		} else {
 			report.DeferredLinks++

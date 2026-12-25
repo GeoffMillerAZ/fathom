@@ -3,6 +3,7 @@ package view
 import (
 	"path"
 	"slices"
+	"strings"
 )
 
 // markdownLinks joins each local Markdown link to the file it names in the
@@ -15,7 +16,9 @@ func markdownLinks(files []FileResult, byPath map[string][]FileResult, out []Lin
 			dirs[dir] = true
 		}
 	}
+	sites := siteRoots(byPath, dirs)
 	for _, file := range files {
+		inSite := slices.ContainsFunc(sites, func(root string) bool { return within(file.Path, root) })
 		for _, ref := range file.Result.MarkdownLinks {
 			at := ref.Range
 			link := Link{
@@ -26,11 +29,21 @@ func markdownLinks(files []FileResult, byPath map[string][]FileResult, out []Lin
 			case unreadableLinkFile(file):
 				link.Reason = "unreadable"
 			case ref.Outside:
-				link.Reason = "target-not-in-tree"
+				link.Reason = "outside-tree"
 			default:
 				link.To, link.Reason = markdownLinkEnd(byPath, dirs, ref.Target, ref.TrailingSlash)
 				if link.To != nil {
 					link.Status = "linked"
+				}
+				ext := path.Ext(ref.Target)
+				switch {
+				case link.Reason != reasonAbsent || len(byPath[ref.Target]) > 0:
+				case strings.Contains(ref.Target, "{{") || strings.Contains(ref.Target, "{%"):
+					link.Reason = "needs-render"
+				case inSite && (ref.Rooted || ext == "" || ext == ".html"):
+					link.Reason = "site-route"
+				default:
+					link.missing(ref.Target)
 				}
 			}
 			out = append(out, link)

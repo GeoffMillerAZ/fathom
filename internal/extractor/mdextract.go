@@ -405,6 +405,8 @@ type MarkdownLocalLink struct {
 	Start, End               int
 	Target                   string
 	Fragment, Outside, Slash bool
+	// Rooted marks a destination written with a leading slash.
+	Rooted bool
 }
 
 var mdHTMLImg = regexp.MustCompile(`(?i)<img\s[^>]*?\bsrc\s*=`)
@@ -511,7 +513,7 @@ func markdownLocalTarget(relPath, dest string) (MarkdownLocalLink, bool) {
 		return l, false
 	}
 	l.Slash = strings.HasSuffix(p, "/")
-	if strings.HasPrefix(p, "/") {
+	if l.Rooted = strings.HasPrefix(p, "/"); l.Rooted {
 		p = path.Clean(strings.TrimLeft(p, "/"))
 	} else {
 		p = path.Join(path.Dir(relPath), p)

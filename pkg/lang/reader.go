@@ -439,7 +439,7 @@ func (res *Result) fillMarkdownLinks(path string, src []byte) {
 	for _, l := range links {
 		if at, ok := index.Range(l.Start, l.End); ok {
 			res.MarkdownLinks = append(res.MarkdownLinks, MarkdownLink{
-				Range: at, Target: l.Target, Outside: l.Outside, Fragment: l.Fragment, TrailingSlash: l.Slash,
+				Range: at, Target: l.Target, Outside: l.Outside, Fragment: l.Fragment, TrailingSlash: l.Slash, Rooted: l.Rooted,
 			})
 		}
 	}

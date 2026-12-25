@@ -30,7 +30,9 @@ type LinkEnd struct {
 // An unknown has a nil To and carries a reason. A linked or candidate link
 // names the strategy that found its source evidence. A candidate is a match
 // the source does not prove, such as two equal image names. An unmatched link
-// has a nil To and says that nothing in the tree fits its source.
+// has a nil To and says that nothing in the tree fits its source. A missing
+// link has a nil To and names in Target the path that was read and holds
+// nothing.
 type Link struct {
 	Family   string      `json:"family"`
 	Edge     string      `json:"edge"`
@@ -51,6 +53,8 @@ type Link struct {
 	// its destination without the text. Only the markdown family sets them.
 	Range    *lang.SourceRange `json:"range,omitempty"`
 	Fragment bool              `json:"fragment,omitempty"`
+	// Target is the path a missing link looked for. Only a missing link has it.
+	Target *LinkEnd `json:"target,omitempty"`
 }
 
 // LinkOperand is one operand of a link. Role is path (an include, an
@@ -137,6 +141,7 @@ func Links(files []FileResult) []Link {
 	for _, joiner := range linkJoiners {
 		out = joiner.appendLinks(files, byPath, out)
 	}
+	out = GateMissingLinks(out, files)
 	for i := range out {
 		slices.SortFunc(out[i].Checks, compareLinkChecks)
 	}
@@ -145,7 +150,13 @@ func Links(files []FileResult) []Link {
 }
 
 func compareLinks(a, b Link) int {
-	var at, bt LinkEnd
+	var at, bt, am, bm LinkEnd
+	if a.Target != nil {
+		am = *a.Target
+	}
+	if b.Target != nil {
+		bm = *b.Target
+	}
 	if a.To != nil {
 		at = *a.To
 	}
@@ -157,7 +168,7 @@ func compareLinks(a, b Link) int {
 		cmp.Compare(a.From.Key, b.From.Key), cmp.Compare(a.Family, b.Family),
 		cmp.Compare(a.Edge, b.Edge), cmp.Compare(a.Strategy, b.Strategy),
 		cmp.Compare(a.Status, b.Status), cmp.Compare(a.Reason, b.Reason),
-		cmp.Compare(at.Path, bt.Path), cmp.Compare(at.Key, bt.Key),
+		cmp.Compare(at.Path, bt.Path), cmp.Compare(at.Key, bt.Key), cmp.Compare(am.Path, bm.Path),
 		slices.CompareFunc(a.Checks, b.Checks, compareLinkChecks),
 		compareFirstOperand(a.Operands, b.Operands), compareStart(a.Range, b.Range),
 	)
@@ -239,8 +250,8 @@ func composeIncludeLink(file FileResult, document *LinkEnd, byPath map[string][]
 		link.Reason = "unreadable"
 	case strings.Contains(source, "$"):
 		link.Reason = "needs-render"
-	case rootedComposeInclude(source):
-		link.Reason = "target-not-in-tree"
+	case rootedComposeInclude(source) || escapesTree(path.Dir(file.Path), source):
+		link.Reason = "outside-tree"
 	case strings.Contains(source, "://") || strings.HasPrefix(source, "git@"):
 		link.Reason = "remote"
 	case !fs.ValidPath(target):
@@ -253,8 +264,15 @@ func composeIncludeLink(file FileResult, document *LinkEnd, byPath map[string][]
 		if link.To != nil {
 			link.Status = "linked"
 		}
+		link.missingIfAbsent(byPath, target)
 	}
 	return link
+}
+
+// escapesTree reports that a relative path written in dir leaves the tree.
+func escapesTree(dir, written string) bool {
+	joined := path.Join(dir, written)
+	return joined == ".." || strings.HasPrefix(joined, "../")
 }
 
 func rootedComposeInclude(source string) bool {

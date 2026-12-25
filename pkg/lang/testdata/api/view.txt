@@ -398,8 +398,9 @@ func LinkFamilies() []string
     LinkFamilies lists the implemented family joiners.
 
 func NeedsSource(name string) bool
-    NeedsSource reports whether Links reads the bytes of the file at name, so
-    its caller sets FileResult.Src. Helm templates, Makefiles and Taskfiles do.
+    NeedsSource reports whether Links reads the bytes of the file at name,
+    so its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
+    .gitignore and .gitmodules do.
 
 func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     PatchTree applies a unified diff to base in memory and returns the result,
@@ -1362,12 +1363,21 @@ type Link struct {
 	// its destination without the text. Only the markdown family sets them.
 	Range    *lang.SourceRange `json:"range,omitempty"`
 	Fragment bool              `json:"fragment,omitempty"`
+	// Target is the path a missing link looked for. Only a missing link has it.
+	Target *LinkEnd `json:"target,omitempty"`
 }
-    Link is a cross-file candidate supported by the supplied source results.
-    An unknown has a nil To and carries a reason. A linked or candidate link
-    names the strategy that found its source evidence. A candidate is a match
-    the source does not prove, such as two equal image names. An unmatched link
-    has a nil To and says that nothing in the tree fits its source.
+    Link is a cross-file candidate supported by the supplied source results. An
+    unknown has a nil To and carries a reason. A linked or candidate link names
+    the strategy that found its source evidence. A candidate is a match the
+    source does not prove, such as two equal image names. An unmatched link has
+    a nil To and says that nothing in the tree fits its source. A missing link
+    has a nil To and names in Target the path that was read and holds nothing.
+
+func GateMissingLinks(links []Link, files []FileResult) []Link
+    GateMissingLinks takes back, in place, each missing status that something
+    else may explain: the path is in the tree after all, a .gitignore rule
+    matches or may match it, or it is under or above a submodule. An ignore or
+    submodule file that was not read takes back every status below it.
 
 func Links(files []FileResult) []Link
     Links joins the results from one tree without reading files. It does not

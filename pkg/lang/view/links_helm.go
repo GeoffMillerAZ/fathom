@@ -17,9 +17,11 @@ const (
 )
 
 // NeedsSource reports whether Links reads the bytes of the file at name, so
-// its caller sets FileResult.Src. Helm templates, Makefiles and Taskfiles do.
+// its caller sets FileResult.Src. Helm templates, Makefiles, Taskfiles,
+// .gitignore and .gitmodules do.
 func NeedsSource(name string) bool {
-	return helmTemplate(name) || isMakefileName(name) || isTaskfileName(name)
+	base := path.Base(name)
+	return helmTemplate(name) || isMakefileName(name) || isTaskfileName(name) || base == ".gitignore" || base == ".gitmodules"
 }
 
 func helmTemplate(name string) bool {

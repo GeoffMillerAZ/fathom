@@ -155,7 +155,7 @@ services:
 	}
 	for i := 0; i < 2; i++ {
 		link := report.Links[i]
-		if link.Line != i+2 || link.Status != "unknown" || link.Reason != "target-not-in-tree" || link.To != nil {
+		if link.Line != i+2 || link.Status != "unknown" || link.Reason != "outside-tree" || link.To != nil {
 			t.Errorf("out-of-tree include: %+v", link)
 		}
 	}

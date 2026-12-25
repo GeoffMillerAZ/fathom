@@ -1,6 +1,7 @@
 package view
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 	"testing"
@@ -47,7 +48,7 @@ func TestKustomizeResourceLinks(t *testing.T) {
 		{"resource", "overlays/prod/multi.yaml", "", "", 8},
 		{"resource", "", "", "target-not-in-tree", 9},
 		{"resource", "", "", "unreadable", 10},
-		{"resource", "", "", "target-not-in-tree", 11},
+		{"resource", "", "", "outside-tree", 11},
 		{"resource", "", "", "remote", 12},
 		{"resource", "", "", "ambiguous", 13},
 		{"patch", "overlays/prod/replicas.yaml", "", "", 14},
@@ -63,7 +64,7 @@ func TestKustomizeResourceLinks(t *testing.T) {
 			if l.Status != "linked" || l.Reason != "" {
 				t.Fatalf("invalid linked row: %+v", l)
 			}
-		} else if l.Status != "unknown" || l.Reason == "" {
+		} else if want := map[int]string{9: "missing"}[l.Line]; l.Status != cmp.Or(want, "unknown") || l.Reason == "" {
 			t.Fatalf("invalid unknown row: %+v", l)
 		}
 		got = append(got, r)

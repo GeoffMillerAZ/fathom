@@ -198,7 +198,11 @@ func TestLX26PinnedActionsFacts(t *testing.T) {
 			t.Errorf("unexpected contract link: %+v", link)
 		}
 		if wantReason != "" {
-			if link.Status != "unknown" || link.Reason != wantReason || link.To != nil || len(link.Checks) != 0 {
+			wantStatus := "unknown"
+			if wantReason == "target-not-in-tree" {
+				wantStatus = "missing"
+			}
+			if link.Status != wantStatus || link.Reason != wantReason || link.To != nil || len(link.Checks) != 0 {
 				t.Errorf("unexpected refusal: %+v, want %s", link, wantReason)
 			}
 		} else if link.Status != "linked" || link.To == nil || !reflect.DeepEqual(link.Checks, expected) {

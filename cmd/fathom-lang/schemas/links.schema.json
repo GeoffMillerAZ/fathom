@@ -32,8 +32,9 @@
         "to": { "anyOf": [{ "$ref": "#/$defs/Endpoint" }, { "type": "null" }] },
         "strategy": { "type": "string", "minLength": 1 },
         "line": { "type": "integer", "minimum": 0 },
-        "status": { "enum": ["linked", "candidate", "unmatched", "unknown"] },
-        "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error"] },
+        "status": { "enum": ["linked", "candidate", "unmatched", "unknown", "missing"] },
+        "target": { "$ref": "#/$defs/Endpoint", "description": "The path a missing link looked for. It was read and holds nothing. Present only for a missing link." },
+        "reason": { "enum": ["target-not-in-tree", "ambiguous", "needs-render", "remote", "unreadable", "unnamed-build", "merged-configuration", "invalid-image-reference", "directory-target", "key-not-declared", "computed-types", "catalog-types", "connection-condition", "or-condition", "not-condition", "allowlist", "duplicate-id", "no-check-read", "not-read", "computed-path", "working-directory-changed", "outside-tree", "parse-error", "runtime-path", "site-route"] },
         "range": { "$ref": "#/$defs/Range", "description": "The bytes of the whole link as written. Present for the markdown family." },
         "fragment": { "type": "boolean", "description": "The destination had a fragment, whose text is not stated. markdown family only." },
         "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Check" } },
@@ -48,14 +49,18 @@
       "additionalProperties": false,
       "oneOf": [
         {
-          "required": ["status"], "properties": { "status": { "enum": ["linked", "candidate"] }, "to": { "$ref": "#/$defs/Endpoint" }, "reason": false }
+          "required": ["status"], "properties": { "status": { "enum": ["linked", "candidate"] }, "to": { "$ref": "#/$defs/Endpoint" }, "reason": false, "target": false }
         },
         {
-          "required": ["status"], "properties": { "status": { "const": "unmatched" }, "to": { "type": "null" }, "reason": false, "checks": false }
+          "required": ["status"], "properties": { "status": { "const": "unmatched" }, "to": { "type": "null" }, "reason": false, "checks": false, "target": false }
         },
         {
           "required": ["status", "reason"],
-          "properties": { "status": { "const": "unknown" }, "to": { "type": "null" }, "checks": false }
+          "properties": { "status": { "const": "unknown" }, "to": { "type": "null" }, "checks": false, "target": false }
+        },
+        {
+          "required": ["status", "reason", "target"],
+          "properties": { "status": { "const": "missing" }, "reason": { "const": "target-not-in-tree" }, "to": { "type": "null" }, "checks": false }
         }
       ]
     },

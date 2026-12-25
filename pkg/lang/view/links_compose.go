@@ -57,6 +57,7 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 				if link.To != nil {
 					link.Status = "linked"
 				}
+				link.missingIfAbsent(byPath, target)
 				if link.Reason != "remote" {
 					_, hasExtends := facts["compose.extends.service_class"]
 					link.Operands = composeOperands(facts, !composeOverrideFile(file.Path) && !hasExtends, "context", "compose.build.context", "dockerfile", "compose.build.dockerfile")
@@ -84,6 +85,7 @@ func composeLinks(file FileResult, byPath map[string][]FileResult, out []Link) [
 			if link.To != nil {
 				link.Status = "linked"
 			}
+			link.missingIfAbsent(byPath, target)
 			if link.Reason != "remote" {
 				link.Operands = composeOperands(facts, false, "path", "compose.extends.file")
 			}
@@ -140,7 +142,7 @@ func composeSourceReason(file FileResult, base, value, baseClass, valueClass, ta
 	case baseClass == "unknown" || valueClass == "unknown":
 		return "unreadable"
 	case rootedComposeInclude(base) || rootedComposeInclude(value) || !fs.ValidPath(target):
-		return "target-not-in-tree"
+		return "outside-tree"
 	case strings.Contains(base, "://") || strings.HasPrefix(base, "git@"):
 		return "remote"
 	}

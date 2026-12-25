@@ -60,6 +60,11 @@ func shellFileLinks(file FileResult, byPath map[string][]FileResult, out []Link,
 				link.Status = "candidate"
 			}
 		}
+		beside := path.Join(path.Dir(file.Path), ref.To)
+		if link.Reason == reasonAbsent && ref.Strategy == "script-dir" && (ref.Edge == "sources" || scriptSuffix(ref.To)) &&
+			!(shellVariablePath(ref.Raw) && sourcedBefore(file.Result, ref)) {
+			link.missingIfAbsent(byPath, beside)
+		}
 		if ref.Strategy == "invoked-dir" {
 			*invoked = append(*invoked, len(out))
 		}
@@ -105,11 +110,12 @@ func shellTarget(from string, ref lang.Reference, byPath map[string][]FileResult
 			candidates = candidates[:1]
 		}
 	}
-	strategy, target := ref.Strategy, ""
+	strategy, target, valid := ref.Strategy, "", false
 	for _, c := range candidates {
 		if !fs.ValidPath(c.path) {
 			continue
 		}
+		valid = true
 		switch matches := len(byPath[c.path]); {
 		case matches == 0:
 			if unreadableLinkParent(byPath, c.path) {
@@ -122,7 +128,10 @@ func shellTarget(from string, ref lang.Reference, byPath map[string][]FileResult
 		}
 	}
 	if target == "" {
-		return "", nil, "target-not-in-tree"
+		if !valid {
+			return "", nil, "outside-tree"
+		}
+		return "", nil, reasonAbsent
 	}
 	return strategy, &LinkEnd{Path: target}, ""
 }

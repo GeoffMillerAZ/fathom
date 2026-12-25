@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 	"testing"
@@ -43,7 +44,7 @@ func TestLinksComposeInclude(t *testing.T) {
 			if link.Status != "linked" || link.To == nil || link.To.Path != dst.Path || link.To.Key != "other.compose.yaml" {
 				t.Errorf("local link: %+v", link)
 			}
-		} else if link.Status != "unknown" || link.To != nil {
+		} else if want := map[int]string{1: "missing"}[i]; link.Status != cmp.Or(want, "unknown") || link.To != nil {
 			t.Errorf("unknown link: %+v", link)
 		}
 	}

@@ -49,15 +49,24 @@ func ghaSourceLink(file FileResult, byPath map[string][]FileResult, ref lang.Ref
 	case !workflow:
 		link.Strategy = "action-metadata"
 		link.To, link.Reason = ghaActionTarget(raw, byPath)
+		if link.Reason == reasonAbsent && !nestedWorkflowTree(file.Path) {
+			ghaMissingAction(&link, path.Clean(raw[2:]), byPath)
+		}
 	default:
 		target := raw[2:]
 		if !fs.ValidPath(target) || path.Dir(target) != ".github/workflows" {
-			link.Reason = "target-not-in-tree"
+			link.Reason = reasonAbsent
+			if escapesTree(".", target) || path.IsAbs(target) {
+				link.Reason = "outside-tree"
+			}
 			return link
 		}
 		link.To, link.Reason = ghaWorkflowTarget(byPath[target])
 		if len(byPath[target]) == 0 && unreadableLinkParent(byPath, target) {
 			link.Reason = "unreadable"
+		}
+		if !nestedWorkflowTree(file.Path) {
+			link.missingIfAbsent(byPath, target)
 		}
 	}
 	if link.To != nil {
@@ -74,11 +83,11 @@ func ghaActionTarget(raw string, byPath map[string][]FileResult) (*LinkEnd, stri
 		return nil, "unreadable"
 	}
 	if path.IsAbs(raw[2:]) {
-		return nil, "target-not-in-tree"
+		return nil, "outside-tree"
 	}
 	dir := path.Clean(raw[2:])
 	if !fs.ValidPath(dir) {
-		return nil, "target-not-in-tree"
+		return nil, "outside-tree"
 	}
 	paths := []string{path.Join(dir, "action.yml"), path.Join(dir, "action.yaml")}
 	// The runner loads action.yml, and action.yaml only when action.yml is absent.
@@ -113,6 +122,36 @@ func ghaActionTarget(raw string, byPath map[string][]FileResult) (*LinkEnd, stri
 	default:
 		return nil, "ambiguous"
 	}
+}
+
+// nestedWorkflowTree reports a file under a .github directory below the root.
+// GitHub does not run it here, so the root its local paths start at is unknown.
+func nestedWorkflowTree(name string) bool { return strings.Contains(name, "/.github/") }
+
+// ghaMissingAction states a missing action where its directory holds no
+// metadata file and no Dockerfile. A step may use an action that an earlier
+// step checked out, under a directory the tree does not hold.
+func ghaMissingAction(link *Link, dir string, byPath map[string][]FileResult) {
+	for _, name := range []string{"action.yml", "action.yaml", "Dockerfile"} {
+		if len(byPath[path.Join(dir, name)]) > 0 {
+			return
+		}
+	}
+	first, _, _ := strings.Cut(dir, "/")
+	if first != "." && !holdsFiles(byPath, first) {
+		link.Reason = "runtime-path"
+		return
+	}
+	link.missing(path.Join(dir, "action.yml"))
+}
+
+func holdsFiles(byPath map[string][]FileResult, dir string) bool {
+	for name := range byPath {
+		if strings.HasPrefix(name, dir+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func ghaWorkflowTarget(files []FileResult) (*LinkEnd, string) {

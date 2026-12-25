@@ -45,8 +45,8 @@ func TestTerraformModuleLinks(t *testing.T) {
 		{"leaves", map[string]string{"a/b/main.tf": call("../../mod/"), "mod/v.tf": child}, "", "mod"},
 		{"self", map[string]string{"a/main.tf": call("./")}, "", "a"},
 		{"missing", map[string]string{"main.tf": call("./none")}, "target-not-in-tree", ""},
-		{"outside", map[string]string{"main.tf": call("../none")}, "target-not-in-tree", ""},
-		{"absolute", map[string]string{"main.tf": call("/none")}, "target-not-in-tree", ""},
+		{"outside", map[string]string{"main.tf": call("../none")}, "outside-tree", ""},
+		{"absolute", map[string]string{"main.tf": call("/none")}, "outside-tree", ""},
 		{"json only", map[string]string{"main.tf": call("./mod"), "mod/main.tf.json": "{}"}, "unreadable", ""},
 		{"registry", map[string]string{"main.tf": call("acme/net/aws")}, "remote", ""},
 		{"git", map[string]string{"main.tf": call("git::https://example.test/m.git")}, "remote", ""},
@@ -72,6 +72,9 @@ func TestTerraformModuleLinks(t *testing.T) {
 			}
 			if tc.to != "" {
 				status = "linked"
+			}
+			if tc.name == "missing" {
+				status = "missing"
 			}
 			if link.Family != "terraform" || link.Status != status || link.Reason != tc.reason || to != tc.to {
 				t.Errorf("link = %+v to %q", link, to)

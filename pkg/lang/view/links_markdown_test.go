@@ -40,12 +40,12 @@ func TestMarkdownLinks(t *testing.T) {
 	}
 	want := []string{
 		"markdown README.md 1:1 linked a.go true",
-		"markdown README.md 2:1 unknown target-not-in-tree false",
+		"markdown README.md 2:1 missing target-not-in-tree false",
 		"markdown README.md 3:1 unknown directory-target false",
-		"markdown README.md 4:1 unknown target-not-in-tree false",
+		"markdown README.md 4:1 unknown outside-tree false",
 		"markdown README.md 5:1 unknown target-not-in-tree false",
 		"markdown README.md 6:1 linked big.bin false",
-		"markdown README.md 6:14 unknown target-not-in-tree false",
+		"markdown README.md 6:14 missing target-not-in-tree false",
 		"markdown README.md 7:1 unknown unreadable false",
 		"markdown README.md 7:15 unknown unreadable false",
 		"markdown README.md 8:12 linked README.md false",

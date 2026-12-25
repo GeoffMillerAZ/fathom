@@ -401,7 +401,7 @@ func checkCookbookLinks(t *testing.T, out string) {
 	}
 	for _, want := range []string{
 		"kustomize deploy/kustomization.yaml -> deploy/deployment.yaml linked ",
-		"kustomize deploy/kustomization.yaml ->  unknown target-not-in-tree",
+		"kustomize deploy/kustomization.yaml ->  missing target-not-in-tree",
 		"github-actions .github/workflows/ci.yml ->  unknown remote",
 		"github-actions .github/workflows/ci.yml -> .github/actions/setup/action.yml linked ",
 	} {

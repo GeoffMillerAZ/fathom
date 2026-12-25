@@ -20,6 +20,10 @@ func kustomizeLinks(file FileResult, byPath map[string][]FileResult, out []Link)
 				if link.To != nil {
 					link.Status = "linked"
 				}
+				// Another Git host may be written without a scheme.
+				if !strings.Contains(fact.Value, "//") && !strings.Contains(fact.Value, "?ref=") {
+					link.missingIfAbsent(byPath, path.Join(path.Dir(file.Path), fact.Value))
+				}
 			}
 			out = append(out, link)
 		}
@@ -127,12 +131,16 @@ func kustomizeComponent(file FileResult) bool {
 }
 
 func kustomizePathTarget(from, field, raw string, byPath map[string][]FileResult) (*LinkEnd, string) {
-	if raw == "" || strings.ContainsAny(raw, "\\:\x00\n\r") || path.IsAbs(raw) {
-		return nil, "target-not-in-tree"
+	if path.IsAbs(raw) {
+		return nil, "outside-tree"
+	}
+	if raw == "" || strings.ContainsAny(raw, "\\:\x00\n\r") {
+		// Not a path, so nothing was looked up.
+		return nil, "unreadable"
 	}
 	target := path.Join(path.Dir(from), raw)
 	if !fs.ValidPath(target) {
-		return nil, "target-not-in-tree"
+		return nil, "outside-tree"
 	}
 	pick := byPath[target]
 	if field == "components" && len(pick) != 0 {
