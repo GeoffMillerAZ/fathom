@@ -129,6 +129,10 @@ func gapAddress(path, name string) string {
 	return esc.Replace(path) + "##" + esc.Replace(name)
 }
 
+// receiptLanguages holds the segment dialects a receipt answers for. Python and TypeScript missed the bar of
+// LP2-53c, so their changed files read unknown.
+var receiptLanguages = map[string]bool{"go": true, "markdown": true}
+
 // receiptSide is the regions of one side of one file: symbol regions by the names they hold, gaps by name.
 type receiptSide struct {
 	symbols, gaps map[string][]receiptChunk
@@ -143,6 +147,9 @@ func readReceiptSide(ctx context.Context, reader *lang.Reader, name string, src 
 	}
 	if err != nil || !view.SegmentAdmits(result.Dialect) {
 		return side, "no-segment-reader"
+	}
+	if !receiptLanguages[result.Dialect] {
+		return side, "language-not-admitted"
 	}
 	seg := view.SegmentFile(name, src, result)
 	if seg.Status != view.SegmentComplete {
@@ -444,7 +451,8 @@ func sameBytes(ctx context.Context, oldFS, newFS fs.FS, name string) bool {
 // lang.FormatSymbolAddress spells them. PATH#KEY names every symbol of that key in the file. Regions are
 // view.SegmentFile of each side, paired by symbol and by gap name. An undeclared region makes the answer outside.
 // With none, anything unread makes it unknown. A changed file with no segment reader is unread unless it is
-// declared whole, and only a whole file declaration covers a mode change. The error is a malformed address.
+// declared whole, and only a whole file declaration covers a mode change. A Python or TypeScript file is read the
+// same way: unknown unless it is declared whole. The error is a malformed address.
 func ReadReceipt(ctx context.Context, reader *lang.Reader, oldFS, newFS fs.FS, declared []string, opts view.TreeOptions) (Receipt, error) {
 	d, err := parseDeclared(declared)
 	if err != nil {

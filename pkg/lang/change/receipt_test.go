@@ -94,7 +94,7 @@ func TestReadReceipt(t *testing.T) {
 		"a partial read": {base, files("p.go", "package p\n\nfunc (\n"),
 			nil, []string{"unknown", "unknown p.go segment-incomplete"}},
 		"an empty added file": {base, files("p.go", head+a+"\n"+c, "e.py", ""),
-			nil, []string{"outside", "added file e.py undeclared"}},
+			nil, []string{"unknown", "unknown e.py language-not-admitted"}},
 		"a removed file declared whole": {base, fstest.MapFS{},
 			[]string{"p.go"}, []string{"inside", "removed gap p.go##<file>", "removed symbol p.go#p.A", "removed symbol p.go#p.C"}},
 		"a container declares its own text": {files("p.go", head+"type T struct {\n\tF int\n}\n"), files("p.go", head+"type T struct { // x\n\tF int\n}\n"),

@@ -44,8 +44,34 @@ type receiptCase struct {
 	Answer       string   `json:"answer"`
 	Unknown      []string `json:"unknown,omitempty"` // reasons
 	LeftOff      bool     `json:"left_off"`
-	PatchForm    string   `json:"patch_form"` // same, binary or differs
+	PatchForm    string   `json:"patch_form,omitempty"` // same, binary or differs
 	Failures     []string `json:"failures,omitempty"`
+	// The counts below are read for LP2-53c only.
+	Nested     int    `json:"nested,omitempty"` // changed declarations that are members of a class
+	Decorated  int    `json:"decorated,omitempty"`
+	Overloads  int    `json:"overloads,omitempty"`
+	Arrows     int    `json:"arrows,omitempty"`
+	TriviaDecl int    `json:"trivia_declaration,omitempty"` // listed comment lines the segment view gives a declaration
+	TriviaGap  int    `json:"trivia_gap,omitempty"`
+	Without    string `json:"without,omitempty"` // the answer with one declaration left off
+	Named      bool   `json:"named,omitempty"`
+}
+
+// receiptLanguage is the native reader of one language. changed lists the declared addresses of one file changed on
+// both sides, and count adds what else the row counts. eachNamed makes a miss with one declaration left off a
+// failure of the case. Otherwise it is only recorded, as a share is graded.
+type receiptLanguage struct {
+	reads     func(path string) bool
+	changed   func(path string, old, new []byte, count *receiptCase) (decls, gaps []string, err error)
+	eachNamed bool
+}
+
+var goReceipt = receiptLanguage{
+	reads: func(path string) bool { return strings.HasSuffix(path, ".go") },
+	changed: func(path string, old, new []byte, _ *receiptCase) ([]string, []string, error) {
+		return nativeChanged(path, old, new)
+	},
+	eachNamed: true,
 }
 
 // nativeKey is the key fathom-lang gives a declaration read from one file: a method or a field is keyed by its
@@ -86,17 +112,14 @@ func nativeUnits(src []byte) (map[string][]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	type decl struct {
-		name, container string
-		first, last     int
-	}
-	var decls []decl
+	var decls []nativeDecl
 	add := func(name, container string, doc *ast.CommentGroup, n ast.Node) {
 		first := set.PositionFor(n.Pos(), false).Line
 		if doc != nil {
 			first = set.PositionFor(doc.Pos(), false).Line
 		}
-		decls = append(decls, decl{nativeKey(file.Name.Name, name), container, first, set.PositionFor(n.End(), false).Line})
+		key := nativeKey(file.Name.Name, name)
+		decls = append(decls, nativeDecl{name: key, gap: key[strings.IndexByte(key, '.')+1:], container: container, first: first, last: set.PositionFor(n.End(), false).Line})
 	}
 	for _, d := range file.Decls {
 		switch d := d.(type) {
@@ -161,12 +184,20 @@ func nativeUnits(src []byte) (map[string][]string, error) {
 			}
 		}
 	}
-	containers := map[string]bool{}
-	for _, d := range decls {
-		containers[d.container] = true
-	}
+	return unitsOf(src, decls), nil
+}
+
+// nativeDecl is one declaration a native parser lists. gap names the text of a container around its members.
+type nativeDecl struct {
+	name, gap, container string
+	first, last          int
+}
+
+// unitsOf gives the whole lines of src to the declarations that hold them.
+func unitsOf(src []byte, decls []nativeDecl) map[string][]string {
+	out := map[string][]string{}
 	lines := bytes.SplitAfter(src, []byte("\n"))
-	owners := make([][]decl, len(lines))
+	owners := make([][]nativeDecl, len(lines))
 	for _, d := range decls {
 		for l := d.first; l <= d.last && l <= len(lines); l++ {
 			owners[l-1] = append(owners[l-1], d)
@@ -179,7 +210,7 @@ func nativeUnits(src []byte) (map[string][]string, error) {
 		}
 		var names []string
 		for _, o := range owners[i] {
-			if slices.ContainsFunc(owners[i], func(m decl) bool {
+			if slices.ContainsFunc(owners[i], func(m nativeDecl) bool {
 				return m.container == o.name && (m.first != o.first || m.last != o.last)
 			}) {
 				continue
@@ -189,8 +220,16 @@ func nativeUnits(src []byte) (map[string][]string, error) {
 		switch {
 		case len(names) == 0:
 			names = []string{"#<file>"}
-		case len(names) == 1 && containers[names[0]]:
-			names = []string{"#" + names[0][strings.IndexByte(names[0], '.')+1:]}
+		case len(names) == 1:
+			// A name is a container only where this declaration of it holds another.
+			for _, o := range owners[i] {
+				if o.name == names[0] && slices.ContainsFunc(decls, func(m nativeDecl) bool {
+					return m.container == o.name && o.first <= m.first && m.last <= o.last && (m.first != o.first || m.last != o.last)
+				}) {
+					names = []string{"#" + o.gap}
+					break
+				}
+			}
 		}
 		for _, n := range names {
 			// One entry per run of lines, except that a gap reads as one text.
@@ -203,7 +242,7 @@ func nativeUnits(src []byte) (map[string][]string, error) {
 			previous[n] = i
 		}
 	}
-	return out, nil
+	return out
 }
 
 // nativeChanged lists the declared addresses go/ast gives for one changed file.
@@ -216,6 +255,20 @@ func nativeChanged(path string, old, new []byte) (decls, gaps []string, err erro
 	if err != nil {
 		return nil, nil, err
 	}
+	for _, n := range changedUnits(a, b) {
+		if n[0] == '#' {
+			gaps = append(gaps, path+"#"+n)
+		} else {
+			decls = append(decls, lang.FormatSymbolAddress(path, n, ""))
+		}
+	}
+	slices.Sort(decls)
+	slices.Sort(gaps)
+	return decls, gaps, nil
+}
+
+// changedUnits names the units whose text differs between the two sides.
+func changedUnits(a, b map[string][]string) (out []string) {
 	names := map[string]bool{}
 	for n := range a {
 		names[n] = true
@@ -227,17 +280,12 @@ func nativeChanged(path string, old, new []byte) (decls, gaps []string, err erro
 		x, y := slices.Clone(a[n]), slices.Clone(b[n])
 		slices.Sort(x)
 		slices.Sort(y)
-		switch {
-		case slices.Equal(x, y):
-		case n[0] == '#':
-			gaps = append(gaps, path+"#"+n)
-		default:
-			decls = append(decls, lang.FormatSymbolAddress(path, n, ""))
+		if !slices.Equal(x, y) {
+			out = append(out, n)
 		}
 	}
-	slices.Sort(decls)
-	slices.Sort(gaps)
-	return decls, gaps, nil
+	slices.Sort(out)
+	return out
 }
 
 func git(t *testing.T, dir string, args ...string) []byte {
@@ -350,14 +398,14 @@ func equalChoice(src []byte, listed []int, at int, covered func(int) bool) bool 
 }
 
 // gradeReceipt holds one commit of the repository to the row's bar. old and new are checkouts of its two sides.
-func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new string) receiptCase {
+func gradeReceipt(t *testing.T, reader *lang.Reader, language receiptLanguage, repo, from, to, old, new string) receiptCase {
 	t.Helper()
 	ctx := context.Background()
 	out := receiptCase{Commit: to}
 	fail := func(format string, args ...any) { out.Failures = append(out.Failures, fmt.Sprintf(format, args...)) }
 	sides := [2]fs.FS{os.DirFS(old), os.DirFS(new)}
 	var declared []string
-	changedFiles := map[string]bool{} // .go files changed on both sides, read by go/ast
+	changedFiles := map[string]bool{} // files of the language changed on both sides, read natively
 	native := map[string][]string{}
 	status := strings.Split(strings.TrimSuffix(string(git(t, repo, "diff", "--no-renames", "--raw", "-z", from, to)), "\x00"), "\x00")
 	for i := 0; i+1 < len(status); i += 2 {
@@ -368,7 +416,7 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 			out.AddedRemoved++
 		}
 		modeChanged := fields[0][1:] != fields[1]
-		if kind != "M" || !strings.HasSuffix(path, ".go") || modeChanged {
+		if kind != "M" || !language.reads(path) || modeChanged {
 			declared = append(declared, address)
 			continue
 		}
@@ -379,7 +427,7 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 				t.Fatal(err)
 			}
 		}
-		decls, gaps, err := nativeChanged(path, src[0], src[1])
+		decls, gaps, err := language.changed(path, src[0], src[1], &out)
 		if err != nil {
 			declared = append(declared, address)
 			continue
@@ -433,6 +481,10 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 		}
 	}
 	lines := gitLines(git(t, repo, "diff", "--no-renames", "-U0", from, to), sides)
+	regions := map[string][]change.ReceiptRegion{}
+	for _, r := range slices.Concat(full.Regions, full.Moved) {
+		regions[r.Path] = append(regions[r.Path], r)
+	}
 	for side, byPath := range lines {
 		for path, offsets := range byPath {
 			if unread[path] {
@@ -443,13 +495,13 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 				t.Fatal(err)
 			}
 			covered := func(at int) bool {
-				return slices.ContainsFunc(slices.Concat(full.Regions, full.Moved), func(r change.ReceiptRegion) bool {
+				return slices.ContainsFunc(regions[path], func(r change.ReceiptRegion) bool {
 					spans := r.Old
 					if side == 1 {
 						spans = r.New
 					}
-					return r.Path == path && (r.Kind == change.ReceiptFile ||
-						slices.ContainsFunc(spans, func(s change.ReceiptSpan) bool { return s.Start <= at && at < s.End }))
+					return r.Kind == change.ReceiptFile ||
+						slices.ContainsFunc(spans, func(s change.ReceiptSpan) bool { return s.Start <= at && at < s.End })
 				})
 			}
 			for _, at := range offsets {
@@ -469,6 +521,9 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 	var readable []int
 	for i, a := range declared {
 		path, _, _ := strings.Cut(a, "#")
+		if !language.eachNamed && !slices.Contains(native[path], a) {
+			continue
+		}
 		if !unread[path] && slices.ContainsFunc(full.Regions, func(r change.ReceiptRegion) bool {
 			return r.Path == path && (slices.Contains(r.Addresses, a) || path == a) &&
 				(r.Kind != change.ReceiptFile || r.Change == change.ReceiptMode)
@@ -481,14 +536,24 @@ func gradeReceipt(t *testing.T, reader *lang.Reader, repo, from, to, old, new st
 		pick := readable[int(sha256.Sum256([]byte(to))[0])%len(readable)]
 		gone := declared[pick]
 		got := receipt(sides[1], slices.Delete(slices.Clone(declared), pick, pick+1))
-		if got.Answer != change.ReceiptOutside || !slices.ContainsFunc(got.Regions, func(r change.ReceiptRegion) bool {
+		out.Without = got.Answer
+		out.Named = slices.ContainsFunc(got.Regions, func(r change.ReceiptRegion) bool {
 			return !r.Declared && (r.Path == gone || slices.ContainsFunc(r.Addresses, func(a string) bool {
 				bare, _, _ := strings.Cut(a, "~")
 				return bare == gone
 			}))
-		}) {
+		})
+		if language.eachNamed && (got.Answer != change.ReceiptOutside || !out.Named) {
 			fail("leaving off %s reads %s", gone, got.Answer)
 		}
+		if language.eachNamed {
+			out.Without, out.Named = "", false
+		}
+	}
+	// The patch form is graded for Go only.
+	if !language.eachNamed {
+		slices.Sort(out.Failures)
+		return out
 	}
 	diff := git(t, repo, "diff", "-M", "--binary", "--full-index", from, to)
 	switch patched, err := view.PatchTree(sides[0], diff); {
@@ -539,7 +604,7 @@ func recordReceipts(t *testing.T, reader *lang.Reader, dir string, subjects []re
 				git(t, trees[i], "checkout", "-q", "-f", sha)
 				git(t, trees[i], "clean", "-q", "-fdx")
 			}
-			c := gradeReceipt(t, reader, repo, from, commit, trees[0], trees[1])
+			c := gradeReceipt(t, reader, goReceipt, repo, from, commit, trees[0], trees[1])
 			c.Subject = s.Subject
 			cases = append(cases, c)
 			data, err := json.MarshalIndent(cases, "", " ")
@@ -609,7 +674,7 @@ func TestReceiptAgreesWithGitAndGoAst(t *testing.T) {
 		git(t, repo, "clone", "-q", repo, trees[i])
 		git(t, trees[i], "checkout", "-q", sha)
 	}
-	live := gradeReceipt(t, reader, repo, from, to, trees[0], trees[1])
+	live := gradeReceipt(t, reader, goReceipt, repo, from, to, trees[0], trees[1])
 	if len(live.Failures) != 0 || live.Answer != change.ReceiptInside || !live.LeftOff || live.PatchForm != "same" || live.Declarations != 5 {
 		t.Errorf("authored commit: %+v", live)
 	}

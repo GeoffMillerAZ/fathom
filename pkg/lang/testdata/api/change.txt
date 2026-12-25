@@ -611,9 +611,11 @@ func ReadReceipt(ctx context.Context, reader *lang.Reader, oldFS, newFS fs.FS, d
     spelled as lang.FormatSymbolAddress spells them. PATH#KEY names every
     symbol of that key in the file. Regions are view.SegmentFile of each side,
     paired by symbol and by gap name. An undeclared region makes the answer
-    outside. With none, anything unread makes it unknown. A changed file with no
-    segment reader is unread unless it is declared whole, and only a whole file
-    declaration covers a mode change. The error is a malformed address.
+    outside. With none, anything unread makes it unknown. A changed file with
+    no segment reader is unread unless it is declared whole, and only a whole
+    file declaration covers a mode change. A Python or TypeScript file is read
+    the same way: unknown unless it is declared whole. The error is a malformed
+    address.
 
 func UnreadReceipt(reason string) Receipt
     UnreadReceipt is the receipt of an edit whose new side was never built.

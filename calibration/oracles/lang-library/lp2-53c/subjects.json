@@ -1,0 +1,8 @@
+[
+  {"language": "python", "subject": "attrs", "repository": "python-attrs/attrs", "revision": "bc28ba9b990378ae74de9243aba5adcad562f9f7"},
+  {"language": "python", "subject": "pydantic", "repository": "pydantic/pydantic", "revision": "dfee29ce4f3289d5ce46f0e129e41f175bb6b8ef"},
+  {"language": "python", "subject": "litestar", "repository": "litestar-org/litestar", "revision": "ea155a784108f680690ed0fdc3e123490832c144"},
+  {"language": "typescript", "subject": "typeorm", "repository": "typeorm/typeorm", "revision": "a68efbacdfceca3f2b76ffcbdf7de7c1ab8b09a5"},
+  {"language": "typescript", "subject": "nest", "repository": "nestjs/nest", "revision": "ae947f4d266fce1cc198a70fb145b73a69748d55"},
+  {"language": "typescript", "subject": "zod", "repository": "colinhacks/zod", "revision": "43ef1883df72bf73116cd49c5f9e5be057a6ced1"}
+]
