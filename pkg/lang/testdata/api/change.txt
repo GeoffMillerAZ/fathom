@@ -642,14 +642,15 @@ type Replacement struct {
 	NewLine  int                 `json:"new_line"`
 }
     Replacement is the forecast of one changed property of a CloudFormation
-    resource. Resource is the logical id. Field is the schema field that says
-    so, and Reason says why a forecast is unknown. Property is empty where the
-    resource or the file could not be compared, and Resource and Type are empty
-    for a file. A line is 0 where that side has no position. Provisional.
+    resource. Resource is the logical id. Field is the field that says so,
+    of the schema or, as UpdateType, of the resource specification, and Reason
+    says why a forecast is unknown. Property is empty where the resource or the
+    file could not be compared, and Resource and Type are empty for a file.
+    A line is 0 where that side has no position. Provisional.
 
 type ReplacementForecast string
-    ReplacementForecast is what the resource schema states a changed property
-    does to its resource. Provisional.
+    ReplacementForecast is what the resource schema and specification state a
+    changed property does to its resource. Provisional.
 
 const (
 	ForecastReplaces   ReplacementForecast = "replaces"

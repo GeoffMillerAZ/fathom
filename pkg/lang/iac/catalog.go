@@ -126,6 +126,11 @@ type ContractAttr struct {
 	MaxItems   int  `json:"max_items"`
 	// Replacement is nil when the catalog states none for this attribute.
 	Replacement *Replacement `json:"replacement"`
+	// UpdateType is what the CloudFormation resource specification states for a property: "Mutable", "Immutable",
+	// "Conditional", or "unknown" for a nested path that was not read. Of nested paths only those that are not
+	// Mutable carry one. On a top-level property it is empty when the catalog was built without that source or it
+	// does not state the property. Read empty there as unknown, never as Mutable.
+	UpdateType string `json:"update_type,omitempty"`
 	// JSONPath is where in the type's schema blob the entry was read, dot-joined, so a reader can check it.
 	JSONPath string `json:"json_path"`
 	// nesting is the schema's nesting_mode of a nested block or nested attribute, kept for DiffCatalog.

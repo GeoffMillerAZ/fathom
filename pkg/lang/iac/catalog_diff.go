@@ -45,6 +45,8 @@ var catalogFieldRules = []catalogFieldRule{
 	{field: "path"},
 	// json_path is where the entry was read.
 	{field: "json_path"},
+	// update_type is one source's statement. What it makes stricter is in replacement, which is compared.
+	{field: "update_type"},
 	{field: "block", change: differs(ChangeBlock, func(a *ContractAttr) any { return a.Block })},
 	{field: "type", change: differs(ChangeType, func(a *ContractAttr) any { return a.Type })},
 	{field: "required", added: true, change: requiredChange},

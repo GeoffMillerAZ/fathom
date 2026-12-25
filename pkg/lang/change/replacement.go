@@ -8,11 +8,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
-// ReplacementForecast is what the resource schema states a changed property
+// ReplacementForecast is what the resource schema and specification state a changed property
 // does to its resource. Provisional.
 type ReplacementForecast string
 
@@ -25,8 +26,8 @@ const (
 )
 
 // Replacement is the forecast of one changed property of a CloudFormation
-// resource. Resource is the logical id. Field is the schema field that says
-// so, and Reason says why a forecast is unknown. Property is empty where the
+// resource. Resource is the logical id. Field is the field that says so, of
+// the schema or, as UpdateType, of the resource specification, and Reason says why a forecast is unknown. Property is empty where the
 // resource or the file could not be compared, and Resource and Type are empty
 // for a file. A line is 0 where that side has no position. Provisional.
 type Replacement struct {
@@ -41,14 +42,6 @@ type Replacement struct {
 	OldLine  int                 `json:"old_line"`
 	NewLine  int                 `json:"new_line"`
 }
-
-// The schema fields a forecast is read from. A property in neither
-// replacement list is read from properties.
-const (
-	fieldCreateOnly  = "createOnlyProperties"
-	fieldConditional = "conditionalCreateOnlyProperties"
-	fieldProperties  = "properties"
-)
 
 // forecastReplacements forecasts each changed property of the CloudFormation
 // resources of the modified files. A moved file keeps its bytes, and an added
@@ -98,7 +91,12 @@ func (f *forecaster) file(name string, before, after *view.ReviewRead) {
 	}
 	var sets [2]*iac.ResourceSet
 	for i, side := range []*view.ReviewRead{before, after} {
-		if reason := cmp.Or(side.Err, side.Result.Skipped); reason != "" {
+		skipped := side.Result.Skipped
+		// The resource reader found these resources in a file no symbol reader takes.
+		if skipped == lang.SkipUnclassified && holdsCloudFormation(side) {
+			skipped = ""
+		}
+		if reason := cmp.Or(side.Err, skipped); reason != "" {
 			f.add(Replacement{Path: name, Reason: reason})
 			return
 		}
@@ -150,7 +148,12 @@ func (f *forecaster) file(name string, before, after *view.ReviewRead) {
 	// reads, so other edits to its text have none either.
 	// A property may read its value from a mapping or through a condition, which
 	// no comparison of the property's own text sees.
-	lookups := !slices.Equal(lookupTables(before), lookupTables(after))
+	lookups, lookupReason := !slices.Equal(lookupTables(before), lookupTables(after)), "lookup-table-changed"
+	// Without a symbol read the tables are unknown, so a changed file may have
+	// changed them.
+	if (before.Result.Skipped != "" || after.Result.Skipped != "") && !bytes.Equal(before.Source, after.Source) {
+		lookups, lookupReason = true, "lookup-table-unread"
+	}
 	for id, old := range sides[0] {
 		now := sides[1][id]
 		if len(old) != 1 || len(now) != 1 {
@@ -174,7 +177,7 @@ func (f *forecaster) file(name string, before, after *view.ReviewRead) {
 		raw, rawNow := written(old[0], before.Source), written(now[0], after.Source)
 		for _, a := range now[0].Attrs {
 			if lookups && a.Class != iac.ClassLiteral && slices.ContainsFunc(rawNow[a.Path], readsLookup) {
-				unsaid(topProperty(a.Path), "lookup-table-changed")
+				unsaid(topProperty(a.Path), lookupReason)
 			}
 			if a.Class != iac.ClassLiteral && !slices.Equal(raw[a.Path], rawNow[a.Path]) {
 				unsaid(topProperty(a.Path), "intrinsic-text-changed")
@@ -405,17 +408,32 @@ func (f *forecaster) property(typ, property string, attrs []iac.AttributeChange)
 			return unknown("intrinsic")
 		}
 	}
-	if !slices.ContainsFunc(read.contract.Attributes, func(c iac.ContractAttr) bool { return c.Path == property }) {
+	top := slices.IndexFunc(read.contract.Attributes, func(c iac.ContractAttr) bool { return c.Path == property })
+	if top < 0 {
 		return unknown("property-not-in-schema")
 	}
-	var replaces, may, undecided, below bool
+	var replaces, may string
+	var undecided, below bool
 	for _, a := range attrs {
 		for _, c := range read.contract.Attributes {
+			// The forecast is the property's, so a nested update type that is not
+			// Mutable only says it was not decided.
+			// "unknown" is such a mark on the property itself too.
+			if (c.Path != property || c.UpdateType == "unknown") && c.UpdateType != "" && c.UpdateType != "Mutable" &&
+				(within(a.Path, c.Path) || within(c.Path, a.Path)) {
+				below = true
+			}
 			switch {
 			case c.Replacement == nil:
 			case within(a.Path, c.Path):
-				replaces = replaces || c.Replacement.Class == "replace"
-				may = may || c.Replacement.Class == "conditional"
+				// A provenance ends in the name of the field.
+				field := c.Replacement.Provenance[strings.LastIndexByte(c.Replacement.Provenance, ' ')+1:]
+				switch c.Replacement.Class {
+				case "replace":
+					replaces = cmp.Or(replaces, field)
+				case "conditional":
+					may = cmp.Or(may, field)
+				}
 				undecided = undecided || c.Replacement.Class == "unknown"
 			case within(c.Path, a.Path):
 				below = true
@@ -423,18 +441,22 @@ func (f *forecaster) property(typ, property string, attrs []iac.AttributeChange)
 		}
 	}
 	switch {
-	case replaces:
-		return ForecastReplaces, fieldCreateOnly, ""
+	case replaces != "":
+		return ForecastReplaces, replaces, ""
 	// The changed value holds a path that replaces, and whether that path
 	// changed is not read.
 	case below:
 		return unknown("nested-replacement")
 	case undecided:
 		return unknown("replacement-undecided")
-	case may:
-		return ForecastMayReplace, fieldConditional, ""
+	case may != "":
+		return ForecastMayReplace, may, ""
+	// In place takes both sources: the specification says so and the schema
+	// lists nothing.
+	case read.contract.Attributes[top].UpdateType != "Mutable":
+		return unknown("one-source-only")
 	}
-	return ForecastInPlace, fieldProperties, ""
+	return ForecastInPlace, "UpdateType", ""
 }
 
 // within reports whether path is at or under root.

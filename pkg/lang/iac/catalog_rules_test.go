@@ -59,6 +59,8 @@ func TestCatalogDiffCoversEveryField(t *testing.T) {
 		"replacement": {{str(), str(), "x", "replacement_unknown"}},
 		// json_path is where the entry was read, not part of the contract.
 		"json_path": {},
+		// An export states no update type, and replacement carries what it decides.
+		"update_type": {},
 	}
 	export := func(block obj) string {
 		b, err := json.Marshal(obj{"format_version": "1.0", "provider_schemas": obj{"registry.terraform.io/example/fx": obj{

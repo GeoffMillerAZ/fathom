@@ -50,7 +50,7 @@
     "Replacement": {
       "type": "object",
       "description": "Experimental. What the schema of the -catalog states one changed CloudFormation property does to its resource. field is the schema field that says so, reason says why a forecast is unknown. property is empty where a resource or a file was not compared. A replacement carried over from a referenced resource is not read, so a property that reads a changed resource is unknown, also when its own text did not change. Measured recall of replacements is under its bar.",
-      "properties": {"class": {"const": "replacement-forecast"}, "path": {"type": "string"}, "resource": {"type": "string"}, "type": {"type": "string"}, "property": {"type": "string"}, "forecast": {"enum": ["replaces", "may-replace", "in-place", "unknown"]}, "field": {"enum": ["createOnlyProperties", "conditionalCreateOnlyProperties", "properties", ""]}, "reason": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}},
+      "properties": {"class": {"const": "replacement-forecast"}, "path": {"type": "string"}, "resource": {"type": "string"}, "type": {"type": "string"}, "property": {"type": "string"}, "forecast": {"enum": ["replaces", "may-replace", "in-place", "unknown"]}, "field": {"enum": ["createOnlyProperties", "conditionalCreateOnlyProperties", "UpdateType", ""]}, "reason": {"type": "string"}, "old_line": {"type": "integer", "minimum": 0}, "new_line": {"type": "integer", "minimum": 0}},
       "required": ["class", "path", "resource", "type", "property", "forecast", "field", "reason", "old_line", "new_line"],
       "additionalProperties": false
     },

@@ -52,7 +52,7 @@ The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenan
 
 The `hazards` section of `fathom-lang review` (provisional) names widened workflow job permissions and weakened action and base image pins, with both lines. What it cannot decide is listed with a reason. It has no MCP tool.
 
-`fathom-lang review -catalog FILE OLD NEW` (experimental) adds `hazards.replacements`: each changed CloudFormation property reads `replaces`, `may-replace`, `in-place` or `unknown` from the schemas of a catalog you built with `catalog import -region`. No catalog is fetched. It finds few of the replacements `cdk diff` reports, mostly because an intrinsic value reads `unknown`. See the [reading](bench/readings/library-platform/lp2-50e-replacement.md). It has no MCP tool.
+`fathom-lang review -catalog FILE OLD NEW` (experimental) adds `hazards.replacements`: each changed CloudFormation property reads `replaces`, `may-replace`, `in-place` or `unknown` from a catalog you built with `catalog import -region -spec`, which reads the registry schemas and the resource specification. Where they differ the stricter one stands. No catalog is fetched. It finds few of the replacements `cdk diff` reports, mostly because an intrinsic value reads `unknown`. See the [reading](bench/readings/library-platform/lp2-50e-replacement.md). It has no MCP tool.
 
 `hazards.semver` (provisional) is a `semver-candidate` answer per changed Go package: `major`, `minor`, `unknown` with reasons, `none` or `out-of-scope`. It is read from declaration text. See the [reading](bench/readings/library-platform/lp2-50f-semver.md). It has no MCP tool.
 

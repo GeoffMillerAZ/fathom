@@ -58,6 +58,7 @@ func cmdCatalogImport(args []string, out io.Writer) error {
 	dir := fs.String("dir", "", "the directory to install the catalog in (required)")
 	version := fs.String("version", "", "the provider version of a single export file (or write each input as VERSION=export.json)")
 	region := fs.String("region", "", "import a CloudFormation registry schema zip (one input) as the catalog of this region, for example us-east-1")
+	spec := fs.String("spec", "", "with -region, the CloudFormation resource specification file of that region, read with the zip")
 	licence := fs.String("licence", "", "SPDX licence identifier to record in the manifest")
 	tool := fs.String("tool", "", "the tool and version that produced the exports, recorded in the manifest")
 	replace := fs.Bool("replace", false, "replace a release the installed catalog holds with different content (default: refuse)")
@@ -78,7 +79,7 @@ func cmdCatalogImport(args []string, out io.Writer) error {
 	if len(inputs) == 0 {
 		return usageError{errors.New("catalog import needs an export file (or, with -region, a schema zip)")}
 	}
-	req := iac.ImportRequest{Dir: *dir, Licence: *licence, Tool: *tool, Replace: *replace}
+	req := iac.ImportRequest{Dir: *dir, SpecFile: *spec, Licence: *licence, Tool: *tool, Replace: *replace}
 	if *region != "" {
 		if *version != "" {
 			return usageError{errors.New("-version does not apply to a CloudFormation schema zip: the catalog is keyed by region and schema digest")}
@@ -88,6 +89,9 @@ func cmdCatalogImport(args []string, out io.Writer) error {
 		}
 		req.SchemaZip, req.Region = inputs[0], *region
 	} else {
+		if *spec != "" {
+			return usageError{errors.New("-spec applies to a CloudFormation schema zip: pass -region with it")}
+		}
 		for _, a := range inputs {
 			v, p := *version, a
 			if i := strings.IndexByte(a, '='); i > 0 {

@@ -125,7 +125,7 @@ fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLO
 fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
 fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
 fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
-fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
+fathom-lang catalog import -dir DIR -region REGION [-spec FILE] [-licence SPDX] <schemas.zip>
 fathom-lang catalog diff A[@VERSION] B[@VERSION]
 ```
 
@@ -368,14 +368,14 @@ See the [coverage map and output contract](../contracts/dependency-edges.md#gith
 
 `review -base DIR -diff FILE` (provisional) applies a unified diff to DIR in memory and reviews the result, so an agent can check a patch before it touches the tree. Nothing is written. It reads git's headers for new, deleted, renamed and mode-changed files. A hunk applies only at its stated line with its exact context, with no fuzz and no offset. One refusal refuses the whole diff: `header.refused.new` reads `patch-` and the reason, and stderr names the file section and diff line. A binary patch, a copy and a submodule change are refused. Go callers use `view.PatchTree`.
 
-`review -catalog FILE` (experimental) forecasts CloudFormation replacement. Build the catalog from a schema archive you downloaded, then pass it:
+`review -catalog FILE` (experimental) forecasts CloudFormation replacement. Build the catalog from a schema archive and a resource specification file you downloaded, then pass it:
 
 ```sh
-fathom-lang catalog import -dir ./catalogs -region us-east-1 ./schemas.zip
+fathom-lang catalog import -dir ./catalogs -region us-east-1 -spec ./specification.json ./schemas.zip
 fathom-lang review -catalog ./catalogs/<file> ./old ./new
 ```
 
-`hazards.replacements` has one row per changed property: `replaces`, `may-replace`, `in-place` or `unknown`, with the schema field that says so. No catalog, a type the catalog lacks, a transform type or an intrinsic value reads `unknown`. A replacement that carries over from a referenced resource is not read, so every property that reads a changed resource is `unknown`. It takes no `-sarif`. The measured recall is under its bar ([reading](../bench/readings/library-platform/lp2-50e-replacement.md)).
+`hazards.replacements` has one row per changed property: `replaces`, `may-replace`, `in-place` or `unknown`, with the field that says so. It reads both sources, and where they differ the stricter one stands. `in-place` needs the specification to say so and the schema to list nothing, else the row reads `unknown` with `one-source-only`. No catalog, a type the catalog lacks, a transform type or an intrinsic value reads `unknown`. A replacement that carries over from a referenced resource is not read, so every property that reads a changed resource is `unknown`. It takes no `-sarif`. The measured recall is under its bar ([reading](../bench/readings/library-platform/lp2-50e-replacement.md)).
 
 `boundaries --sarif` and `review -sarif` (provisional) print SARIF 2.1.0 through `pkg/lang/export`, with unknowns as result kind `open`.
 

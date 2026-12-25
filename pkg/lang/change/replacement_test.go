@@ -2,6 +2,7 @@ package change_test
 
 import (
 	"archive/zip"
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,9 +17,21 @@ import (
 const inventedSchema = `{"typeName": "Example::Test::Thing",
 "properties": {"Name": {"type": "string"}, "Zone": {"type": "string"}, "Size": {"type": "string"},
  "Tags": {"type": "array", "items": {"type": "string"}},
- "Box": {"type": "object", "properties": {"Id": {"type": "string"}, "Note": {"type": "string"}}}},
+ "Box": {"type": "object", "properties": {"Id": {"type": "string"}, "Note": {"type": "string"}}},
+ "Pack": {"type": "object"}, "Rows": {"type": "array"}, "Lost": {"type": "object"},
+ "Lone": {"type": "string"}, "Strict": {"type": "string"}, "Maybe": {"type": "string"}},
 "createOnlyProperties": ["/properties/Name", "/properties/Box/Id"],
 "conditionalCreateOnlyProperties": ["/properties/Zone"]}`
+
+// Name differs between the two sources, and Lone is in the schema alone.
+const inventedSpec = `{"ResourceTypes": {"Example::Test::Thing": {"Properties": {
+"Name": {"UpdateType": "Mutable"}, "Zone": {"UpdateType": "Mutable"}, "Size": {"UpdateType": "Mutable"},
+"Tags": {"UpdateType": "Mutable"}, "Box": {"UpdateType": "Mutable"},
+"Strict": {"UpdateType": "Immutable"}, "Maybe": {"UpdateType": "Conditional"},
+"Pack": {"UpdateType": "Mutable", "Type": "Pack"}, "Rows": {"UpdateType": "Mutable", "Type": "List", "ItemType": "Pack"},
+"Lost": {"UpdateType": "Mutable", "Type": "Gone"}}}},
+"PropertyTypes": {"Example::Test::Thing.Pack": {"Properties": {
+"Id": {"UpdateType": "Mutable"}, "Note": {"UpdateType": "Immutable"}}}}}`
 
 func TestForecastReplacements(t *testing.T) {
 	archive := filepath.Join(t.TempDir(), "schemas.zip")
@@ -40,7 +53,12 @@ func TestForecastReplacements(t *testing.T) {
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
-	catalog := pinnedCatalog(t, archive)
+	spec := filepath.Join(t.TempDir(), "spec.json")
+	if err := os.WriteFile(spec, []byte(inventedSpec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	catalog := pinnedCatalog(t, archive, spec)
+	schemaOnly := pinnedCatalog(t, archive, "")
 	reader := hazardReader(t)
 
 	template := func(id, typ, properties string) string {
@@ -67,14 +85,30 @@ func TestForecastReplacements(t *testing.T) {
 	}
 	for _, c := range []struct {
 		name, old, new string
-		bare           bool // no catalog
+		bare           bool   // no catalog
+		noSpec         bool   // the catalog holds the schema alone
+		file           string // t.yaml when empty
 		want           []string
 	}{
 		{name: "create-only", old: one("Name: a"), new: one("Name: b"), want: []string{"A Name replaces createOnlyProperties "}},
 		{name: "conditional", old: one("Zone: a"), new: one("Zone: b"), want: []string{"A Zone may-replace conditionalCreateOnlyProperties "}},
-		{name: "neither list", old: one("Size: a"), new: one("Size: b"), want: []string{"A Size in-place properties "}},
+		{name: "neither list", old: one("Size: a"), new: one("Size: b"), want: []string{"A Size in-place UpdateType "}},
 		{name: "added", old: one("Size: a"), new: one("Size: a\n      Name: b"), want: []string{"A Name replaces createOnlyProperties "}},
 		{name: "removed", old: one("Size: a\n      Name: b"), new: one("Size: a"), want: []string{"A Name replaces createOnlyProperties "}},
+		{name: "spec immutable", old: one("Strict: a"), new: one("Strict: b"), want: []string{"A Strict replaces UpdateType "}},
+		{name: "spec conditional", old: one("Maybe: a"), new: one("Maybe: b"), want: []string{"A Maybe may-replace UpdateType "}},
+		{name: "schema alone", old: one("Lone: a"), new: one("Lone: b"), want: []string{"A Lone unknown  one-source-only"}},
+		{name: "no specification", old: one("Size: a"), new: one("Size: b"), noSpec: true, want: []string{"A Size unknown  one-source-only"}},
+		// The symbol reader does not classify .template, and the resource reader does.
+		{name: "template file", file: "t.template", old: one("Name: a"), new: one("Name: b"),
+			want: []string{"A Name replaces createOnlyProperties "}},
+		{name: "template file lookup", file: "t.template", old: lookup("a", "prod", "a"), new: lookup("b", "prod", "a"),
+			want: []string{"A Name unknown  lookup-table-unread", "A Zone unknown  lookup-table-unread"}},
+		// A nested update type the specification does not call Mutable is not read as in place.
+		{name: "nested immutable", old: one("Pack: {Note: a}"), new: one("Pack: {Note: b}"), want: []string{"A Pack unknown  nested-replacement"}},
+		{name: "nested mutable", old: one("Pack: {Id: a, Note: c}"), new: one("Pack: {Id: b, Note: c}"), want: []string{"A Pack in-place UpdateType "}},
+		{name: "item immutable", old: one("Rows: [{Note: a}]"), new: one("Rows: [{Note: b}]"), want: []string{"A Rows unknown  nested-replacement"}},
+		{name: "nested type absent", old: one("Lost: {Id: a}"), new: one("Lost: {Id: b}"), want: []string{"A Lost unknown  nested-replacement"}},
 		{name: "nested", old: one("Box: {Id: a}"), new: one("Box: {Id: b}"), want: []string{"A Box replaces createOnlyProperties "}},
 		{name: "intrinsic", old: one("Name: a"), new: one("Name: !Ref P"), want: []string{"A Name unknown  intrinsic"}},
 		{name: "list order", old: one("Tags: [a, b]"), new: one("Tags: [b, a]"), want: []string{"A Tags unknown  order-changed"}},
@@ -97,17 +131,21 @@ func TestForecastReplacements(t *testing.T) {
 			want: []string{"A Name unknown  lookup-table-changed", "A Zone unknown  lookup-table-changed"}},
 		{name: "long form lookup", old: long("a"), new: long("b"), want: []string{"A Name unknown  lookup-table-changed"}},
 		{name: "tables unchanged", old: lookup("a", "prod", "a"), new: lookup("a", "prod", "b"),
-			want: []string{"A Size in-place properties "}},
+			want: []string{"A Size in-place UpdateType "}},
 		{name: "boolean spelling", old: one("Size: True"), new: one("Size: true"), want: []string{"A Size unknown  spelling-only"}},
-		{name: "boolean value", old: one("Size: True"), new: one("Size: false"), want: []string{"A Size in-place properties "}},
-		{name: "quoted spelling", old: one("Size: 'True'"), new: one("Size: 'true'"), want: []string{"A Size in-place properties "}},
+		{name: "boolean value", old: one("Size: True"), new: one("Size: false"), want: []string{"A Size in-place UpdateType "}},
+		{name: "quoted spelling", old: one("Size: 'True'"), new: one("Size: 'true'"), want: []string{"A Size in-place UpdateType "}},
 		{name: "logical id", old: one("Name: a"), new: template("B", thing, "      Name: a\n"), want: []string{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			in := view.ReviewInput{Delta: view.DeltaResult{Complete: true}, Files: []view.ReviewFile{{Path: "t.yaml",
-				Old: templateRead(t, reader, "t.yaml", []byte(c.old)),
-				New: templateRead(t, reader, "t.yaml", []byte(c.new))}}}
+			file := cmp.Or(c.file, "t.yaml")
+			in := view.ReviewInput{Delta: view.DeltaResult{Complete: true}, Files: []view.ReviewFile{{Path: file,
+				Old: templateRead(t, reader, file, []byte(c.old)),
+				New: templateRead(t, reader, file, []byte(c.new))}}}
 			h := change.ReadHazards(in, catalog)
+			if c.noSpec {
+				h = change.ReadHazards(in, schemaOnly)
+			}
 			if c.bare {
 				h = change.ReadHazards(in)
 			}

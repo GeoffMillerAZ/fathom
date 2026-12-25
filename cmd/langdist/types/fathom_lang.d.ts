@@ -3118,7 +3118,7 @@ export interface Review_ReaderIdentity {
 
 export interface Review_Replacement {
   "class": "replacement-forecast";
-  "field": "createOnlyProperties" | "conditionalCreateOnlyProperties" | "properties" | "";
+  "field": "createOnlyProperties" | "conditionalCreateOnlyProperties" | "UpdateType" | "";
   "forecast": "replaces" | "may-replace" | "in-place" | "unknown";
   "new_line": number;
   "old_line": number;

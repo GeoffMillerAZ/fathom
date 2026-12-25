@@ -25,14 +25,17 @@ import (
 // under its sha256, so a resource that did not change between releases costs one blob. Identity schemas, provider
 // functions and descriptions are not carried. Replacement facts are absent until IF-13, and the manifest says so.
 type IaCCatalogWriter struct {
-	work    string
-	own     bool
-	lim     IaCLimits
-	kind    string
-	licence string
-	tool    string
-	source  string
-	line    string
+	// specPath is the CloudFormation resource specification, and updates what it states by type.
+	specPath string
+	updates  map[string]cfnUpdates
+	work     string
+	own      bool
+	lim      IaCLimits
+	kind     string
+	licence  string
+	tool     string
+	source   string
+	line     string
 	// date is a CloudFormation catalog's build day.
 	date string
 	// replacement is the manifest's replacement value. Empty means absent: a writer fed exports has no replacement
@@ -58,6 +61,8 @@ type IaCWriterOptions struct {
 	Licence string
 	// Tool names the tool that produced the exports, for the manifest.
 	Tool string
+	// SpecPath is a local CloudFormation resource specification, a second source read with a schema zip.
+	SpecPath string
 	// WorkDir holds spilled blobs. Empty makes a temp directory under TMPDIR, removed by Close.
 	WorkDir string
 	// Limits override the documented bounds; the zero value uses them.
@@ -68,6 +73,7 @@ type IaCWriterOptions struct {
 func NewIaCCatalogWriter(opts IaCWriterOptions) (*IaCCatalogWriter, error) {
 	w := &IaCCatalogWriter{
 		kind: KindTerraformProvider, licence: opts.Licence, tool: opts.Tool, lim: opts.Limits,
+		specPath: opts.SpecPath,
 		versions: map[string]*iacVersionIndex{}, inputs: map[string]string{}, blobs: map[string]int64{}, formats: map[string]string{},
 	}
 	if w.lim == (IaCLimits{}) {

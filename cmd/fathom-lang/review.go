@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -271,8 +272,16 @@ func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.W
 			}
 			observation := observeSyntax(result, checks[result.Dialect])
 			out := &reviewChildResult{Result: result, Check: &observation, SyntaxRead: result.SyntaxErrors != nil}
-			if result.Skipped == "" {
+			switch result.Skipped {
+			case "":
 				out.Resources = reviewResourceRead(ctx, src.Path, src.Src)
+			// The resource reader takes files no symbol reader does, such as a
+			// .template CloudFormation file, and the replacement forecast reads them.
+			case lang.SkipUnclassified:
+				if read := reviewResourceRead(ctx, src.Path, src.Src); read != nil && slices.ContainsFunc(read.Resources,
+					func(r view.ReviewResource) bool { return r.Tool == iac.ToolCloudFormation }) {
+					out.Resources = read
+				}
 			}
 			return entry[*reviewChildResult]{Path: src.Path, Result: out}, nil
 		}
@@ -675,7 +684,9 @@ func (t *reviewTree) readFile(name, kind string) *view.ReviewRead {
 	}
 	read := &view.ReviewRead{Result: got.Result.Result, Check: reviewCheck(got.Result.Check)}
 	t.syntaxRead[name] = got.Result.SyntaxRead
-	if read.Result.Skipped == "" {
+	// The child reads the resources of a skipped file only where they are
+	// CloudFormation, and the forecast needs its bytes.
+	if read.Result.Skipped == "" || got.Result.Resources != nil {
 		read.Source = src
 		read.Resources = got.Result.Resources
 	}

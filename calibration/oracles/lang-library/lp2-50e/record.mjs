@@ -7,9 +7,10 @@
 // Run from an empty directory that holds the pinned packages:
 //   npm i --ignore-scripts @aws-cdk/cloudformation-diff@2.188.0 \
 //     @aws-cdk/aws-service-spec@0.1.245 @aws-cdk/yaml-cfn@1.97.0
-//   node record.mjs CLONES > CACHE/records.jsonl
+//   node record.mjs CLONES SET > CACHE/records.jsonl
 //   python3 -I schemas.py CACHE
 //   FATHOM_LP2_50E_ORACLE=CACHE go test ./pkg/lang/change -run TestForecastReplacements
+// SET is first or new, each with its own CACHE, and each passes on its own.
 // CLONES holds one clone of each project, named by its repository name.
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -20,14 +21,23 @@ const { fullDiff } = require("@aws-cdk/cloudformation-diff");
 const { deserialize } = require("@aws-cdk/yaml-cfn");
 
 // Each project is read back from a pinned head.
-const projects = [
+const sets = {};
+sets.first = [
   ["aws-cloudformation/aws-cloudformation-templates", "a0f43bc6d20813052892546f445037cf84c75b54"],
   ["widdix/aws-cf-templates", "ff835c920eb32d0d2026eb2abbd6be3986f17f15"],
   ["aws-samples/ecs-refarch-cloudformation", "a257e226b33bd9d2a721e5afd9d7e8b66dbacfdc"],
   ["aws-samples/aws-refarch-wordpress", "ad192b9605b988643e8cb381fc7293da05d0ffad"],
   ["aws-samples/startup-kit-templates", "bfcb64fc58b19e47544e38a8c6fec6bb5d39348e"],
 ];
-const clones = process.argv[2];
+sets.new = [
+  ["aws-quickstart/quickstart-aws-vpc", "e7ab8614e05bcaf0b87aadbafa8c1916274a07c7"],
+  ["aws-quickstart/quickstart-linux-bastion", "b0284b7e4580e415ede5a280f591adbb414f3373"],
+  ["aws-quickstart/quickstart-microsoft-activedirectory", "bb64d5f3034b10b14137b6f0ff46e4fc79cd0a81"],
+  ["awslabs/ecs-refarch-continuous-deployment", "20dd18ed3f375a3d85a54fedf2b371243e56e486"],
+];
+const [clones, set] = process.argv.slice(2);
+const projects = sets[set];
+if (!projects) throw new Error("SET is first or new");
 const git = (dir, args, input) =>
   execFileSync("git", ["-C", dir, ...args], { input, maxBuffer: 1 << 30 });
 

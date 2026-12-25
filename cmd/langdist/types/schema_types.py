@@ -3121,7 +3121,7 @@ Review_ReaderIdentity = TypedDict("Review_ReaderIdentity", {
 
 Review_Replacement = TypedDict("Review_Replacement", {
     "class": Literal["replacement-forecast"],
-    "field": Literal["createOnlyProperties", "conditionalCreateOnlyProperties", "properties", ""],
+    "field": Literal["createOnlyProperties", "conditionalCreateOnlyProperties", "UpdateType", ""],
     "forecast": Literal["replaces", "may-replace", "in-place", "unknown"],
     "new_line": int,
     "old_line": int,

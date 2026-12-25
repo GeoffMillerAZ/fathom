@@ -50,7 +50,7 @@
 //	fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
 //	fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
 //	fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
-//	fathom-lang catalog import -dir DIR [-version V] [-region R] [-licence SPDX] [-tool NAME] [-replace] INPUT...
+//	fathom-lang catalog import -dir DIR [-version V] [-region R] [-spec FILE] [-licence SPDX] [-tool NAME] [-replace] INPUT...
 //	fathom-lang catalog diff A[@VERSION] B[@VERSION]
 //
 // PATH may be relative to -root or absolute. A file that cannot be read is a
@@ -154,7 +154,7 @@ const usage = `usage:
   fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
-  fathom-lang catalog import -dir DIR -region REGION [-licence SPDX] <schemas.zip>
+  fathom-lang catalog import -dir DIR -region REGION [-spec FILE] [-licence SPDX] <schemas.zip>
   fathom-lang catalog diff A[@VERSION] B[@VERSION]
 
 delta compares exact Go and Python symbol fingerprints, shell function fingerprints, Markdown sections,
@@ -277,7 +277,8 @@ resources (attribute class changes, unranked), tests (Go tests removed, renamed,
 calls, and what was unread) and properties (yes, no or unknown each). It reads no version control,
 no network and runs no tool, never says a change is safe, and exits 1 when the tree delta is incomplete.
 With -catalog FILE (experimental), a CloudFormation catalog made by catalog import -region, hazards.replacements
-reads each changed property as replaces, may-replace, in-place or unknown, with the schema field that says so. No
+reads each changed property as replaces, may-replace, in-place or unknown, with the field that says so. in-place
+needs a catalog imported with -spec, else it reads unknown one-source-only. No
 catalog, a type it lacks, a transform type or an intrinsic value reads unknown. A replacement carried over from a
 referenced resource is not read, so a property that reads a changed resource is unknown. It takes no -sarif. No
 catalog is fetched.
@@ -457,7 +458,9 @@ carries attributes, required, sensitive, deprecated and upgrade impact and no
 replacement facts, and its manifest says so. A catalog already in DIR for the same line
 is merged, never dropped, and a release with different content is refused unless
 -replace. With -region the input is a CloudFormation registry schema zip you fetched,
-imported as that region's catalog. Nothing is downloaded.
+imported as that region's catalog. -spec FILE adds the CloudFormation resource specification
+you fetched for that region. Where the two differ on replacement the stricter one stands.
+Nothing is downloaded.
 catalog diff (provisional) compares two imported versions of one provider and prints
 {"schema_version":1,"diff":{...}}. A and B are catalog files, and may be the same one. With no
 @VERSION the highest version is read. Each attribute row lists its changes: added, removed,

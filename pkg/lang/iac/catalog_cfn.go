@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"sort"
+	"strings"
 
 	"github.com/geoffmilleraz/fathom/internal/iacfacts"
 )
@@ -33,6 +34,10 @@ type cfnSchemaJSON struct {
 	// Nested maps a nested create-only path to whether its parent object requires it. A path the importer could
 	// not resolve is absent.
 	Nested map[string]bool `json:"nested"`
+	// UpdateType is the resource specification's, by top-level property name.
+	UpdateType map[string]string `json:"updateType"`
+	// NestedUpdateType is its nested paths whose update type is not Mutable, or "unknown" where it was not read.
+	NestedUpdateType map[string]string `json:"nestedUpdateType"`
 }
 
 // nameSet is the set of property names the schema's required list holds, which are names and not pointers.
@@ -95,10 +100,20 @@ func cfnContractAttrs(blob []byte) ([]ContractAttr, error) {
 			field[path] = l.field
 		}
 	}
+	// The two sources are read together, and where they differ the stricter one stands.
+	for name, update := range s.UpdateType {
+		class := map[string]string{"Immutable": "replace", "Conditional": "conditional"}[update]
+		if _, ok := s.Properties[name]; !ok || class == "" {
+			continue
+		}
+		if r := repl[name]; r == nil || r.Class == "conditional" && class == "replace" {
+			repl[name] = &Replacement{Class: class, Provenance: iacfacts.CFNSource + " resource specification UpdateType"}
+		}
+	}
 	out := []ContractAttr{}
 	for name, p := range s.Properties {
 		ent := ContractAttr{Path: name, Required: required[name], Optional: !required[name] && !readOnly[name], Computed: readOnly[name], WriteOnly: writeOnly[name],
-			Deprecated: deprecated[name], Replacement: repl[name], JSONPath: "properties." + name}
+			Deprecated: deprecated[name], Replacement: repl[name], UpdateType: s.UpdateType[name], JSONPath: "properties." + name}
 		var str string
 		if json.Unmarshal(p.Type, &str) == nil {
 			ent.Type = str
@@ -122,6 +137,18 @@ func cfnContractAttrs(blob []byte) ([]ContractAttr, error) {
 			ent.Required, ent.Optional = req, !req && !ent.Computed
 		}
 		out = append(out, ent)
+	}
+	at := map[string]int{}
+	for i, a := range out {
+		at[a.Path] = i
+	}
+	for path, update := range s.NestedUpdateType {
+		if i, ok := at[path]; ok {
+			out[i].UpdateType = update
+		} else if _, ok := s.Properties[path[:strings.IndexAny(path+".", ".[")]]; ok {
+			out = append(out, ContractAttr{Path: path, UpdateType: update, JSONPath: "nestedUpdateType", WriteOnly: flagged(writeOnly, path),
+				Deprecated: flagged(deprecated, path), Computed: flagged(readOnly, path)})
+		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out, nil

@@ -18,7 +18,7 @@
     "type": "Example::Test::Thing",
     "property": "Size",
     "forecast": "in-place",
-    "field": "properties",
+    "field": "UpdateType",
     "reason": "",
     "old_line": 7,
     "new_line": 7

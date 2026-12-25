@@ -89,7 +89,11 @@ func TestCatalogImportCloudFormationZip(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	doc, code, stderr := runCatalog(t, "import", "-dir", dir, "-region", "us-east-1", zp)
+	spec := filepath.Join(t.TempDir(), "spec.json")
+	if err := os.WriteFile(spec, []byte(`{"ResourceTypes": {}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	doc, code, stderr := runCatalog(t, "import", "-dir", dir, "-region", "us-east-1", "-spec", spec, zp)
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
@@ -115,6 +119,7 @@ func TestCatalogImportMisuse(t *testing.T) {
 		"no input":      {"import", "-dir", dir},
 		"no version":    {"import", "-dir", dir, "x.json"},
 		"region + flag": {"import", "-dir", dir, "-region", "us-east-1", "-version", "1", "x.zip"},
+		"spec alone":    {"import", "-dir", dir, "-version", "1", "-spec", "s.json", "x.json"},
 		"two zips":      {"import", "-dir", dir, "-region", "us-east-1", "a.zip", "b.zip"},
 	} {
 		if _, code, _ := runCatalog(t, args...); code != 2 {

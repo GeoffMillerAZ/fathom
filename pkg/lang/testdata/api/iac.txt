@@ -345,6 +345,11 @@ type ContractAttr struct {
 	MaxItems   int  `json:"max_items"`
 	// Replacement is nil when the catalog states none for this attribute.
 	Replacement *Replacement `json:"replacement"`
+	// UpdateType is what the CloudFormation resource specification states for a property: "Mutable", "Immutable",
+	// "Conditional", or "unknown" for a nested path that was not read. Of nested paths only those that are not
+	// Mutable carry one. On a top-level property it is empty when the catalog was built without that source or it
+	// does not state the property. Read empty there as unknown, never as Mutable.
+	UpdateType string `json:"update_type,omitempty"`
 	// JSONPath is where in the type's schema blob the entry was read, dot-joined, so a reader can check it.
 	JSONPath string `json:"json_path"`
 
@@ -478,6 +483,9 @@ type ImportRequest struct {
 	// (us-east-1). A region holds one snapshot, so a new zip replaces the region's catalog.
 	SchemaZip string
 	Region    string
+	// SpecFile is the CloudFormation resource specification of the same region, a second source of replacement
+	// facts read with SchemaZip. It is optional. Without it no contract attribute states an UpdateType.
+	SpecFile string
 	// Licence is the SPDX identifier recorded in the manifest, and Tool names the tool that made the exports.
 	Licence string
 	Tool    string

@@ -1,78 +1,57 @@
 # LP2-50e: replacement forecast against cdk diff
 
-**MISS.** The bar asks for at least 0.80 of native replacements. The verb finds 76 of 715 (0.11), and 66 of 98 (0.67) over the replacements whose values are literal. The verb ships as experimental and the plan box stays open.
+**PASS on both sets.** No answer disagrees with `cdk diff`. The verb finds 82 of 98 native replacements with literal values (0.84) on the first set and 10 of 10 on the new set. The new set holds only 10 such replacements, so its share says little. Over all native replacements the verb finds 92 of 715 and 11 of 89. The verb stays experimental.
+
+The first reading missed: 76 of 715 found, 66 of 98 over literal values, and 14 answers that disagreed with `cdk diff`. It read the registry schema alone. The verb now reads the CloudFormation resource specification too.
 
 ## What was compared
 
 - Native side: `@aws-cdk/cloudformation-diff` 2.188.0 with `@aws-cdk/aws-service-spec` 0.1.245 and `@aws-cdk/yaml-cfn` 1.97.0.
-- Catalog: the us-east-1 registry schemas in `cdklabs/awscdk-service-spec` at commit `a0a14b5a9359d8b49be425e131dada57411cf849`. The archive holds 108 of the 119 recorded types, SHA-256 `a135146b77b012383e0dd94763b192c1c839e5f809635113c148ee0a9a858c00`.
-- Records: modified templates in the history of five public projects, at the pinned heads in `record.mjs`. Files over 60000 bytes are left out. SHA-256 `79b05d952bb25b7d808376f30807ed7e5d2efb39d2817521165877eb61d03918`.
-- Neither the records nor the schemas are committed. `calibration/oracles/lang-library/lp2-50e/` writes both into a cache, and the conformance test skips without `FATHOM_LP2_50E_ORACLE`.
+- Catalog: the us-east-1 registry schemas and resource specification in `cdklabs/awscdk-service-spec` at commit `a0a14b5a9359d8b49be425e131dada57411cf849`. The specification file has SHA-256 `558d1d4c23b759937a7f87ca5691d4f65c317908a4d3fcad42ed8534a9b0bb0a`.
+- Records: modified templates in the history of public projects, at the pinned heads in `record.mjs`. Files over 60000 bytes are left out.
+- Nothing from the records, schemas or specification is committed. `calibration/oracles/lang-library/lp2-50e/` writes them into a cache with their digests. The conformance test skips without `FATHOM_LP2_50E_ORACLE`.
+
+| Set | Projects | Records SHA-256 | Schema archive SHA-256 |
+|---|---|---|---|
+| first | the five of the first reading | `79b05d952bb25b7d808376f30807ed7e5d2efb39d2817521165877eb61d03918` | `a135146b77b012383e0dd94763b192c1c839e5f809635113c148ee0a9a858c00` |
+| new | four more, three of them under one owner, one with no recorded change | `9c88d038f5ffad297f831e597b188f0cdf339f1190f17e1d4ee6ad33faf9b198` | `3154aaa4465668b7c88babe8305dd2af4825a28cc2c193fcdc68132074f76054` |
 
 ## Numbers
 
-| Measure | Value |
-|---|---|
-| Projects, resource types, changed templates | 5, 109, 1108 |
-| Changed properties (replacing, updated in place) | 2420 (715, 1525) |
-| Rows answered replaces, may-replace or in-place | 822 |
-| Rows unknown | 6461 |
-| Native replacements found, all | 76 of 715 |
-| Native replacements found, literal values | 66 of 98 |
+| Measure | First | New |
+|---|---|---|
+| Projects with changes, resource types | 5, 109 | 3, 23 |
+| Changed properties (replacing, updated in place) | 2420 (715, 1525) | 675 (89, 415) |
+| Rows answered replaces, may-replace or in-place | 820 | 143 |
+| Rows unknown | 8330 | 2278 |
+| Native replacements found, literal values | 82 of 98 | 10 of 10 |
+| Native replacements found, other values | 10 of 617 | 1 of 79 |
+| Disagreements with `cdk diff` | 0 | 0 |
+| Differences between the two sources | 34 | 9 |
 
-Literal means that every value written under the property is a literal on both sides. The test reads that from the templates, not from the verb.
+Literal is read from the templates by the test, not from the verb. A property that one side does not write counts as literal when the other side writes only literals.
 
-Unknown rows by reason: referenced-replacement-not-read 4579, intrinsic 1310, intrinsic-text-changed 352, source-mismatch 114, before-unread 25, type-not-in-catalog 21, unclassified 21, transform-type 12, after-unread 10, property-not-in-schema 8, opaque-property 6, order-changed 2, spelling-only 1.
+Where the two sources differ on a property, the stricter one stands. The run lists each difference by type and property. The list stays in the cache because it is derived from both sources.
 
-Most unknown rows are properties `cdk diff` does not list. Every property that reads a changed resource gets one, so the output is noisy.
+## What reads unknown
 
-## Native replacements by answer
+- A value behind an intrinsic, on either side.
+- A property that reads a changed resource. Carried-over replacement is not read, so this is the largest group.
+- `one-source-only`: the schema lists nothing and the specification does not say the property is mutable.
+- `nested-replacement`: the change touches a nested property that the specification does not call mutable, or whose type was not read. Neither set holds such a change, so the invented test fixtures alone prove this.
+- A `.template` file has no symbol read, so its mappings and conditions are not compared. Each property that reads one in a changed file reads `lookup-table-unread`, also when the table did not change.
 
-| Answer | Count |
-|---|---|
-| replaces | 76 |
-| may-replace | 3 |
-| in-place (disagreements below) | 13 |
-| unknown, intrinsic | 401 |
-| unknown, referenced replacement not read | 168 |
-| unknown, intrinsic text changed | 36 |
-| unknown, transform type | 12 |
-| no property row, the resource or file reads unknown | 6 |
+## A gap found on the way
 
-No native replacement goes without a row, and the test fails if one does. Carried-over replacement is not read: a property that references a changed resource reads unknown, also when the catalog calls that change in-place. An intrinsic whose text changed while the change set reads it as equal reads `intrinsic-text-changed`.
+`review` read no resources for a file its symbol reader does not classify, such as a `.template` template. Such a file got no replacement row at all. It now does. The conformance test hands the verb the resources itself, so `TestReviewCatalogGolden` holds the command to this.
 
-## Disagreements
-
-The verb answers what the catalog says and names the field. The test allows exactly these 14 and nothing else. `properties` means the catalog lists the property in neither replacement list. File paths are in `publishedDisagreements` in the test.
-
-| Project, commit | Resource, property | Catalog says | cdk diff says |
-|---|---|---|---|
-| aws-cloudformation-templates 202242a1527e | `PipelineS3Bucket` `ObjectLockEnabled` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates 826918bc2bff, JSON | `EIP1` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates 826918bc2bff, JSON | `EIP2` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates 826918bc2bff, YAML | `EIP1` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates 826918bc2bff, YAML | `EIP2` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates db9ca0724efb, JSON | `EIP1` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates db9ca0724efb, JSON | `EIP2` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates db9ca0724efb, YAML | `EIP1` `Domain` | in-place (`properties`) | replaces |
-| aws-cloudformation-templates db9ca0724efb, YAML | `EIP2` `Domain` | in-place (`properties`) | replaces |
-| startup-kit-templates 6b85666deb5d | `BastionEIP` `Domain` | in-place (`properties`) | replaces |
-| aws-cf-templates 0f2d37ce0411 | `Certificate` `ValidationMethod` | in-place (`properties`) | replaces |
-| aws-cf-templates 240deeb31c3d, nat-gateway | `EIP` `Domain` | in-place (`properties`) | replaces |
-| aws-cf-templates 240deeb31c3d, nat-instance | `EIP` `Domain` | in-place (`properties`) | replaces |
-| aws-cf-templates f3e0c8ffcc51 | `Database` `StorageType` | in-place (`properties`) | may replace |
-
-A boolean respelled from `True` to `true` reads unknown (`spelling-only`), not in-place.
-
-## Regression floor
-
-The test fails on a disagreement outside the list, on a may-replace for a property `cdk diff` does not report as changed, a native replacement with no row, and when the found count drops under 76 of all or 66 of literal. These two numbers are the regression floor, not the bar.
-
-## Run
+## Run it again
 
 ```sh
 # see record.mjs for the pinned packages and clones
-node record.mjs CLONES > CACHE/records.jsonl
+node record.mjs CLONES first > CACHE/records.jsonl
 python3 -I schemas.py CACHE
 FATHOM_LP2_50E_ORACLE=CACHE go test ./pkg/lang/change -run TestForecastReplacements -v
 ```
+
+Repeat with `new` and a second cache. Each set passes on its own.

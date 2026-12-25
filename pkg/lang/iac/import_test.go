@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -402,5 +403,65 @@ func TestImportCatalogCloudFormationParentFlagsCoverMembers(t *testing.T) {
 		if got := [4]bool{a.WriteOnly, a.Deprecated, a.Computed, a.Optional}; got != want {
 			t.Errorf("%s: write_only/deprecated/computed/optional %v, want %v", path, got, want)
 		}
+	}
+}
+
+// The type, the properties and both sources are invented.
+func TestImportCatalogCloudFormationSpecStricterWins(t *testing.T) {
+	spec := filepath.Join(t.TempDir(), "spec.json")
+	write := func(body string) {
+		if err := os.WriteFile(spec, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"ResourceTypes": {"Example::Widget::Thing": {"Properties": {
+"Name": {"UpdateType": "Mutable"}, "Size": {"UpdateType": "Immutable"},
+"Tags": {"UpdateType": "Conditional", "Type": "List", "ItemType": "Tag"},
+"Arn": {"UpdateType": "Mutable"}}}},
+"PropertyTypes": {"Tag": {"Properties": {"Key": {"UpdateType": "Mutable"}, "Value": {"UpdateType": "Immutable"}}}}}`)
+	req := iac.ImportRequest{Dir: t.TempDir(), SchemaZip: cfnImportZip(t), SpecFile: spec, Region: "us-east-1"}
+	res, err := iac.ImportCatalog(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := iac.OpenCatalog(res.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ct, err := cat.Contract("aws/cloudformation", res.Versions[0], "Example::Widget::Thing")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, a := range ct.Attributes {
+		line := a.Path + " " + a.UpdateType
+		if a.Replacement != nil {
+			line += " " + a.Replacement.Class + " " + a.Replacement.Provenance[strings.LastIndexByte(a.Replacement.Provenance, ' ')+1:]
+		}
+		got = append(got, line)
+	}
+	want := []string{"Arn Mutable", "Name Mutable replace createOnlyProperties", "Size Immutable replace UpdateType",
+		"Tags Conditional conditional UpdateType", "Tags[*].Key  replace createOnlyProperties", "Tags[*].Value Immutable"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %q", got)
+	}
+	// Another specification is another snapshot, and a refused one installs nothing.
+	plain, err := iac.ImportCatalog(iac.ImportRequest{Dir: t.TempDir(), SchemaZip: cfnImportZip(t), Region: "us-east-1"})
+	if err != nil || plain.SchemaDigest == res.SchemaDigest {
+		t.Fatalf("plain: %v, same digest", err)
+	}
+	for _, body := range []string{"", "{}", "[]"} {
+		write(body)
+		req.Dir = t.TempDir()
+		if _, err := iac.ImportCatalog(req); err == nil {
+			t.Errorf("spec %q was accepted", body)
+		}
+	}
+	req.SpecFile = "https://example.invalid/spec.json"
+	if _, err := iac.ImportCatalog(req); err == nil {
+		t.Error("a URL was accepted")
+	}
+	if _, err := iac.ImportCatalog(iac.ImportRequest{Dir: t.TempDir(), SpecFile: spec, Exports: []iac.Export{{Version: "1.0.0", Path: spec}}}); err == nil {
+		t.Error("a specification with exports was accepted")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
@@ -28,9 +29,10 @@ func TestReviewCatalogGolden(t *testing.T) {
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	writeReviewTree(t, dir, map[string]string{"schemas.zip": archive.String()})
+	writeReviewTree(t, dir, map[string]string{"schemas.zip": archive.String(),
+		"spec.json": `{"ResourceTypes":{"Example::Test::Thing":{"Properties":{"Size":{"UpdateType":"Mutable"}}}}}`})
 	imported, err := iac.ImportCatalog(iac.ImportRequest{Dir: filepath.Join(dir, "catalogs"),
-		SchemaZip: filepath.Join(dir, "schemas.zip"), Region: "us-east-1"})
+		SchemaZip: filepath.Join(dir, "schemas.zip"), SpecFile: filepath.Join(dir, "spec.json"), Region: "us-east-1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +70,20 @@ func TestReviewCatalogGolden(t *testing.T) {
 	}
 	got.WriteByte('\n')
 	checkGolden(t, "review-replacements.json", got.Bytes())
+
+	// A .template file has no symbol reader, and its resources are still forecast.
+	for tree, value := range map[string]string{old: "a", now: "b"} {
+		writeReviewTree(t, tree, map[string]string{"u.template": "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  B:\n" +
+			"    Type: Example::Test::Thing\n    Properties:\n      Name: " + value + "\n"})
+	}
+	out.Reset()
+	if code := run(context.Background(), []string{"review", "-catalog", imported.Path, old, now}, nil, &out, &errw); code != 0 && code != 1 {
+		t.Fatalf("exit %d: %s", code, errw.String())
+	}
+	if !strings.Contains(out.String(), `"u.template"`) || !strings.Contains(out.String(), `"resource": "B"`) &&
+		!strings.Contains(out.String(), `"resource":"B"`) {
+		t.Errorf("no replacement row for the .template file: %s", out.String())
+	}
 
 	if code := run(context.Background(), []string{"review", "-sarif", "-catalog", imported.Path, old, now}, nil, &out, &errw); code != 2 {
 		t.Errorf("-sarif with -catalog: exit %d", code)

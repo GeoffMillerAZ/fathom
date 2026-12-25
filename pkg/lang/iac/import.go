@@ -29,6 +29,9 @@ type ImportRequest struct {
 	// (us-east-1). A region holds one snapshot, so a new zip replaces the region's catalog.
 	SchemaZip string
 	Region    string
+	// SpecFile is the CloudFormation resource specification of the same region, a second source of replacement
+	// facts read with SchemaZip. It is optional. Without it no contract attribute states an UpdateType.
+	SpecFile string
 	// Licence is the SPDX identifier recorded in the manifest, and Tool names the tool that made the exports.
 	Licence string
 	Tool    string
@@ -95,9 +98,12 @@ func ImportCatalog(req ImportRequest) (*ImportResult, error) {
 	case req.SchemaZip == "" && len(req.Exports) == 0:
 		return nil, errors.New("iac: import needs exports or a schema zip")
 	}
-	opts := iacfacts.IaCWriterOptions{Licence: req.Licence, Tool: req.Tool}
+	opts := iacfacts.IaCWriterOptions{Licence: req.Licence, Tool: req.Tool, SpecPath: req.SpecFile}
 	if req.SchemaZip != "" {
 		return importSchemaZip(req, opts)
+	}
+	if req.SpecFile != "" {
+		return nil, errors.New("iac: SpecFile applies to a schema zip, not to exports")
 	}
 	if req.Region != "" {
 		return nil, errors.New("iac: Region applies to a schema zip, not to exports")

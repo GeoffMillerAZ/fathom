@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -29,6 +30,8 @@ import (
 const (
 	// maxCFNEntryBytes bounds one schema file in the zip. The largest registry type is 2.43 MiB (IF-M0).
 	maxCFNEntryBytes int64 = 16 << 20
+	// maxCFNSpecBytes bounds the resource specification, one JSON file of about 10 MiB.
+	maxCFNSpecBytes int64 = 64 << 20
 	// maxCFNTotalBytes bounds the zip's files together, uncompressed.
 	maxCFNTotalBytes int64 = 1 << 30
 )
@@ -118,6 +121,15 @@ func (w *IaCCatalogWriter) addCloudFormation(region string, zr *zip.Reader) (st 
 	}
 	ix := &iacVersionIndex{Resources: map[string]string{}, Data: map[string]string{}, Ephemeral: map[string]string{}}
 	h := sha256.New()
+	if w.specPath != "" {
+		body, updates, err := readCFNSpec(w.specPath)
+		if err != nil {
+			return st, err
+		}
+		w.updates = updates
+		// No zip entry name holds a NUL, so this entry is told apart from every schema.
+		cfnDigestEntry(h, "\x00resource-specification", body)
+	}
 	var total int64
 	var newest time.Time
 	for _, f := range files {
@@ -147,7 +159,7 @@ func (w *IaCCatalogWriter) addCloudFormation(region string, zr *zip.Reader) (st 
 			st.Other++
 			continue
 		}
-		typ, pruned, err := pruneCFNSchema(body)
+		typ, pruned, err := pruneCFNSchema(body, w.updates)
 		if err != nil {
 			return st, fmt.Errorf("iac catalog: schema file %s: %w", f.Name, err)
 		}
@@ -180,7 +192,7 @@ func (w *IaCCatalogWriter) addCloudFormation(region string, zr *zip.Reader) (st 
 // their JSON types, the required list, whether other properties are allowed, and the five fact lists. A nested create-only
 // property whose parent object the schema resolves also carries whether that object requires it ("nested").
 // Descriptions, definitions and every other field are dropped. A file without a string typeName returns an empty type name.
-func pruneCFNSchema(raw []byte) (string, []byte, error) {
+func pruneCFNSchema(raw []byte, updates map[string]cfnUpdates) (string, []byte, error) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var s map[string]any
@@ -217,6 +229,12 @@ func pruneCFNSchema(raw []byte) (string, []byte, error) {
 	for _, l := range cfnLists {
 		out[l] = cfnStrings(s[l])
 	}
+	if u := updates[typ]; len(u.top) > 0 {
+		out["updateType"] = u.top
+	}
+	if u := updates[typ]; len(u.nested) > 0 {
+		out["nestedUpdateType"] = u.nested
+	}
 	if nested := cfnNestedRequired(s); len(nested) > 0 {
 		out["nested"] = nested
 	}
@@ -227,6 +245,139 @@ func pruneCFNSchema(raw []byte) (string, []byte, error) {
 		return "", nil, err
 	}
 	return typ, bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// cfnUpdates is what the specification states about one type: the UpdateType of each top-level property, and each
+// nested path whose update type is not Mutable. A nested path reads "unknown" where it was not read.
+type cfnUpdates struct {
+	top, nested map[string]string
+}
+
+type cfnSpecProperty struct{ UpdateType, Type, ItemType string }
+
+type cfnSpecType struct{ Properties map[string]cfnSpecProperty }
+
+// maxCFNSpecNodes bounds the nested properties walked under one top-level property, whose types may hold each other.
+const maxCFNSpecNodes = 4096
+
+type cfnSpecWalk struct {
+	types    map[string]cfnSpecType
+	resource string
+	open     map[string]bool
+	nodes    int
+	out      map[string]string
+}
+
+// walk reads the properties a value of p holds, at path. It reports false over the node bound.
+func (w *cfnSpecWalk) walk(path string, p cfnSpecProperty) bool {
+	name, list := p.Type, false
+	switch p.Type {
+	case "":
+		return true
+	case "List", "Map":
+		name, list = p.ItemType, p.Type == "List"
+		if name == "" {
+			return true
+		}
+		if list {
+			path += "[*]"
+		}
+	}
+	key := w.resource + "." + name
+	t, ok := w.types[key]
+	if !ok {
+		key = name
+		t, ok = w.types[key]
+	}
+	if !ok || w.open[key] {
+		w.out[path] = "unknown"
+		return true
+	}
+	w.open[key] = true
+	defer delete(w.open, key)
+	under := w
+	// A map's keys are the template's own, so what its members state is marked on the map.
+	if p.Type == "Map" {
+		under = &cfnSpecWalk{types: w.types, resource: w.resource, open: w.open, nodes: w.nodes, out: map[string]string{}}
+	}
+	for member, q := range t.Properties {
+		if under.nodes++; under.nodes > maxCFNSpecNodes {
+			return false
+		}
+		at := path + "." + member
+		switch q.UpdateType {
+		case "Mutable":
+		case "Immutable", "Conditional":
+			under.out[at] = q.UpdateType
+		default:
+			under.out[at] = "unknown"
+		}
+		if !under.walk(at, q) {
+			return false
+		}
+	}
+	if under != w {
+		w.nodes = under.nodes
+		if len(under.out) > 0 {
+			w.out[path] = "unknown"
+		}
+	}
+	return true
+}
+
+// readCFNSpec reads the resource specification: the update types of each type's properties, nested ones through
+// PropertyTypes. A top-level UpdateType it does not know is left out, so that property reads as one the
+// specification does not state, and so is a Mutable one whose nested properties are over the bound.
+func readCFNSpec(path string) ([]byte, map[string]cfnUpdates, error) {
+	if strings.Contains(path, "://") {
+		return nil, nil, fmt.Errorf("iac import takes a local resource specification, not %q: fetch it with your own tools first", path)
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, nil, fmt.Errorf("iac import: %s is not a regular file", path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	body, err := io.ReadAll(io.LimitReader(f, maxCFNSpecBytes+1))
+	if err != nil {
+		return nil, nil, err
+	}
+	if int64(len(body)) > maxCFNSpecBytes {
+		return nil, nil, refuse(RefuseBlobBytes, "%s is over the %d byte bound", path, maxCFNSpecBytes)
+	}
+	var spec struct {
+		ResourceTypes, PropertyTypes map[string]cfnSpecType
+	}
+	if err := json.Unmarshal(body, &spec); err != nil {
+		return nil, nil, fmt.Errorf("iac import: %s is not a resource specification: %w", path, err)
+	}
+	if spec.ResourceTypes == nil {
+		return nil, nil, fmt.Errorf("iac import: %s is not a resource specification: it has no ResourceTypes", path)
+	}
+	out := map[string]cfnUpdates{}
+	for typ, t := range spec.ResourceTypes {
+		u := cfnUpdates{top: map[string]string{}, nested: map[string]string{}}
+		for name, p := range t.Properties {
+			switch p.UpdateType {
+			case "Mutable", "Immutable", "Conditional":
+				u.top[name] = p.UpdateType
+			}
+			walk := cfnSpecWalk{types: spec.PropertyTypes, resource: typ, open: map[string]bool{}, out: map[string]string{}}
+			if walk.walk(name, p) {
+				maps.Copy(u.nested, walk.out)
+			} else if u.top[name] == "Mutable" {
+				delete(u.top, name)
+			}
+		}
+		out[typ] = u
+	}
+	return body, out, nil
 }
 
 // cfnStrings is the sorted, unique strings of a JSON array. Anything else reads as an empty list.
