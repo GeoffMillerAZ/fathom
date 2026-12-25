@@ -1,0 +1,106 @@
+{
+ "chosen": "2026-12-25, before any product or compiler run",
+ "withSourceCap": 40,
+ "sourcelessCap": 10,
+ "subjects": [
+  {
+   "name": "kysely",
+   "url": "https://github.com/kysely-org/kysely.git",
+   "commit": "ed80b2c83e179a1eed486a4a7483a5785eeff776",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "src/",
+    "test/"
+   ],
+   "project": "tsconfig.json"
+  },
+  {
+   "name": "date-fns",
+   "url": "https://github.com/date-fns/date-fns.git",
+   "commit": "a9739fb3e5384a810e90d7376446f6d84ecc5029",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "pkgs/core/src/"
+   ],
+   "project": "pkgs/core/tsconfig.json"
+  },
+  {
+   "name": "typeorm",
+   "url": "https://github.com/typeorm/typeorm.git",
+   "commit": "a68efbacdfceca3f2b76ffcbdf7de7c1ab8b09a5",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "packages/typeorm/src/",
+    "packages/typeorm/test/"
+   ],
+   "project": "packages/typeorm/tsconfig.json"
+  },
+  {
+   "name": "vueuse",
+   "url": "https://github.com/vueuse/vueuse.git",
+   "commit": "84d6a53b046ba8867e5ae4d4f79d3ede5bb8c29a",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "packages/"
+   ],
+   "project": "tsconfig.json"
+  },
+  {
+   "name": "nest",
+   "url": "https://github.com/nestjs/nest.git",
+   "commit": "ae947f4d266fce1cc198a70fb145b73a69748d55",
+   "license": "MIT",
+   "language": "typescript",
+   "prefixes": [
+    "packages/"
+   ],
+   "project": "tsconfig.json"
+  },
+  {
+   "name": "three.js",
+   "url": "https://github.com/mrdoob/three.js.git",
+   "commit": "0fe7e6bb91025073059da5e532e569a2e0f377a0",
+   "license": "MIT",
+   "language": "javascript",
+   "prefixes": [
+    "src/",
+    "examples/jsm/"
+   ]
+  },
+  {
+   "name": "ramda",
+   "url": "https://github.com/ramda/ramda.git",
+   "commit": "18b27a4e1a1fb22b1c243d73797e8e2cf5a7ddfa",
+   "license": "MIT",
+   "language": "javascript",
+   "prefixes": [
+    "source/"
+   ]
+  },
+  {
+   "name": "core-js",
+   "url": "https://github.com/zloirock/core-js.git",
+   "commit": "0510109ef986fd32b7db9597a1c5e44d4ebfbc7d",
+   "license": "MIT",
+   "language": "javascript",
+   "prefixes": [
+    "packages/core-js/"
+   ]
+  },
+  {
+   "name": "prettier",
+   "url": "https://github.com/prettier/prettier.git",
+   "commit": "7daf52eaa21350924c6ad5a72c614cc887edd34e",
+   "license": "MIT",
+   "language": "javascript",
+   "prefixes": [
+    "src/"
+   ],
+   "project": "tsconfig.json"
+  }
+ ]
+}

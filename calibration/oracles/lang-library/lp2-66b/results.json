@@ -1,0 +1,243 @@
+[
+ {
+  "subject": "kysely",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 1,
+   "typescript": 440
+  },
+  "complete": {},
+  "completeWithSource": {},
+  "stoppers": {
+   "javascript unresolved-alias": 1,
+   "javascript unsupported-construct": 1,
+   "typescript dynamic-import": 2,
+   "typescript parse-error": 178,
+   "typescript unresolved-alias": 133,
+   "typescript unsupported-construct": 436
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "date-fns",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 1,
+   "typescript": 1659
+  },
+  "complete": {},
+  "completeWithSource": {},
+  "stoppers": {
+   "javascript config-extends-unread": 1,
+   "javascript unsupported-construct": 1,
+   "typescript config-extends-unread": 1659,
+   "typescript parse-error": 1543,
+   "typescript unresolved-alias": 323,
+   "typescript unsupported-construct": 1659
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "typeorm",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "typescript": 3293
+  },
+  "complete": {},
+  "completeWithSource": {},
+  "stoppers": {
+   "typescript config-extends-unread": 3293,
+   "typescript dynamic-import": 3046,
+   "typescript parse-error": 3033,
+   "typescript unresolved-alias": 3059,
+   "typescript unsupported-construct": 3293
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "vueuse",
+  "gate": {
+   "diagnostics": 4,
+   "codes": [
+    "TS2307"
+   ]
+  },
+  "targets": {
+   "javascript": 2,
+   "typescript": 637
+  },
+  "complete": {
+   "typescript": 22
+  },
+  "completeWithSource": {
+   "typescript": 2
+  },
+  "stoppers": {
+   "javascript external-unpinned": 1,
+   "javascript unresolved-alias": 1,
+   "javascript unsupported-construct": 1,
+   "typescript external-unpinned": 609,
+   "typescript unresolved-alias": 29,
+   "typescript unsupported-construct": 18
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "nest",
+  "gate": {
+   "diagnostics": 24,
+   "codes": [
+    "TS1479",
+    "TS2304",
+    "TS2305",
+    "TS2307",
+    "TS2322",
+    "TS2339",
+    "TS2593",
+    "TS2694"
+   ]
+  },
+  "targets": {
+   "typescript": 1114
+  },
+  "complete": {},
+  "completeWithSource": {},
+  "stoppers": {
+   "typescript dynamic-import": 156,
+   "typescript parse-error": 378,
+   "typescript unresolved-alias": 826,
+   "typescript unsupported-construct": 1114
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "subject": "three.js",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 1255
+  },
+  "complete": {
+   "javascript": 1234
+  },
+  "completeWithSource": {
+   "javascript": 961
+  },
+  "stoppers": {
+   "javascript dynamic-import": 5,
+   "javascript external-unpinned": 1,
+   "javascript read-limit": 2,
+   "javascript unsupported-construct": 18
+  },
+  "counts": {
+   "javascript": {
+    "built": 50,
+    "withSource": 40,
+    "sameFiles": 50,
+    "sameDiagnostics": 50,
+    "detected": 40,
+    "errors": 0
+   }
+  },
+  "digest": "590323840d48fc0c33ef736d80930045f82e16a5f2f3d27b134fb065db55dec9"
+ },
+ {
+  "subject": "ramda",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 370
+  },
+  "complete": {
+   "javascript": 370
+  },
+  "completeWithSource": {
+   "javascript": 328
+  },
+  "stoppers": {},
+  "counts": {
+   "javascript": {
+    "built": 50,
+    "withSource": 40,
+    "sameFiles": 50,
+    "sameDiagnostics": 50,
+    "detected": 40,
+    "errors": 0
+   }
+  },
+  "digest": "01d292e223cff1d497886c28c792db920287f1e96ca79bf12c87f3287d33822b"
+ },
+ {
+  "subject": "core-js",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 3130
+  },
+  "complete": {
+   "javascript": 153
+  },
+  "completeWithSource": {
+   "javascript": 103
+  },
+  "stoppers": {
+   "javascript unresolved-alias": 2,
+   "javascript unsupported-construct": 2976
+  },
+  "counts": {
+   "javascript": {
+    "built": 50,
+    "withSource": 40,
+    "sameFiles": 50,
+    "sameDiagnostics": 50,
+    "detected": 40,
+    "errors": 0
+   }
+  },
+  "digest": "0e56d7f27afeb0f2a55e794af4dcb1fc71bd418b5515e0994bad4ba0cafb62da"
+ },
+ {
+  "subject": "prettier",
+  "gate": {
+   "diagnostics": 0,
+   "codes": []
+  },
+  "targets": {
+   "javascript": 587,
+   "typescript": 7
+  },
+  "complete": {},
+  "completeWithSource": {},
+  "stoppers": {
+   "javascript dynamic-import": 34,
+   "javascript parse-error": 35,
+   "javascript unresolved-alias": 365,
+   "javascript unsupported-construct": 587,
+   "typescript parse-error": 2,
+   "typescript unresolved-alias": 3,
+   "typescript unsupported-construct": 7
+  },
+  "counts": {},
+  "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ }
+]
