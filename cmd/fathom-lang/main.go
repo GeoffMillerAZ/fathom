@@ -193,6 +193,8 @@ order. status is found, none or unknown: unknown when the read cannot decide (a 
 line, an incomplete or skipped read), and then enclosing is a hint or null. enclosing is the innermost
 symbol holding the whole range, touched every symbol the range reaches, complete false when a symbol
 without an end line may reach into it. LINE and END are at least 1 and END is not below LINE, else exit 2.
+For a .yml or .yaml file that no dialect claims, at, window and outline answer key paths (provisional)
+such as server.tls.enabled or jobs[2].name, or give "reason" when they cannot.
 No source text is printed. Exit codes as extract.
 fathom-lang window (provisional: its JSON shape may change in a minor release) reads each distinct PATH once,
 in one bounded read (the deadline, the 2 MiB read limit), and plans the lines to show around each PATH:LINE (a
@@ -796,6 +798,7 @@ type readConfig struct {
 	deadline time.Duration
 	results  string // -result-cache, "" when off
 	segment  bool   // the window read also partitions the bytes it read
+	yamlKeys bool   // the window read also reads the key paths of a plain YAML file
 	// git and rev name the repository tree read in place of -root; tree is it,
 	// once opened.
 	git, rev string
@@ -835,6 +838,9 @@ func (c cachedReader) Extract(ctx context.Context, f lang.File) (lang.Result, er
 
 // derive is what a window read computes from a file's bytes besides its Result and line count.
 func (c readConfig) derive(ctx context.Context) []func(string, []byte, *windowRead) {
+	if c.yamlKeys {
+		return []func(string, []byte, *windowRead){yamlKeysDerive(ctx)}
+	}
 	if !c.segment {
 		return nil
 	}

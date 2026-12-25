@@ -49,8 +49,17 @@ func windowOptions(cfg readConfig) []lang.Option {
 	return opts
 }
 
-// windowAnswer is one entry of window's output, built by pkg/lang/view.
-type windowAnswer = view.WindowAnswer
+// windowAnswer is one entry of window's output: view.WindowAnswer, field for field, and the plain YAML reason.
+type windowAnswer struct {
+	Path  string           `json:"path"`
+	Line  int              `json:"line"`
+	Size  int              `json:"size"`
+	Lines int              `json:"lines"`
+	Plan  *view.WindowPlan `json:"plan"`
+	Error string           `json:"error"`
+	// Reason says why a plain YAML file has no key paths (view.PlainYAML), else it is omitted.
+	Reason string `json:"reason,omitempty"`
+}
 
 // cmdWindow plans the lines to show around each PATH:LINE: the extent of the largest symbol, doc block included,
 // that holds the line and fits -size lines, else -size lines centered on it. Each distinct path is read once
@@ -66,6 +75,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
 	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
 	segment := fs.Bool("segment", false, "with -supervised-child, answer segment's reads (internal)")
+	yamlKeys := fs.Bool("yaml-keys", false, "with -supervised-child, read the key paths of plain YAML (internal)")
 	positional, err := parseFlagsAnywhere(fs, args)
 	if err != nil {
 		return err
@@ -81,7 +91,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		return usageError{err}
 	}
 	if *child {
-		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment}, *root, memory, *sent, in, unredacted(out))
+		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment, yamlKeys: *yamlKeys}, *root, memory, *sent, in, unredacted(out))
 	}
 	if len(positional) == 0 {
 		return usageError{errors.New("window needs at least one PATH:LINE")}
@@ -137,16 +147,38 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 		}
 		reads[f.Path] = r
 	}
+	var candidates []string
+	for _, f := range files {
+		if f.Result != nil && f.Result.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result.Result) {
+			candidates = append(candidates, f.Path)
+		}
+	}
+	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
+	if err != nil {
+		return err
+	}
+	reasons := map[string]string{}
+	for p, k := range keyed {
+		if reasons[p] = k.reason; k.reason == "" {
+			reads[p] = read{ix: view.NewIndex(k.result), lines: k.lines}
+		}
+	}
 	answers := make([]windowAnswer, 0, len(queries))
 	for _, q := range queries {
 		_, shown, _ := resolvePath(rootAbs, q.path)
 		r := reads[shown]
-		answers = append(answers, view.AnswerWindow(shown, q.start, *size, r.lines, r.ix, r.err))
+		a := view.AnswerWindow(shown, q.start, *size, r.lines, r.ix, r.err)
+		answers = append(answers, windowAnswer{
+			Path: a.Path, Line: a.Line, Size: a.Size, Lines: a.Lines, Plan: a.Plan, Error: a.Error, Reason: reasons[shown],
+		})
 	}
 	for _, a := range answers {
 		unreadable = unreadable || a.Error != ""
 	}
-	if err := writeJSON(out, view.NewWindowReport(answers)); err != nil {
+	if err := writeJSON(out, struct {
+		SchemaVersion int            `json:"schema_version"`
+		Queries       []windowAnswer `json:"queries"`
+	}{view.NewWindowReport(nil).SchemaVersion, answers}); err != nil {
 		return err
 	}
 	if unreadable {
@@ -320,6 +352,9 @@ func windowTask(cfg readConfig) task[*windowRead] {
 			args := []string{"window", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
 			if cfg.segment {
 				args = append(args, "-segment")
+			}
+			if cfg.yamlKeys {
+				args = append(args, "-yaml-keys")
 			}
 			return args
 		},

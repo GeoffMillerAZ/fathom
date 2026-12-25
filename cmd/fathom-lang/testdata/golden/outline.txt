@@ -8,6 +8,7 @@
 # symbols=2 references=1 unresolved=0 facts=0 notes=0
 # blob.bin dialect= level= skipped=binary
 # symbols=0 references=0 unresolved=0 facts=0 notes=0
-# misc.yaml dialect= level= skipped=unclassified
-# symbols=0 references=0 unresolved=0 facts=0 notes=1
+# misc.yaml dialect= level=
+1-1 variable x
+# symbols=1 references=0 unresolved=0 facts=0 notes=1
 # missing.go error=open missing.go: no such file

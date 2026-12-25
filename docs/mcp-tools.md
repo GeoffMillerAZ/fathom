@@ -61,6 +61,8 @@ The same section (provisional, class `suppression-added`) names each marker that
 
 `fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It joins Go and npm packages by ecosystem and written name, and marks each such arc `version_match: unknown`. It has no MCP tool. `fathom-lang closure -rows` (provisional) prints the walk as JSON Lines rows, also with no MCP tool. `fathom-lang closure -reverse -go-packages` (provisional) prints the Go packages a change to a Go file can reach. It has no MCP tool either.
 
+`fathom-lang at`, `window` and `outline` (provisional) answer the key path at a line of a `.yml` or `.yaml` file that no dialect claims, and give a `reason` when they cannot. These views have no MCP tool for it.
+
 `fathom-lang closure -any-build` and `deps -any-build` (provisional) read every Go build at once and mark the arcs only some builds have with `build_tagged`.
 
 `fathom-lang closure -root NAME=DIR` (provisional, repeatable) walks several named trees as one graph. It joins Go and npm packages by ecosystem and written name, and marks each such arc `version_match: unknown`. It has no MCP tool. `fathom-lang closure -rows` (provisional) prints the walk as JSON Lines rows, also with no MCP tool. `fathom-lang closure -reverse -go-packages` (provisional) prints the Go packages a change to a Go file can reach. It has no MCP tool either. `fathom-lang pack` (provisional) lists the Go spans worth reading before a change under a byte budget. It has no MCP tool. `fathom-lang pack` (provisional) lists the spans worth reading before a change and takes `-at`, `-diff` or `-trace FILE` (a Go panic, Python traceback or Node stack) as its anchors. It has no MCP tool.

@@ -189,10 +189,32 @@
       "path": "misc.yaml",
       "start": 1,
       "end": 1,
-      "status": "unknown",
-      "enclosing": null,
-      "touched": [],
-      "complete": false,
+      "status": "found",
+      "enclosing": {
+        "key": "x",
+        "name": "x",
+        "package": "",
+        "kind": "YAMLKey",
+        "canonical": "variable",
+        "line": 1,
+        "end_line": 1,
+        "signature": "",
+        "tier": ""
+      },
+      "touched": [
+        {
+          "key": "x",
+          "name": "x",
+          "package": "",
+          "kind": "YAMLKey",
+          "canonical": "variable",
+          "line": 1,
+          "end_line": 1,
+          "signature": "",
+          "tier": ""
+        }
+      ],
+      "complete": true,
       "error": ""
     }
   ]

@@ -386,6 +386,18 @@ const (
 )
     The Snap values of a WindowPlan.
 
+const (
+	YAMLAlias      = "yaml-alias"       // an alias node: its keys are written elsewhere
+	YAMLMergeKey   = "yaml-merge-key"   // a merge key
+	YAMLParseError = "yaml-parse-error" // the parser refused the file
+	YAMLTemplate   = "yaml-template"    // a template marker: the text is not the document
+	YAMLKeyCap     = "yaml-key-cap"     // more than maxYAMLKeys key paths
+	YAMLComplexKey = "yaml-complex-key" // a key that is a collection has no name
+	YAMLEncoding   = "yaml-encoding"    // not UTF-8
+	YAMLUnread     = "yaml-unread"      // the bytes could not be read again or parsed within the limits
+)
+    The reasons PlainYAML gives for no key paths. The set is closed.
+
 const BuiltName = "\x00"
     BuiltName stands for a part of markup that only a run of the program knows.
 
@@ -475,6 +487,16 @@ func PatchTree(base fs.FS, diff []byte) (fs.FS, error)
     context. Any refusal refuses the whole diff with a *PatchRefusal. Nothing is
     written. The result reads unchanged files from base, so base must not change
     while the result is in use.
+
+func PlainYAML(ctx context.Context, r lang.Result, src []byte) (lang.Result, string)
+    PlainYAML returns r, a PlainYAMLCandidate read of src, with one YAMLKey
+    symbol per key path and list item and no Skipped reason. A symbol starts at
+    its key and ends on the last line of its value. On any refusal r is returned
+    as it was, with the reason. It never returns part of a file's paths.
+
+func PlainYAMLCandidate(p string, r lang.Result) bool
+    PlainYAMLCandidate reports whether r, the read of the file at p, is one
+    PlainYAML answers: a .yml or .yaml file that no dialect claims.
 
 func PytestConfigFile(name string) bool
     PytestConfigFile says whether the path is a file pytest reads rules from.
@@ -1741,11 +1763,13 @@ func ReadOpenCommands(fsys fs.FS) []OpenFile
     Provisional: see the package comment.
 
 type OutlineDoc struct {
-	Path       string `json:"path"`
-	Dialect    string `json:"dialect"`
-	Language   string `json:"language"`
-	Level      string `json:"level"`
-	Skipped    string `json:"skipped"`
+	Path     string `json:"path"`
+	Dialect  string `json:"dialect"`
+	Language string `json:"language"`
+	Level    string `json:"level"`
+	Skipped  string `json:"skipped"`
+	// Reason says why a plain YAML file has no key paths (PlainYAML), else it is omitted.
+	Reason     string `json:"reason,omitempty"`
 	Incomplete bool   `json:"incomplete"`
 	// SyntaxErrorCount is the Result's count of places the grammar could not
 	// fit, for a file for which UnfitSyntax holds (TypeScript, TSX or

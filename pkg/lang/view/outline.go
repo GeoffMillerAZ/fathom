@@ -23,11 +23,13 @@ type OutlineOptions struct {
 // Result it came from, or the path the caller passed. The counts are those of the whole Result, not of what
 // MaxNodes kept. Omitted is the number of nodes MaxNodes dropped.
 type OutlineDoc struct {
-	Path       string `json:"path"`
-	Dialect    string `json:"dialect"`
-	Language   string `json:"language"`
-	Level      string `json:"level"`
-	Skipped    string `json:"skipped"`
+	Path     string `json:"path"`
+	Dialect  string `json:"dialect"`
+	Language string `json:"language"`
+	Level    string `json:"level"`
+	Skipped  string `json:"skipped"`
+	// Reason says why a plain YAML file has no key paths (PlainYAML), else it is omitted.
+	Reason     string `json:"reason,omitempty"`
 	Incomplete bool   `json:"incomplete"`
 	// SyntaxErrorCount is the Result's count of places the grammar could not
 	// fit, for a file for which UnfitSyntax holds (TypeScript, TSX or

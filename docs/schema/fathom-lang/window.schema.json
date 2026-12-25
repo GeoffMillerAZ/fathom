@@ -53,6 +53,10 @@
         },
         "error": {
           "type": "string"
+        },
+        "reason": {
+          "description": "Why a plain .yml or .yaml file has no key paths: yaml-alias, yaml-merge-key, yaml-parse-error, yaml-template, yaml-key-cap, yaml-complex-key, yaml-encoding or yaml-unread. Omitted otherwise.",
+          "type": "string"
         }
       },
       "required": [

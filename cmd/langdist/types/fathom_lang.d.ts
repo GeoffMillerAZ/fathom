@@ -440,6 +440,7 @@ export interface At_Query {
   "end": number;
   "error": string;
   "path": string;
+  "reason"?: string;
   "start": number;
   "status": "found" | "none" | "unknown";
   "touched": At_Symbol[];
@@ -2801,6 +2802,7 @@ export interface Outline_Outline {
   "notes": number;
   "omitted": number;
   "path": string;
+  "reason"?: string;
   "references": number;
   "skipped": string;
   "symbols": number;
@@ -3805,6 +3807,7 @@ export interface Window_Query {
   "lines": number;
   "path": string;
   "plan": null | Window_Plan;
+  "reason"?: string;
   "size": number;
 }
 

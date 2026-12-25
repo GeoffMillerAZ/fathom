@@ -112,10 +112,22 @@
         "dialect": "",
         "language": "yaml",
         "level": "",
-        "skipped": "unclassified",
+        "skipped": "",
         "incomplete": false,
-        "nodes": [],
-        "symbols": 0,
+        "nodes": [
+          {
+            "key": "x",
+            "name": "x",
+            "kind": "YAMLKey",
+            "canonical": "variable",
+            "signature": "",
+            "line": 1,
+            "end_line": 1,
+            "span_known": true,
+            "children": []
+          }
+        ],
+        "symbols": 1,
         "references": 0,
         "unresolved": 0,
         "facts": 0,

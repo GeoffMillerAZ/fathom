@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -123,6 +124,14 @@ func TestOutlineEqualsViewOutlineOfExtract(t *testing.T) {
 	}
 	var want strings.Builder
 	for _, f := range doc.Files {
+		// LP2-176: outline adds the key paths of a YAML file no dialect claims.
+		if view.PlainYAMLCandidate(f.Path, f.Result) {
+			src, err := os.ReadFile(filepath.Join(goldenSrc, f.Path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.Result, _ = view.PlainYAML(context.Background(), f.Result, src)
+		}
 		want.WriteString(view.Outline(f.Path, f.Result, view.OutlineOptions{}).Text())
 	}
 	got, _, code := runOutline(t, append([]string{"-root", goldenSrc}, files...)...)

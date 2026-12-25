@@ -454,6 +454,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if s.def == "Mention" {
 					optional = tag == "reason"
 				}
+				// LP2-176: the reason of a plain YAML file with no key paths, omitted otherwise.
+				if tag == "reason" && (s.def == "Query" && which == "window" || s.def == "Outline" && which == "outline" || s.def == "Query" && which == "at") {
+					optional = true
+				}
 				// LP2-56d: a licences file has a reason only when unknown, and a custom tag has no expression.
 				if tag == "reason" && s.def == "File" && which == "licences" || tag == "expression" && s.def == "Expression" {
 					optional = true

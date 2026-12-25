@@ -268,7 +268,7 @@ func TestOutlineStringsComeFromTheResult(t *testing.T) {
 		}
 		want := map[string][]string{
 			// docSpan is a capability-matrix state (proven, unmeasured, ...) the caller passes, never file text.
-			"OutlineDoc":  {"Path", "Dialect", "Language", "Level", "Skipped", "docSpan"},
+			"OutlineDoc":  {"Path", "Dialect", "Language", "Level", "Skipped", "Reason", "docSpan"},
 			"OutlineNode": {"Key", "Name", "Kind", "Canonical", "Signature"},
 		}[typ.Name()]
 		if !reflect.DeepEqual(names, want) {

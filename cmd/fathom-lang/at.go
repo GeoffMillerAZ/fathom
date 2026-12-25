@@ -21,8 +21,19 @@ type atRequest struct {
 	start, end int
 }
 
-// atAnswer is one entry of at's output, built by pkg/lang/view.
-type atAnswer = view.AtAnswer
+// atAnswer is one entry of at's output: view.AtAnswer, field for field, and the plain YAML reason.
+type atAnswer struct {
+	Path      string        `json:"path"`
+	Start     int           `json:"start"`
+	End       int           `json:"end"`
+	Status    view.Status   `json:"status"`
+	Enclosing *lang.Symbol  `json:"enclosing"`
+	Touched   []lang.Symbol `json:"touched"`
+	Complete  bool          `json:"complete"`
+	Error     string        `json:"error"`
+	// Reason says why a plain YAML file has no key paths (view.PlainYAML), else it is omitted.
+	Reason string `json:"reason,omitempty"`
+}
 
 // parseAtQuery reads PATH:LINE or PATH:LINE-END. The split is at the last colon.
 func parseAtQuery(arg string) (atRequest, error) {
@@ -125,12 +136,35 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 		}
 		reads[f.Path] = r
 	}
+	var candidates []string
+	for _, f := range files {
+		if f.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result) {
+			candidates = append(candidates, f.Path)
+		}
+	}
+	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
+	if err != nil {
+		return err
+	}
+	reasons := map[string]string{}
+	for p, k := range keyed {
+		if reasons[p] = k.reason; k.reason == "" {
+			reads[p] = read{ix: view.NewIndex(k.result)}
+		}
+	}
 	answers := make([]atAnswer, 0, len(queries))
 	for _, q := range queries {
 		_, shown, _ := resolvePath(rootAbs, q.path)
-		answers = append(answers, view.AnswerAt(shown, q.start, q.end, reads[shown].ix, reads[shown].err))
+		answer := view.AnswerAt(shown, q.start, q.end, reads[shown].ix, reads[shown].err)
+		answers = append(answers, atAnswer{
+			Path: answer.Path, Start: answer.Start, End: answer.End, Status: answer.Status, Enclosing: answer.Enclosing,
+			Touched: answer.Touched, Complete: answer.Complete, Error: answer.Error, Reason: reasons[shown],
+		})
 	}
-	if err := writeJSON(out, view.NewAtReport(answers)); err != nil {
+	if err := writeJSON(out, struct {
+		SchemaVersion int        `json:"schema_version"`
+		Queries       []atAnswer `json:"queries"`
+	}{view.NewAtReport(nil).SchemaVersion, answers}); err != nil {
 		return err
 	}
 	if unreadable {

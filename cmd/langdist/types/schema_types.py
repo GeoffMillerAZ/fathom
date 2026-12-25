@@ -443,6 +443,7 @@ At_Query = TypedDict("At_Query", {
     "end": int,
     "error": str,
     "path": str,
+    "reason": NotRequired[str],
     "start": int,
     "status": Literal["found", "none", "unknown"],
     "touched": List["At_Symbol"],
@@ -2804,6 +2805,7 @@ Outline_Outline = TypedDict("Outline_Outline", {
     "notes": int,
     "omitted": int,
     "path": str,
+    "reason": NotRequired[str],
     "references": int,
     "skipped": str,
     "symbols": int,
@@ -3808,6 +3810,7 @@ Window_Query = TypedDict("Window_Query", {
     "lines": int,
     "path": str,
     "plan": Union[None, "Window_Plan"],
+    "reason": NotRequired[str],
     "size": int,
 })
 

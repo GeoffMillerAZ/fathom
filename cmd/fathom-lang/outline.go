@@ -75,13 +75,30 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
+	var candidates []string
+	for _, f := range files {
+		if f.Result != nil && view.PlainYAMLCandidate(f.Path, *f.Result) {
+			candidates = append(candidates, f.Path)
+		}
+	}
+	keyed, err := readYAMLKeys(ctx, cfg, rootAbs, memory, *inProcess, candidates)
+	if err != nil {
+		return err
+	}
 	entries := make([]outlineFile, 0, len(files))
 	for _, f := range files {
+		k, plain := keyed[f.Path]
+		if plain && k.reason == "" {
+			f.Result = &k.result
+		}
 		o := opts
 		if f.Result != nil {
 			o.DocSpan = states[f.Result.Dialect]
 		}
 		e := view.OutlineEntry(f.Path, f.Error, f.Result, o)
+		if e.Outline != nil {
+			e.Outline.Reason = k.reason
+		}
 		entries = append(entries, e)
 	}
 	if *format == "json" {

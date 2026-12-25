@@ -1,0 +1,8 @@
+- host: a
+  ports:
+  - 1
+  - 2
+- - nested
+  - - deeper
+- ? explicit
+  : value

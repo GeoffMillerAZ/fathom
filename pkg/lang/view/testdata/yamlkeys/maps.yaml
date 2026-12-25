@@ -1,0 +1,33 @@
+server:
+  tls:
+    enabled: true
+    cert: null
+
+  port: 80   # trailing
+jobs:
+  - name: a
+    steps:
+    - one
+    - two
+  - name: b
+    run: |
+      line one
+
+      line two
+  -
+    name: c
+    empty:
+flow: {a: 1, b: [x,
+  y], c: {d: "e
+    f"}}
+"dotted.key": 1
+'sp ace': plain scalar
+  continued here
+list: [a, b]
+---
+second:
+  folded: >-
+    text
+    more
+  anchored: &x value
+# end
