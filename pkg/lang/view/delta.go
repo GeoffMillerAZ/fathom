@@ -155,7 +155,7 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares exact Go, Python, JavaScript, Bash function, CUE field and Markdown
+// Delta compares exact Go, Java, Kotlin, Python, JavaScript, Bash function, CUE field and Markdown
 // fingerprints supplied by the door, and the lines of Dockerfile stages, global build arguments, Compose
 // services, Taskfile tasks and workflow jobs. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
@@ -186,7 +186,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	// The Java grammar reports a syntax error only as a count, and may lose a
 	// declaration to it.
 	for _, side := range []lang.Result{before, after} {
-		doc.Partial = doc.Partial || side.Dialect == "java" && side.SyntaxErrorCount != 0
+		doc.Partial = doc.Partial || (side.Dialect == "java" || side.Dialect == "kotlin") && side.SyntaxErrorCount != 0
 	}
 	record := ""
 	switch {
@@ -243,7 +243,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "cue", "go", "java", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
+	case "bash", "cue", "go", "java", "kotlin", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
 		"terraform", "typescript":
 		return true
 	default:
@@ -459,7 +459,7 @@ func deltaRead(result lang.Result, src []byte) deltaSnapshot {
 	}
 	for _, symbol := range result.Symbols {
 		// An import is no declaration, so it is neither compared nor unread.
-		if symbol.Kind == "JavaImport" {
+		if symbol.Kind == "JavaImport" || symbol.Kind == "KotlinImport" {
 			continue
 		}
 		if result.Dialect == "" || symbol.Kind == "" || symbol.Name == "" || symbol.Package == "" ||
@@ -486,7 +486,7 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 		return observation
 	}
 	switch dialect {
-	case "java":
+	case "java", "kotlin":
 		return deltaReadJavaOccurrence(s)
 	case "python":
 		return deltaReadPythonOccurrence(s)
@@ -627,7 +627,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 			return
 		}
 		var pairs []deltaPair
-		if (id.Dialect == "java" || id.Dialect == "typescript") && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "java" || id.Dialect == "kotlin" || id.Dialect == "typescript") && (len(old) > 1 || len(new) > 1) {
 			var unpairedOld, unpairedNew int
 			pairs, unpairedOld, unpairedNew = pairDeclarationOverloads(old, new)
 			if unpairedOld+unpairedNew != 0 {

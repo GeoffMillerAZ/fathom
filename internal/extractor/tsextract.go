@@ -649,14 +649,14 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
 // indexed by the returned nodes. Bash functions, Python, TypeScript, JavaScript, Java,
-// Rust and C# supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// Rust, C# and Kotlin supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "bash", "python", "typescript", "javascript", "rust", "java", "csharp":
+	case "bash", "python", "typescript", "javascript", "rust", "java", "csharp", "kotlin":
 		out.Want.Fingerprints, out.Want.Tokens = want.Fingerprints, want.Tokens
 	}
 	switch dialect {
@@ -1041,7 +1041,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java" || tokenized) {
 		switch {
-		case tokenized:
+		case tokenized || rules.id == "kotlin":
 			tokens = readTokenFingerprints(p, tree, rules.id, src, defs, repair.Blanked, guardCount)
 		case rules.id == "csharp":
 			csharp = readCSharpFingerprints(p, tree, src, guardCount)
@@ -1120,6 +1120,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, rust.fingerprint(d))
 			case "java":
 				out.Fingerprints = append(out.Fingerprints, java.fingerprint(d))
+			case "kotlin":
+				out.Fingerprints = append(out.Fingerprints, tokens.fingerprint(d))
 			}
 			if d.lead.EndByte != 0 {
 				fp := &out.Fingerprints[len(out.Fingerprints)-1]

@@ -1,6 +1,7 @@
 package extractor
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"unicode"
@@ -26,6 +27,18 @@ type tokenDialect struct {
 	restricted, prefixed map[string]bool
 	// ends reports a node that a line break can end without a token.
 	ends func(*tsFingerprintSyntax) bool
+	// query reads the tree. Empty is the query of the script grammars.
+	query string
+	// comments are the kinds that are dropped.
+	comments map[string]bool
+	// lines marks every line break between two tokens, and two operators
+	// written with nothing between them.
+	lines bool
+	// hidden are the words the grammar keeps in no leaf. They are read as
+	// tokens where they stand, and a comment that is no node is dropped.
+	hidden []string
+	// fingerprint reads one declaration where the walk of a script does not.
+	fingerprint func(*tokenFile, *tsDef) NodeFingerprint
 }
 
 var tokenDialects = map[string]tokenDialect{
@@ -35,7 +48,9 @@ var tokenDialects = map[string]tokenDialect{
 		restricted: map[string]bool{"return": true, "throw": true, "break": true, "continue": true, "yield": true, "async": true},
 		prefixed:   map[string]bool{"++": true, "--": true},
 		ends:       typeScriptSemicolonGrammar,
+		comments:   map[string]bool{"comment": true, "hash_bang_line": true},
 	},
+	"kotlin": kotlinTokenDialect,
 }
 
 type tokenFile struct {
@@ -47,6 +62,11 @@ type tokenFile struct {
 	shared map[tsFingerprintSpan]int
 	// blanked are the parts a repair overwrote before the parse (LP2-241).
 	blanked [][2]int
+	// last is where the token before the next one ends.
+	last uint32
+	// head is what every declaration of the file has in its context.
+	head     []goToken
+	headRead bool
 }
 
 // readTokenFingerprints reads the tree of one file of a token dialect. It is
@@ -56,7 +76,7 @@ func readTokenFingerprints(p *tsengine.Parser, tree *tsengine.Tree, dialect stri
 	if !ok || !validTypeScriptFingerprintSource(src) {
 		return nil
 	}
-	syntax := readTokenSyntax(p, tree, src, errCount)
+	syntax := readTokenSyntax(p, tree, src, cmp.Or(spec.query, tsFingerprintQuery), errCount)
 	if syntax == nil {
 		return nil
 	}
@@ -75,18 +95,18 @@ func readTokenFingerprints(p *tsengine.Parser, tree *tsengine.Tree, dialect stri
 	return f
 }
 
-func readTokenSyntax(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCount func() (int, bool)) *tsFingerprintFile {
+func readTokenSyntax(p *tsengine.Parser, tree *tsengine.Tree, src []byte, query string, errCount func() (int, bool)) *tsFingerprintFile {
 	if n, ok := errCount(); n != 0 || !ok {
 		return nil
 	}
-	q, ok := p.Cached(tsFingerprintQuery).(*tsengine.Query)
+	q, ok := p.Cached(query).(*tsengine.Query)
 	if !ok {
 		var err error
-		if q, err = p.CompileQuery(tsFingerprintQuery); err != nil {
+		if q, err = p.CompileQuery(query); err != nil {
 			return nil
 		}
 		q.CaptureNodeTypes()
-		p.SetCached(tsFingerprintQuery, q)
+		p.SetCached(query, q)
 	}
 	matches, err := q.Run(tree)
 	if err != nil {
@@ -94,7 +114,7 @@ func readTokenSyntax(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCou
 	}
 	f := &tsFingerprintFile{src: src}
 	f.collectSyntax(matches)
-	if f.root == nil {
+	if len(f.nodes) == 0 {
 		return nil
 	}
 	return f
@@ -157,7 +177,7 @@ func (f *tokenFile) walk(out *[]goToken, n, skip *tsFingerprintSyntax) bool {
 	switch {
 	case n == skip:
 		return true
-	case n.kind == "comment" || n.kind == "hash_bang_line":
+	case f.dialect.comments[n.kind]:
 		return true
 	case f.dialect.atoms[n.kind] || len(n.children) == 0:
 		if n.start == n.end {
@@ -166,6 +186,9 @@ func (f *tokenFile) walk(out *[]goToken, n, skip *tsFingerprintSyntax) bool {
 		if last := len(*out) - 1; last >= 0 && (f.dialect.restricted[(*out)[last].text] && f.brokenBefore(n.start) ||
 			f.dialect.prefixed[n.text(f.src)] && f.brokenBefore(n.start)) {
 			*out = append(*out, goToken{kind: "line-break"})
+		}
+		if f.dialect.lines {
+			f.mark(out, n)
 		}
 		*out = append(*out, goToken{kind: n.kind, text: n.text(f.src)})
 		return true
@@ -188,7 +211,7 @@ func (f *tokenFile) walk(out *[]goToken, n, skip *tsFingerprintSyntax) bool {
 			from = end
 		}
 		text := string(f.src[from:to])
-		if strings.TrimFunc(text, isTokenSpace) != "" {
+		if !f.between(out, text) {
 			return false
 		}
 		if f.dialect.spaced[n.kind] {
@@ -205,7 +228,7 @@ func (f *tokenFile) walk(out *[]goToken, n, skip *tsFingerprintSyntax) bool {
 	if !gap(n.end) {
 		return false
 	}
-	if f.dialect.ends(n) {
+	if f.dialect.ends != nil && f.dialect.ends(n) {
 		if last := len(*out) - 1; last >= 0 && (*out)[last].text != ";" {
 			*out = append(*out, goToken{kind: "statement-end"})
 		}
@@ -276,6 +299,9 @@ func (f *tokenFile) fingerprint(def *tsDef) NodeFingerprint {
 	unknown := NodeFingerprint{Withheld: WithheldNoExactNode}
 	if f == nil {
 		return unknown
+	}
+	if f.dialect.fingerprint != nil {
+		return f.dialect.fingerprint(f, def)
 	}
 	span := tsFingerprintSpan{def.start, def.end}
 	if f.shared[span] > 1 {

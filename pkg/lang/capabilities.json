@@ -6472,6 +6472,11 @@
     ],
     "kotlin": [
       {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-192-kotlin-delta.md",
+        "reason": "Declarations are compared by their syntax tree tokens, graded against the Kotlin compiler on recorded commits. Text outside declarations is not compared."
+      },
+      {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
         "reason": "LX-55a supplies the Go lexical reader. This dialect awaits its native T21 identifier range reading.",

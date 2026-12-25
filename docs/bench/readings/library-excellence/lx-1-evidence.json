@@ -3218,6 +3218,12 @@
     },
     {
       "view": "delta",
+      "dialect": "kotlin",
+      "reading": "docs/bench/readings/library-platform/lp2-192-kotlin-delta.md",
+      "reason": "Declarations are compared by their syntax tree tokens, graded against the Kotlin compiler on recorded commits. Text outside declarations is not compared."
+    },
+    {
+      "view": "delta",
       "dialect": "typescript",
       "reading": "docs/bench/readings/library-platform/lp2-209-typescript-delta.md",
       "reason": "Declarations are compared by their syntax tree tokens, graded against the TypeScript compiler on recorded commits. Imports and text outside declarations are not compared."

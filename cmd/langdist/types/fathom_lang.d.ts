@@ -310,7 +310,7 @@ export interface Annotate_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "extension-block" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "extension-block" | "untiled-bytes" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "key": string;
   "kind": string;
   "line": number;
@@ -450,7 +450,7 @@ export interface Archive_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "untiled-bytes" | "no-exact-node" | "container-heading";
   "key": string;
   "kind": string;
   "line": number;
@@ -527,7 +527,7 @@ export interface At_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "untiled-bytes" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "key": string;
   "kind": string;
   "line": number;
@@ -1867,7 +1867,7 @@ export interface Extract_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "untiled-bytes" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "key": string;
   "kind": string;
   "line": number;
@@ -2206,7 +2206,7 @@ export interface Find_Symbol {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "untiled-bytes" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "key": string;
   "kind": string;
   "line": number;
@@ -4239,7 +4239,7 @@ export interface Rows_SymbolRow {
   "doc_end_line"?: number;
   "doc_line"?: number;
   "end_line": number;
-  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "no-exact-node" | "container-heading" | "withheld-scalar";
+  "fingerprint_withheld"?: "field" | "shared-spec" | "implicit-repeat" | "untiled-bytes" | "no-exact-node" | "container-heading" | "withheld-scalar";
   "i": number;
   "key": string;
   "kind": string;
