@@ -420,6 +420,8 @@ holdout. See the [development reading](../bench/readings/library-excellence/lx-5
 
 ## Exact file deltas
 
+JavaScript (`.js`, `.cjs`, `.mjs`, provisional) is compared by symbol where the name is unique and the fingerprints are complete. JSX stays uncompared. A side with a syntax error withholds every symbol. The document adds `carried`, the symbol spans with equal bytes on both sides, and `residue`, every other byte named by its header, gap or symbol region. Together with the entries they cover both files. `treedelta -symbols` adds the same document per differing file as `javascript_deltas`.
+
 ```sh
 fathom-lang delta before.go after.go
 fathom-lang delta -parameters before.py after.py

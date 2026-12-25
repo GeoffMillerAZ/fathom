@@ -25,6 +25,10 @@ type DeltaDoc struct {
 	Partial   bool               `json:"partial"`
 	Entries   []DeltaDocEntry    `json:"entries"`
 	Residuals []DeltaDocResidual `json:"residuals"`
+	// Carried and Residue are written for JavaScript only. With the entries
+	// they cover every byte of each side that was read.
+	Carried []DeltaCarry   `json:"carried,omitempty"`
+	Residue []DeltaResidue `json:"residue,omitempty"`
 }
 
 // DeltaIdentity identifies an occurrence by dialect, kind, written name,
@@ -150,7 +154,7 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares exact Go, Python, Bash function and Markdown fingerprints
+// Delta compares exact Go, Python, JavaScript, Bash function and Markdown fingerprints
 // supplied by the door, and the lines of Dockerfile stages, global build arguments and Compose
 // services. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
@@ -175,9 +179,10 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	bash := bashDeltaDocument(before.Dialect, after.Dialect)
 	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
+	javascript := javaScriptDeltaDocument(path, before.Dialect, after.Dialect)
 	record := ""
 	switch {
-	case python:
+	case python, javascript:
 		record = "<module>"
 	case bash:
 		record = "<script>"
@@ -199,6 +204,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.residual("symbol", "dialect-changed", len(before.Symbols), len(after.Symbols))
 	case python:
 		doc.comparePython(before, after, src)
+	case javascript:
+		doc.compareJavaScript(before, after, src)
 	case bash:
 		doc.compareBash(before, after, src)
 	case markdown:
@@ -207,6 +214,9 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.compareBlocks(before, after, src)
 	default:
 		doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
+	}
+	if javascript {
+		doc.residue(before, after, src)
 	}
 	slices.SortFunc(doc.Entries, func(a, b DeltaDocEntry) int {
 		x, y := a.Identity, b.Identity
@@ -221,7 +231,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "go", "python", "markdown":
+	case "bash", "go", "javascript", "python", "markdown":
 		return true
 	default:
 		return false
@@ -455,6 +465,8 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 	switch dialect {
 	case "python":
 		return deltaReadPythonOccurrence(s)
+	case "javascript":
+		return deltaReadJavaScriptOccurrence(s)
 	case "bash":
 		// The exact-node shape is the same. Only functions carry one.
 		return deltaReadPythonOccurrence(s)
@@ -534,7 +546,12 @@ func orderDeltaGroup(rows []deltaObservation) bool {
 	return true
 }
 
-func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
+// src is read only to carry unchanged JavaScript spans.
+func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
+	var src Sources
+	if len(sources) != 0 {
+		src = sources[0]
+	}
 	doc.residual("symbol", "unknown-identity", before.unknown, after.unknown)
 	residuals := map[string]deltaCounts{}
 	add := func(reason string, b, a int) {
@@ -542,7 +559,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if (id.Dialect == "bash" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "bash" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
@@ -578,6 +595,8 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot) {
 				add(reason, leftCount, rightCount)
 			} else if entry.Kind != "" {
 				doc.Entries = append(doc.Entries, entry)
+			} else if id.Dialect == "javascript" {
+				doc.carry(left.span, right.span, src)
 			}
 		}
 	}

@@ -72,6 +72,12 @@ type segmentSpan struct {
 // runs past the file gives a gap with its name, never a symbol region. One that starts on no line of the file
 // is named in the reason "span-unplaced:NAME". Provisional.
 func SegmentFile(path string, src []byte, r lang.Result) Segmentation {
+	return segmentFile(path, src, r, SegmentAdmits(r.Dialect))
+}
+
+// segmentFile is SegmentFile with the caller deciding admission, for the
+// JavaScript delta residue.
+func segmentFile(path string, src []byte, r lang.Result, admitted bool) Segmentation {
 	s := Segmentation{Path: path, Dialect: r.Dialect, Status: SegmentComplete, Reasons: []string{}, Size: len(src), Regions: []Region{}}
 	partial := func(reason string) {
 		s.Status = SegmentPartial
@@ -96,7 +102,7 @@ func SegmentFile(path string, src []byte, r lang.Result) Segmentation {
 	case r.Skipped != "":
 		partial("skipped")
 		syms = nil
-	case !SegmentAdmits(r.Dialect):
+	case !admitted:
 		partial("unadmitted-dialect")
 		syms = nil
 	}

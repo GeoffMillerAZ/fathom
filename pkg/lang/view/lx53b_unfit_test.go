@@ -164,10 +164,10 @@ func itoa(n int) string {
 	return string(b)
 }
 
-// N-D7 (LX-53s): Delta compares no TypeScript or JavaScript symbol, flagged
-// or not, so the file rule has nothing to remove there today. A row that makes
-// Delta compare either dialect meets this test first, and carries the file
-// rule of LX-53s with it.
+// N-D7 (LX-53s): Delta compares no TypeScript symbol, flagged or not. It
+// compares JavaScript since LP2-29 and carries the file rule of LX-53s: a
+// flagged side withholds every symbol. A row that makes Delta compare
+// TypeScript meets this test first.
 func TestDeltaComparesNoTypeScriptOrJavaScriptSymbol(t *testing.T) {
 	for _, c := range []struct{ path, before, after string }{
 		{"a.ts", lx53bCleanTS, lx53bFlaggedTS},
@@ -185,8 +185,12 @@ func TestDeltaComparesNoTypeScriptOrJavaScriptSymbol(t *testing.T) {
 				symbols = &doc.Residuals[i]
 			}
 		}
-		if symbols == nil || symbols.Reason != "no-fingerprint" || doc.Partial {
-			t.Errorf("%s: residuals %+v partial %v, want every symbol no-fingerprint", c.path, doc.Residuals, doc.Partial)
+		want := "no-fingerprint"
+		if c.path == "a.js" {
+			want = "syntax-errors"
+		}
+		if symbols == nil || symbols.Reason != want || doc.Partial {
+			t.Errorf("%s: residuals %+v partial %v, want every symbol %s", c.path, doc.Residuals, doc.Partial, want)
 		}
 	}
 }

@@ -161,6 +161,8 @@ delta compares exact Go and Python symbol fingerprints, shell function fingerpri
 lines of Dockerfile stages, Dockerfile arguments above the first stage and Compose services in OLD and NEW. Use
 -path PATH with one
 snapshot on stdin (-). Unavailable comparisons are counted on the document.
+JavaScript (.js, .cjs, .mjs; provisional) symbols with unique names are compared too. The document then adds
+"carried", the unchanged symbol spans, and "residue", every other byte named by its region.
 -parameters (experimental) adds the parameters of Python, JavaScript and TypeScript functions and methods
 present on both sides that were added, removed, moved, changed in kind, default or annotation, made required
 or made optional. Names, positions and lines only. A signature that may differ from the written one is
@@ -289,7 +291,8 @@ A path it cannot decide is a residual naming its side and reason (oversize, nest
 not-regular, unreadable,
 under-skip); a root over the inventory limits is refused and nothing is decided. complete is true only with no
 refusal, skip or residual; otherwise exit 1. -list-unchanged also lists unchanged paths per root.
-With -symbols (provisional) it also reads both trees and adds "symbols": Go and Python declarations moved between
+With -symbols (provisional) it adds "javascript_deltas", the delta document of each differing JavaScript file.
+With -symbols it also reads both trees and adds "symbols": Go and Python declarations moved between
 files by equal body, signature and context tokens, never intent, and renamed inside one file where all but the
 name is equal and the body has 20 tokens or more. A symbol gone from its old file with no proven new place or name
 is unknown (no-equal-tokens, tie, no-body, no-fingerprint, unread-file, body-too-small, names-itself,

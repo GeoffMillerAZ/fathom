@@ -25,9 +25,11 @@ type treeDeltaReport struct {
 	TreeDigests   treeDigests `json:"tree_digests"`
 	view.DeltaResult
 	Symbols *view.SymbolTrace `json:"symbols,omitempty"`
-	Facts   *view.FactDelta   `json:"facts,omitempty"`
-	Locks   *lockSection      `json:"locks,omitempty"`
-	Graph   *change.Graph     `json:"graph,omitempty"`
+	// JavaScript is the per-symbol delta of each differing JavaScript file.
+	JavaScript []view.DeltaDoc `json:"javascript_deltas,omitempty"`
+	Facts      *view.FactDelta `json:"facts,omitempty"`
+	Locks      *lockSection    `json:"locks,omitempty"`
+	Graph      *change.Graph   `json:"graph,omitempty"`
 }
 
 // treeDigests names each root by lang.DigestTree. A side with no digest
@@ -55,7 +57,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("treedelta", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	listUnchanged := flags.Bool("list-unchanged", false, "also list unchanged paths per root (test harness)")
-	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files (provisional)")
+	symbols := flags.Bool("symbols", false, "also trace Go and Python symbols that moved between files and compare JavaScript symbols per file (provisional)")
 	facts := flags.Bool("facts", false, "also compare the facts of the files that differ (provisional)")
 	locks := flags.Bool("locks", false, "also list what changed in npm and Cargo lockfiles (provisional)")
 	graph := flags.Bool("graph", false, "also compare the dependency graphs of the two trees (provisional)")
@@ -90,6 +92,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 			trace := view.TraceRenamedSymbols(oldFiles, newFiles)
 			trace.ListUnmeasured(result, oldFiles, newFiles)
 			report.Symbols = &trace
+			report.JavaScript = view.JavaScriptTreeDelta(result, oldFiles, newFiles)
 		}
 		if *facts {
 			delta := view.DiffFacts(factSides(oldFiles, newFiles, result))

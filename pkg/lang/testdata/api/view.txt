@@ -710,6 +710,14 @@ func ReadDeclaredVersions(files []VersionFile) []DeclaredVersion
     every dialect with no row reads incomplete-tree, present or not. Nothing is
     inferred from the syntax a file uses.
 
+type DeltaCarry struct {
+	BeforeStart int `json:"before_start"`
+	BeforeEnd   int `json:"before_end"`
+	AfterStart  int `json:"after_start"`
+	AfterEnd    int `json:"after_end"`
+}
+    DeltaCarry is a symbol span whose bytes are the same on both sides.
+
 type DeltaCounts struct {
 	Added     int            `json:"added"`
 	Removed   int            `json:"removed"`
@@ -726,20 +734,30 @@ type DeltaDoc struct {
 	Partial   bool               `json:"partial"`
 	Entries   []DeltaDocEntry    `json:"entries"`
 	Residuals []DeltaDocResidual `json:"residuals"`
+	// Carried and Residue are written for JavaScript only. With the entries
+	// they cover every byte of each side that was read.
+	Carried []DeltaCarry   `json:"carried,omitempty"`
+	Residue []DeltaResidue `json:"residue,omitempty"`
 }
     DeltaDoc is the provisional exact comparison of two file snapshots.
 
 func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc
-    Delta compares exact Go, Python, Bash function and Markdown fingerprints
-    supplied by the door, and the lines of Dockerfile stages, global build
-    arguments and Compose services. Go occurrence positions come from source
-    bytes. Python compares unique identities. Markdown compares unique names
-    as before and repeated names by source-attested heading paths when section
-    spans tile the document from the first heading on, so text before it may be
-    a preamble or front matter. The path tier assumes each result is the door's
-    whole output for its file: a caller that drops the first heading leaves a
-    preamble tiling cannot tell apart. Module or document coverage appears as a
-    residual.
+    Delta compares exact Go, Python, JavaScript, Bash function and Markdown
+    fingerprints supplied by the door, and the lines of Dockerfile stages,
+    global build arguments and Compose services. Go occurrence positions come
+    from source bytes. Python compares unique identities. Markdown compares
+    unique names as before and repeated names by source-attested heading
+    paths when section spans tile the document from the first heading on,
+    so text before it may be a preamble or front matter. The path tier assumes
+    each result is the door's whole output for its file: a caller that drops the
+    first heading leaves a preamble tiling cannot tell apart. Module or document
+    coverage appears as a residual.
+
+func JavaScriptTreeDelta(tree DeltaResult, oldFiles, newFiles []FileResult) []DeltaDoc
+    JavaScriptTreeDelta runs Delta on each differing .js, .cjs and .mjs path of
+    tree, sorted as the entries are. A side the tree lacks is empty. A side that
+    was not read is incomplete, never empty. A moved file has equal bytes and is
+    left to the tree's moves. It returns nil when no such path differs.
 
 type DeltaDocEntry struct {
 	Kind     string        `json:"kind"`
@@ -816,6 +834,16 @@ type DeltaResidual struct {
 }
     DeltaResidual is a path the delta could not decide, naming the side that
     holds the reason: old, new or both.
+
+type DeltaResidue struct {
+	Side  string `json:"side"`
+	Kind  string `json:"kind"`
+	Name  string `json:"name"`
+	Start int    `json:"start"`
+	End   int    `json:"end"`
+}
+    DeltaResidue is a byte span of one side that no entry and no carried span
+    accounts for, named by the segment region it falls in.
 
 type DeltaResult struct {
 	Complete  bool            `json:"complete"`
