@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -30,7 +31,8 @@ type mcpLine struct {
 	Error *struct {
 		Code int `json:"code"`
 		Data struct {
-			Reason string `json:"reason"`
+			Reason   string `json:"reason"`
+			Argument string `json:"argument"`
 		} `json:"data"`
 	} `json:"error"`
 }
@@ -78,11 +80,21 @@ func TestServeMCPToolListMatchesTheTable(t *testing.T) {
 			Name        string          `json:"name"`
 			Description string          `json:"description"`
 			InputSchema json.RawMessage `json:"input_schema"`
+			Command     []string        `json:"command"`
 		} `json:"tools"`
 	}
 	if err := json.Unmarshal(source, &table); err != nil {
 		t.Fatal(err)
 	}
+	served := slices.DeleteFunc(slices.Clone(table.Tools), func(t struct {
+		Name        string          `json:"name"`
+		Description string          `json:"description"`
+		InputSchema json.RawMessage `json:"input_schema"`
+		Command     []string        `json:"command"`
+	}) bool {
+		return t.Command[0] != "fathom-lang" || t.Command[1] != "outline"
+	})
+	table.Tools = served
 	got := mcpSession(t, mcpOptions(source), `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	if len(got) != 1 || got[0].Result == nil || len(table.Tools) == 0 || len(got[0].Result.Tools) != len(table.Tools) {
 		t.Fatalf("tools/list and the table differ in length: %+v", got)
@@ -141,6 +153,11 @@ func TestServeMCPProtocol(t *testing.T) {
 		r := got[i].Result
 		if r == nil || len(r.Content) == 0 || r.Content[len(r.Content)-1].Text != want.text || r.IsError != want.isError {
 			t.Errorf("response %d: %+v", i, got[i])
+		}
+	}
+	for i, want := range map[int]string{8: "path", 9: "path", 10: "paths", 11: "extra"} {
+		if got[i].Error == nil || got[i].Error.Data.Argument != want {
+			t.Errorf("response %d: want argument %s, got %+v", i, want, got[i].Error)
 		}
 	}
 	for i := 8; i < 13; i++ {

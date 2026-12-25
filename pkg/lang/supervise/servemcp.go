@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 
@@ -16,7 +17,7 @@ import (
 // mcpVersions are the protocol revisions initialize echoes. Any other request gets the first.
 var mcpVersions = []string{"2025-06-18", "2025-03-26", "2024-11-05"}
 
-// toolNotServed is the typed reason of a listed tool whose command is not one of the session's methods.
+// toolNotServed is the typed reason of a tool in the table whose command is not one of the session's methods.
 const toolNotServed = "tool_not_served"
 
 var mcpPlaceholder = regexp.MustCompile(`^\{([a-z_]+)\}$`)
@@ -63,7 +64,17 @@ func parseMCPTools(table []byte) ([]mcpTool, error) {
 	return tools, nil
 }
 
-// ServeMCP digests o.Tree, then answers MCP requests on in until it ends. The tool list is o.Tools in its order.
+// serves reports whether a tool's command is one of the session's methods.
+func (o ServeOptions) serves(t mcpTool) bool {
+	return len(t.command) >= 2 && t.command[0] == "fathom-lang" && o.Methods[t.command[1]] != nil
+}
+
+// servedTools are the tools the session can run, in the table's order.
+func (o ServeOptions) servedTools(tools []mcpTool) []mcpTool {
+	return slices.DeleteFunc(slices.Clone(tools), func(t mcpTool) bool { return !o.serves(t) })
+}
+
+// ServeMCP digests o.Tree, then answers MCP requests on in until it ends. The tool list is the tools of o.Tools it can run, in their order.
 // A tool call runs the method its command names, on the session's tree, with the refusals of ServeStdio. Its first
 // content is the verb's output, and a failed verb adds its typed reason.
 func ServeMCP(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) error {
@@ -96,9 +107,9 @@ func ServeMCP(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) 
 		case "ping":
 			return struct{}{}, nil
 		case "tools/list":
-			listed := make([]mcpListedTool, len(tools))
-			for i, t := range tools {
-				listed[i] = mcpListedTool{t.Name, t.Description, t.InputSchema}
+			listed := []mcpListedTool{}
+			for _, t := range o.servedTools(tools) {
+				listed = append(listed, mcpListedTool{t.Name, t.Description, t.InputSchema})
 			}
 			return map[string]any{"tools": listed}, nil
 		case "tools/call":
@@ -121,12 +132,14 @@ func (o ServeOptions) call(ctx context.Context, base string, tools []mcpTool, ra
 		return nil, invalidParams("unknown_tool")
 	}
 	command := tools[i].command
-	if len(command) < 2 || command[0] != "fathom-lang" || o.Methods[command[1]] == nil {
+	if !o.serves(tools[i]) {
 		return mcpCallResult{[]mcpContent{{"text", toolNotServed}}, true}, nil
 	}
-	args, ok := expandArgs(command[2:], params.Arguments)
-	if !ok {
-		return nil, invalidParams("arguments")
+	args, wrong := expandArgs(command[2:], params.Arguments)
+	if wrong != "" {
+		refusal := invalidParams("arguments")
+		refusal.Data.Argument = wrong
+		return nil, refusal
 	}
 	encoded, err := json.Marshal(map[string]any{"tree": base, "args": args})
 	if err != nil {
@@ -146,9 +159,9 @@ func (o ServeOptions) call(ctx context.Context, base string, tools []mcpTool, ra
 
 // expandArgs fills a command template. An element that is exactly {name} becomes that argument: one value for a
 // string, one per item for an array. Every placeholder needs a non-empty value and every argument a placeholder.
-func expandArgs(template []string, given map[string]json.RawMessage) ([]string, bool) {
-	var args []string
-	used := 0
+// The second result names the first argument that breaks this, or is "".
+func expandArgs(template []string, given map[string]json.RawMessage) ([]string, string) {
+	var args, used []string
 	for _, element := range template {
 		m := mcpPlaceholder.FindStringSubmatch(element)
 		if m == nil {
@@ -157,21 +170,26 @@ func expandArgs(template []string, given map[string]json.RawMessage) ([]string, 
 		}
 		raw, ok := given[m[1]]
 		if !ok {
-			return nil, false
+			return nil, m[1]
 		}
-		used++
+		used = append(used, m[1])
 		var one string
 		var many []string
 		switch {
 		case json.Unmarshal(raw, &one) == nil:
 			many = []string{one}
 		case json.Unmarshal(raw, &many) != nil:
-			return nil, false
+			return nil, m[1]
 		}
 		if len(many) == 0 || slices.Contains(many, "") {
-			return nil, false
+			return nil, m[1]
 		}
 		args = append(args, many...)
 	}
-	return args, used == len(given)
+	for _, name := range slices.Sorted(maps.Keys(given)) {
+		if !slices.Contains(used, name) {
+			return nil, name
+		}
+	}
+	return args, ""
 }

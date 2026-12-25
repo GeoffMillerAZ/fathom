@@ -877,7 +877,7 @@ exit "$rc"
 			}
 		}},
 		"serve": {0, "serve", "jsonl", func(t *testing.T, out, _ string) {
-			if !strings.Contains(out, `"methods":["at","closure","describe","find","outline","overlay","window"]`) {
+			if !strings.Contains(out, `"methods":["at","boundaries","closure","deps","describe","extract","find","mentions","outline","overlay","window"]`) {
 				t.Errorf("serve describe: %s", out)
 			}
 		}},

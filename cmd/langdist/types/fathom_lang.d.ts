@@ -3668,6 +3668,7 @@ export interface Serve_Error {
 }
 
 export interface Serve_Error_data {
+  "argument"?: string;
   "reason": "arguments" | "beyond-symlink" | "binary" | "context-mismatch" | "exists" | "flag_not_served" | "malformed" | "missing" | "mode-mismatch" | "named-twice" | "output_not_utf8" | "outside-root" | "outside_tree" | "overlay-unsupported" | "too-large" | "tree_changed" | "unknown_tool" | "unknown_tree" | "unreadable" | "unsupported" | "usage";
 }
 

@@ -68,6 +68,8 @@ type serveError struct {
 
 type serveErrorData struct {
 	Reason string `json:"reason"`
+	// Argument names the tool argument that was missing, unknown or of the wrong shape.
+	Argument string `json:"argument,omitempty"`
 }
 
 type serveResult struct {
@@ -88,11 +90,11 @@ type serveDescription struct {
 }
 
 func refused(reason string) *serveError {
-	return &serveError{Code: -32001, Message: "request refused", Data: &serveErrorData{reason}}
+	return &serveError{Code: -32001, Message: "request refused", Data: &serveErrorData{Reason: reason}}
 }
 
 func invalidParams(reason string) *serveError {
-	return &serveError{Code: -32602, Message: "invalid params", Data: &serveErrorData{reason}}
+	return &serveError{Code: -32602, Message: "invalid params", Data: &serveErrorData{Reason: reason}}
 }
 
 // ServeStdio digests o.Tree, then answers one request per line of in until it ends. Requests run one at a time.
@@ -221,7 +223,7 @@ func (o ServeOptions) answer(ctx context.Context, base string, overlays map[stri
 	case err != nil:
 		return nil, invalidParams("usage")
 	case !utf8.Valid(got.Output):
-		return nil, &serveError{Code: -32603, Message: "internal error", Data: &serveErrorData{"output_not_utf8"}}
+		return nil, &serveError{Code: -32603, Message: "internal error", Data: &serveErrorData{Reason: "output_not_utf8"}}
 	}
 	return serveResult{params.Tree, got.Exit, string(got.Output), got.Error}, nil
 }

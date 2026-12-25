@@ -83,9 +83,10 @@ func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Write
 
 func ServeMCP(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) error
     ServeMCP digests o.Tree, then answers MCP requests on in until it ends.
-    The tool list is o.Tools in its order. A tool call runs the method its
-    command names, on the session's tree, with the refusals of ServeStdio. Its
-    first content is the verb's output, and a failed verb adds its typed reason.
+    The tool list is the tools of o.Tools it can run, in their order.
+    A tool call runs the method its command names, on the session's tree,
+    with the refusals of ServeStdio. Its first content is the verb's output,
+    and a failed verb adds its typed reason.
 
 func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) error
     ServeStdio digests o.Tree, then answers one request per line of in until it

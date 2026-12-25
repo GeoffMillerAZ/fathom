@@ -1,4 +1,4 @@
 ### Added
 
-- `fathom-lang serve -mcp` (provisional) speaks MCP over stdio. It lists the agent tool table and runs `outline_file` and `enclosing_symbol` with the same answers as `serve`. A listed tool whose command is not a served method answers `tool_not_served`.
+- `fathom-lang serve -mcp` (provisional) speaks MCP over stdio. It lists the tools of the agent tool table that it can run, with the same answers as `serve`. A tool whose command is not a served method is not listed. A wrong argument error names the argument.
 - `pkg/lang/supervise.ServeMCP` (provisional).
