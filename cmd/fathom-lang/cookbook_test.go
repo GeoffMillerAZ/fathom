@@ -444,6 +444,7 @@ var schemaVerb = map[string]string{
 	"delta-graphql":       "delta",
 	"delta-cue":           "delta",
 	"catalog-diff":        "catalog",
+	"pathfilters-changed": "pathfilters",
 	"owners":              "owners",
 	"ignored":             "ignored",
 	"compat":              "schema",
@@ -739,12 +740,17 @@ exit "$rc"
 				}
 			}
 		}},
-		"links":            {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
-		"link-operands":    {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
-		"inventory":        {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
-		"treedelta":        {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
-		"resources":        {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
-		"pathfilters":      {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"links":         {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
+		"link-operands": {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
+		"inventory":     {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
+		"treedelta":     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
+		"resources":     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
+		"pathfilters":   {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"pathfilters-changed": {0, "pathfilters-changed", "json", func(t *testing.T, out, _ string) {
+			if !strings.Contains(out, `"verdict": "skipped"`) || !strings.Contains(out, `"event": "push"`) {
+				t.Errorf("pathfilters -changed: %s", out)
+			}
+		}},
 		"catalog-contract": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
 		"catalog-diff": {0, "catalog-diff", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"size"`) {

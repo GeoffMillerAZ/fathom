@@ -16,12 +16,19 @@ import (
 
 const pathFiltersUsage = `usage:
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
+  fathom-lang pathfilters -changed PATH [-changed PATH...] [--root DIR]
 
 Check GitHub Actions push and pull request path filters against every known
 local dependency of the declared entry files. FILE and optional WORKFLOW paths
 are repository-relative. Without WORKFLOW, check all declarations in FILE.
 Print versioned JSON. Exit 0 when covered, 1 on misses, unknowns or failed
 reads, 2 on misuse or an invalid map. Unused patterns are advisory.
+
+With -changed (provisional), say which workflows under --root a change to these
+repository-relative files runs, per push, pull_request and pull_request_target
+event: runs, skipped or unknown. Other events are listed as not path filtered.
+Branch, tag, type and job conditions are named as not evaluated. Exit 0 when
+complete, 1 when any verdict is unknown, 2 on misuse.
 `
 
 var errPathFilterFindings = errors.New("path filter findings requested a nonzero exit")
@@ -67,12 +74,26 @@ func cmdPathFilters(ctx context.Context, args []string, out io.Writer) error {
 	root := flags.String("root", ".", "repository root")
 	mapFile := flags.String("map", "", "repository-relative coverage map JSON")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
+	var changed []string
+	flags.Func("changed", "changed repository-relative file (repeatable)", func(name string) error {
+		changed = append(changed, name)
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err := fmt.Fprint(out, pathFiltersUsage)
 			return err
 		}
 		return usageError{errors.New("invalid pathfilters flags; see fathom-lang pathfilters -h")}
+	}
+	if len(changed) > 0 {
+		if *mapFile != "" || *trust != "" || flags.NArg() > 0 {
+			return usageError{errors.New("pathfilters -changed takes no --map, --trust-unmeasured or WORKFLOW")}
+		}
+		if slices.ContainsFunc(changed, func(name string) bool { return !validPathFilterTreePath(name) }) {
+			return usageError{errors.New("pathfilters -changed takes repository-relative file paths")}
+		}
+		return changedPathRuns(*root, changed, out)
 	}
 	if !validPathFilterPath(*mapFile) {
 		return usageError{errors.New("pathfilters requires a repository-relative --map file")}

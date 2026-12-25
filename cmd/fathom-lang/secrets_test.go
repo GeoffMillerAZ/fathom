@@ -409,7 +409,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 			r("resources", "-values", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-root", root, "-module", "infra")},
 		"deps":        {with([]string{"deps", "-root", root}), with([]string{"deps", "-rows", "-root", root}), with([]string{"deps", "-export", "-root", root})},
 		"rollup":      {r("rollup", "-root", root)},
-		"pathfilters": {r("pathfilters", "--map", "coverage.json", "--root", root)},
+		"pathfilters": {r("pathfilters", "--map", "coverage.json", "--root", root), r("pathfilters", "-changed", "web/index.js", "--root", root)},
 		"boundaries":  {r("boundaries", "--rules", rules, "--root", root)},
 		"catalog":     {r("catalog", "import", "-dir", filepath.Join(work, "again"), "-version", "1.0.0", exportFile), r("catalog", "diff", cat, cat)},
 		"contract": {r("contract", "-catalog", cat), r("contract", "-catalog", cat, "widget_thing"),

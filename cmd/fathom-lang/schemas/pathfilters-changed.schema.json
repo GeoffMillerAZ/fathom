@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/pathfilters-changed.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang pathfilters -changed (provisional)",
+  "description": "Which GitHub Actions workflows a change to the named files runs, by path filter alone. runs means at least one changed file passes the event's paths or paths-ignore, or the event has none. skipped means none passes. unknown means the workflow or the workflow directory was not read. not_evaluated names the event selectors and job conditions that can still change the outcome. Events that take no path filter are in not_path_filtered.",
+  "type": "object",
+  "properties": {
+    "schema_version": {"const": 1},
+    "changed": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "workflow": {"type": "string"},
+          "event": {"enum": ["push", "pull_request", "pull_request_target"]},
+          "verdict": {"enum": ["runs", "skipped", "unknown"]},
+          "passed": {"type": "array", "items": {"type": "string"}},
+          "not_evaluated": {"type": "array", "items": {"type": "string"}},
+          "reason": {"enum": ["invalid-workflow", "unreadable-directory", "unreadable-workflow"]}
+        },
+        "required": ["workflow", "verdict", "passed", "not_evaluated"],
+        "additionalProperties": false
+      }
+    },
+    "not_path_filtered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {"workflow": {"type": "string"}, "event": {"type": "string"}},
+        "required": ["workflow", "event"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema_version", "changed", "results", "not_path_filtered"],
+  "additionalProperties": false
+}

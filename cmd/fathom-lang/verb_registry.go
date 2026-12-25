@@ -56,6 +56,7 @@ var fixedSchemas = []string{
 	"align",
 	"roles",
 	"compat",
+	"pathfilters-changed",
 }
 
 // schemaFiles is where cmdSchema reads from.

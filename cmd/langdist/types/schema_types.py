@@ -2923,6 +2923,27 @@ Pack_Trace = TypedDict("Pack_Trace", {
     "stale": int,
 })
 
+PathfiltersChanged = TypedDict("PathfiltersChanged", {
+    "changed": List[str],
+    "not_path_filtered": List["PathfiltersChanged_not_path_filtered_item"],
+    "results": List["PathfiltersChanged_results_item"],
+    "schema_version": Literal[1],
+})
+
+PathfiltersChanged_not_path_filtered_item = TypedDict("PathfiltersChanged_not_path_filtered_item", {
+    "event": str,
+    "workflow": str,
+})
+
+PathfiltersChanged_results_item = TypedDict("PathfiltersChanged_results_item", {
+    "event": NotRequired[Literal["push", "pull_request", "pull_request_target"]],
+    "not_evaluated": List[str],
+    "passed": List[str],
+    "reason": NotRequired[Literal["invalid-workflow", "unreadable-directory", "unreadable-workflow"]],
+    "verdict": Literal["runs", "skipped", "unknown"],
+    "workflow": str,
+})
+
 Paths = TypedDict("Paths", {
     "arcs": List["Paths_Arc"],
     "complete": bool,

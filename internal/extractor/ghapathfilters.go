@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -17,6 +18,8 @@ import (
 type GitHubPathFilters struct {
 	Events []GitHubPathEvent
 	Jobs   map[string]string
+	// Other names the declared events that were not read, in declaration order.
+	Other []string
 }
 
 type GitHubPathEvent struct {
@@ -25,6 +28,8 @@ type GitHubPathEvent struct {
 	Ignore   bool
 	// Condition names a non-path selector whose result depends on the event.
 	Condition string
+	// Selectors names the non-path keys of the event, in declaration order.
+	Selectors []string
 }
 
 // Includes reports whether this one repository-relative path passes the
@@ -42,9 +47,19 @@ func (e GitHubPathEvent) Includes(path string) bool {
 // ReadGitHubPathFilters reads GitHub push and pull_request path filters and
 // job conditions through the document engine's YAML representation.
 func ReadGitHubPathFilters(src []byte) (GitHubPathFilters, error) {
+	return readGitHubPathFilters(src, []string{"push", "pull_request"})
+}
+
+// ReadGitHubChangeFilters is ReadGitHubPathFilters that also reads
+// pull_request_target, the third event a path filter applies to.
+func ReadGitHubChangeFilters(src []byte) (GitHubPathFilters, error) {
+	return readGitHubPathFilters(src, []string{"push", "pull_request", "pull_request_target"})
+}
+
+func readGitHubPathFilters(src []byte, events []string) (GitHubPathFilters, error) {
 	// The generic reader coalesces duplicate keys and stores scalar text.
 	// Check the YAML structure and the pattern scalar types before that loss.
-	if err := validatePathFilterYAML(src); err != nil {
+	if err := validatePathFilterYAML(src, events); err != nil {
 		return GitHubPathFilters{}, err
 	}
 	docs, partial, err := decodeDocReport("yaml", src, false, "")
@@ -82,7 +97,8 @@ func ReadGitHubPathFilters(src []byte) (GitHubPathFilters, error) {
 			return GitHubPathFilters{}, errors.New("empty, dynamic or repeated workflow event")
 		}
 		seen[name] = true
-		if name != "push" && name != "pull_request" {
+		if !slices.Contains(events, name) {
+			result.Other = append(result.Other, name)
 			continue
 		}
 		event, err := readGitHubPathEvent(name, on.get(name))
@@ -176,6 +192,7 @@ func readGitHubPathEvent(name string, config *docNode) (GitHubPathEvent, error) 
 	for _, key := range config.keys {
 		if key != "paths" && key != "paths-ignore" {
 			event.Condition = "event has non-path selectors"
+			event.Selectors = append(event.Selectors, key)
 		}
 	}
 	if ignore != nil {
@@ -205,7 +222,7 @@ func readGitHubPathEvent(name string, config *docNode) (GitHubPathEvent, error) 
 	return event, nil
 }
 
-func validatePathFilterYAML(src []byte) error {
+func validatePathFilterYAML(src []byte, events []string) error {
 	decoder := yaml.NewDecoder(bytes.NewReader(src))
 	var doc yaml.Node
 	if err := decoder.Decode(&doc); err != nil || len(doc.Content) != 1 {
@@ -229,13 +246,12 @@ func validatePathFilterYAML(src []byte) error {
 	on := pathFilterYAMLField(root, "on")
 	if on != nil && on.Kind == yaml.MappingNode {
 		for i := 0; i < len(on.Content); i += 2 {
-			switch on.Content[i].Value {
-			case "push", "pull_request":
-				config := on.Content[i+1]
-				for _, key := range []string{"paths", "paths-ignore"} {
-					if patterns := pathFilterYAMLField(config, key); patterns != nil && !pathFilterYAMLStrings(patterns) {
-						return errors.New("path filter patterns must be strings")
-					}
+			if !slices.Contains(events, on.Content[i].Value) {
+				continue
+			}
+			for _, key := range []string{"paths", "paths-ignore"} {
+				if patterns := pathFilterYAMLField(on.Content[i+1], key); patterns != nil && !pathFilterYAMLStrings(patterns) {
+					return errors.New("path filter patterns must be strings")
 				}
 			}
 		}

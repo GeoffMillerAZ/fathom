@@ -1434,6 +1434,18 @@ Each candidate is a name a JavaScript or TypeScript ES module exports and no fil
 
 **Unknown here.** A CommonJS module is named in `unknown` and lists nothing. A declaration file lists nothing. A file that an `export * from` passes on, with no import and no used export, is named in `unknown` with the reason `star-target`, because removing its exports breaks the star. A tree with no module reads `unknown` with the reason `no-javascript-module` and exit 0. When a script file was not read or parsed, `status` is `unknown` and there are no candidates. The same holds when a tree limit stops the read of any file. Generated and vendored files are never candidates. Folders the tree read skips by rule are not read.
 
+## Which workflows a change to a file runs
+
+`pathfilters -changed` (provisional, repeatable) needs no map file. It reads every workflow under `.github/workflows`.
+
+```sh recipe=pathfilters-changed
+fathom-lang pathfilters -changed web/lib.ts
+```
+
+The workflow's push filter names `web/index.ts` only, so the `push` event reads `skipped`: a change to the library alone does not run it. The output validates against `fathom-lang schema pathfilters-changed`.
+
+**Unknown here.** `skipped` rests on path filters only. `not_evaluated` names the branch, tag, type and job conditions. A workflow that was not read reads `unknown` with its `reason`, and the run exits 1.
+
 ## Maintained
 
 This doc covers: `pkg/lang/view`, `pkg/lang/pathrules`, `cmd/fathom-lang` (every verb in its usage text, as the recipes use them; `TestCookbookCoversEveryVerb` fails when a verb has no recipe, and `TestAgentCookbook` fails when a recipe never ran its verb), and `examples/lang/agenttools/tools.json`, with the HLP-4 plan row that `fathom verify` gates on its reading and the LX-7 reading (`docs/bench/readings/library-excellence/lx-7-cookbook.md`). Update it when these change.

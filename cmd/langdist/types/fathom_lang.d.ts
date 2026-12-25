@@ -2920,6 +2920,27 @@ export interface Pack_Trace {
   "stale": number;
 }
 
+export interface PathfiltersChanged {
+  "changed": string[];
+  "not_path_filtered": PathfiltersChanged_not_path_filtered_item[];
+  "results": PathfiltersChanged_results_item[];
+  "schema_version": 1;
+}
+
+export interface PathfiltersChanged_not_path_filtered_item {
+  "event": string;
+  "workflow": string;
+}
+
+export interface PathfiltersChanged_results_item {
+  "event"?: "push" | "pull_request" | "pull_request_target";
+  "not_evaluated": string[];
+  "passed": string[];
+  "reason"?: "invalid-workflow" | "unreadable-directory" | "unreadable-workflow";
+  "verdict": "runs" | "skipped" | "unknown";
+  "workflow": string;
+}
+
 export interface Paths {
   "arcs": Paths_Arc[];
   "complete": boolean;

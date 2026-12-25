@@ -50,6 +50,7 @@
 //	    [-in-process] PATH...
 //	fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-any-build] [-export | -rows] PATH...
 //	fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
+//	fathom-lang pathfilters -changed PATH [-changed PATH...] [--root DIR]
 //	fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [PATH...]
 //	fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
 //	fathom-lang catalog import -dir DIR [-version V] [-region R] [-spec FILE] [-licence SPDX] [-tool NAME] [-replace] INPUT...
@@ -155,6 +156,7 @@ const usage = `usage:
   fathom-lang deps -tree [-root DIR] [-trust-unmeasured ID] [-any-build] [-rows] -companion FILE [-commit ID]
   fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
   fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
+  fathom-lang pathfilters -changed PATH [-changed PATH...] [--root DIR]
   fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
   fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
   fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
@@ -473,7 +475,8 @@ document, from the same reads, with the same flags and exit codes: a header row,
 fields of the nested object. complete is on every file row: no edge row is not no dependency for a file that
 is not complete. -rows with -export exits 2.
 pathfilters checks GitHub Actions push and pull request path filters against
-declared entries and their local dependencies.
+declared entries and their local dependencies. With -changed (provisional) it
+says which workflows a change to the named files runs, with no map file.
 boundaries checks direct imports against a rule file, and with deny_reachable
 (provisional, schema_version 2) chains of imports. --strict fails on unverified
 rules as well as violations.

@@ -124,6 +124,7 @@ fathom-lang resources [-root DIR] [-module DIR] [-values | -declarations] [-dead
 fathom-lang deps [-root DIR] [-dialect ID] [-trust-unmeasured ID] [-any-build] [-export | -rows] PATH...
 fathom-lang deps -build-context DIR [-root DIR] DOCKERFILE
 fathom-lang pathfilters --map FILE [--root DIR] [--trust-unmeasured ID] [WORKFLOW...]
+fathom-lang pathfilters -changed PATH [-changed PATH...] [--root DIR]
 fathom-lang boundaries --rules FILE [--root DIR] [--strict] [--trust-unmeasured ID] [--sarif] [PATH...]
 fathom-lang contract -catalog PATH [-source S] [-version V] [-kind K] [TYPE [ATTR]]
 fathom-lang catalog import -dir DIR [-version V] [-licence SPDX] [-tool NAME] [-replace] <export.json | V=export.json>...
@@ -377,6 +378,8 @@ individually. Declare what the workflow or job builds or tests in a
 repository-relative JSON map. The command reports misses, incomplete evidence
 and unused patterns. Exit 1 covers both misses and unverified results.
 See the [coverage map and output contract](../contracts/dependency-edges.md#github-actions-path-filters).
+
+`pathfilters -changed PATH` (provisional, repeatable) needs no map. It lists, for every workflow under `.github/workflows`, whether a change to the named files runs its `push`, `pull_request` and `pull_request_target` events: `runs`, `skipped` or `unknown`. `passed` names the files that passed the filter. An event with no path filter runs for every file. Other events are listed in `not_path_filtered`. `not_evaluated` names the branch, tag, type and job conditions, which can still change the outcome. GitHub does not apply path filters to a tag push, and it has limits on very large diffs that are not modeled. An unread or invalid workflow reads `unknown` and the run exits 1. Print the shape with `fathom-lang schema pathfilters-changed`.
 
 `review -base DIR -diff FILE` (provisional) applies a unified diff to DIR in memory and reviews the result, so an agent can check a patch before it touches the tree. Nothing is written. It reads git's headers for new, deleted, renamed and mode-changed files. A hunk applies only at its stated line with its exact context, with no fuzz and no offset. One refusal refuses the whole diff: `header.refused.new` reads `patch-` and the reason, and stderr names the file section and diff line. A binary patch, a copy and a submodule change are refused. Go callers use `view.PatchTree`.
 
