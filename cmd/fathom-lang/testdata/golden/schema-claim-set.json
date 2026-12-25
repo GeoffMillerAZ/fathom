@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-tier": "provisional",
+  "$id": "https://fathom.invalid/schema/fathom-lang/claim-set.schema.json",
+  "title": "fathom-lang cite -claims document (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "answer": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    },
+    "decided_by": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "leaves": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Leaf"
+      }
+    },
+    "sets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SetRead"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "answer",
+    "decided_by",
+    "leaves",
+    "sets"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Leaf": {
+      "type": "object",
+      "properties": {
+        "leaf": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "defines",
+            "encloses",
+            "imports",
+            "occurs"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ]
+        },
+        "ground": {
+          "enum": [
+            "symbol",
+            "arc",
+            "absent",
+            "not-vouched",
+            "unread-file",
+            "misread",
+            "several-of-key",
+            "span-unknown",
+            "fingerprint-unknown",
+            "not-a-definition",
+            "implied-arc",
+            "directory-arc",
+            "unresolved-arc",
+            "external-target",
+            "written",
+            "no-file",
+            "no-line",
+            "comment-or-string",
+            "not-written",
+            "unmeasured-language"
+          ]
+        },
+        "evidence_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/SourceRange"
+          }
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
+        }
+      },
+      "required": [
+        "leaf",
+        "kind",
+        "subject",
+        "answer",
+        "ground",
+        "coverage"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "answer": {
+              "const": "yes"
+            },
+            "ground": {
+              "enum": [
+                "symbol",
+                "arc",
+                "written"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground"
+          ]
+        },
+        {
+          "properties": {
+            "answer": {
+              "const": "no"
+            },
+            "ground": {
+              "enum": [
+                "absent",
+                "no-file",
+                "no-line",
+                "comment-or-string",
+                "not-written"
+              ]
+            },
+            "coverage": {
+              "properties": {
+                "state": {
+                  "const": "vouched"
+                }
+              },
+              "type": "object",
+              "required": [
+                "state"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground",
+            "coverage"
+          ]
+        },
+        {
+          "properties": {
+            "answer": {
+              "const": "unknown"
+            },
+            "ground": {
+              "enum": [
+                "not-vouched",
+                "unread-file",
+                "misread",
+                "several-of-key",
+                "span-unknown",
+                "fingerprint-unknown",
+                "not-a-definition",
+                "implied-arc",
+                "directory-arc",
+                "unresolved-arc",
+                "external-target",
+                "unmeasured-language"
+              ]
+            }
+          },
+          "type": "object",
+          "required": [
+            "answer",
+            "ground"
+          ]
+        }
+      ]
+    },
+    "SourceRange": {
+      "type": "object",
+      "properties": {
+        "start_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_byte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "col": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_col": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "start_byte",
+        "end_byte",
+        "line",
+        "col",
+        "end_line",
+        "end_col"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "enum": [
+            "file",
+            "unit",
+            "tree"
+          ]
+        },
+        "family": {
+          "enum": [
+            "symbols",
+            "import",
+            "occurrences"
+          ]
+        },
+        "state": {
+          "enum": [
+            "vouched",
+            "partial",
+            "unvouched"
+          ]
+        },
+        "grounds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "scope",
+        "family",
+        "state",
+        "grounds"
+      ],
+      "additionalProperties": false
+    },
+    "SetRead": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "whole": {
+          "type": "boolean"
+        },
+        "empty": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "files",
+        "whole",
+        "empty"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

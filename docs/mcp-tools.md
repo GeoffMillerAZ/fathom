@@ -70,7 +70,7 @@ The same section (provisional, class `suppression-added`) names each marker that
 
 `fathom-lang delta -schema OLD NEW` (provisional) compares two GraphQL schema documents, two CUE files or two CUE folders. It has no MCP tool.
 
-`fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line that a file imports a target or that a line writes a name (`-occurs`, Go and Python only) with yes, no or unknown. It has no MCP tool.
+`fathom-lang cite` (provisional) answers claims that a file defines a symbol, that a symbol encloses a line that a file imports a target or that a line writes a name (`-occurs`, Go and Python only) with yes, no or unknown. With `-claims FILE` it joins claims with `all`, `any`, `not` and `forall` over the files of a named set, and names the leaves that decided the answer. In Go, call `claim.EvaluateClaimSet`. It has no MCP tool.
 
 `fathom-lang callkeys -table crypto` (provisional) lists the cryptography calls of Go and Python code with the algorithm and key size where they are written. It has no MCP tool.
 `fathom-lang splice` (experimental) merges the base, ours and theirs of one Go or Python file by symbol. It prints the merged bytes, or exits 1 with a reason. It has no MCP tool.

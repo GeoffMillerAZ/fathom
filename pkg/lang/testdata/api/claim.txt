@@ -19,6 +19,12 @@ const (
     The fact families a claim cites. FamilyImports is the import family of
     pkg/lang/deps.
 
+const (
+	MaxClaimSetBytes = 1 << 20
+)
+    The limits of a claim-set document. Leaves are counted after forall is
+    expanded.
+
 const FamilyOccurrences coverage.Family = "occurrences"
     FamilyOccurrences is the family of a lexical read of identifiers.
 
@@ -88,6 +94,38 @@ func (c Claim) Path() (string, error)
     Path returns the path of the file the claim is about, or an error when the
     claim is malformed.
 
+type ClaimSet struct {
+	// Has unexported fields.
+}
+    ClaimSet is a parsed claim-set document. It has no variables and no
+    recursion: a claim under forall that names no path is about each file of the
+    set.
+
+func ParseClaimSet(data []byte) (ClaimSet, error)
+    ParseClaimSet reads a closed JSON document of at most MaxClaimSetBytes.
+    Errors name no value of the document.
+
+func (s ClaimSet) Claims(members map[string]Members) ([]Claim, error)
+    Claims returns the leaf claims in document order, so that the caller knows
+    which files to read.
+
+func (s ClaimSet) Sets() map[string]SetSpec
+    Sets returns the sets that forall names.
+
+type ClaimSetAnswer struct {
+	Answer    Answer    `json:"answer"`
+	DecidedBy []int     `json:"decided_by"`
+	Leaves    []Leaf    `json:"leaves"`
+	Sets      []SetRead `json:"sets"`
+}
+    ClaimSetAnswer is the answer to a claim set. DecidedBy are positions of
+    leaves that give the answer when every other leaf is unknown. No one of them
+    can be left out. It is empty when the answer needs no leaf.
+
+func EvaluateClaimSet(set ClaimSet, members map[string]Members, files []File) (ClaimSetAnswer, error)
+    EvaluateClaimSet answers each leaf as CiteClaims does and joins the answers.
+    A set that was not read whole has one more member that is unknown.
+
 type File struct {
 	Path     string
 	Result   lang.Result
@@ -150,6 +188,13 @@ const Occurs Kind = "occurs"
     It claims a written name and never what the name binds to. Columns are not
     claimed.
 
+type Leaf struct {
+	Leaf int `json:"leaf"`
+	Cited
+}
+    Leaf is the answer to one leaf claim. Leaf is its position in document
+    order, from 1.
+
 type Lexical struct {
 	Dialect string        // the reader that ran, empty when the language has none
 	Skipped coverage.Code // why the file was not read whole, empty when it was
@@ -158,6 +203,29 @@ type Lexical struct {
 	Names   []Written // one for each name claimed of the file
 }
     Lexical is what the caller's identifier reader saw of one file.
+
+type Members struct {
+	Files []string
+	Whole bool
+}
+    Members is what the caller read of a set. Whole says that no file of the set
+    can be missing from Files.
+
+type SetRead struct {
+	Name  string `json:"name"`
+	Files int    `json:"files"`
+	Whole bool   `json:"whole"`
+	Empty bool   `json:"empty"`
+}
+    SetRead says how much of a set was read. Empty is said only of a set that
+    was read whole.
+
+type SetSpec struct {
+	Under  string `json:"under"`
+	Suffix string `json:"suffix,omitempty"`
+}
+    SetSpec names the files of a set: those under a directory whose names end
+    with Suffix.
 
 type Written struct {
 	Name       string

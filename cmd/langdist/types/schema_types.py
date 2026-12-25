@@ -754,6 +754,52 @@ Cite_SourceRange = TypedDict("Cite_SourceRange", {
     "start_byte": int,
 })
 
+ClaimSet = TypedDict("ClaimSet", {
+    "answer": Literal["yes", "no", "unknown"],
+    "decided_by": List[int],
+    "leaves": List["ClaimSet_Leaf"],
+    "schema_version": Literal[1],
+    "sets": List["ClaimSet_SetRead"],
+})
+
+ClaimSet_Coverage = TypedDict("ClaimSet_Coverage", {
+    "family": Literal["symbols", "import", "occurrences"],
+    "grounds": List[str],
+    "scope": Literal["file", "unit", "tree"],
+    "state": Literal["vouched", "partial", "unvouched"],
+})
+
+# Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc","written"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent","no-file","no-line","comment-or-string","not-written"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target","unmeasured-language"]}},"required":["answer","ground"],"type":"object"}
+ClaimSet_Leaf = TypedDict("ClaimSet_Leaf", {
+    "answer": Literal["yes", "no", "unknown"],
+    "coverage": "ClaimSet_Coverage",
+    "evidence_line": NotRequired[int],
+    "ground": Literal["symbol", "arc", "absent", "not-vouched", "unread-file", "misread", "several-of-key", "span-unknown", "fingerprint-unknown", "not-a-definition", "implied-arc", "directory-arc", "unresolved-arc", "external-target", "written", "no-file", "no-line", "comment-or-string", "not-written", "unmeasured-language"],
+    "kind": Literal["defines", "encloses", "imports", "occurs"],
+    "leaf": int,
+    "line": NotRequired[int],
+    "name": NotRequired[str],
+    "ranges": NotRequired[List["ClaimSet_SourceRange"]],
+    "subject": str,
+    "target": NotRequired[str],
+})
+
+ClaimSet_SetRead = TypedDict("ClaimSet_SetRead", {
+    "empty": bool,
+    "files": int,
+    "name": str,
+    "whole": bool,
+})
+
+ClaimSet_SourceRange = TypedDict("ClaimSet_SourceRange", {
+    "col": int,
+    "end_byte": int,
+    "end_col": int,
+    "end_line": int,
+    "line": int,
+    "start_byte": int,
+})
+
 Closure = TypedDict("Closure", {
     "arcs": List["Closure_Arc"],
     "complete": bool,

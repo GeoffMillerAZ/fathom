@@ -102,7 +102,7 @@ var localPathReads = map[string][]localPathRead{
 	"gitlab":                 {opened("-root ROOT X")},
 	"prepare-package-record": {{"-root X -provider tree -go /nonexistent -out OUT", "missing.go: no such file", ""}},
 	// These report a file they could not read as a gap row, not as an error text.
-	"cite":     {{"-root ROOT -defines X#main.F", `"ground": "unread-file"`, `"ground": "unread-file"`}},
+	"cite":     {{"-root ROOT -defines X#main.F", `"ground": "unread-file"`, `"ground": "unread-file"`}, opened("-claims X")},
 	"resolve":  {{"-root ROOT X#F", `"reason": "no-such-file"`, `"reason": "unreadable"`}},
 	"closure":  {{"-root ROOT X", "missing.go was not read", ""}},
 	"stoppers": {{"-root ROOT X", "missing.go was not read", ""}},

@@ -1317,6 +1317,19 @@ fathom-lang cite -defines 'app.py#app.main' -encloses 'app.py#app.main:9' -impor
 **Unknown here.** `no` needs vouched coverage. Only imports can have it, so a symbol that is not listed reads `unknown` with ground `not-vouched`. A Go import names a directory, so a claim about one file in it reads `directory-arc`. An external package reads `no` only when the file imports nothing. A file that was not read whole reads `misread` or `unread-file`, also when the symbol seems to be there. `no` does not say that the target exists.
 
 The output validates against `fathom-lang schema cite`.
+
+`cite -claims FILE` reads one document that joins claims with `all`, `any`, `not` and `forall` over a named set of files. A set is the files under a folder whose names end with `suffix`. Under `forall`, a claim that names no path is about each file, so `defines` and `encloses` write `#KEY`. There are no variables, and `forall` does not nest. A claim that a requirement, control or policy is met is refused. The answer is three-valued: `leaves` has each claim's answer and ground, and `decided_by` names a smallest set of leaves that gives the answer alone. It is empty when the answer is `unknown`. A set that was not read whole has one more unknown member, so `forall` can fail but never holds. A missing or empty folder is not read whole. `empty` is said only of a set read whole. The output validates against `fathom-lang schema claim-set`.
+
+```sh recipe=claim-set
+claims=$(mktemp)
+trap 'rm -f "$claims"' EXIT
+cat >"$claims" <<'EOF'
+{"schema_version":1,
+ "sets":{"python":{"under":".","suffix":".py"}},
+ "claim":{"forall":{"set":"python","claim":{"kind":"imports","target":"util.py"}}}}
+EOF
+fathom-lang cite -claims "$claims"
+```
 ## Which environment keys the manifests set and the code reads
 
 ```sh recipe=envjoin

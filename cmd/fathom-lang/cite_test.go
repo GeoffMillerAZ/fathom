@@ -41,12 +41,22 @@ var _ = registerVerbTest(verbTest{
 		if want := []string{"defines yes symbol", "encloses yes symbol", "imports yes arc", "imports no absent"}; !slices.Equal(got, want) {
 			t.Errorf("cite recipe: %q", got)
 		}
+	}}, "claim-set": {0, "claim-set", "json", func(t *testing.T, out, _ string) {
+		var d claimSetReport
+		cookbookDecode(t, "claim-set", out, &d)
+		if d.Answer != claim.No || len(d.DecidedBy) != 1 || d.Leaves[d.DecidedBy[0]-1].Subject != "util.py" {
+			t.Errorf("claim-set recipe: %s %v", d.Answer, d.DecidedBy)
+		}
 	}}},
 	Schemas: map[string][]verbShape{"cite": {
 		{"Cited", append(jsonTags(claim.Claim{}), "answer", "ground", "evidence_line", "ranges", "coverage")},
 		{"Coverage", jsonTags(coverage.Record{})},
+	}, "claim-set": {
+		{"Leaf", append(jsonTags(claim.Claim{}), "leaf", "answer", "ground", "evidence_line", "ranges", "coverage")},
+		{"SetRead", jsonTags(claim.SetRead{})},
+		{"Coverage", jsonTags(coverage.Record{})},
 	}},
-	Goldens: []verbGolden{{"cite", citeGolden}},
+	Goldens: []verbGolden{{"cite", citeGolden}, {"claim-set", claimSetGolden}},
 })
 
 func runCite(t *testing.T, args ...string) []claim.Cited {
@@ -412,5 +422,85 @@ func TestCiteOccursReadsOnlyWhatIsThere(t *testing.T) {
 	write(".git/info/sparse-checkout", "/pkg/\n")
 	if got := answers("pkg/gone.py:1=match"); !slices.Equal(got, []string{"pkg/gone.py:1 unknown unread-file"}) {
 		t.Errorf("sparse checkout: %q", got)
+	}
+}
+
+var claimSetGolden = []string{"cite", "-root", graphRoot, "-claims", "testdata/claim-set.json"}
+
+func TestCiteClaimSetGolden(t *testing.T) {
+	out, errw, code := runCmd(t, claimSetGolden...)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errw)
+	}
+	if err := validator(t, "claim-set")([]byte(out)); err != nil {
+		t.Fatal(err)
+	}
+	checkGolden(t, "claim-set-answer.json", []byte(out))
+	if again, _, _ := runCmd(t, claimSetGolden...); again != out {
+		t.Error("not byte-equal on rerun")
+	}
+}
+
+func TestCiteClaimSetReadsSetsWhole(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		t.Helper()
+		full := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("src/a.go", "package a\n")
+	doc := filepath.Join(t.TempDir(), "claims.json")
+	ask := func(under, suffix string) claimSetReport {
+		t.Helper()
+		text := fmt.Sprintf(`{"schema_version":1,"sets":{"s":{"under":%q,"suffix":%q}},"claim":{"forall":{"set":"s","claim":{"kind":"occurs","line":1,"name":"a"}}}}`, under, suffix)
+		if err := os.WriteFile(doc, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, errw, code := runCmd(t, "cite", "-root", root, "-claims", doc)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, errw)
+		}
+		var d claimSetReport
+		if err := json.Unmarshal([]byte(out), &d); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	check := func(label, under, suffix string, want claim.Answer, whole, empty bool) {
+		t.Helper()
+		d := ask(under, suffix)
+		if d.Answer != want || d.Sets[0].Whole != whole || d.Sets[0].Empty != empty {
+			t.Errorf("%s: %s %+v", label, d.Answer, d.Sets)
+		}
+	}
+	check("whole", "src", ".go", claim.Yes, true, false)
+	check("empty", "src", ".py", claim.Yes, true, true)
+	check("missing", "gone", "", claim.Unknown, false, false)
+	check("other case", "SRC", "", claim.Unknown, false, false)
+	if err := os.Mkdir(filepath.Join(root, "src", "module"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	check("empty folder", "src", ".go", claim.Unknown, false, false)
+	write("src/b.go", "package b\n")
+	check("counterexample", "src", ".go", claim.No, false, false)
+}
+
+func TestCiteClaimSetRefusals(t *testing.T) {
+	doc := filepath.Join(t.TempDir(), "claims.json")
+	if err := os.WriteFile(doc, []byte(`{"schema_version":1,"claim":{"kind":"policy"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"cite", "-claims", doc},
+		{"cite", "-claims", doc, "-defines", "a.go#a.F"},
+	} {
+		if out, _, code := runCmd(t, args...); code != 2 || out != "" {
+			t.Errorf("%q: exit %d, %q", args[2:], code, out)
+		}
 	}
 }

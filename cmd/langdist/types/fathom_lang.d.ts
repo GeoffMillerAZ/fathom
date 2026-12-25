@@ -751,6 +751,52 @@ export interface Cite_SourceRange {
   "start_byte": number;
 }
 
+export interface ClaimSet {
+  "answer": "yes" | "no" | "unknown";
+  "decided_by": number[];
+  "leaves": ClaimSet_Leaf[];
+  "schema_version": 1;
+  "sets": ClaimSet_SetRead[];
+}
+
+export interface ClaimSet_Coverage {
+  "family": "symbols" | "import" | "occurrences";
+  "grounds": string[];
+  "scope": "file" | "unit" | "tree";
+  "state": "vouched" | "partial" | "unvouched";
+}
+
+// Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc","written"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent","no-file","no-line","comment-or-string","not-written"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target","unmeasured-language"]}},"required":["answer","ground"],"type":"object"}
+export interface ClaimSet_Leaf {
+  "answer": "yes" | "no" | "unknown";
+  "coverage": ClaimSet_Coverage;
+  "evidence_line"?: number;
+  "ground": "symbol" | "arc" | "absent" | "not-vouched" | "unread-file" | "misread" | "several-of-key" | "span-unknown" | "fingerprint-unknown" | "not-a-definition" | "implied-arc" | "directory-arc" | "unresolved-arc" | "external-target" | "written" | "no-file" | "no-line" | "comment-or-string" | "not-written" | "unmeasured-language";
+  "kind": "defines" | "encloses" | "imports" | "occurs";
+  "leaf": number;
+  "line"?: number;
+  "name"?: string;
+  "ranges"?: ClaimSet_SourceRange[];
+  "subject": string;
+  "target"?: string;
+}
+
+export interface ClaimSet_SetRead {
+  "empty": boolean;
+  "files": number;
+  "name": string;
+  "whole": boolean;
+}
+
+export interface ClaimSet_SourceRange {
+  "col": number;
+  "end_byte": number;
+  "end_col": number;
+  "end_line": number;
+  "line": number;
+  "start_byte": number;
+}
+
 export interface Closure {
   "arcs": Closure_Arc[];
   "complete": boolean;

@@ -22,13 +22,15 @@ const citeUsage = `  fathom-lang cite [-root DIR] [-defines ADDRESS]... [-enclos
 cite answers each claim with yes, no or unknown, a ground and the coverage record behind it. ADDRESS is PATH#KEY or
 PATH#KEY~DISAMBIGUATOR. TARGET is a path in the tree or ECOSYSTEM:NAME, and only direct imports count. "no" needs
 vouched coverage, which only imports and occurs can have. occurs says that NAME is written as an identifier on the
-line, in Go and Python only, and never what it binds to. Exit 0 says that the claims were answered, not that they hold.`
+line, in Go and Python only, and never what it binds to. Exit 0 says that the claims were answered, not that they hold.
+-claims FILE joins claims with all, any, not and forall over the files of a named set, and takes no other claim flag.
+A set that was not read whole has one more member that is unknown.`
 
 var _ = registerVerb(verbRecord{
 	Name:        "cite",
 	Usage:       citeUsage,
 	Run:         cmdCite,
-	Schemas:     []string{"cite"},
+	Schemas:     []string{"cite", "claim-set"},
 	Provisional: true,
 })
 
@@ -40,6 +42,7 @@ type citeReport struct {
 func cmdCite(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("cite", flag.ContinueOnError)
 	root := flags.String("root", ".", "directory the paths are relative to")
+	document := flags.String("claims", "", "FILE: one document that joins claims")
 	var claims []claim.Claim
 	flags.Func("defines", "ADDRESS: its file declares the symbol", func(v string) error {
 		claims = append(claims, claim.Claim{Kind: claim.Defines, Subject: v})
@@ -78,8 +81,11 @@ func cmdCite(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) 
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	if flags.NArg() != 0 || len(claims) == 0 {
-		return usageError{errors.New("cite needs at least one -defines, -encloses, -imports or -occurs, and takes no PATH")}
+	if *document != "" && flags.NArg() == 0 && len(claims) == 0 {
+		return citeClaimSet(ctx, *root, *document, out)
+	}
+	if flags.NArg() != 0 || len(claims) == 0 || *document != "" {
+		return usageError{errors.New("cite needs -claims alone, or at least one -defines, -encloses, -imports or -occurs, and takes no PATH")}
 	}
 	// With no files every claim is checked for its form before anything is read.
 	if _, err := claim.CiteClaims(claims, nil); err != nil {

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "sets": {
+    "python": {"under": "py", "suffix": ".py"},
+    "gone": {"under": "gone"}
+  },
+  "claim": {
+    "all": [
+      {"kind": "defines", "subject": "main.go#main.main"},
+      {"any": [{"kind": "imports", "subject": "main.go", "target": "lib"}, {"kind": "occurs", "subject": "main.go", "line": 1, "name": "main"}]},
+      {"not": {"kind": "defines", "subject": "main.go#main.gone"}},
+      {"forall": {"set": "python", "claim": {"kind": "imports", "target": "py/a.py"}}},
+      {"forall": {"set": "gone", "claim": {"kind": "occurs", "line": 1, "name": "main"}}}
+    ]
+  }
+}
