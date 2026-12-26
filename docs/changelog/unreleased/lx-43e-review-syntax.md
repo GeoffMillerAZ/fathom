@@ -1,3 +1,0 @@
-### Added
-
-- `fathom-lang review` reports a new syntax error for Go and JavaScript: the always-present `syntax` section lists each changed or added file whose new side has a syntax error by the `check` verb that its old side did not, and `properties.new_syntax_error` reads `yes` when the list is not empty (otherwise `unknown`, never `no`). A failed or abandoned second reading of a listed side, and a side whose read bytes are not the bytes the tree delta hashed (reason `source-not-delta`), are reported in `header.failures` with source `syntax` and leave the file unlisted; the second readings run after every other read, so their time limit stops only this section. Python and every other dialect are not listed.

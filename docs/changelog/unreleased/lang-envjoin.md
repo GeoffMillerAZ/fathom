@@ -1,3 +1,3 @@
 ### Added
 
-- `fathom-lang envjoin` (provisional) joins the environment keys that Kubernetes, Compose and Dockerfile slots write to the keys that Go, Python, TypeScript and JavaScript source reads. An unmatched key is `unknown` where part of the tree was not read.
+- `fathom-lang envjoin` joins the environment keys that Kubernetes, Compose and Dockerfile files set to the keys that Go, Python, TypeScript and JavaScript read, and each pair says whether it is the same program (provisional). A key it cannot settle reads `unknown`.

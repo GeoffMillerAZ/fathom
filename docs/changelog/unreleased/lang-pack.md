@@ -1,3 +1,3 @@
 ### Added
 
-- `fathom-lang pack` (provisional) lists the Go spans worth reading before a change, under a byte budget, from `-at PATH:LINE` ranges or a unified diff whose new side is the tree.
+- `fathom-lang pack` lists the Go, Python, TypeScript and JavaScript spans worth reading under a byte budget, from lines, a unified diff or a stack trace (provisional). A declaration larger than the budget gives a partial span around the asked line.

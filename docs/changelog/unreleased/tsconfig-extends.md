@@ -1,2 +1,0 @@
-### Changed
-- `deps`, `closure`, `affected`, `needs` and `unused-exports` read a TypeScript or JavaScript project whose configuration has `extends` or `references`. A parent that was not read keeps the file unread with the new code `config-extends-unread` and the name of the parent. `customConditions` is read, and `resolvePackageJsonExports` and `resolvePackageJsonImports` set to true stop nothing. JSON modules are on by default only for `node20`, `nodenext`, the `bundler` resolution and module `preserve`, as the compiler has it.

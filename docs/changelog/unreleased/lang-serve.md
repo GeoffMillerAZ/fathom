@@ -1,4 +1,4 @@
 ### Added
 
-- `fathom-lang serve` (provisional) answers `at`, `boundaries`, `closure`, `deps`, `extract`, `find`, `mentions`, `outline`, `window` and `describe` as JSON-RPC 2.0 over stdio, one object per line. A request that does not name the session's tree digest is refused.
-- `pkg/lang/supervise.ServeStdio` and the `at`, `window`, `outline` and `find` report builders in `pkg/lang/view` (provisional).
+- `fathom-lang serve` answers reads as JSON-RPC 2.0 over stdio for one tree, and its `overlay` method lets `at`, `find`, `outline` and `window` answer over unsaved edits or a diff (provisional). Requests must name the tree digest, and `boundaries`, `closure`, `deps`, `extract` and `mentions` refuse an overlay.
+- `fathom-lang serve -mcp` speaks MCP over stdio and offers the tools of the agent tool table that it can run (provisional).
