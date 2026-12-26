@@ -13,8 +13,8 @@ project_name: fathom
 # package, and --clean would delete it. workspace/ is gitignored.
 dist: workspace/goreleaser
 
-# W1-3: sources are an offline prerequisite, never downloaded by the release.
-# Each workspace/grammar-sources/<tarball_sha256>.tar.gz must match the lock.
+# W1-3: GoReleaser downloads no source. scripts/grammar-sources.sh fills
+# workspace/grammar-sources/ before it runs, and each file must match the lock.
 before:
   hooks:
     - '{{ if .IsSnapshot }}true{{ else }}go run ./internal/langcapgen/check release {{ .Tag }} origin{{ end }}'

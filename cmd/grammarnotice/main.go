@@ -1,6 +1,6 @@
-// Command grammarnotice is an offline release tool. Source archives must already
-// be present in the supplied directory as <lock tarball_sha256>.tar.gz. It never
-// downloads sources, substitutes licence templates, or changes the runtime reader.
+// Command grammarnotice is a release tool. Source archives are held in the
+// supplied directory as <lock tarball_sha256>.tar.gz. Only fetch uses the
+// network. It never substitutes licence templates or changes the runtime reader.
 package main
 
 import (
@@ -13,11 +13,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
@@ -265,8 +267,19 @@ func CheckReleaseArchiveNotice(archive string, expected []byte) error {
 }
 
 func run(args []string) int {
+	if len(args) == 3 && args[0] == "fetch" {
+		lock, err := os.ReadFile(args[1])
+		if err == nil {
+			err = FetchSources(lock, args[2], &http.Client{Timeout: 5 * time.Minute}, os.Stdout)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		return 0
+	}
 	if len(args) < 4 || (args[0] != "generate" && args[0] != "check") || (args[0] == "generate" && len(args) != 4) {
-		fmt.Fprintln(os.Stderr, "usage: grammarnotice generate <lock> <source-cache> <output> | check <lock> <source-cache> <archive>...")
+		fmt.Fprintln(os.Stderr, "usage: grammarnotice fetch <lock> <source-cache> | generate <lock> <source-cache> <output> | check <lock> <source-cache> <archive>...")
 		return 2
 	}
 	lock, err := os.ReadFile(args[1])

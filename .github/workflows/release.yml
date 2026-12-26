@@ -3,7 +3,8 @@
 # linux/arm64 (CGO_ENABLED=0) with GoReleaser (.goreleaser.yaml), validates
 # their grammar notices, attests them, then appends archives and checksums.txt
 # to that release. Existing release notes are kept. workflow_dispatch
-# re-runs a tag whose first attempt failed. The only credential is the
+# re-runs a tag whose first attempt failed. With dry_run it builds and checks a
+# snapshot of the ref it was started on, and publishes and attests nothing. The only credential is the
 # workflow's GITHUB_TOKEN. Nothing is signed or notarized, but the archives and
 # checksums.txt carry a build-provenance attestation (SLSA, via GitHub's
 # Sigstore), starting with the first release after v0.23.0:
@@ -18,18 +19,24 @@ on:
     inputs:
       tag:
         description: Existing release tag to (re)build and attach assets to, e.g. v0.12.1
-        required: true
+        required: false
         type: string
+      dry_run:
+        description: Build and check a snapshot of the chosen ref. Uploads and attests nothing.
+        required: false
+        default: false
+        type: boolean
 
 permissions: {}
 
 concurrency:
-  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  group: release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
   binaries:
     name: GoReleaser (darwin + linux)
+    if: ${{ !inputs.dry_run }}
     runs-on: macos-14
     timeout-minutes: 60
     permissions:
@@ -42,6 +49,10 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: Refuse an empty tag
+        working-directory: .
+        run: test -n "$TAG" || { echo "tag is required unless dry_run is true" >&2; exit 1; }
+
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: refs/tags/${{ env.TAG }}
@@ -64,6 +75,13 @@ jobs:
           (cd "$GITHUB_WORKSPACE/lx-release-checker" &&
             GOWORK=off go build -o "$RUNNER_TEMP/lx-release-check" ./internal/langcapgen/check)
           "$RUNNER_TEMP/lx-release-check" release "$TAG" origin
+
+      # The job can mint an ID token, so its request variables are removed too.
+      - name: Fetch the pinned grammar sources
+        run: >-
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL
+          -u ACTIONS_RUNTIME_TOKEN -u GITHUB_TOKEN -u GH_TOKEN
+          bash scripts/grammar-sources.sh
 
       - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
@@ -99,3 +117,47 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DIST: ${{ steps.dist.outputs.path }}
         run: gh release upload "$TAG" "$DIST/checksums.txt" "$DIST"/fathom_*.tar.gz --clobber
+
+  dry-run:
+    name: GoReleaser dry run
+    if: ${{ inputs.dry_run }}
+    runs-on: macos-14
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Fetch the pinned grammar sources
+        run: bash scripts/grammar-sources.sh
+
+      - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        with:
+          distribution: goreleaser
+          version: v2.18.2
+          args: release --snapshot --clean --skip=publish
+
+      - name: Check, list and run the archives
+        run: |
+          set -euo pipefail
+          dist=$(sed -n 's/^dist:[[:space:]]*//p' .goreleaser.yaml)
+          archives=("$dist"/fathom_*.tar.gz)
+          test "${#archives[@]}" -eq 4
+          bash scripts/grammar-notice.sh check internal/extractor/tsengine/grammars/grammars.lock.json workspace/grammar-sources "${archives[@]}"
+          for a in "${archives[@]}"; do
+            echo "$(basename "$a") $(wc -c <"$a" | tr -d ' ') $(shasum -a 256 "$a" | cut -c1-64)"
+          done
+          own=("$dist/fathom_"*"_$(go env GOOS)_$(go env GOARCH).tar.gz")
+          bin=$(mktemp -d "$RUNNER_TEMP/dry-run.XXXXXX")
+          tar -xzf "${own[0]}" -C "$bin" fathom fathom-lang
+          "$bin/fathom" version
+          "$bin/fathom-lang" version

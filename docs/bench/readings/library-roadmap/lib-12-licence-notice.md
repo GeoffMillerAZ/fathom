@@ -1,5 +1,38 @@
 # LIB-12: offline grammar notices
 
+## Hosted source fetch (2026-12-25)
+
+Missing: `.goreleaser.yaml` and `release.yml` read
+`workspace/grammar-sources/<tarball_sha256>.tar.gz`, and no step put a file
+there. `scripts/grammar-sources.sh` now does, before GoReleaser.
+
+Run once here into an empty scratch folder: 55 grammar sources fetched, 55
+matched the lock. A second run fetched none and found 55 present. The notice
+generated from them has 55 grammar entries and 88637 bytes, SHA-256
+`8f41e76b467e968cdfd010ea2a2a8fa273d1c98ff19ae51a011b7f57d284e7da`. The check
+passed on a test archive holding only that notice. The core source in the lock
+is not fetched because the notice does not read it.
+
+Not proven: GoReleaser was not run here and no workflow was started. A person
+still has to start the hosted dry run (`workflow_dispatch` with `dry_run`).
+
+For "Check the tagged library release record" to pass, a tag `vX.Y.Z` needs:
+
+1. A canonical semver name, on the checked-out commit, advertised by `origin`
+   with the same object. `origin` also advertises `v0.26.0`.
+2. `## [X.Y.Z] - YYYY-MM-DD` (the dash the roll writes) as the first version
+   heading of `CHANGELOG.md` in that commit.
+3. Every older heading above `v0.26.0` present as a tag on `origin`.
+4. A current capability matrix, and no owed capability that an earlier library
+   release already shipped. `v0.26.0` has no `pkg/lang`.
+
+The heading comes from
+`go run ./third_party/agentic-kit/cmd/release-notes -roll X.Y.Z -date YYYY-MM-DD`,
+followed by a commit, `git tag -a vX.Y.Z` and a push of the tag. Main does not
+have it: its first version heading is `0.26.0`, which is already tagged. The tag
+must also contain `scripts/grammar-sources.sh`, so an older tag cannot be
+re-run.
+
 LIB-12 verdict: PASS for offline local Linux/amd64 archive proof and pinned GoReleaser config validation; release runtime unrun.
 
 Latest verification: all 55 source archives are available locally; the complete
