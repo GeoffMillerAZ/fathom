@@ -155,7 +155,7 @@ type deltaCounts struct{ before, after int }
 
 var deltaFingerprint = regexp.MustCompile(`^v1:sha256:[a-f0-9]{64}$`)
 
-// Delta compares exact Go, Java, Kotlin, Python, JavaScript, Bash function, CUE field and Markdown
+// Delta compares exact Go, Java, Kotlin, Python, JavaScript, Bash function, CSS rule, CUE field and Markdown
 // fingerprints supplied by the door, and the lines of Dockerfile stages, global build arguments, Compose
 // services, Taskfile tasks and workflow jobs. Go occurrence positions come from source bytes. Python compares unique
 // identities. Markdown compares unique names as before and repeated names by
@@ -178,6 +178,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	doc.residual("unresolved", "outside-exact-scope", len(before.Unresolved), len(after.Unresolved))
 	python := pythonDeltaDocument(path, before.Dialect, after.Dialect)
 	bash := bashDeltaDocument(before.Dialect, after.Dialect)
+	css := cssDeltaDocument(before.Dialect, after.Dialect)
 	markdown := markdownDeltaDocument(path, before.Dialect, after.Dialect)
 	blocks := blockDeltaDocument(before.Dialect, after.Dialect)
 	javascript := javaScriptDeltaDocument(path, before.Dialect, after.Dialect)
@@ -194,6 +195,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		record = "<module>"
 	case bash:
 		record = "<script>"
+	case css:
+		record = "<stylesheet>"
 	case markdown, blocks:
 		record = "<document>"
 	}
@@ -220,6 +223,8 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 		doc.compareTypeScript(before, after, src)
 	case bash:
 		doc.compareBash(before, after, src)
+	case css:
+		doc.compareCSS(before, after, src)
 	case markdown:
 		doc.compareMarkdown(before, after, src)
 	case blocks:
@@ -243,7 +248,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 
 func comparedDeltaDialect(dialect string) bool {
 	switch dialect {
-	case "bash", "cue", "go", "java", "kotlin", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
+	case "bash", "css", "cue", "go", "java", "kotlin", "javascript", "python", "markdown", "taskfile", "github-actions", "kubernetes",
 		"terraform", "typescript":
 		return true
 	default:
@@ -264,6 +269,32 @@ func pythonDeltaDocument(path, before, after string) bool {
 
 func bashDeltaDocument(before, after string) bool {
 	return (before == "bash" || after == "bash") && (before == "bash" || before == "") && (after == "bash" || after == "")
+}
+
+func cssDeltaDocument(before, after string) bool {
+	return (before == "css" || after == "css") && (before == "css" || before == "") && (after == "css" || after == "")
+}
+
+// compareCSS compares rules and custom properties. A file the token reader
+// could not read lists nothing, so that side never reads as added or removed.
+func (doc *DeltaDoc) compareCSS(before, after lang.Result, src Sources) {
+	// An added or deleted file has one side with no text and so no dialect.
+	if len(src.Before) == 0 {
+		before = lang.Result{Dialect: "css"}
+	}
+	if len(src.After) == 0 {
+		after = lang.Result{Dialect: "css"}
+	}
+	unread := func(s lang.Symbol) bool { return s.FingerprintWithheld == "unread-css-file" }
+	if slices.ContainsFunc(before.Symbols, unread) || slices.ContainsFunc(after.Symbols, unread) {
+		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
+		return
+	}
+	// The module symbol is the file, which the <stylesheet> residual covers.
+	module := func(s lang.Symbol) bool { return s.Kind == "CSSModule" }
+	before.Symbols = slices.DeleteFunc(slices.Clone(before.Symbols), module)
+	after.Symbols = slices.DeleteFunc(slices.Clone(after.Symbols), module)
+	doc.compare(deltaRead(before, src.Before), deltaRead(after, src.After))
 }
 
 // compareBash compares functions. A side the grammar could not read, or one
@@ -497,8 +528,9 @@ func deltaReadOccurrence(s lang.Symbol, dialect string, scopes deltaScopes, src 
 	case "typescript":
 		// The values have the shape of Java's: a body is optional.
 		return deltaReadJavaOccurrence(s)
-	case "bash":
-		// The exact-node shape is the same. Only functions carry one.
+	case "bash", "css":
+		// The exact-node shape is the same. Only functions, rules and custom
+		// properties carry one.
 		return deltaReadPythonOccurrence(s)
 	case "markdown":
 		return deltaReadMarkdownOccurrence(s, src)
@@ -605,7 +637,7 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if (id.Dialect == "bash" || id.Dialect == "cue" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
+		if (id.Dialect == "bash" || id.Dialect == "css" || id.Dialect == "cue" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}

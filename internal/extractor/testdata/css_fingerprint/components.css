@@ -1,0 +1,38 @@
+@charset "utf-8";
+/* Components. */
+:root {
+  --gap: 8px;
+  --accent: #3366ff;
+  --stack: -apple-system, "Segoe UI", sans-serif;
+  --empty-ok: 0;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+body { margin: 0; font: 14px/1.4 var(--stack); color: #222 }
+
+.button, .button--link {
+  display: inline-flex;
+  padding: calc(var(--gap) - 2px) calc(var(--gap) * 2);
+  width: calc(100% - 24px);
+  border: 1px solid var(--accent) !important;
+  background: url(img/button.png) no-repeat 0 0;
+}
+
+.button:hover::after {
+  content: "a  b ; } {";
+  transform: translate(-1px, +2px) scale(1.05);
+}
+
+.card > .title + p ~ a[href^="http"] {
+  margin: 0 0 var(--gap) -4px;
+  grid-template-areas: "head head" "side main";
+}
+
+.list li:nth-child(2n + 1) { background: rgb(240 240 240 / 50%); }
+
+.menu {
+  color: black;
+  & .item { padding: 4px 8px; }
+  &.open { display: block; }
+  & :focus { outline: 2px dotted currentColor; }
+}

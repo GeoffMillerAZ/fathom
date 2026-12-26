@@ -18,7 +18,7 @@ func TestFingerprintBytesDialects(t *testing.T) {
 			got = append(got, d.ID)
 		}
 	}
-	if want := []string{"css", "html", "jenkinsfile", "php", "rego"}; !slices.Equal(got, want) {
+	if want := []string{"html", "jenkinsfile", "php", "rego"}; !slices.Equal(got, want) {
 		t.Errorf("byte tier dialects %v, want %v", got, want)
 	}
 }

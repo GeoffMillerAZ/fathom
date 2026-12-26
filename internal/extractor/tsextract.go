@@ -648,7 +648,7 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 }
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
-// indexed by the returned nodes. Bash functions, Python, TypeScript, JavaScript, Java,
+// indexed by the returned nodes. Bash functions, CSS rules, Python, TypeScript, JavaScript, Java,
 // Rust, C# and Kotlin supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
@@ -656,7 +656,7 @@ func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want Door
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "bash", "python", "typescript", "javascript", "rust", "java", "csharp", "kotlin":
+	case "bash", "css", "python", "typescript", "javascript", "rust", "java", "csharp", "kotlin":
 		out.Want.Fingerprints, out.Want.Tokens = want.Fingerprints, want.Tokens
 	}
 	switch dialect {
@@ -1023,6 +1023,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	var python *pythonFacts
 	var bash *bashFacts
+	var css *cssFacts
 	var typescript *tsFingerprintFile
 	var javascript *jsFingerprintFile
 	var rust *rustFile
@@ -1039,7 +1040,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	if swapped && rules.id == "typescript" && out != nil {
 		repair, repaired = RepairTypeScript(written)
 	}
-	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java" || tokenized) {
+	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java" || rules.id == "css" || tokenized) {
 		switch {
 		case tokenized || rules.id == "kotlin":
 			tokens = readTokenFingerprints(p, tree, rules.id, src, defs, repair.Blanked, guardCount)
@@ -1047,6 +1048,9 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			csharp = readCSharpFingerprints(p, tree, src, guardCount)
 		case rules.id == "bash":
 			bash = readBashFacts(p, tree, src)
+		case rules.id == "css":
+			css = readCSSFacts(src)
+			css.claim(defs)
 		case rules.id == "python":
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":
@@ -1115,6 +1119,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, javascript.fingerprint(d))
 			case "bash":
 				out.Fingerprints = append(out.Fingerprints, bash.fingerprint(d))
+			case "css":
+				out.Fingerprints = append(out.Fingerprints, cssFingerprint(css, d))
 			case "python":
 				out.Fingerprints = append(out.Fingerprints, python.fingerprint(d))
 			case "rust":

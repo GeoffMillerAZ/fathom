@@ -593,6 +593,22 @@
       ]
     },
     {
+      "dialects": ["css"],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Equal fingerprints never met a changed declaration, and layout and comment edits keep the fingerprint. A rule the token reader cannot read has none.",
+      "scope": "Selectors and custom properties: 1500 seeded edits of three hand-written style sheets, judged by the declarations postcss 8.5.35 reads.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md"
+        },
+        {
+          "path": "internal/extractor/cssfingerprint_test.go",
+          "test": "TestCSSFingerprintAgreesWithPostCSS"
+        }
+      ]
+    },
+    {
       "dialects": ["bash"],
       "name": "fingerprint",
       "state": "proven",
@@ -3145,6 +3161,7 @@
     {"view": "paths", "dialect": "gitlab-ci", "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md", "reason": "The reading grades link sites. No reading covers the paths view here.", "cap": "unmeasured"},
     {"view": "paths", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
     {"view": "needs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Needs has no CUE reading.", "cap": "unmeasured"},
+    {"view": "delta", "dialect": "css", "reading": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md", "reason": "Rule and custom property fingerprints are graded against postcss on seeded edits. A repeated name is counted, not compared."},
     {"view": "delta", "dialect": "bash", "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md", "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."},
     {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {

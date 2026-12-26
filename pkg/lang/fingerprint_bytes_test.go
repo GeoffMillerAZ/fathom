@@ -14,7 +14,6 @@ import (
 var byteFingerprintFixtures = []struct{ dialect, path, name, src string }{
 	{"php", "a.php", "f", "<?php\nfunction f() {\n  return 1;\n}\n"},
 	{"jenkinsfile", "Jenkinsfile", "f", "def f() {\n  return 1\n}\n"},
-	{"css", "a.css", ".f", ".f {\n  order: 1;\n}\n"},
 }
 
 func TestFingerprintBytesChangesOnSingleTokenMutation(t *testing.T) {
@@ -70,8 +69,6 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 		{"Jenkinsfile", "f", "def f() {\n  login('hunter2')\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login(/hunter2/)\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login($/hunter2/$)\n}\n"},
-		{"a.css", ".f", ".f {\n  content: \"hunter2\";\n}\n"},
-		{"a.css", ".f", ".f {\n  background: url('hunter2');\n}\n"},
 	} {
 		got := tsFingerprintSymbol(t, tsFingerprintRead(t, reader, tc.path, tc.src), tc.name)
 		if got.ByteFingerprint != "" || got.FingerprintWithheld != "withheld-scalar" {
@@ -88,6 +85,7 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 	}
 	// A dialect with a structural tier and a non-code dialect get no byte value.
 	for _, tc := range []struct{ path, src string }{
+		{"a.css", ".f {\n  content: \"hunter2\";\n}\n"}, // LP2-155: CSS has the structural tier
 		{"a.go", "package a\n\nfunc f() int { return 1 }\n"},
 		{"a.rs", "pub fn f() -> i32 {\n    1\n}\n"},
 		{"A.java", "class A {\n  int f() {\n    return 1;\n  }\n}\n"},

@@ -1803,8 +1803,18 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Equal fingerprints never met a changed declaration, and layout and comment edits keep the fingerprint. A rule the token reader cannot read has none.",
+        "scope": "Selectors and custom properties: 1500 seeded edits of three hand-written style sheets, judged by the declarations postcss 8.5.35 reads.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md"
+          },
+          {
+            "path": "internal/extractor/cssfingerprint_test.go",
+            "test": "TestCSSFingerprintAgreesWithPostCSS"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -7200,6 +7210,11 @@
       }
     ],
     "css": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md",
+        "reason": "Rule and custom property fingerprints are graded against postcss on seeded edits. A repeated name is counted, not compared."
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",
