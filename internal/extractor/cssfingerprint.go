@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/geoffmilleraz/fathom/internal/core"
+	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
 
 // The grammar supplies the symbols and their offsets. The tokens are read here
@@ -20,6 +21,9 @@ const (
 	// WithheldUnreadCSSFile: no rule of the file is read, because a comment,
 	// string or block does not close.
 	WithheldUnreadCSSFile = "unread-css-file"
+	// withheldCSSReset is on the module symbol of a file with a Tailwind
+	// namespace reset, which has no symbol, so delta says it is not compared.
+	withheldCSSReset = "css-namespace-reset"
 )
 
 const cssMaxDepth = 64
@@ -40,6 +44,7 @@ type cssDecl struct {
 	valueEnd, termEnd int
 	value             []cssToken
 	chain             [][]cssToken
+	reset             bool // a namespace reset: `--name-*`
 }
 
 type cssFacts struct {
@@ -47,6 +52,8 @@ type cssFacts struct {
 	rules  map[int]cssRule
 	decls  map[int]cssDecl
 	toks   []cssToken
+	held   [][2]int // the rules that hold a parse error, start and end
+	reset  bool     // the file holds a Tailwind namespace reset
 	ok     bool
 }
 
@@ -229,7 +236,8 @@ func (f *cssFacts) block(i int, chain [][]cssToken) (int, bool) {
 		}
 		cssDeclSpaces(stmt)
 		if custom {
-			d := cssDecl{valueEnd: stmt[len(stmt)-1].end, value: stmt[2:], chain: chain}
+			d := cssDecl{valueEnd: stmt[len(stmt)-1].end, value: stmt[2:], chain: chain,
+				reset: strings.HasSuffix(stmt[0].text, "*") && len(chain) > 0 && chain[len(chain)-1][0].text == "@theme"}
 			d.termEnd = d.valueEnd
 			if f.is(i, ";") {
 				d.termEnd = f.toks[i].end
@@ -338,52 +346,124 @@ func cssTokens(out []goToken, toks []cssToken) ([]goToken, bool) {
 // claim marks the file unread when a style rule or a custom property that the
 // token reader finds has no symbol, as delta would list it as removed. The
 // module symbol then carries the signal, also where no rule has a symbol.
-func (f *cssFacts) claim(defs []*tsDef) {
+// errs are the grammar's parse errors. The file is then read only where every
+// error lies in a block and the two readers bound every other rule alike.
+func (f *cssFacts) claim(defs []*tsDef, errs []tsengine.Node) {
+	held := map[int]bool{}
+	for _, e := range errs {
+		if !f.hold(held, int(e.StartByte), int(e.EndByte)) {
+			f.ok = false
+		}
+	}
+	for start := range held {
+		f.held = append(f.held, [2]int{start, f.rules[start].end})
+	}
 	at := map[int]bool{}
 	for _, d := range defs {
-		if d.kind != "CSSModule" {
-			at[int(d.start)] = true
+		if d.kind == "CSSModule" {
+			continue
+		}
+		start := int(d.start)
+		at[start] = true
+		if len(errs) == 0 {
+			continue
+		}
+		switch d.kind {
+		case "CSSSelector", "CSSKeyframes":
+			if rule, ok := f.rules[start]; !ok || !held[start] && rule.end != int(d.end) {
+				f.ok = false
+			}
+		case "CSSCustomProperty", "TailwindTheme":
+			decl, ok := f.decls[start]
+			if !f.holds(start) && (!ok || int(d.end) < decl.valueEnd || int(d.end) > decl.termEnd) {
+				f.ok = false
+			}
 		}
 	}
 	for start, rule := range f.rules {
 		styled := !strings.HasPrefix(rule.prelude[0].text, "@") && !slices.ContainsFunc(rule.chain, cssKeyframes)
-		if styled && !at[start] {
+		if (styled || len(errs) != 0 && cssKeyframes(rule.prelude)) && !at[start] {
 			f.ok = false
 		}
 	}
-	for start := range f.decls {
-		if !at[start] {
+	for start, decl := range f.decls {
+		switch {
+		case at[start]:
+		case decl.reset:
+			f.reset = true
+		default:
 			f.ok = false
 		}
 	}
+}
+
+// hold adds to held every rule whose block has the error at [from, to). It is
+// false where the error is in no block, or reaches a prelude.
+func (f *cssFacts) hold(held map[int]bool, from, to int) bool {
+	inside := false
+	for start, rule := range f.rules {
+		open, closing := rule.body[0], rule.body[len(rule.body)-1]
+		switch {
+		case from < open.end && to > start:
+			return false
+		case from >= open.end && to <= closing.start:
+			held[start], inside = true, true
+		}
+	}
+	return inside
+}
+
+// holds reports whether the innermost rule around offset at has a parse error.
+func (f *cssFacts) holds(at int) bool {
+	if len(f.held) == 0 {
+		return false
+	}
+	inner, end := -1, 0
+	for start, rule := range f.rules {
+		if start <= at && at < rule.end && start > inner {
+			inner, end = start, rule.end
+		}
+	}
+	return slices.Contains(f.held, [2]int{inner, end})
 }
 
 func cssKeyframes(prelude []cssToken) bool {
 	return len(prelude) > 0 && strings.HasPrefix(prelude[0].text, "@") && strings.HasSuffix(prelude[0].text, "keyframes")
 }
 
-// cssFingerprint is the exact-node fingerprint of a selector's rule or of a
-// custom property's declaration. Its context is the preludes around it.
+// cssFingerprint is the exact-node fingerprint of a selector's rule, of a
+// keyframes block, or of the declaration of a custom property or theme name.
+// Its context is the preludes around it.
 func cssFingerprint(f *cssFacts, def *tsDef) NodeFingerprint {
-	if f != nil && !f.ok && (def.kind == "CSSModule" || def.kind == "CSSSelector" || def.kind == "CSSCustomProperty") {
+	module := def.kind == "CSSModule"
+	rule := def.kind == "CSSSelector" || def.kind == "CSSKeyframes"
+	declared := def.kind == "CSSCustomProperty" || def.kind == "TailwindTheme"
+	switch {
+	case f == nil || !module && !rule && !declared:
+		return NodeFingerprint{Withheld: WithheldNoExactNode}
+	case !f.ok:
 		return NodeFingerprint{Withheld: WithheldUnreadCSSFile}
-	}
-	if f == nil || def.kind != "CSSSelector" && def.kind != "CSSCustomProperty" {
+	case module && f.reset:
+		return NodeFingerprint{Withheld: withheldCSSReset}
+	case module:
 		return NodeFingerprint{Withheld: WithheldNoExactNode}
 	}
 	unread := NodeFingerprint{Withheld: WithheldUnreadCSS}
 	var sig, body []cssToken
 	var chain [][]cssToken
 	start, end := int(def.start), int(def.end)
-	if def.kind == "CSSSelector" {
-		rule, ok := f.rules[start]
-		if !ok || rule.end != end {
+	if rule {
+		r, ok := f.rules[start]
+		if !ok || r.end != end || slices.Contains(f.held, [2]int{start, end}) {
 			return unread
 		}
-		sig, body, chain = cssSelector(rule.prelude, int(def.nameStart)), rule.body, rule.chain
+		sig, body, chain = r.prelude, r.body, r.chain
+		if def.kind == "CSSSelector" {
+			sig = cssSelector(r.prelude, int(def.nameStart))
+		}
 	} else {
 		decl, ok := f.decls[start]
-		if !ok || end < decl.valueEnd || end > decl.termEnd {
+		if !ok || end < decl.valueEnd || end > decl.termEnd || f.holds(start) {
 			return unread
 		}
 		sig, body, chain = []cssToken{{kind: "word", text: def.name}}, decl.value, decl.chain

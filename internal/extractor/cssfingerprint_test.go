@@ -71,13 +71,13 @@ func TestCSSFingerprintLostRule(t *testing.T) {
 	const src = "@keyframes k{0%{x:y}}\n@media print{.a{x:y}}\n"
 	module := &tsDef{kind: "CSSModule"}
 	read := readCSSFacts([]byte(src))
-	read.claim([]*tsDef{module, {kind: "CSSSelector", start: uint32(strings.Index(src, ".a"))}})
+	read.claim([]*tsDef{module, {kind: "CSSSelector", start: uint32(strings.Index(src, ".a"))}}, nil)
 	if got := cssFingerprint(read, module).Withheld; got != WithheldNoExactNode {
 		t.Errorf("every rule has a symbol: %q", got)
 	}
 	for _, src := range []string{".a{x:y}", ":root{--a:1}"} {
 		lost := readCSSFacts([]byte(src))
-		lost.claim([]*tsDef{module})
+		lost.claim([]*tsDef{module}, nil)
 		if got := cssFingerprint(lost, module).Withheld; got != WithheldUnreadCSSFile {
 			t.Errorf("%q without its symbol: %q", src, got)
 		}

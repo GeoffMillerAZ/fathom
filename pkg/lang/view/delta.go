@@ -107,6 +107,15 @@ type DeltaDocEntry struct {
 	Identity DeltaIdentity `json:"identity"`
 	Before   *lang.Symbol  `json:"before,omitempty"`
 	After    *lang.Symbol  `json:"after,omitempty"`
+	// Rules is how many rules each side has, set where a CSS name has several
+	// on one. Before and After are then the first pair of rules that differ.
+	Rules *DeltaRuleCounts `json:"rules,omitempty"`
+}
+
+// DeltaRuleCounts counts the rules of one CSS name on each side.
+type DeltaRuleCounts struct {
+	Before int `json:"before"`
+	After  int `json:"after"`
 }
 
 // DeltaDocResidual counts records lacking evidence for exact comparison. Counts
@@ -209,7 +218,7 @@ func Delta(path string, before, after lang.Result, sources ...Sources) DeltaDoc 
 	switch {
 	case cuelang && src.Before != nil && src.After != nil:
 		doc.compareCUE(before, after, src)
-	case doc.Partial:
+	case doc.Partial && !(css && cssBounded(before) && cssBounded(after)):
 		doc.residual("symbol", "partial-input", len(before.Symbols), len(after.Symbols))
 	case src.Before == nil || src.After == nil:
 		doc.residual("symbol", "missing-source", len(before.Symbols), len(after.Symbols))
@@ -275,6 +284,23 @@ func cssDeltaDocument(before, after string) bool {
 	return (before == "css" || after == "css") && (before == "css" || before == "") && (after == "css" || after == "")
 }
 
+// cssBounded reports whether a side is read in full, or is short of it only by
+// parse errors. The extractor then withholds the rules that hold them, or the
+// whole file.
+func cssBounded(side lang.Result) bool {
+	if !side.Incomplete && side.Skipped == "" {
+		return true
+	}
+	return side.Skipped == "" && side.Stop == "" &&
+		slices.Contains(side.Notes, "incomplete: css-syntax-errors") &&
+		!slices.ContainsFunc(side.Notes, func(n string) bool {
+			return strings.HasPrefix(n, "incomplete: ") && n != "incomplete: css-syntax-errors"
+		}) &&
+		slices.ContainsFunc(side.Symbols, func(s lang.Symbol) bool {
+			return s.Kind == "CSSModule" && s.FingerprintWithheld != "unread-css-file"
+		})
+}
+
 // compareCSS compares rules and custom properties. A file the token reader
 // could not read lists nothing, so that side never reads as added or removed.
 func (doc *DeltaDoc) compareCSS(before, after lang.Result, src Sources) {
@@ -290,7 +316,19 @@ func (doc *DeltaDoc) compareCSS(before, after lang.Result, src Sources) {
 		doc.residual("symbol", "no-fingerprint", len(before.Symbols), len(after.Symbols))
 		return
 	}
-	// The module symbol is the file, which the <stylesheet> residual covers.
+	// The module symbol is the file, which the <stylesheet> residual covers. It
+	// says when the file holds a namespace reset, which no entry compares.
+	reset := func(s lang.Symbol) bool { return s.FingerprintWithheld == "css-namespace-reset" }
+	oldReset, newReset := 0, 0
+	if slices.ContainsFunc(before.Symbols, reset) {
+		oldReset = 1
+	}
+	if slices.ContainsFunc(after.Symbols, reset) {
+		newReset = 1
+	}
+	if !bytes.Equal(src.Before, src.After) {
+		doc.residual("symbol", "namespace-reset", oldReset, newReset)
+	}
 	module := func(s lang.Symbol) bool { return s.Kind == "CSSModule" }
 	before.Symbols = slices.DeleteFunc(slices.Clone(before.Symbols), module)
 	after.Symbols = slices.DeleteFunc(slices.Clone(after.Symbols), module)
@@ -637,7 +675,15 @@ func (doc *DeltaDoc) compare(before, after deltaSnapshot, sources ...Sources) {
 		residuals[reason] = deltaCounts{c.before + b, c.after + a}
 	}
 	compare := func(id DeltaIdentity, old, new []deltaObservation) {
-		if (id.Dialect == "bash" || id.Dialect == "css" || id.Dialect == "cue" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
+		if id.Dialect == "css" && (len(old) > 1 || len(new) > 1) {
+			if entry, ok := compareCSSRules(id, old, new); !ok {
+				add("unknown-occurrence", len(old), len(new))
+			} else if entry.Kind != "" {
+				doc.Entries = append(doc.Entries, entry)
+			}
+			return
+		}
+		if (id.Dialect == "bash" || id.Dialect == "cue" || id.Dialect == "javascript" || id.Dialect == "python" || id.Dialect == "markdown") && (len(old) > 1 || len(new) > 1) {
 			add("unknown-occurrence", len(old), len(new))
 			return
 		}
@@ -822,6 +868,42 @@ func compareDeltaOccurrence(id DeltaIdentity, before, after *deltaObservation) (
 		entry.Kind = "changed"
 	}
 	return entry, ""
+}
+
+// compareCSSRules compares a name that has several rules on a side as the
+// ordered list of their fingerprints. ok is false when one has none.
+func compareCSSRules(id DeltaIdentity, old, new []deltaObservation) (DeltaDocEntry, bool) {
+	for _, rows := range [][]deltaObservation{old, new} {
+		if slices.ContainsFunc(rows, func(o deltaObservation) bool { return !o.exact || !o.hasContext() }) {
+			return DeltaDocEntry{}, false
+		}
+		slices.SortStableFunc(rows, func(a, b deltaObservation) int { return cmp.Compare(a.span.start, b.span.start) })
+	}
+	same := func(a, b deltaObservation) bool {
+		return a.symbol.SignatureFingerprint == b.symbol.SignatureFingerprint &&
+			a.symbol.BodyFingerprint == b.symbol.BodyFingerprint &&
+			a.symbol.ContextFingerprint == b.symbol.ContextFingerprint
+	}
+	if slices.EqualFunc(old, new, same) {
+		return DeltaDocEntry{}, true
+	}
+	at := 0
+	for at < min(len(old), len(new)) && same(old[at], new[at]) {
+		at++
+	}
+	id.Occurrence = at + 1
+	entry := DeltaDocEntry{Kind: "changed", Identity: id, Rules: &DeltaRuleCounts{len(old), len(new)}}
+	if len(old) == 0 {
+		entry.Kind = "added"
+	} else {
+		entry.Before = &old[min(at, len(old)-1)].symbol
+	}
+	if len(new) == 0 {
+		entry.Kind = "removed"
+	} else {
+		entry.After = &new[min(at, len(new)-1)].symbol
+	}
+	return entry, true
 }
 
 func (doc *DeltaDoc) residual(record, reason string, before, after int) {

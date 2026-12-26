@@ -1,3 +1,3 @@
 ### Added
 
-- `fathom-lang delta` compares CSS rules and custom properties. Comments and layout do not count as a change. A name written twice in one file is counted and not compared. A rule with a construct the reader cannot tokenise reads `unread-css-construct`. CSS symbols now carry node fingerprints and no byte fingerprint.
+- `fathom-lang delta` compares CSS rules, custom properties, keyframes blocks and Tailwind theme names. Comments and layout do not count as a change. A name with several rules is compared by their ordered list, and its entry counts the rules on each side in `rules`. A rule with a declaration the grammar cannot read, or a construct the reader cannot tokenise, reads `unread-css-construct`, and the other rules are compared. A Tailwind namespace reset reads `namespace-reset`. A decimal keyframe percentage is read. CSS symbols now carry node fingerprints and no byte fingerprint.

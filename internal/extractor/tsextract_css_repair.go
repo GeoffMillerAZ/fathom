@@ -71,6 +71,10 @@ func cssRepair(src []byte) []byte {
 			continue
 		case c == ';' && (prev == '{' || prev == ';'):
 			out[i] = ' '
+		case (c == '.' || c >= '0' && c <= '9') && (prev == '{' || prev == '}' || prev == ','):
+			i = cssWholePercent(out, i)
+			prev = out[i-1]
+			continue
 		case c == '@':
 			j := i + 1
 			for j < len(out) && tailwindIdent(out[j]) {
@@ -86,6 +90,29 @@ func cssRepair(src []byte) []byte {
 		i++
 	}
 	return out
+}
+
+// cssWholePercent makes the decimal percentage at i, where it is a keyframe
+// selector, a whole one: its point becomes a digit. It returns where the
+// digits and the point end.
+func cssWholePercent(out []byte, i int) int {
+	point, j := -1, i
+	for ; j < len(out) && (out[j] >= '0' && out[j] <= '9' || out[j] == '.' && point < 0); j++ {
+		if out[j] == '.' {
+			point = j
+		}
+	}
+	if point < 0 || j >= len(out) || out[j] != '%' {
+		return max(j, i+1)
+	}
+	k := j + 1
+	for k < len(out) && tailwindSpace(out[k]) {
+		k++
+	}
+	if k < len(out) && (out[k] == '{' || out[k] == ',') {
+		out[point] = '0'
+	}
+	return j
 }
 
 // cssTemplatedName is the reason a CSS read is incomplete when a template

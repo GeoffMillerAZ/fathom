@@ -974,6 +974,9 @@ type DeltaDocEntry struct {
 	Identity DeltaIdentity `json:"identity"`
 	Before   *lang.Symbol  `json:"before,omitempty"`
 	After    *lang.Symbol  `json:"after,omitempty"`
+	// Rules is how many rules each side has, set where a CSS name has several
+	// on one. Before and After are then the first pair of rules that differ.
+	Rules *DeltaRuleCounts `json:"rules,omitempty"`
 }
     DeltaDocEntry records one added, removed or changed occurrence.
 
@@ -1088,6 +1091,12 @@ type DeltaRoot struct {
 }
     DeltaRoot is the read evidence of one root: a refusal, the named skips and
     residuals as read, and, on request, the unchanged paths.
+
+type DeltaRuleCounts struct {
+	Before int `json:"before"`
+	After  int `json:"after"`
+}
+    DeltaRuleCounts counts the rules of one CSS name on each side.
 
 type EnvCandidate struct {
 	Writer  int    `json:"writer"`

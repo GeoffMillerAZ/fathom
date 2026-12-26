@@ -1,0 +1,11 @@
+[
+{"before":".a, .b{x:y}\n.a{z:w}\n","after":"/* n */\n.a,\n.b { x: y }\n.a { z: w }\n","changed":[]},
+{"before":".a, .b{x:y}\n.a{z:w}\n.c{k:v}\n","after":".a, .b{x:y}\n.a{z:v}\n.c{k:v}\n","changed":["CSSSelector .a"]},
+{"before":".a{x:y}\n.a{z:w}\n","after":".a{z:w}\n.a{x:y}\n","changed":["CSSSelector .a"]},
+{"before":".a{x:y}\n@media print{.a{z:w}}\n","after":".a{x:y}\n@media screen{.a{z:w}}\n.d{e:f}\n","changed":["CSSSelector .a","CSSSelector .d"]},
+{"before":"@keyframes k{0%{a:b}6.5%{a:c}}\n.b{c:d}\n","after":"@keyframes k{0%{a:b}6.5%{a:d}}\n.b{c:d}\n","changed":["CSSKeyframes k"]},
+{"before":".a{*display:inline;x:y}\n.b{c:d}\n","after":".a{*display:inline;x:y}\n.b{c:e}\n","changed":["CSSSelector .b"]},
+{"before":".a{x:y;*zoom:1}\n.b{c:d}\n","after":".a{x:y;*zoom:2}\n.b{c:d}\n","changed":["CSSSelector .a"]},
+{"before":"@theme{--a:1;--b:2}\n@layer base{.b{c:d}}\n","after":"@theme{--a:1;--b:3}\n@layer base{.b{c:d}}\n","changed":["TailwindTheme --b"]},
+{"before":":root{--g:1px}\n.t{--g:2px}\n","after":":root{--g:1px}\n.t{--g:3px}\n","changed":["CSSCustomProperty --g","CSSSelector .t"]}
+]

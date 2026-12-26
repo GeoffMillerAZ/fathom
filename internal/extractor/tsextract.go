@@ -885,12 +885,14 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	defs = oneDefPerNode(defs)
+	var cssErrors []tsengine.Node
 	if rules.id == "css" {
 		var templated string
 		if defs, calls, templated = cssDropTemplated(written, swapped, defs, calls); templated != "" {
 			e.noteReadFault(templated)
 		}
-		if unread := shapeCSSRead(p, tree, defs); unread != "" {
+		var unread string
+		if unread, cssErrors = shapeCSSRead(p, tree, defs); unread != "" {
 			e.noteReadFault(unread)
 		}
 	}
@@ -1050,7 +1052,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			bash = readBashFacts(p, tree, src)
 		case rules.id == "css":
 			css = readCSSFacts(src)
-			css.claim(defs)
+			css.claim(defs, cssErrors)
 		case rules.id == "python":
 			python = readPythonFacts(p, tree, src)
 		case rules.id == "typescript" && variant.entryPoint == "tree_sitter_typescript":

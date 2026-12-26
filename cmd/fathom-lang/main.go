@@ -174,6 +174,8 @@ Java classes and members are compared too (provisional). Overloads pair by equal
 that cannot be told reads unknown-occurrence.
 TypeScript (.ts, .tsx, .mts, .cts; provisional) declarations are compared by the tokens of the syntax
 tree, with overloads paired as for Java. A file with a syntax error reads syntax-errors.
+CSS rules, custom properties, keyframes and Tailwind theme names are compared by name. A name with
+several rules is compared by their ordered list, and "rules" counts them on each side.
 JavaScript (.js, .cjs, .mjs; provisional) symbols with unique names are compared too. The document then adds
 "carried", the unchanged symbol spans, and "residue", every other byte named by its region.
 -parameters (experimental) adds the parameters of Python, JavaScript and TypeScript functions and methods

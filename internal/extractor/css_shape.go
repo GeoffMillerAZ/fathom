@@ -11,13 +11,29 @@ import (
 const cssSyntaxErrors = "css-syntax-errors"
 
 // shapeCSSRead shapes the definitions of a CSS tree and returns why the read
-// is incomplete, "" when it is not.
-func shapeCSSRead(p *tsengine.Parser, tree *tsengine.Tree, defs []*tsDef) string {
+// is incomplete, "" when it is not, and where the parse errors are. An error
+// whose place is unknown is put at the start of the file.
+func shapeCSSRead(p *tsengine.Parser, tree *tsengine.Tree, defs []*tsDef) (string, []tsengine.Node) {
 	shapeCSSDefs(defs)
-	if n, err := tsErrorCount(p, tree); err != nil || n > 0 {
-		return cssSyntaxErrors
+	n, err := tsErrorCount(p, tree)
+	if err == nil && n == 0 {
+		return "", nil
 	}
-	return ""
+	var errs []tsengine.Node
+	if q, ok := p.Cached("errors").(*tsengine.Query); ok && err == nil {
+		matches, err := q.Run(tree)
+		if err == nil {
+			for _, m := range matches {
+				for _, c := range m.Captures {
+					errs = append(errs, c.Node)
+				}
+			}
+		}
+	}
+	if len(errs) == 0 {
+		errs = []tsengine.Node{{}}
+	}
+	return cssSyntaxErrors, errs
 }
 
 // shapeCSSDefs gives every selector of a list its rule's first line, as the
