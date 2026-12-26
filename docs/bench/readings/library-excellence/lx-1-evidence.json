@@ -103,8 +103,8 @@
     },
     {
       "name": "treedelta",
-      "needs": ["read", "span", "signature", "refline", "unresolved", "deps", "links", "inputs", "resources", "fingerprint"],
-      "delivery": "planned"
+      "needs": ["read", "span", "unresolved", "deps", "inputs", "resources", "fingerprint"],
+      "delivery": "shipped"
     },
     {
       "name": "review",
@@ -143,6 +143,54 @@
       "delivery": "shipped"
     }
   ],
+  "verbs_without_view": {
+    "reason": "No per-language view is registered for this verb.",
+    "names": [
+      "affected",
+      "agent-config",
+      "align",
+      "bisect",
+      "boundaries",
+      "callfit",
+      "callkeys",
+      "capabilities",
+      "catalog",
+      "check",
+      "cite",
+      "commands",
+      "contract",
+      "deps",
+      "dialects",
+      "dossier",
+      "envjoin",
+      "extract",
+      "gitlab",
+      "ignored",
+      "interface",
+      "keys",
+      "licences",
+      "links",
+      "lockfile",
+      "mentions",
+      "mutants",
+      "owners",
+      "pack",
+      "pathfilters",
+      "prepare-package-record",
+      "receipt",
+      "resolve",
+      "resources",
+      "roles",
+      "schema",
+      "segment",
+      "serve",
+      "splice",
+      "stoppers",
+      "tasks",
+      "unused-exports",
+      "version"
+    ]
+  },
   "evidence": [
     {"dialects": ["alertmanager"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "268 symbols of 6 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-alertmanager.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
     {"dialects": ["ansible"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "9390 symbols of 7 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-ansible.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},

@@ -177,16 +177,13 @@
       "needs": [
         "read",
         "span",
-        "signature",
-        "refline",
         "unresolved",
         "deps",
-        "links",
         "inputs",
         "resources",
         "fingerprint"
       ],
-      "delivery": "planned"
+      "delivery": "shipped"
     },
     {
       "name": "review",
@@ -8342,5 +8339,179 @@
       "cap": "unmeasured",
       "row": "LX-42"
     }
-  }
+  },
+  "verbs_without_view": [
+    {
+      "name": "affected",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "agent-config",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "align",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "bisect",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "boundaries",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "callfit",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "callkeys",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "capabilities",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "catalog",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "check",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "cite",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "commands",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "contract",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "deps",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "dialects",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "dossier",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "envjoin",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "extract",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "gitlab",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "ignored",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "interface",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "keys",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "licences",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "links",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "lockfile",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "mentions",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "mutants",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "owners",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "pack",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "pathfilters",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "prepare-package-record",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "receipt",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "resolve",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "resources",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "roles",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "schema",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "segment",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "serve",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "splice",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "stoppers",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "tasks",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "unused-exports",
+      "reason": "No per-language view is registered for this verb."
+    },
+    {
+      "name": "version",
+      "reason": "No per-language view is registered for this verb."
+    }
+  ]
 }

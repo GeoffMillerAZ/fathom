@@ -57,6 +57,13 @@ type CapabilityView struct {
 	Delivery string     `json:"delivery"`
 }
 
+// CapabilityVerb is a verb of the fathom-lang command that has no per-language
+// view, with the reason.
+type CapabilityVerb struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
 // ViewEvidence explains the evidence grade for a view. Cap, when set to
 // partial or unmeasured, can lower the grade derived from the facts. A
 // dialect-specific entry names its Reading. A fallback names its open debt Row.
@@ -88,12 +95,15 @@ type DialectCapabilities struct {
 }
 
 // CapabilityMatrix describes the fact registry, rollout rings, view
-// prerequisites and per-dialect evidence. This metadata is provisional.
+// prerequisites, per-dialect evidence and the verbs with no view. This metadata
+// is provisional.
 type CapabilityMatrix struct {
 	Facts    []string              `json:"facts"`
 	Rings    []CapabilityRing      `json:"rings"`
 	Views    []CapabilityView      `json:"views"`
 	Dialects []DialectCapabilities `json:"dialects"`
+
+	VerbsWithoutView []CapabilityVerb `json:"verbs_without_view"`
 }
 
 type capabilityTable struct {
@@ -109,6 +119,8 @@ type capabilityTable struct {
 	GradedDialects []string                            `json:"graded_dialects"`
 	ViewEvidence   map[string][]capabilityViewEvidence `json:"view_evidence"`
 	ViewFallback   map[string]ViewEvidence             `json:"view_fallback"`
+
+	VerbsWithoutView []CapabilityVerb `json:"verbs_without_view"`
 }
 
 type capabilityViewEvidence struct {
@@ -152,6 +164,8 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 		Facts: slices.Clone(table.Facts),
 		Rings: slices.Clone(table.Rings),
 		Views: slices.Clone(table.Views),
+
+		VerbsWithoutView: slices.Clone(table.VerbsWithoutView),
 	}
 	for i := range out.Rings {
 		out.Rings[i].Dialects = slices.Clone(out.Rings[i].Dialects)

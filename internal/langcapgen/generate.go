@@ -47,6 +47,17 @@ type view struct {
 	Delivery string     `json:"delivery"`
 }
 
+// verbList names the verbs with no view, which share one reason.
+type verbList struct {
+	Reason string   `json:"reason"`
+	Names  []string `json:"names"`
+}
+
+type verb struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
 type ring struct {
 	Number   int      `json:"number"`
 	Dialects []string `json:"dialects"`
@@ -75,6 +86,8 @@ type registry struct {
 	Evidence       []rule         `json:"evidence"`
 	ViewEvidence   []viewEvidence `json:"view_evidence,omitempty"`
 	ViewFallback   []viewFallback `json:"view_fallback,omitempty"`
+
+	VerbsWithoutView verbList `json:"verbs_without_view"`
 }
 
 type table struct {
@@ -88,6 +101,24 @@ type table struct {
 	GradedDialects []string                  `json:"graded_dialects,omitempty"`
 	ViewEvidence   map[string][]viewEvidence `json:"view_evidence,omitempty"`
 	ViewFallback   map[string]viewFallback   `json:"view_fallback,omitempty"`
+
+	VerbsWithoutView []verb `json:"verbs_without_view,omitempty"`
+}
+
+// resolveVerbs sorts the verbs with no view and gives each the shared reason.
+func resolveVerbs(views []view, list verbList) ([]verb, error) {
+	names := slices.Sorted(slices.Values(list.Names))
+	if len(names) > 0 && strings.TrimSpace(list.Reason) == "" {
+		return nil, fmt.Errorf("verbs without a view need a reason")
+	}
+	var out []verb
+	for i, name := range names {
+		if name == "" || i > 0 && names[i-1] == name || slices.ContainsFunc(views, func(v view) bool { return v.Name == name }) {
+			return nil, fmt.Errorf("invalid verb without a view %q", name)
+		}
+		out = append(out, verb{name, list.Reason})
+	}
+	return out, nil
 }
 
 // Generate reads named inputs relative to the repository root, with no
@@ -175,6 +206,9 @@ func build(read readSource, input registry) (table, error) {
 		}
 	}
 	if err := validateViews(out.Views, out.Facts); err != nil {
+		return out, err
+	}
+	if out.VerbsWithoutView, err = resolveVerbs(out.Views, input.VerbsWithoutView); err != nil {
 		return out, err
 	}
 	if out.ViewEvidence, err = resolveViewEvidence(read, out.Views, out.Dialects, input.ViewEvidence); err != nil {
