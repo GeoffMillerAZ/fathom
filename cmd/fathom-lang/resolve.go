@@ -18,8 +18,8 @@ const resolveUsage = `  fathom-lang resolve [-root DIR] [-expect FINGERPRINT] [-
 resolve prints where the symbol of one address (PATH#KEY or PATH#KEY~DISAMBIGUATOR) is now, for Go, Python,
 JavaScript, TypeScript, Java and Rust. Any other answer is a refusal with exit 1: not-found, ambiguous,
 stale or unread. -expect takes the fingerprint an earlier resolve printed and refuses the symbol as stale
-when it differs. It is compared for Go, Python and JavaScript. For the other three the precondition reads
-not-applied. JSX has no fingerprint, so an expected fingerprint on a JSX symbol reads unread.`
+when it differs. It is compared for Go, Python, JavaScript and Java. For the other two the precondition
+reads not-applied. JSX has no fingerprint, so an expected fingerprint on a JSX symbol reads unread.`
 
 var _ = registerVerb(verbRecord{
 	Name:        "resolve",
