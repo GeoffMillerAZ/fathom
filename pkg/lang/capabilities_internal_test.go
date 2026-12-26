@@ -263,7 +263,7 @@ func TestSyntaxWithheldDialectsArePinned(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if want := []string{"cmake", "dockerfile", "templ", "typescript"}; !slices.Equal(got, want) {
+	if want := []string{"cmake", "dockerfile", "kotlin", "templ", "typescript"}; !slices.Equal(got, want) {
 		t.Fatalf("check cells reading ceiling = %v, want %v", got, want)
 	}
 }

@@ -236,10 +236,10 @@ func TestCheckWithheldGrammarIsAdvisory(t *testing.T) {
 
 func TestCheckMeasuredPartialFindingsStayAdvisory(t *testing.T) {
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "Broken.java"), []byte("class Broken { void f( { }\n"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "Broken.cs"), []byte("class Broken { void f( { }\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	out, stderr, code := runCmd(t, "check", "-root", root, "-strict", "Broken.java")
+	out, stderr, code := runCmd(t, "check", "-root", root, "-strict", "Broken.cs")
 	var report struct{ Files []checkFile }
 	if err := json.Unmarshal([]byte(out), &report); err != nil || code != 0 || stderr != "" || len(report.Files) != 1 {
 		t.Fatalf("partial grammar exited %d: %s %s (%v)", code, out, stderr, err)

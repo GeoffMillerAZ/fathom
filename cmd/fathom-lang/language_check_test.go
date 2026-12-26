@@ -47,7 +47,10 @@ func TestLanguageSyntaxReplay(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := report.Files[0]
-			if !got.Checked || got.CheckState != "unmeasured" || got.Clean != tc.clean {
+			// LP2-202: Kotlin is a ceiling, so check does not answer for it.
+			state := map[string]string{"a.kt": "ceiling", "a.php": "partial", "a.rb": "proven"}[tc.file]
+			checked := state != "ceiling"
+			if got.Checked != checked || got.CheckState != state || (checked && got.Clean != tc.clean) {
 				t.Fatalf("native %s, row: %+v", tc.native, got)
 			}
 		})

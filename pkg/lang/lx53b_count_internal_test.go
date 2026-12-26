@@ -106,7 +106,7 @@ func TestSyntaxWithheldTreeSitterDialectsArePinned(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	if want := []string{"dockerfile", "typescript"}; !slices.Equal(got, want) {
+	if want := []string{"dockerfile", "kotlin", "typescript"}; !slices.Equal(got, want) {
 		t.Fatalf("withheld dialects the tree-sitter door reads = %v, want %v", got, want)
 	}
 }

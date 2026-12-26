@@ -219,25 +219,6 @@
     },
     {
       "dialects": [
-        "gitlab-ci"
-      ],
-      "name": "check",
-      "state": "partial",
-      "reason": "libyaml 0.2.5, driven as GitLab's loader drives it, graded the syntax checks. It does not judge GitLab's keyword schema.",
-      "scope": "YAML syntax on the CI files of 17 pinned public GitLab projects and their mutants.",
-      "reading": "syntax_check",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-uplift/gitlab-ci-check.md"
-        },
-        {
-          "path": "cmd/fathom-lang/gitlab_check_test.go",
-          "test": "TestGitLabCICheck"
-        }
-      ]
-    },
-    {
-      "dialects": [
         "cmake"
       ],
       "name": "read",
@@ -303,25 +284,6 @@
       "name": "check",
       "state": "proven",
       "reason": "Go 1.27.4 go/parser graded the enrolled syntax checks.",
-      "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
-      "reading": "syntax_check",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-excellence/lx-3-check.md"
-        },
-        {
-          "path": "cmd/fathom-lang/check_test.go",
-          "test": "TestCheckDiagnosticsAndStrictExit"
-        }
-      ]
-    },
-    {
-      "dialects": [
-        "java"
-      ],
-      "name": "check",
-      "state": "partial",
-      "reason": "JavaParser 3.28.2 graded the enrolled syntax checks.",
       "scope": "Seeded ring 1 syntax replay over enrolled pinned files, golden controls and Helm template refusals.",
       "reading": "syntax_check",
       "evidence": [
@@ -609,22 +571,6 @@
       ]
     },
     {
-      "dialects": ["php"],
-      "name": "fingerprint",
-      "state": "proven",
-      "reason": "Equal fingerprints never met different tokens of the PHP tokenizer. A declaration the token reader cannot read has none.",
-      "scope": "81782 declarations of flysystem, dbal and phpunit and 1505 seeded token edits, judged by PhpToken::tokenize of PHP 8.3.14.",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-platform/lp2-199-php-delta.md"
-        },
-        {
-          "path": "pkg/lang/phpfingerprint_test.go",
-          "test": "TestPHPFingerprintNeverEqualAcrossTokenChange"
-        }
-      ]
-    },
-    {
       "dialects": ["bash"],
       "name": "fingerprint",
       "state": "proven",
@@ -737,26 +683,6 @@
     },
     {
       "dialects": [
-        "java"
-      ],
-      "name": "fingerprint",
-      "state": "partial",
-      "reason": "Body and signature values agree with javac's scanner tokens on every valued declaration of three development subjects. No holdout is drawn, and the context value is checked by fixtures only.",
-      "scope": "LX-54k eligibility across 3,797 Java files in three pinned development subjects.",
-      "reading": "fingerprint_eligible_symbols",
-      "count_match": "(?m)^\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*0\\*\\* \\|$",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md"
-        },
-        {
-          "path": "pkg/lang/fingerprint_java_test.go",
-          "test": "TestJavaFingerprintsThroughTheDoor"
-        }
-      ]
-    },
-    {
-      "dialects": [
         "cue"
       ],
       "name": "fingerprint",
@@ -793,7 +719,7 @@
       ],
       "name": "fingerprint",
       "state": "partial",
-      "reason": "Roslyn token agreement on every fingerprinted declaration of a development pool. Files with conditional directives, namespaces, fields and enum members carry no value. No holdout was run, and delta does not compare C# values yet.",
+      "reason": "Roslyn token agreement on every fingerprinted declaration of a development pool. Files with conditional directives, namespaces, fields and enum members carry no value. No holdout was run. The newer LP2-184 missed: 47460 of 47462 values agree in its last reading and 10374 of 10376 in its first, so delta does not compare C# values.",
       "scope": "Eligibility on 1,793 files of three pinned repositories; token streams compared with Roslyn, context covered by hand-written tests only.",
       "reading": "fingerprint_eligible_symbols",
       "count_match": "(?m)^\\| (?P<emitted>[0-9,]+) \\| (?P<eligible>[0-9,]+) \\|$",
@@ -804,6 +730,9 @@
         {
           "path": "pkg/lang/fingerprint_csharp_test.go",
           "test": "TestCSharpFingerprintRegionsAndContext"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-184-csharp-delta.md"
         }
       ]
     },
@@ -1429,22 +1358,6 @@
         {
           "path": "pkg/lang/literals_test.go",
           "test": "TestSignatureCutsAtTheFirstQuote"
-        }
-      ]
-    },
-    {
-      "dialects": ["ruby"],
-      "name": "signature",
-      "state": "unmeasured",
-      "reason": "Missed on held-out projects: 8690 of 8697 method signatures agree. An empty one-line method keeps its end, and a singleton method on a method call has no symbol.",
-      "scope": "8690 of 8697 method signatures in jekyll, grape and fastlane, held out, against Ripper. 6 of the 7 others have no symbol.",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-platform/lp2-189-ruby-php-signatures.md"
-        },
-        {
-          "path": "pkg/lang/literals_test.go",
-          "test": "TestRubyAndPHPSignaturesHoldNoLiteral"
         }
       ]
     },
@@ -2181,29 +2094,6 @@
         {
           "path": "pkg/lang/deps/shell_test.go",
           "test": "TestShellDepsAgreeWithBash"
-        }
-      ]
-    },
-    {
-      "dialects": ["java"],
-      "name": "deps",
-      "state": "unmeasured",
-      "reason": "LX-65 binds an import by unique declaration: 2,801 of 12,152 development import sites are file edges, and scip-java agrees on all 2,798 it grades (3 are template copies; retrofit not measured). No file reads complete, because all 36 build files read unknown without build roots. The holdout is owed.",
-      "scope": "LX-65 development import sites on guava and gson against scip-java 0.12.3; LX-15 K5 is unchanged. Trust stays opt-in for the unmeasured dialect.",
-      "evidence": [
-        {
-          "path": "docs/bench/readings/library-excellence/lx-15-java-census.md"
-        },
-        {
-          "path": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md"
-        },
-        {
-          "path": "pkg/lang/deps/java_test.go",
-          "test": "TestJavaInheritedMemberTypesStop"
-        },
-        {
-          "path": "pkg/lang/deps/java_unique_decl_test.go",
-          "test": "TestJavaUniqueDeclarationBinds"
         }
       ]
     },
@@ -3116,6 +3006,356 @@
           "test": "TestJSONKeyRangesAgreeWithTypeScript"
         }
       ]
+    },
+    {
+      "dialects": [
+        "java"
+      ],
+      "name": "check",
+      "reason": "javac graded the syntax checks (LP2-193). It replaces the JavaParser replay of LX-3 for this cell.",
+      "scope": "256 files of three pinned public Java projects and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-193-java-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kotlin"
+      ],
+      "name": "check",
+      "reason": "The Kotlin compiler parser graded the syntax checks (LP2-191).",
+      "scope": "256 files of three pinned public Kotlin projects and their mutants.",
+      "reading": "syntax_check",
+      "deciding_input": "A pinned tree-sitter Kotlin grammar that reads the native-accepted originals without an error.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-191-language-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "php"
+      ],
+      "name": "check",
+      "reason": "php -l graded the syntax checks (LP2-191).",
+      "scope": "256 files of three pinned public PHP projects and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-191-language-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "ruby"
+      ],
+      "name": "check",
+      "reason": "Prism graded the syntax checks (LP2-191).",
+      "scope": "256 files of three pinned public Ruby projects and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-191-language-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "gitlab-ci"
+      ],
+      "name": "check",
+      "reason": "libyaml, driven as GitLab's loader drives it, graded the syntax checks (LP2-198, newer than the held reading of library-uplift/gitlab-ci-check.md). It does not judge GitLab's keyword schema.",
+      "scope": "YAML syntax of the pinned public GitLab CI files of LP2-198 and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-198-yaml-syntax-replay.md"
+        },
+        {
+          "path": "cmd/fathom-lang/gitlab_check_test.go",
+          "test": "TestGitLabCICheck"
+        },
+        {
+          "path": "docs/bench/readings/library-uplift/gitlab-ci-check.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "openapi"
+      ],
+      "name": "check",
+      "reason": "libyaml graded the syntax checks (LP2-198). It does not judge the OpenAPI schema.",
+      "scope": "YAML syntax of the pinned public OpenAPI files of LP2-198 and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-198-yaml-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "ansible"
+      ],
+      "name": "check",
+      "reason": "libyaml graded the syntax checks (LP2-198). It does not judge Ansible's keywords.",
+      "scope": "YAML syntax of the pinned public Ansible files of LP2-198 and their mutants.",
+      "reading": "syntax_check",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-198-yaml-syntax-replay.md"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "ruby"
+      ],
+      "name": "signature",
+      "state": "partial",
+      "reason": "Missed on held-out projects (LP2-189): 8690 of 8697 method signatures agree (0.9992, the mark is 1.000). An empty one-line method keeps its end, and a singleton method on a method call has no symbol.",
+      "scope": "Method signatures of jekyll, grape and fastlane, held out, against Ripper.",
+      "reading": "part_records",
+      "count_match": "(?m)^\\| Ruby \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 0[.]9992 \\(miss\\) \\|",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-189-ruby-php-signatures.md"
+        },
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestRubyAndPHPSignaturesHoldNoLiteral"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kotlin"
+      ],
+      "name": "signature",
+      "state": "partial",
+      "reason": "Missed on held-out projects (LP2-189): 22841 of 23546 method signatures agree (0.9701, the mark is 1.000). A function with a function type as receiver has no symbol, and some headers lack a context clause or an annotation.",
+      "scope": "Method signatures of koin, arrow and ktor, held out, against the Kotlin parser.",
+      "reading": "part_records",
+      "count_match": "(?m)^\\| Kotlin \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 0[.]9701 \\(miss\\) \\|",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-189-ruby-php-signatures.md"
+        },
+        {
+          "path": "pkg/lang/literals_test.go",
+          "test": "TestRubyAndPHPSignaturesHoldNoLiteral"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "java"
+      ],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Every mark of LP2-182 is met against javac: every valued declaration agrees. LX-54k read the same on other projects. No holdout was drawn.",
+      "scope": "Declarations of every Java file of three pinned public projects. A declaration with no value reads no-exact-node.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*0\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-182-java-delta.md"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_java_test.go",
+          "test": "TestJavaFingerprintsThroughTheDoor"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kotlin"
+      ],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Every mark of LP2-192 is met against the Kotlin compiler: no signature and body pair covers different tokens. No holdout was drawn.",
+      "scope": "Declarations of every Kotlin file of three pinned public projects. A declaration with no value reads no-exact-node.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*0\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-192-kotlin-delta.md"
+        },
+        {
+          "path": "pkg/lang/fingerprint_kotlin_test.go",
+          "test": "TestKotlinFingerprintNeverEqualAcrossTokenChange"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "php"
+      ],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Every mark of LP2-199 is met against the PHP tokenizer: no signature and body pair covers different tokens. No holdout was drawn.",
+      "scope": "Declarations of every PHP file of three pinned public projects. A declaration with no value reads no-exact-node.",
+      "reading": "fingerprint_eligible_symbols",
+      "count_match": "(?m)^\\| \\*\\*Total\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*(?P<emitted>[0-9,]+)\\*\\* \\| \\*\\*(?P<eligible>[0-9,]+)\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\| \\*\\*0\\*\\* \\| \\*\\*[0-9,]+\\*\\* \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-199-php-delta.md"
+        },
+        {
+          "path": "pkg/lang/phpfingerprint_test.go",
+          "test": "TestPHPFingerprintNeverEqualAcrossTokenChange"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "java"
+      ],
+      "name": "deps",
+      "state": "partial",
+      "reason": "LX-65 binds an import by unique declaration, and scip-java agrees on all 2,798 sites it grades. No file reads complete, because all 36 build files read unknown without build roots. The holdout is owed.",
+      "scope": "Import sites of the three pinned development subjects of LX-65.",
+      "reading": "part_records",
+      "count_match": "(?m)^PASS: .*; G2 (?P<matched>[0-9,]+) of (?P<selected>[0-9,]+) import sites bound",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md"
+        },
+        {
+          "path": "pkg/lang/deps/java_unique_decl_test.go",
+          "test": "TestJavaUniqueDeclarationBinds"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "terraform"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reason": "Local module calls equal the native module manifest (LP2-46d), and name references resolve with no missing link on unchanged trees (LP2-173).",
+      "scope": "367 local module calls of seven pinned public projects.",
+      "reading": "part_records",
+      "count_match": "(?m)^\\| total \\| \\d+ \\| \\d+ \\| (?P<selected>\\d+) \\| \\d+ \\| \\d+ \\| (?P<matched>\\d+) \\|",
+      "open_part": "Module calls and in-module names are measured. Remote module sources and the other link forms are not.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-46d-terraform-modules.md"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-173-terraform-name-links.md"
+        },
+        {
+          "path": "pkg/lang/view/links_terraform_test.go",
+          "test": "TestTerraformModuleLinks"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "taskfile"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reason": "Order names of tasks agree with go-task on most native edges (LP2-179).",
+      "scope": "Native order edges of five pinned public projects.",
+      "reading": "part_records",
+      "count_match": "(?m)^LP2-179 order names: (?P<matched>\\d+) of (?P<selected>\\d+) native edges",
+      "open_part": "Only order names are measured. Includes and the other link forms are not.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-202-group-readings-are.md"
+        },
+        {
+          "path": "docs/bench/readings/library-platform/lp2-179-taskfile-order.md"
+        },
+        {
+          "path": "pkg/depgraph/compose/ordertaskfile_test.go",
+          "test": "TestTaskfileOrderAgreesWithGoTask"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "kotlin",
+        "php",
+        "ruby"
+      ],
+      "name": "links",
+      "state": "not-applicable",
+      "reason": "Cross-file relations of code are dependency edges."
+    },
+    {
+      "dialects": [
+        "kotlin",
+        "php",
+        "ruby"
+      ],
+      "name": "inputs",
+      "state": "not-applicable",
+      "reason": "Language external inputs are dependency edges with a version."
+    },
+    {
+      "dialects": [
+        "gitlab-ci",
+        "openapi",
+        "ansible",
+        "makefile",
+        "taskfile",
+        "kyverno",
+        "gatekeeper",
+        "argo",
+        "flux",
+        "crossplane",
+        "prometheus",
+        "alertmanager",
+        "otel-collector",
+        "nginx",
+        "envoy",
+        "traefik"
+      ],
+      "name": "module",
+      "state": "not-applicable",
+      "reason": "A configuration or pipeline document declares no code file-level symbol, which is what the module fact describes."
+    },
+    {
+      "dialects": [
+        "kyverno",
+        "gatekeeper",
+        "argo",
+        "flux",
+        "crossplane"
+      ],
+      "name": "deps",
+      "state": "not-applicable",
+      "reason": "A manifest has no file loader. Selectors and name references couple cluster objects and are measured under links (T12)."
+    },
+    {
+      "dialects": [
+        "gitlab-ci",
+        "ansible"
+      ],
+      "name": "signature",
+      "state": "not-applicable",
+      "reason": "An entry of a YAML tool document declares no typed or parameter signature."
+    },
+    {
+      "dialects": [
+        "gitlab-ci",
+        "ansible"
+      ],
+      "name": "fingerprint",
+      "state": "not-applicable",
+      "reason": "The LX-54 fingerprint contract covers language declarations."
     }
   ],
   "graded_dialects": ["alertmanager", "argo", "crossplane", "envoy", "flux", "gatekeeper", "kyverno", "nginx", "otel-collector", "prometheus", "traefik"],
@@ -3226,16 +3466,14 @@
     {
       "view": "review",
       "dialect": "java",
-      "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
-      "reason": "The Java reading grades declaration fingerprints. Review symbol comparison has no Java reading.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-182-java-delta.md",
+      "reason": "Declarations are compared by their tokens, graded against javac on recorded commits. Imports and the package name are not compared."
     },
     {
       "view": "delta",
       "dialect": "java",
-      "reading": "docs/bench/readings/library-excellence/lx-54k-java-fingerprints.md",
-      "reason": "The Java reading grades declaration fingerprints. Delta comparison has no Java reading.",
-      "cap": "unmeasured"
+      "reading": "docs/bench/readings/library-platform/lp2-182-java-delta.md",
+      "reason": "Declarations are compared by their tokens, graded against javac on recorded commits. Imports and the package name are not compared."
     },
     {
       "view": "delta",
@@ -3922,6 +4160,95 @@
     {"view": "treedelta", "dialect": "dockerfile", "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md", "reason": "LP2-160 moved this grade by rule alone. No reading covers the treedelta view here.", "cap": "unmeasured"},
     {"view": "occurrences", "dialect": "css", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers CSS.", "cap": "unmeasured"},
     {"view": "occurrences", "dialect": "go-template", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers Go templates.", "cap": "unmeasured"},
-    {"view": "occurrences", "dialect": "generic-json", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers generic JSON.", "cap": "unmeasured"}
+    {"view": "occurrences", "dialect": "generic-json", "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md", "reason": "LX-55a supplies the Go lexical reader. No native identifier range reading covers generic JSON.", "cap": "unmeasured"},
+    {
+      "view": "review",
+      "dialect": "kotlin",
+      "reading": "docs/bench/readings/library-platform/lp2-192-kotlin-delta.md",
+      "reason": "Symbols are compared as delta compares them, graded against the Kotlin compiler on recorded commits."
+    },
+    {
+      "view": "review",
+      "dialect": "php",
+      "reading": "docs/bench/readings/library-platform/lp2-199-php-delta.md",
+      "reason": "Symbols are compared as delta compares them, graded against the PHP tokenizer on recorded commits."
+    },
+    {
+      "view": "delta",
+      "dialect": "ansible",
+      "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+      "reason": "The fingerprint cell moved by format rule alone. No reading covers the delta view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "delta",
+      "dialect": "gitlab-ci",
+      "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+      "reason": "The fingerprint cell moved by format rule alone. No reading covers the delta view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "kotlin",
+      "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+      "reason": "The inputs cell moved by format rule alone. No reading covers the sbom view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "php",
+      "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+      "reason": "The inputs cell moved by format rule alone. No reading covers the sbom view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "ruby",
+      "reading": "docs/bench/readings/library-platform/lp2-160-view-grades.md",
+      "reason": "The inputs cell moved by format rule alone. No reading covers the sbom view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "closure",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the closure view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "cycles",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the cycles view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "paths",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the paths view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "facts",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the facts view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "pathrefs",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the pathrefs view here.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "needs",
+      "dialect": "java",
+      "reading": "docs/bench/readings/library-excellence/lx-65-java-unique-declaration.md",
+      "reason": "The reading grades import bindings. No reading covers the needs view here.",
+      "cap": "unmeasured"
+    }
   ]
 }

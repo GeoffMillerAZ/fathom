@@ -63,7 +63,7 @@ json-schema uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 jupyter uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 justfile uuuuuuuuuuuuuuuuuuuu uuuuuuuuuuuuuuuuuuuu
 kong uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
-kotlin uauuuuuuuuuuuuuupuua uauuuuuuuuuuuuuupuua
+kotlin uauuuuunuuuuuuuupuua uauuuuunuuuuuuuupuua
 kubernetes nuuunnnunnunnuunpunu uuuuuuuuuuuuuuuupuuu
 kustomize nuuunnnunuunuuunpunu uuuuuuuuuuuuuuuupuuu
 kyverno uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
@@ -83,7 +83,7 @@ otel-collector uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 package-json uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 perl uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 pgbouncer uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
-php upuuuuuuuuuuuuuupuup upuuuuuuuuuuuuuupuup
+php upuuuuunuuuuuuuupuup upuuuuunuuuuuuuupuup
 powershell uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 prisma uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 prometheus uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
@@ -94,7 +94,7 @@ python ppaapnpnuappnauupnnp ppaapupnuappuauupuup
 python-packaging uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 r uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 rego upuuuuuuuuuuuuuupuup upuuuuuuuuuuuuuupuup
-ruby uauuuuuuuuuuuuuupuua uauuuuuuuuuuuuuupuua
+ruby uauuuuunuuuuuuuupuua uauuuuunuuuuuuuupuua
 rust ppuuunpnuaupnuuupnnp ppuuuupnuaupuuuupuup
 scala uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
 scss uuuuuuuuuuuuuuuupuuu uuuuuuuuuuuuuuuupuuu
