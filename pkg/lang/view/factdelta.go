@@ -184,10 +184,10 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		}
 		return true
 	})
-	unread := [2]bool{idlUnread(pair[0]), idlUnread(pair[1])}
-	for i, side := range []string{"old", "new"} {
-		if unread[i] {
-			d.out.Unknown = append(d.out.Unknown, FactUnknown{Path: path, Template: "idl.*", Reason: "idl-unread-" + side})
+	unread := idlUnreadSides(pair)
+	for i, side := range unread.marks {
+		for _, entity := range side {
+			d.out.Unknown = append(d.out.Unknown, FactUnknown{path, entity, "idl.*", "idl-unread-" + sideNames[i]})
 		}
 	}
 	d.out.Unknown = append(d.out.Unknown, gaps...)
@@ -198,8 +198,9 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 			return gap.Template == imageGroup && dialectOf(pair) == "dockerfile"
 		})
 	}
+	renamed := idlRenamedRoutes(pair, sides)
 	for group := range groups {
-		if covered(gaps, group) {
+		if renamed[group] || covered(gaps, group) {
 			continue
 		}
 		// Markers and imports say how to read the facts. They are none themselves.
@@ -208,9 +209,18 @@ func (d *factDiffer) file(path string, pair *[2]*FileResult) {
 		}
 		before, after := sides[0][group], sides[1][group]
 		idl := strings.HasPrefix(group.key, "idl.")
-		// Nothing is absent from a side that was not read whole.
-		if idl && group.key != "idl.package" && (len(before) == 0 && unread[0] || len(after) == 0 && unread[1]) {
-			continue
+		// Nothing is absent from a part of a side that was not read.
+		if idl && group.key != "idl.package" {
+			hidden := false
+			for i, values := range [2][]factValue{before, after} {
+				if len(values) == 0 && unread.hides(i, group) {
+					hidden = true
+					d.out.Unknown = append(d.out.Unknown, FactUnknown{path, group.entity, "idl.*", "idl-unread-" + sideNames[i]})
+				}
+			}
+			if hidden {
+				continue
+			}
 		}
 		template := group.key
 		if group.key != imageGroup {
@@ -551,9 +561,91 @@ func covered(gaps []FactUnknown, group factGroup) bool {
 	})
 }
 
-// idlUnread reports whether an IDL file says that some of it was not read.
-func idlUnread(file *FileResult) bool {
-	return file != nil && slices.ContainsFunc(file.Result.Facts, func(f lang.Fact) bool { return f.Key == "idl.unread" })
+var sideNames = [2]string{"old", "new"}
+
+var openAPIOperationEntity = regexp.MustCompile(`^(.*?\.)?(?:GET|PUT|POST|DELETE|OPTIONS|HEAD|PATCH|TRACE) (.*)$`)
+
+var pathParameter = regexp.MustCompile(`\{[^}]*\}`)
+
+// idlRenamedRoutes is the operations that only changed the name of a path
+// parameter. OpenAPI reads such paths as one, so they are no change.
+func idlRenamedRoutes(pair *[2]*FileResult, sides [2]map[factGroup][]factValue) map[factGroup]bool {
+	out := map[factGroup]bool{}
+	if dialectOf(pair) != "openapi" {
+		return out
+	}
+	var only [2]map[string][]factGroup
+	for i := range sides {
+		only[i] = map[string][]factGroup{}
+		for group := range sides[i] {
+			if _, both := sides[1-i][group]; !both && group.key == "idl.operation" {
+				same := pathParameter.ReplaceAllString(group.entity, "{}")
+				only[i][same] = append(only[i][same], group)
+			}
+		}
+	}
+	for same, old := range only[0] {
+		if len(old) == 1 && len(only[1][same]) == 1 {
+			out[old[0]], out[only[1][same][0]] = true, true
+		}
+	}
+	return out
+}
+
+// idlSides is what each side of an IDL file says it did not read.
+type idlSides struct {
+	openapi bool
+	// marks is the entities that idl.unread names, "" for the whole file.
+	marks [2][]string
+	// declared is the entities a side states a type or an operation of.
+	declared [2]map[string]bool
+}
+
+func idlUnreadSides(pair *[2]*FileResult) idlSides {
+	out := idlSides{openapi: dialectOf(pair) == "openapi"}
+	for i, file := range pair {
+		out.declared[i] = map[string]bool{}
+		if file == nil {
+			continue
+		}
+		for _, f := range file.Result.Facts {
+			switch f.Key {
+			case "idl.unread":
+				out.marks[i] = append(out.marks[i], f.Entity)
+			case "idl.type", "idl.operation":
+				out.declared[i][f.Entity] = true
+			}
+		}
+	}
+	return out
+}
+
+// hides reports whether a fact that side i does not hold may lie in a part of
+// it that was not read. A marker covers its entity and what lies below it. A
+// section of an OpenAPI document covers only what the side does not declare.
+func (s idlSides) hides(i int, group factGroup) bool {
+	operation := openAPIOperationEntity.FindStringSubmatch(group.entity)
+	return slices.ContainsFunc(s.marks[i], func(mark string) bool {
+		if mark == "" || mark == group.entity || strings.HasPrefix(group.entity, mark+".") {
+			return true
+		}
+		if !s.openapi {
+			return false
+		}
+		if operation != nil && (mark == operation[2] || mark == operation[1]+operation[2]) {
+			return true
+		}
+		if s.declared[i][group.entity] {
+			return false
+		}
+		switch mark {
+		case "paths", "webhooks":
+			return operation != nil
+		case "components", "components.schemas", "definitions":
+			return operation == nil
+		}
+		return false
+	})
 }
 
 const idlSame = "same"
@@ -572,7 +664,13 @@ func idlUncompared(pair *[2]*FileResult, was, is string) string {
 	const mark = "unresolved "
 	wasShape, wasName, okWas := strings.Cut(was, mark)
 	isShape, isName, okIs := strings.Cut(is, mark)
-	if !okWas || !okIs {
+	if okWas != okIs {
+		if okWas {
+			return idlResolvedSame(pair, 1, is, 0, was)
+		}
+		return idlResolvedSame(pair, 0, was, 1, is)
+	}
+	if !okWas {
 		return ""
 	}
 	wasName, wasMap := strings.CutSuffix(wasName, ">")
@@ -585,6 +683,47 @@ func idlUncompared(pair *[2]*FileResult, was, is string) string {
 	case wasName == isName && slices.Equal(idlContext(pair[0]), idlContext(pair[1])):
 		return idlSame
 	case last(wasName) == last(isName):
+		return "type-name-unresolved"
+	}
+	return ""
+}
+
+// idlResolvedSame compares a type that side r declares in the file with a name
+// that side u cannot resolve. Equal full names are no change. A name that could
+// be that type by protobuf's scope rules cannot be compared.
+func idlResolvedSame(pair *[2]*FileResult, r int, resolved string, u int, unresolved string) string {
+	shape, written, _ := strings.Cut(unresolved, "unresolved ")
+	written, isMap := strings.CutSuffix(written, ">")
+	local, wasMap := strings.CutSuffix(resolved, ">")
+	local, ok := strings.CutPrefix(local, shape)
+	if !ok || isMap != wasMap || strings.ContainsAny(local, " ,<") {
+		return ""
+	}
+	pkg := [2]string{}
+	for i, file := range pair {
+		for _, f := range file.Result.Facts {
+			if f.Key == "idl.package" {
+				pkg[i] = f.Value
+			}
+		}
+	}
+	full := strings.TrimPrefix(pkg[r]+"."+local, ".")
+	name, rooted := strings.CutPrefix(written, ".")
+	if name == full && (rooted || strings.Contains(name, ".") || pkg[u] == "") {
+		return idlSame
+	}
+	if rooted {
+		return ""
+	}
+	if name == full {
+		return "type-name-unresolved"
+	}
+	// The name is read in the message, its parents and each part of the package.
+	outer, ok := strings.CutSuffix(full, "."+name)
+	if !ok {
+		return ""
+	}
+	if strings.HasPrefix(pkg[u]+".", outer+".") || pkg[u] == "" || strings.HasPrefix(outer, pkg[u]+".") {
 		return "type-name-unresolved"
 	}
 	return ""

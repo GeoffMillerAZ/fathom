@@ -421,9 +421,10 @@ var (
 )
 
 // openAPIType is the declared type of a property schema: the type word or
-// words, "#name" of a reference, or "array<items>". Composed, inline and every
-// other form is unknown. No other string of the schema is returned. depth
-// bounds items, which an alias can make circular.
+// words, "#name" of a reference, or "array<items>". A type written beside a
+// reference follows it after "&". Composed, inline and every other form is
+// unknown. No other string of the schema is returned. depth bounds items,
+// which an alias can make circular.
 func openAPIType(schema *docNode, depth int) string {
 	if schema == nil || schema.kind != docMap || depth > 8 {
 		return idlUnknown
@@ -441,8 +442,20 @@ func openAPIType(schema *docNode, depth int) string {
 		if ref.kind != docScalar || !openAPIName.MatchString(last) {
 			return idlUnknown
 		}
-		return "#" + last
+		if openAPIGet(schema, "type") == nil {
+			return "#" + last
+		}
+		words := openAPIWords(schema, depth)
+		if words == idlUnknown {
+			return idlUnknown
+		}
+		return "#" + last + "&" + words
 	}
+	return openAPIWords(schema, depth)
+}
+
+// openAPIWords is the type that the type word or words of a schema declare.
+func openAPIWords(schema *docNode, depth int) string {
 	declared := openAPIGet(schema, "type")
 	if declared == nil {
 		return idlUnknown
