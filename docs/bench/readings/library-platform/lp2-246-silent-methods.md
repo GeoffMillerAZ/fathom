@@ -8,6 +8,9 @@ Kotlin and Ruby stay partial.
 
 "Silent" is a method with no symbol in a file that reads complete and is not skipped.
 
+The "after" columns are one run of all twelve with the reader at commit `c7f098d11e2c`, which holds the last fix
+to how raw strings close.
+
 | Project | Methods | Agree before | Agree after | No symbol before | No symbol after | Silent before | Silent after | Header differs before | Header differs after |
 |---|---|---|---|---|---|---|---|---|---|
 | jekyll/jekyll | 1073 | 1072 | 1073 | 0 | 0 | 0 | 0 | 1 | 0 |
