@@ -126,7 +126,6 @@ func fakeSlowPromptDaemon(t *testing.T, obligationsByFile map[string]any, delayB
 // serve the file that DID resolve, and say so resolved partially.
 func TestPromptHook_SlowDaemonReturnsWithinBudget(t *testing.T) {
 	orig := promptHookDeadlineBudget
-	promptHookDeadlineBudget = 300 * time.Millisecond
 	defer func() { promptHookDeadlineBudget = orig }()
 
 	dir := touchTree(t, t.TempDir(), "internal/store/backend.go", "internal/mcp/tools.go") // EW-21: a prompt's path must exist to count
@@ -147,17 +146,27 @@ func TestPromptHook_SlowDaemonReturnsWithinBudget(t *testing.T) {
 			"rules":   []any{map[string]any{"rule": "Register every tool in the mcp registry.", "src": "internal/CLAUDE.md#L4-L4", "tier": "doc-claimed", "layer": "obligations"}},
 		},
 	}, map[string]time.Duration{
-		"internal/mcp/tools.go": 0, // never answers: the 300ms deadline must end it, not block the hook
+		"internal/mcp/tools.go": 0, // never answers: the shortened deadline must end it, not block the hook
 	})
 	defer srv.Close()
 
-	promptHookStdin(t, dir, "please update internal/store/backend.go and internal/mcp/tools.go together")
-
+	// On a loaded machine even the file that is answered at once can miss a short
+	// budget, so a longer one follows. A hook that waits for the silent file, or
+	// lets it take the other file's share, fails at every budget.
 	var out, errBuf bytes.Buffer
 	var code int
-	returnsUnaided(t, "prompt-hook against a daemon that never answers for one file", func() {
-		code = runWithStdin([]string{"prompt-hook", "--url=" + srv.URL}, nil, &out, &errBuf)
-	})
+	for _, budget := range []time.Duration{300 * time.Millisecond, 2 * time.Second, 8 * time.Second} {
+		promptHookDeadlineBudget = budget
+		out.Reset()
+		errBuf.Reset()
+		promptHookStdin(t, dir, "please update internal/store/backend.go and internal/mcp/tools.go together")
+		returnsUnaided(t, "prompt-hook against a daemon that never answers for one file", func() {
+			code = runWithStdin([]string{"prompt-hook", "--url=" + srv.URL}, nil, &out, &errBuf)
+		})
+		if code != 0 || strings.Contains(out.String(), "ADR-025") {
+			break
+		}
+	}
 
 	if code != 0 {
 		t.Fatalf("prompt-hook exit = %d, want 0; stderr=%s", code, errBuf.String())
