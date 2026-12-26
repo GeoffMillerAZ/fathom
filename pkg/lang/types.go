@@ -297,7 +297,7 @@ type Symbol struct {
 	// TypeScript class field, interface or type-literal property, enum
 	// member or constructor parameter property. "shared-spec" covers Go
 	// multi-name specs, Python chained or unpacked writes and TypeScript
-	// destructuring. "untiled-bytes" marks a Kotlin declaration with a byte in
+	// destructuring. "untiled-bytes" marks a Kotlin or PHP declaration with a byte in
 	// no token and no comment. CUE fields have their own values at every depth and
 	// never read "field". "implicit-repeat" covers a Go implicit const repeat.
 	// For Markdown and CUE, "no-exact-node" can withhold every symbol in a file.

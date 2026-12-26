@@ -609,6 +609,22 @@
       ]
     },
     {
+      "dialects": ["php"],
+      "name": "fingerprint",
+      "state": "proven",
+      "reason": "Equal fingerprints never met different tokens of the PHP tokenizer. A declaration the token reader cannot read has none.",
+      "scope": "81782 declarations of flysystem, dbal and phpunit and 1505 seeded token edits, judged by PhpToken::tokenize of PHP 8.3.14.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-platform/lp2-199-php-delta.md"
+        },
+        {
+          "path": "pkg/lang/phpfingerprint_test.go",
+          "test": "TestPHPFingerprintNeverEqualAcrossTokenChange"
+        }
+      ]
+    },
+    {
       "dialects": ["bash"],
       "name": "fingerprint",
       "state": "proven",
@@ -3162,6 +3178,7 @@
     {"view": "paths", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},
     {"view": "needs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Needs has no CUE reading.", "cap": "unmeasured"},
     {"view": "delta", "dialect": "css", "reading": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md", "reason": "Rule and custom property fingerprints are graded against postcss on seeded edits. A repeated name is counted, not compared."},
+    {"view": "delta", "dialect": "php", "reading": "docs/bench/readings/library-platform/lp2-199-php-delta.md", "reason": "Declarations are compared by their syntax tree tokens, graded against the PHP tokenizer on recorded commits. Text outside declarations is not compared."},
     {"view": "delta", "dialect": "bash", "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md", "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."},
     {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {

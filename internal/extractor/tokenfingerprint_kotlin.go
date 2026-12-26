@@ -51,7 +51,11 @@ func (f *tokenFile) mark(out *[]goToken, n *tsFingerprintSyntax) {
 // between reads the bytes of no leaf, and reports false for what it cannot.
 func (f *tokenFile) between(out *[]goToken, text string) bool {
 	for {
-		text = strings.TrimLeftFunc(text, isTokenSpace)
+		if f.dialect.space != "" {
+			text = strings.TrimLeft(text, f.dialect.space)
+		} else {
+			text = strings.TrimLeftFunc(text, isTokenSpace)
+		}
 		if text == "" {
 			return true
 		}

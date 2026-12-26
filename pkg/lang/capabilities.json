@@ -5295,8 +5295,18 @@
       },
       {
         "name": "fingerprint",
-        "state": "unmeasured",
-        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Equal fingerprints never met different tokens of the PHP tokenizer. A declaration the token reader cannot read has none.",
+        "scope": "81782 declarations of flysystem, dbal and phpunit and 1505 seeded token edits, judged by PhpToken::tokenize of PHP 8.3.14.",
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-199-php-delta.md"
+          },
+          {
+            "path": "pkg/lang/phpfingerprint_test.go",
+            "test": "TestPHPFingerprintNeverEqualAcrossTokenChange"
+          }
+        ]
       },
       {
         "name": "inputs",
@@ -7777,6 +7787,11 @@
       }
     ],
     "php": [
+      {
+        "view": "delta",
+        "reading": "docs/bench/readings/library-platform/lp2-199-php-delta.md",
+        "reason": "Declarations are compared by their syntax tree tokens, graded against the PHP tokenizer on recorded commits. Text outside declarations is not compared."
+      },
       {
         "view": "occurrences",
         "reading": "docs/bench/readings/library-excellence/lx-55a-go-occurrences.md",

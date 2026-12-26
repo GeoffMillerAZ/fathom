@@ -649,14 +649,14 @@ func (e *TSExtractor) ExtractCallLines(service, relPath string, src []byte) ([]c
 
 // ExtractDoor is ExtractReport and the requested door-only outputs, each
 // indexed by the returned nodes. Bash functions, CSS rules, Python, TypeScript, JavaScript, Java,
-// Rust, C# and Kotlin supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
+// Rust, C#, Kotlin and PHP supply exact-node fingerprints. JSX and TSX cuts return explicit withholds.
 // A DocSpans want is claimed only for a dialect with a doc-span rule
 // (tsDocRules); any other yields none, as the Fingerprints want does.
 func (e *TSExtractor) ExtractDoor(service, relPath string, src []byte, want DoorWant) ([]core.SymbolNode, DoorOut, string, error) {
 	dialect := e.variantFor(relPath, src).rules.id
 	out := DoorOut{Want: DoorWant{CallLines: want.CallLines, DocSpans: want.DocSpans, Syntax: want.Syntax}}
 	switch dialect {
-	case "bash", "css", "python", "typescript", "javascript", "rust", "java", "csharp", "kotlin":
+	case "bash", "css", "python", "typescript", "javascript", "rust", "java", "csharp", "kotlin", "php":
 		out.Want.Fingerprints, out.Want.Tokens = want.Fingerprints, want.Tokens
 	}
 	switch dialect {
@@ -1042,7 +1042,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 	}
 	if out.wantsFingerprints() && (!swapped || repaired || rules.id == "java" || rules.id == "css" || tokenized) {
 		switch {
-		case tokenized || rules.id == "kotlin":
+		case tokenized || rules.id == "kotlin" || rules.id == "php":
 			tokens = readTokenFingerprints(p, tree, rules.id, src, defs, repair.Blanked, guardCount)
 		case rules.id == "csharp":
 			csharp = readCSharpFingerprints(p, tree, src, guardCount)
@@ -1127,7 +1127,7 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 				out.Fingerprints = append(out.Fingerprints, rust.fingerprint(d))
 			case "java":
 				out.Fingerprints = append(out.Fingerprints, java.fingerprint(d))
-			case "kotlin":
+			case "kotlin", "php":
 				out.Fingerprints = append(out.Fingerprints, tokens.fingerprint(d))
 			}
 			if d.lead.EndByte != 0 {

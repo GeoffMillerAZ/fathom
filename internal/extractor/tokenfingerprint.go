@@ -37,6 +37,8 @@ type tokenDialect struct {
 	// hidden are the words the grammar keeps in no leaf. They are read as
 	// tokens where they stand, and a comment that is no node is dropped.
 	hidden []string
+	// space is the only bytes dropped between tokens. Empty is every space.
+	space string
 	// fingerprint reads one declaration where the walk of a script does not.
 	fingerprint func(*tokenFile, *tsDef) NodeFingerprint
 }
@@ -51,6 +53,7 @@ var tokenDialects = map[string]tokenDialect{
 		comments:   map[string]bool{"comment": true, "hash_bang_line": true},
 	},
 	"kotlin": kotlinTokenDialect,
+	"php":    phpTokenDialect,
 }
 
 type tokenFile struct {

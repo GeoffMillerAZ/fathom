@@ -53,3 +53,14 @@ func TestTokenFingerprintHiddenBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestTokenFingerprintPHPSpace(t *testing.T) {
+	f := &tokenFile{dialect: phpTokenDialect}
+	// U+00A0 is a byte of a PHP name, so it is never dropped as space.
+	for text, want := range map[string]bool{" \t\r\n": true, "\u00a0": false, "\f": false, "x": false} {
+		var out []goToken
+		if got := f.between(&out, text); got != want {
+			t.Errorf("%q: read %v", text, got)
+		}
+	}
+}

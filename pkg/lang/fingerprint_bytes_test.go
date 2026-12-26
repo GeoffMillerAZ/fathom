@@ -12,7 +12,6 @@ import (
 // byteFingerprintFixtures is one file per covered dialect. Each holds a symbol
 // f whose span holds the number 1.
 var byteFingerprintFixtures = []struct{ dialect, path, name, src string }{
-	{"php", "a.php", "f", "<?php\nfunction f() {\n  return 1;\n}\n"},
 	{"jenkinsfile", "Jenkinsfile", "f", "def f() {\n  return 1\n}\n"},
 }
 
@@ -60,12 +59,6 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 	}
 	defer reader.Close()
 	for _, tc := range []struct{ path, name, src string }{
-		{"a.php", "f", "<?php\nfunction f() {\n  $k = 'abc';\n}\n"},
-		{"a.php", "f", "<?php\nfunction f() {\n  login(\"hunter2\");\n}\n"},
-		{"a.php", "f", "<?php\nfunction f() {\n  return [\"password\" => \"hunter2\"];\n}\n"},
-		{"a.php", "f", "<?php\nfunction f() {\n  define(\"PASSWORD\",\"hunter2\");\n}\n"},
-		{"a.php", "f", "<?php\nfunction f() {\n  return <<<EOT\nhunter2\nEOT;\n}\n"},
-		{"a.php", "f", "<?php\nfunction f() {\n  ?>hunter2<?php\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login('hunter2')\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login(/hunter2/)\n}\n"},
 		{"Jenkinsfile", "f", "def f() {\n  login($/hunter2/$)\n}\n"},
@@ -85,7 +78,8 @@ func TestFingerprintBytesWithheld(t *testing.T) {
 	}
 	// A dialect with a structural tier and a non-code dialect get no byte value.
 	for _, tc := range []struct{ path, src string }{
-		{"a.css", ".f {\n  content: \"hunter2\";\n}\n"}, // LP2-155: CSS has the structural tier
+		{"a.php", "<?php\nfunction f() {\n  return \"hunter2\";\n}\n"}, // LP2-199: PHP has the structural tier
+		{"a.css", ".f {\n  content: \"hunter2\";\n}\n"},                // LP2-155: CSS has the structural tier
 		{"a.go", "package a\n\nfunc f() int { return 1 }\n"},
 		{"a.rs", "pub fn f() -> i32 {\n    1\n}\n"},
 		{"A.java", "class A {\n  int f() {\n    return 1;\n  }\n}\n"},
