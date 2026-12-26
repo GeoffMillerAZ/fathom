@@ -32,7 +32,8 @@ Misses, none repaired:
 
 - Ruby: 1 empty method written on one line keeps its `end`. 4 methods of one file that holds long escaped strings
   have no symbol, cause not read. 2 are `def x.y` where `x` is a method call, which gets no symbol.
-- Kotlin: 506 functions of arrow have a function type as receiver and no symbol. 28 of ktor have no symbol, cause
+- Kotlin: 506 functions of arrow have a function type as receiver and no symbol. Corrected 2026-12-25 by LP2-246: they sit in one
+  file that passes the memory limit of the grammar and reads incomplete, and the receiver is not the cause. 28 of ktor have no symbol, cause
   not read. 146 headers lack their `context(...)` clause. 25 headers lack the annotations before them.
 
 ### Development data

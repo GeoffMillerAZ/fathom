@@ -1,3 +1,5 @@
+LP2-199 verdict: PASS
+
 # LP2-199 PHP delta entries against the PHP tokenizer
 
 Read 2026-12-25. Every mark of the row is met, so `delta` and `review` compare PHP.
