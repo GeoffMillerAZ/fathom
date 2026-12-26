@@ -38,9 +38,20 @@
       "signature": "def initialize(name, size = 1, *rest, key:, opt: 2, **extra, &blk)",
       "calls": [
         "finish",
-        "go",
         "helper",
         "ready?"
+      ],
+      "tier": "verified"
+    },
+    {
+      "name": "blk.each",
+      "kind": "RubyMethod",
+      "package": "locals",
+      "line": 14,
+      "end_line": 14,
+      "signature": "def blk.each;",
+      "calls": [
+        "go"
       ],
       "tier": "verified"
     },

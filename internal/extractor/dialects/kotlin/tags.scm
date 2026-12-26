@@ -50,7 +50,7 @@
 ; local functions. The name is the direct simple_identifier child (a receiver
 ; type and the parameters sit in nodes of their own). function_body starts at
 ; "{" or "=", so the Signature ends before it; an abstract or interface
-; function has none and its Signature is its first line.
+; function has none and its Signature is the whole declaration.
 (function_declaration
   (simple_identifier) @name
   (function_body)? @body) @definition.function
@@ -59,6 +59,8 @@
 ; there is a local of it (Kotlin's local declarations), never a member of the
 ; class around it, so the engine drops every definition inside one.
 (anonymous_initializer) @local.scope
+; A member of an object expression there is that object's: defined, under no owner.
+(object_literal) @local.kept
 
 ; A secondary constructor has no name token: the "constructor" keyword is its
 ; name ("User.constructor"). Its Signature ends before the block's "{".

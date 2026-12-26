@@ -102,7 +102,7 @@ func TestRubyLocalsRule(t *testing.T) {
 		want, not []string
 	}{
 		{"Widget.tag", []string{"suffix"}, []string{"prefix"}},
-		{"Widget.initialize", []string{"helper", "finish", "ready?", "go"}, []string{"name", "size", "rest", "key", "opt", "extra", "blk", "total"}},
+		{"Widget.initialize", []string{"helper", "finish", "ready?"}, []string{"name", "size", "rest", "key", "opt", "extra", "blk", "total"}},
 		{"Widget.render", []string{"name", "upcase", "format_label", "each", "show", "counter", "risky", "StandardError", "message", "rows", "draw", "shape", "fit", "factor", "call"},
 			[]string{"label", "item", "err", "row", "first", "others", "width", "tall", "x", "scaled"}},
 		{"Widget.name=", nil, []string{"name", "value"}},

@@ -1091,7 +1091,8 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 			Calls:    d.calls,
 		}
 		if d.callable || d.signed {
-			n.Signature = tsSignature(src, d, rules.sigMax, d.declared)
+			// A Kotlin function without a body shows its whole header.
+			n.Signature = tsSignature(src, d, rules.sigMax, d.declared || d.kind == "KotlinFunction")
 		}
 		nodes = append(nodes, n)
 		if locations {
@@ -1368,6 +1369,8 @@ type tsDef struct {
 	// declared marks a @declared match: a declaration without a body whose
 	// signature runs to its end.
 	declared bool
+	// unowned marks a member of an object expression inside a local scope.
+	unowned bool
 	// sigStart is where the signature starts when it does not start at the
 	// node: the first @signature.lead of the chain ending here (TQ-27).
 	sigStart    uint32
@@ -1714,12 +1717,16 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 	typeRefs := 0
 	type span struct{ start, end uint32 }
 	var notCalls map[span]bool
-	var locals []span
+	var locals, objects []span
 	var fileSpans []*tsDef
 	var fileSpanEnds []tsengine.Node
 	for _, m := range matches {
 		if n, ok := tsCaptureOf(m, "local.scope"); ok {
 			locals = append(locals, span{n.StartByte, n.EndByte})
+			continue
+		}
+		if n, ok := tsCaptureOf(m, "local.kept"); ok {
+			objects = append(objects, span{n.StartByte, n.EndByte})
 			continue
 		}
 		if n, ok := tsCaptureOf(m, "call.none"); ok {
@@ -1753,6 +1760,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		var defSuffix string
 		var spanEnd uint32
 		fileSpan, declared := false, false
+		var receiver tsengine.Node
 		for i := range m.Captures {
 			c := &m.Captures[i]
 			switch {
@@ -1767,6 +1775,8 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			case c.Name == "body":
 				n := c.Node
 				bodyNode = &n
+			case c.Name == capReceiver:
+				receiver = c.Node
 			case c.Name == "declared":
 				declared = true
 			case c.Name == "span.file":
@@ -1795,6 +1805,10 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		var name string
 		if nameNode != nil {
 			name = nameNode.Text(src)
+			if receiver.EndByte != 0 {
+				// `def obj.x` is named as written.
+				name = string(src[receiver.StartByte:nameNode.EndByte])
+			}
 		} else {
 			// A selector: the first keyword names the definition's row
 			// (a name.part capture is a name, tsNameParts).
@@ -1874,9 +1888,16 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 	if locals != nil {
 		kept := defs[:0]
 		for _, d := range defs {
-			if d.macro || !slices.ContainsFunc(locals, func(l span) bool { return d.start >= l.start && d.end <= l.end }) {
-				kept = append(kept, d)
+			holds := func(l span) bool { return d.start >= l.start && d.end <= l.end }
+			i := slices.IndexFunc(locals, holds)
+			if i >= 0 && !d.macro {
+				l := locals[i]
+				d.unowned = slices.ContainsFunc(objects, func(o span) bool { return holds(o) && o.start >= l.start && o.end <= l.end })
+				if !d.unowned {
+					continue
+				}
 			}
+			kept = append(kept, d)
 		}
 		defs = kept
 	}
@@ -2237,18 +2258,20 @@ func qualifyTSDefs(defs []*tsDef, spec *tsDialectRules) {
 			return defs[i].qualName
 		}
 		d := defs[i]
+		// A container outside an object expression owns none of its members.
+		owned := d.parent >= 0 && defs[d.parent].container && (!d.unowned || defs[d.parent].unowned)
 		var q string
 		switch {
 		case d.titled && d.parent >= 0 && defs[d.parent].titled && defs[d.parent].kind == d.kind:
 			q = resolve(d.parent) + " " + d.name
 		case d.container:
-			if spec.chainContainers && d.parent >= 0 && defs[d.parent].container {
+			if spec.chainContainers && owned {
 				q = resolve(d.parent) + spec.containerSep + d.name
 			} else {
 				q = d.name
 			}
 		case d.callable:
-			if d.parent >= 0 && defs[d.parent].container {
+			if owned {
 				q = resolve(d.parent) + spec.methodSep + d.name
 			} else if p := d.parent; p >= 0 && inParamList(d, defs[p]) && defs[p].parent >= 0 && defs[defs[p].parent].container {
 				// A definition in a method's parameter list, before its body

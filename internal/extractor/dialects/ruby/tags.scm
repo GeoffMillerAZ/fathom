@@ -11,9 +11,15 @@
   name: (_) @name
   body: (_)? @body) @definition.method
 
-; def self.x and def Const.x. A singleton method on a local (`def obj.x`, `def block.each`) is
-; left out: it has no owner name to qualify it by, and a bare `each` would read as a
-; top-level method to the file resolver. `def Const.x` is defined only in Const's own body,
+; def obj.x and def @obj.x: the method is named as written, `obj.x`, so a bare `each` never
+; reads as a top-level method to the file resolver. An identifier that no local or parameter
+; binds is a method call's result, and the engine drops its match (tsextract_locals.go).
+(singleton_method
+  object: [(identifier) (instance_variable)] @name.receiver
+  name: (_) @name
+  body: (_)? @body) @definition.method
+
+; def self.x and def Const.x. `def Const.x` is defined only in Const's own body,
 ; where the class or module qualifies it: outside it (at top level, or in another class) the
 ; owner is Const, which no container names, so it is left out too (#364 B17).
 (singleton_method
@@ -108,7 +114,7 @@
  (#set! is-not "local"))
 
 ; Neither a call nor a local read: a setter's name (`def x=`), and a singleton method's name and
-; object on a local (`def obj.x`, which this query does not define: the object is the local it is
+; object on a local (`def obj.x`, named whole by the singleton pattern above: the object is the local it is
 ; defined on, read in the scope around the def, not inside it).
 (setter (identifier) @ignore)
 (singleton_method name: (identifier) @ignore)

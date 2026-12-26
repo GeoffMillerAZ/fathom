@@ -12,12 +12,12 @@
   properties (one per symbol argument, the symbol itself as the definition), `define_method(:x)` and
   `define_method("x")`, constants (`CONST = value`, a container so `Outer::CONST` reads as Ruby writes it
   and a `Struct.new do ... end` block's methods qualify under it), `Name = Class.new` / `Module.new`
-  (and the same bound to a local), a constant as a call target, and no `def obj.x` (a singleton method on
-  a local has no owner to qualify it). Upstream's bare-identifier reference
+  (and the same bound to a local), a constant as a call target, and `def obj.x` named as written when `obj` is
+  a local, a parameter or an instance variable. Upstream's bare-identifier reference
   (`[(identifier) (constant)] @name @reference.call` with `(#is-not? local)`) is taken since LB-F254: the
   pattern is set `(#set! is-not "local")` and the engine's locals rule (`tsextract_locals.go`) keeps an
   identifier only where no local of its name is in scope; constants are taken without the local test, as
-  upstream takes them. The `@ignore` patterns (a setter's name, a `def obj.x`'s name and object) follow
+  upstream takes them. The `@ignore` patterns (a setter's name, a singleton method's name and object) follow
   upstream's `(setter (identifier) @ignore)`.
 - `locals.scm` (LB-F254): written in this repository, with the grammar's own upstream `queries/locals.scm`
   at the same commit (MIT) as the behaviour reference — its scopes (`def`, blocks, lambdas) and

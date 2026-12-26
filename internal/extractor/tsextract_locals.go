@@ -48,6 +48,7 @@ const (
 	capLocalScope      = "local.scope"      // locals query
 	capLocalDefinition = "local.definition" // locals query
 	capIgnore          = "ignore"           // tags query: a name that is no tag of its own
+	capReceiver        = "name.receiver"    // tags query: the object a name is written on
 	settingInherits    = "local.scope-inherits"
 )
 
@@ -110,6 +111,10 @@ func keepNonLocalCalls(q *tsengine.Query, src []byte, matches []tsengine.Match) 
 		switch roles[i] {
 		case locals:
 			continue
+		case other:
+			if unboundReceiver(sc, src, &matches[i]) {
+				continue
+			}
 		case candidate:
 			n, ok := callSiteNode(&matches[i])
 			if !ok || claimed[[2]uint32{n.StartByte, n.EndByte}] || sc.binds(n.Text(src), n.StartByte, n.EndByte) {
@@ -119,6 +124,30 @@ func keepNonLocalCalls(q *tsengine.Query, src []byte, matches []tsengine.Match) 
 		out = append(out, matches[i])
 	}
 	return out
+}
+
+// unboundReceiver reports a `def obj.x` match whose obj is no local or
+// parameter where the def stands. An instance variable needs no binding.
+func unboundReceiver(sc localScopes, src []byte, m *tsengine.Match) bool {
+	var receiver, def tsengine.Node
+	for _, c := range m.Captures {
+		switch {
+		case c.Name == capReceiver:
+			receiver = c.Node
+		case strings.HasPrefix(c.Name, "definition."):
+			def = c.Node
+		}
+	}
+	name := receiver.Text(src)
+	if name == "" || strings.HasPrefix(name, "@") {
+		return false
+	}
+	// The def is a scope of its own: the receiver is read in the one around it.
+	i := sc.innermost(def.StartByte, def.EndByte)
+	if i > 0 && sc[i].start == def.StartByte && sc[i].end == def.EndByte {
+		i = sc[i].parent
+	}
+	return !sc.bindsFrom(i, name, def.StartByte)
 }
 
 func callSiteNode(m *tsengine.Match) (tsengine.Node, bool) {
@@ -206,7 +235,12 @@ func (sc localScopes) innermost(start, end uint32) int {
 
 // binds reports whether a local named name is in scope at [start, end).
 func (sc localScopes) binds(name string, start, end uint32) bool {
-	for i := sc.innermost(start, end); i >= 0; i = sc[i].parent {
+	return sc.bindsFrom(sc.innermost(start, end), name, start)
+}
+
+// bindsFrom is binds read from scope i.
+func (sc localScopes) bindsFrom(i int, name string, start uint32) bool {
+	for ; i >= 0; i = sc[i].parent {
 		if at, ok := sc[i].defs[name]; ok && at <= start {
 			return true
 		}
