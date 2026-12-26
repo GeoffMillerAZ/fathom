@@ -11,17 +11,16 @@
   name: (_) @name
   body: (_)? @body) @definition.method
 
-; def obj.x and def @obj.x: the method is named as written, `obj.x`, so a bare `each` never
-; reads as a top-level method to the file resolver. An identifier that no local or parameter
-; binds is a method call's result, and the engine drops its match (tsextract_locals.go).
+; def obj.x, def @obj.x, def call.x and def Const.x: the method is named as written, `obj.x`, so
+; a bare `each` never reads as a top-level method to the file resolver. A Const's own body
+; qualifies `def Const.x` itself (below), and the engine drops this match there
+; (tsextract_locals.go).
 (singleton_method
-  object: [(identifier) (instance_variable)] @name.receiver
+  object: [(identifier) (instance_variable) (constant) (scope_resolution)] @name.receiver
   name: (_) @name
   body: (_)? @body) @definition.method
 
-; def self.x and def Const.x. `def Const.x` is defined only in Const's own body,
-; where the class or module qualifies it: outside it (at top level, or in another class) the
-; owner is Const, which no container names, so it is left out too (#364 B17).
+; def self.x, and def Const.x in Const's own body.
 (singleton_method
   object: (self)
   name: (_) @name

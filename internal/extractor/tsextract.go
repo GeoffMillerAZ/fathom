@@ -928,6 +928,17 @@ func (e *TSExtractor) extractLocked(variant tsVariant, service, relPath string, 
 		}
 	}
 	tsSignatureLeads(matches, defs)
+	if rules.id == "kotlin" {
+		lost, err := kotlinLostFunction(p, tree)
+		if err != nil {
+			e.noteFault(l)
+			return nil, nil, fmt.Errorf("tsextract[%s] %s: functions: %w: %w", e.spec.name, relPath, err, ErrTSEngineFault)
+		}
+		if lost {
+			e.noteReadFault(tsSyntaxError)
+		}
+		kotlinSignatureLeads(src, defs)
+	}
 	comments, err := tsComments(p, tree)
 	if err != nil {
 		e.noteFault(l)
@@ -2127,6 +2138,11 @@ func signatureWithoutComments(src []byte, comments []tsengine.Node, start, end u
 // one space, trimmed, and capped at maxChars runes with a trailing "…".
 func tsSignature(src []byte, d *tsDef, maxChars int, whole bool) string {
 	end := d.end
+	// A Ruby method with no body on one line stops before its `end` keyword.
+	if d.kind == "RubyMethod" && !d.hasBody && int(d.end) <= len(src) && bytes.HasPrefix(src[d.start:d.end], []byte("def")) &&
+		bytes.HasSuffix(src[d.start:d.end], []byte("end")) && bytes.IndexByte(src[d.start:d.end], '\n') < 0 {
+		end = d.start + uint32(len(bytes.TrimRight(src[d.start:d.end-3], " \t;")))
+	}
 	if d.hasBody {
 		end = d.bodyStart
 	} else if nl := bytes.IndexByte(src[d.start:d.end], '\n'); nl >= 0 && !whole {
@@ -2171,6 +2187,214 @@ func tsSignature(src []byte, d *tsDef, maxChars int, whole bool) string {
 		sig = strings.TrimRight(string(r[:maxChars-1]), " ") + "…"
 	}
 	return sig
+}
+
+// tsSyntaxError is why a read is incomplete when the grammar lost a declaration.
+const tsSyntaxError = "syntax-error"
+
+// kotlinLostFunctionQueries find a function the tree does not hold. `fun` is a
+// hard keyword, so a `fun` read as a name, or left in an ERROR, was a
+// declaration's keyword.
+var kotlinLostFunctionQueries = []string{
+	`((simple_identifier) @node (#eq? @node "fun"))`,
+	`((type_identifier) @node (#eq? @node "fun"))`,
+	`(ERROR "fun" @node)`,
+	// An anonymous function has no name: one with a name in an ERROR was declared.
+	`(anonymous_function (ERROR (simple_identifier) @node))`,
+}
+
+func kotlinLostFunction(p *tsengine.Parser, tree *tsengine.Tree) (bool, error) {
+	queries, ok := p.Cached("lost-functions").([]*tsengine.Query)
+	if !ok {
+		for _, src := range kotlinLostFunctionQueries {
+			q, err := p.CompileQuery(src)
+			if err != nil {
+				return false, err
+			}
+			queries = append(queries, q)
+		}
+		p.SetCached("lost-functions", queries)
+	}
+	for _, q := range queries {
+		matches, err := q.Run(tree)
+		if err != nil || len(matches) > 0 {
+			return err == nil, err
+		}
+	}
+	return false, nil
+}
+
+// ktToken is one Kotlin token: a word, or one byte of punctuation. Comments
+// are no tokens and a string or character literal is one.
+type ktToken struct{ start, end uint32 }
+
+func ktWordByte(c byte) bool {
+	return c == '_' || c >= 0x80 || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+}
+
+// ktLex appends the tokens of src from i on to out. In a template expression
+// (nested) it stops after the "}" that closes it.
+func ktLex(src []byte, i int, nested bool, out *[]ktToken) int {
+	for depth := 0; i < len(src); {
+		c, start := src[i], i
+		rest := src[i:]
+		switch {
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
+			i++
+			continue
+		case bytes.HasPrefix(rest, []byte("//")):
+			if nl := bytes.IndexByte(rest, '\n'); nl >= 0 {
+				i += nl
+			} else {
+				i = len(src)
+			}
+			continue
+		case bytes.HasPrefix(rest, []byte("/*")):
+			level := 0
+			for i < len(src) {
+				if bytes.HasPrefix(src[i:], []byte("/*")) {
+					level, i = level+1, i+2
+				} else if bytes.HasPrefix(src[i:], []byte("*/")) {
+					level, i = level-1, i+2
+					if level == 0 {
+						break
+					}
+				} else {
+					i++
+				}
+			}
+			continue
+		case c == '"' || c == '\'' || c == '`':
+			quote := []byte{c}
+			if bytes.HasPrefix(rest, []byte(`"""`)) {
+				quote = []byte(`"""`)
+			}
+			for i += len(quote); i < len(src) && !bytes.HasPrefix(src[i:], quote); i++ {
+				if c != '`' && len(quote) == 1 && src[i] == '\\' {
+					i++
+				} else if c == '"' && bytes.HasPrefix(src[i:], []byte("${")) {
+					var inner []ktToken
+					i = ktLex(src, i+2, true, &inner) - 1
+				}
+			}
+			i = min(i+len(quote), len(src))
+			// A raw string may end in quotes: the whole run closes it.
+			for len(quote) == 3 && i < len(src) && src[i] == '"' {
+				i++
+			}
+		case ktWordByte(c):
+			for i < len(src) && ktWordByte(src[i]) {
+				i++
+			}
+		default:
+			i++
+			if c == '{' {
+				depth++
+			} else if c == '}' {
+				if nested && depth == 0 {
+					return i
+				}
+				depth--
+			}
+		}
+		*out = append(*out, ktToken{uint32(start), uint32(i)})
+	}
+	return len(src)
+}
+
+// ktModifiers may stand between an annotation or context clause and `fun`.
+var ktModifiers = map[string]bool{
+	"public": true, "private": true, "internal": true, "protected": true, "override": true, "open": true,
+	"final": true, "abstract": true, "inline": true, "suspend": true, "operator": true, "infix": true,
+	"tailrec": true, "external": true, "actual": true, "expect": true,
+}
+
+// kotlinSignatureLeads starts each callable's signature at the first
+// annotation or context(...) clause in front of it. The grammar reads a
+// context clause, and often the annotations around it, as nodes outside the
+// declaration, so the tokens before it are read instead.
+func kotlinSignatureLeads(src []byte, defs []*tsDef) {
+	var toks []ktToken
+	ktLex(src, 0, false, &toks)
+	text := func(i int) string {
+		if i < 0 || i >= len(toks) {
+			return ""
+		}
+		return string(src[toks[i].start:toks[i].end])
+	}
+	word := func(i int) bool { return i >= 0 && ktWordByte(src[toks[i].start]) }
+	// open is the token that opens the pair closed at i, or -1.
+	open := func(i int, from, to string) int {
+		for depth := 0; i >= 0; i-- {
+			switch text(i) {
+			case to:
+				depth++
+			case from:
+				if depth--; depth == 0 {
+					return i
+				}
+			}
+		}
+		return -1
+	}
+	// at is i when it is the "@" of an annotation, not of a label, else -1.
+	at := func(i int) int {
+		if text(i) != "@" || word(i-1) && toks[i-1].end == toks[i].start {
+			return -1
+		}
+		return i
+	}
+	// annotation is the "@" of the annotation whose name ends at i, or -1.
+	annotation := func(i int) int {
+		if text(i) == ">" {
+			i = open(i, "<", ">") - 1
+		}
+		if !word(i) {
+			return -1
+		}
+		for text(i-1) == "." && word(i-2) {
+			i -= 2
+		}
+		if text(i-1) == ":" && word(i-2) && text(i-2) != "file" {
+			return at(i - 3)
+		}
+		return at(i - 1)
+	}
+	lead := func(i int) int {
+		switch text(i) {
+		case ")":
+			k := open(i, "(", ")")
+			if text(k-1) == "context" && text(k-2) != "." && text(k-2) != "=" {
+				return k - 1
+			}
+			return annotation(k - 1)
+		case "]":
+			k := open(i, "[", "]")
+			if text(k-1) == ":" && text(k-2) != "file" {
+				return at(k - 3)
+			}
+			return at(k - 1)
+		}
+		return annotation(i)
+	}
+	for _, d := range defs {
+		if !d.callable {
+			continue
+		}
+		i, _ := slices.BinarySearchFunc(toks, d.start, func(t ktToken, b uint32) int { return cmp.Compare(t.start, b) })
+		for i > 0 {
+			if k := lead(i - 1); k >= 0 {
+				i = k
+				if !d.hasSigStart || toks[i].start < d.sigStart {
+					d.sigStart, d.hasSigStart = toks[i].start, true
+				}
+			} else if ktModifiers[text(i-1)] {
+				i--
+			} else {
+				break
+			}
+		}
+	}
 }
 
 // tsCommentTypes are the node names the grammars give a comment.

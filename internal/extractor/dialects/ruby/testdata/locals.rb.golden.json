@@ -104,6 +104,18 @@
       "tier": "verified"
     },
     {
+      "name": "Widget.obj.skipped",
+      "kind": "RubyMethod",
+      "package": "locals",
+      "line": 49,
+      "end_line": 51,
+      "signature": "def obj.skipped",
+      "calls": [
+        "hidden"
+      ],
+      "tier": "verified"
+    },
+    {
       "name": "uses_top",
       "kind": "RubyMethod",
       "package": "locals",

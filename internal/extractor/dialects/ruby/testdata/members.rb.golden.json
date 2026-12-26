@@ -62,7 +62,7 @@
       "package": "members",
       "line": 12,
       "end_line": 12,
-      "signature": "def shared; end",
+      "signature": "def shared",
       "tier": "verified"
     },
     {
@@ -243,7 +243,7 @@
       "package": "members",
       "line": 54,
       "end_line": 54,
-      "signature": "def hook; end",
+      "signature": "def hook",
       "tier": "verified"
     },
     {

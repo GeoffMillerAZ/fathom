@@ -77,7 +77,7 @@ end
 			"M":      {1, 9, ""},
 			"M::C":   {2, 8, ""},
 			"M::C.m": {3, 6, "def m(a, b)"},
-			"M::C.s": {7, 7, "def self.s; end"},
+			"M::C.s": {7, 7, "def self.s"},
 		}},
 		{"kotlin", "m.kt", `interface S {
     fun area(): Double

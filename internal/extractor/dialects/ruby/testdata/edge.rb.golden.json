@@ -40,6 +40,15 @@
       "tier": "verified"
     },
     {
+      "name": "obj.custom",
+      "kind": "RubyMethod",
+      "package": "edge",
+      "line": 13,
+      "end_line": 13,
+      "signature": "def obj.custom(x);",
+      "tier": "verified"
+    },
+    {
       "name": "Tiny",
       "kind": "RubyClass",
       "package": "edge",
@@ -61,7 +70,7 @@
       "package": "edge",
       "line": 16,
       "end_line": 16,
-      "signature": "def self.a; end",
+      "signature": "def self.a",
       "tier": "verified"
     },
     {
@@ -70,7 +79,7 @@
       "package": "edge",
       "line": 16,
       "end_line": 16,
-      "signature": "def self.b; end",
+      "signature": "def self.b",
       "tier": "verified"
     }
   ]

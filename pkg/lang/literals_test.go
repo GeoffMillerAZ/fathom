@@ -660,7 +660,8 @@ func TestQuoteLedDialectsCutEveryLiteralForm(t *testing.T) {
 	}
 }
 
-// rubyPHPForms is one method header per literal form of Ruby and PHP, each
+// rubyPHPForms is one method header per literal form of Ruby and PHP, and one
+// annotation form of Kotlin with a literal, each
 // holding the sentinel where %s is.
 var rubyPHPForms = []struct {
 	path, tmpl string
@@ -673,6 +674,10 @@ var rubyPHPForms = []struct {
 	}},
 	{"a.php", "<?php\nclass C%d { function f($a, $b = %s) { return $a; } }\n", []string{
 		`'S'`, `"S"`, `"{$a}S"`, `b'S'`, "`S`", "<<<T\nS\nT\n", "<<<\"T\"\nS\nT\n", "<<<'T'\nS\nT\n", `['S' => 1]`,
+	}},
+	{"a.kt", "%s\nfun f%d() {}\n", []string{
+		`@A("S")`, `@a.B(x = "S")`, `@get:A("S")`, `@[A("S") B]`, `@A("""S""")`, `@A<T>("S")`,
+		`@A(["S"])`, `@A(B("S"))`, "@A(\"S\")\ncontext(c: C)", "context(c: C)\n@A(\"${x}S\")",
 	}},
 }
 
@@ -741,7 +746,7 @@ func TestRubyAndPHPSignaturesCorpus(t *testing.T) {
 	}
 	r := newReader(t)
 	read := map[string]lang.Result{}
-	var total, agree, missing int
+	var total, agree, missing, silent int
 	for _, row := range bytes.Split(bytes.TrimSpace(raw), []byte("\n")) {
 		var m method
 		if err := json.Unmarshal(row, &m); err != nil {
@@ -780,12 +785,15 @@ func TestRubyAndPHPSignaturesCorpus(t *testing.T) {
 		switch {
 		case !found:
 			missing++
+			if !res.Incomplete && res.Skipped == "" {
+				silent++
+			}
 		case got == want:
 			agree++
 		}
 		if got != want && os.Getenv("FATHOM_SIG_SHOW") != "" {
-			t.Logf("%s:%d %s found=%v\n got %q\nwant %q", m.Path, m.Line, m.Name, found, got, want)
+			t.Logf("%s:%d %s found=%v incomplete=%v skipped=%s\n got %q\nwant %q", m.Path, m.Line, m.Name, found, res.Incomplete, res.Skipped, got, want)
 		}
 	}
-	t.Logf("methods %d agree %d share %.4f, without a symbol %d, files %d", total, agree, float64(agree)/float64(total), missing, len(read))
+	t.Logf("methods %d agree %d share %.4f, without a symbol %d, silently %d, files %d", total, agree, float64(agree)/float64(total), missing, silent, len(read))
 }

@@ -35,12 +35,12 @@ top = 1
 def top.six; end
 def unbound.seven; end
 `)
-	for _, name := range []string{"local.one", "param.two", "@ivar.three", "C.five", "top.six"} {
+	for _, name := range []string{"local.one", "param.two", "@ivar.three", "C.five", "top.six", "vcall.four", "unbound.seven"} {
 		if got[name] == "" {
 			t.Errorf("%s has no signature: %v", name, got)
 		}
 	}
-	for _, name := range []string{"vcall.four", "four", "unbound.seven", "seven"} {
+	for _, name := range []string{"four", "seven"} {
 		if _, ok := got[name]; ok {
 			t.Errorf("%s is defined", name)
 		}

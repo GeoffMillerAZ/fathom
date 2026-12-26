@@ -87,11 +87,28 @@ func keepNonLocalCalls(q *tsengine.Query, src []byte, matches []tsengine.Match) 
 	roles := make([]uint8, len(matches))
 	claimed := map[[2]uint32]bool{}
 	var scopeMatches []tsengine.Match
+	// defined holds the names a pattern with no receiver defines.
+	defined := map[uint32]bool{}
 	for i := range matches {
 		m := &matches[i]
 		if q.PatternSetting(m.PatternIndex, settingIsNot) == isNotLocal {
 			roles[i] = candidate
 			continue
+		}
+		var name *tsengine.Node
+		definition, receiver := false, false
+		for j, c := range m.Captures {
+			switch {
+			case c.Name == "name":
+				name = &m.Captures[j].Node
+			case c.Name == capReceiver:
+				receiver = true
+			case strings.HasPrefix(c.Name, "definition."):
+				definition = true
+			}
+		}
+		if name != nil && definition && !receiver {
+			defined[name.StartByte] = true
 		}
 		for _, c := range m.Captures {
 			switch {
@@ -112,7 +129,7 @@ func keepNonLocalCalls(q *tsengine.Query, src []byte, matches []tsengine.Match) 
 		case locals:
 			continue
 		case other:
-			if unboundReceiver(sc, src, &matches[i]) {
+			if ownerNamed(defined, &matches[i]) {
 				continue
 			}
 		case candidate:
@@ -126,28 +143,20 @@ func keepNonLocalCalls(q *tsengine.Query, src []byte, matches []tsengine.Match) 
 	return out
 }
 
-// unboundReceiver reports a `def obj.x` match whose obj is no local or
-// parameter where the def stands. An instance variable needs no binding.
-func unboundReceiver(sc localScopes, src []byte, m *tsengine.Match) bool {
-	var receiver, def tsengine.Node
+// ownerNamed reports a generic `def obj.x` match whose method name another
+// pattern already defines: `def Const.x` in Const's own body, where Const
+// qualifies it.
+func ownerNamed(defined map[uint32]bool, m *tsengine.Match) bool {
+	receiver, name := false, uint32(0)
 	for _, c := range m.Captures {
-		switch {
-		case c.Name == capReceiver:
-			receiver = c.Node
-		case strings.HasPrefix(c.Name, "definition."):
-			def = c.Node
+		switch c.Name {
+		case capReceiver:
+			receiver = true
+		case "name":
+			name = c.Node.StartByte
 		}
 	}
-	name := receiver.Text(src)
-	if name == "" || strings.HasPrefix(name, "@") {
-		return false
-	}
-	// The def is a scope of its own: the receiver is read in the one around it.
-	i := sc.innermost(def.StartByte, def.EndByte)
-	if i > 0 && sc[i].start == def.StartByte && sc[i].end == def.EndByte {
-		i = sc[i].parent
-	}
-	return !sc.bindsFrom(i, name, def.StartByte)
+	return receiver && defined[name]
 }
 
 func callSiteNode(m *tsengine.Match) (tsengine.Node, bool) {
