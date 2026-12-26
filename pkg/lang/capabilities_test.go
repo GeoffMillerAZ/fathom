@@ -387,13 +387,16 @@ func TestCapabilitiesToolSpanCells(t *testing.T) {
 			t.Errorf("%s/docspan: state %q", id, f.State)
 		}
 	}
-	for _, id := range strings.Fields("gitlab-ci ansible") {
-		if f := cell(id, "span"); f.State != "unmeasured" {
+	// LP2-244 graded the configuration formats against native parsers.
+	for _, id := range strings.Fields("alertmanager ansible argo cloudformation crossplane envoy flux gatekeeper gitlab-ci kyverno openapi otel-collector prometheus") {
+		if f := cell(id, "span"); f.State != "proven" {
 			t.Errorf("%s/span: state %q", id, f.State)
 		}
 	}
-	if f := cell("cloudformation", "span"); f.State != "proven" {
-		t.Errorf("cloudformation/span: state %q", f.State)
+	for _, id := range strings.Fields("makefile nginx protobuf traefik") {
+		if f := cell(id, "span"); f.State != "partial" || f.Coverage == nil {
+			t.Errorf("%s/span: state %q coverage %+v", id, f.State, f.Coverage)
+		}
 	}
 	for _, id := range strings.Fields("helm terraform taskfile justfile protobuf") {
 		if f := cell(id, "docspan"); f.State == "not-applicable" {

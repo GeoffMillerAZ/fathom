@@ -104,8 +104,11 @@ type capabilityTable struct {
 	Builtin  []FactCapability            `json:"builtin"`
 	Dialects map[string][]FactCapability `json:"dialects"`
 
-	ViewEvidence map[string][]capabilityViewEvidence `json:"view_evidence"`
-	ViewFallback map[string]ViewEvidence             `json:"view_fallback"`
+	// GradedDialects have a table entry for a graded fact and keep the view
+	// caps of a dialect without one.
+	GradedDialects []string                            `json:"graded_dialects"`
+	ViewEvidence   map[string][]capabilityViewEvidence `json:"view_evidence"`
+	ViewFallback   map[string]ViewEvidence             `json:"view_fallback"`
 }
 
 type capabilityViewEvidence struct {
@@ -190,7 +193,7 @@ func (r *Reader) CapabilityMatrix() CapabilityMatrix {
 					vc.State = capViewState(vc.State, evidence.Cap)
 				}
 			}
-			if vc.Evidence == nil && table.Dialects[id] == nil {
+			if vc.Evidence == nil && (table.Dialects[id] == nil || slices.Contains(table.GradedDialects, id)) {
 				fallback := table.ViewFallback[view.Name]
 				if capped := capViewState(vc.State, fallback.Cap); capped != vc.State {
 					vc.State = capped

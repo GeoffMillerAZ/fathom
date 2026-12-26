@@ -1,0 +1,8 @@
+{
+  "dialect": "envoy",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 694,
+    "range_eligible": 694
+  }
+}

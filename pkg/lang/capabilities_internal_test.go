@@ -79,11 +79,11 @@ func TestCapabilitiesFallbackViewEvidence(t *testing.T) {
 			if v.State != "proven" || v.Evidence == nil || v.Evidence.Reading != reading || v.Evidence.Cap != "" {
 				t.Errorf("%s: specific evidence must win: %+v", d.ID, v)
 			}
-		case named[d.ID] && fixture.Dialects[d.ID] != nil:
+		case named[d.ID] && fixture.Dialects[d.ID] != nil && !slices.Contains(fixture.GradedDialects, d.ID):
 			if v.State != "unmeasured" || v.Evidence == nil || v.Evidence.Reading != reading || v.Evidence.Cap != "unmeasured" {
 				t.Errorf("%s: missing specific cap: %+v", d.ID, v)
 			}
-		case fixture.Dialects[d.ID] == nil && d.Readable:
+		case (fixture.Dialects[d.ID] == nil || slices.Contains(fixture.GradedDialects, d.ID)) && d.Readable:
 			if v.State != "unmeasured" || v.Evidence == nil || v.Evidence.Reason != reason ||
 				v.Evidence.Cap != "unmeasured" || v.Evidence.Row != "LX-55" {
 				t.Errorf("%s: generic built-in read must not prove the occurrence view: %+v", d.ID, v)

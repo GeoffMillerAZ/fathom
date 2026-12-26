@@ -410,6 +410,104 @@
     }
   ],
   "dialects": {
+    "alertmanager": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "268 symbols of 6 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 268,
+          "denominator": 268,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-alertmanager.json"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "ansible": [
       {
         "name": "check",
@@ -491,8 +589,125 @@
       },
       {
         "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "9390 symbols of 7 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 9390,
+          "denominator": 9390,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-ansible.json"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
         "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "argo": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "5543 symbols of 4 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 5543,
+          "denominator": 5543,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-argo.json"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -1286,6 +1501,104 @@
         ]
       }
     ],
+    "crossplane": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "514 symbols of 3 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 514,
+          "denominator": 514,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-crossplane.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "csharp": [
       {
         "name": "check",
@@ -2060,6 +2373,300 @@
         ]
       }
     ],
+    "envoy": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "694 symbols of 8 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 694,
+          "denominator": 694,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-envoy.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "flux": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "216 symbols of 7 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 216,
+          "denominator": 216,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-flux.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "gatekeeper": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "1108 symbols of 4 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 1108,
+          "denominator": 1108,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-gatekeeper.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "generic-json": [
       {
         "name": "check",
@@ -2403,8 +3010,27 @@
       },
       {
         "name": "span",
-        "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "394 symbols of 6 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 394,
+          "denominator": 394,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-gitlab-ci.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -3941,6 +4567,104 @@
         "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
+    "kyverno": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "2384 symbols of 3 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 2384,
+          "denominator": 2384,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-kyverno.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "makefile": [
       {
         "name": "check",
@@ -4007,13 +4731,13 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "3877 of 5289 symbols start where GNU make places them: make names starts only, names no place for 902 symbols, another line for 321 and timed out on 189.",
-        "scope": "5289 symbols of 33 pinned public projects (LP2-244).",
+        "reason": "5941 of 7767 symbols start where GNU make places them: make names starts only, names no place for 1230 symbols, another line for 407 and timed out on 189.",
+        "scope": "7767 symbols of 45 pinned public projects (LP2-244).",
         "coverage": {
           "measure": "range_counts",
-          "numerator": 3877,
-          "denominator": 5289,
-          "share": 0.7330308186802799
+          "numerator": 5941,
+          "denominator": 7767,
+          "share": 0.7649027938715076
         },
         "evidence": [
           {
@@ -4144,6 +4868,104 @@
         "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
+    "nginx": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "partial",
+        "reason": "315 of 321 symbols agree with the crossplane parser: 6 symbols sit in 2 files its lexer rejects.",
+        "scope": "321 symbols of 8 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 315,
+          "denominator": 321,
+          "share": 0.9813084112149533
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-nginx.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "openapi": [
       {
         "name": "check",
@@ -4209,8 +5031,125 @@
       },
       {
         "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "9822 symbols of 11 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 9822,
+          "denominator": 9822,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-openapi.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
         "state": "unmeasured",
-        "reason": "No public symbol range proof is recorded for this dialect."
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
+    "otel-collector": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "2034 symbols of 9 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 2034,
+          "denominator": 2034,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-otel-collector.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
       },
       {
         "name": "unit",
@@ -4430,6 +5369,104 @@
         "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
+    "prometheus": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "proven",
+        "reason": "Every symbol starts and ends where libyaml's node marks place it.",
+        "scope": "11851 symbols of 14 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 11851,
+          "denominator": 11851,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-prometheus.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "protobuf": [
       {
         "name": "check",
@@ -4496,13 +5533,13 @@
       {
         "name": "span",
         "state": "partial",
-        "reason": "81167 of 81338 symbols start where protoc places them: 171 symbols sit in 20 files protoc does not compile. All 81167 ends that could be graded agree.",
-        "scope": "81338 symbols of 20 pinned public projects (LP2-244).",
+        "reason": "82036 of 82207 symbols start where protoc places them: 171 symbols sit in 20 files protoc does not compile. All 82036 ends that could be graded agree.",
+        "scope": "82207 symbols of 26 pinned public projects (LP2-244).",
         "coverage": {
           "measure": "range_counts",
-          "numerator": 81167,
-          "denominator": 81338,
-          "share": 0.9978976616095798
+          "numerator": 82036,
+          "denominator": 82207,
+          "share": 0.9979198851679297
         },
         "evidence": [
           {
@@ -5728,6 +6765,104 @@
         "reason": "No coverage proof for references that the reader saw and could not bind."
       }
     ],
+    "traefik": [
+      {
+        "name": "check",
+        "state": "unmeasured",
+        "reason": "There is no committed native syntax proof for this dialect."
+      },
+      {
+        "name": "deps",
+        "state": "unmeasured",
+        "reason": "There is no admitted standalone dependency reader for this dialect."
+      },
+      {
+        "name": "docspan",
+        "state": "unmeasured",
+        "reason": "The public symbol carries no bound documentation span."
+      },
+      {
+        "name": "fingerprint",
+        "state": "unmeasured",
+        "reason": "No exact-node fingerprint proof is recorded for this dialect."
+      },
+      {
+        "name": "inputs",
+        "state": "unmeasured",
+        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+      },
+      {
+        "name": "links",
+        "state": "unmeasured",
+        "reason": "A complete set of the dialect's structural link forms has not been established."
+      },
+      {
+        "name": "module",
+        "state": "unmeasured",
+        "reason": "No file-level module symbol is established for this dialect."
+      },
+      {
+        "name": "read",
+        "state": "proven",
+        "reason": "The default standalone reader dispatches and reads a sample of its own.",
+        "scope": "One classified, non-skipped sample per listed dialect; no claim of complete extraction.",
+        "evidence": [
+          {
+            "path": "pkg/lang/dialects_test.go",
+            "test": "TestEveryListedDialectReadsASampleOfItsOwn"
+          }
+        ]
+      },
+      {
+        "name": "refline",
+        "state": "unmeasured",
+        "reason": "Reference positions are not graded for this dialect."
+      },
+      {
+        "name": "resources",
+        "state": "unmeasured",
+        "reason": "No standalone resource attribute read is proven for this dialect."
+      },
+      {
+        "name": "signature",
+        "state": "unmeasured",
+        "reason": "No public declaration signature proof is recorded for this dialect."
+      },
+      {
+        "name": "span",
+        "state": "partial",
+        "reason": "4 of 24 symbols agree with libyaml: 20 symbols sit in TOML files libyaml cannot read, and only 2 pinned projects hold a symbol.",
+        "scope": "24 symbols of 2 pinned public projects (LP2-244).",
+        "coverage": {
+          "measure": "range_counts",
+          "numerator": 4,
+          "denominator": 24,
+          "share": 0.16666666666666666
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"
+          },
+          {
+            "path": "docs/bench/readings/library-platform/lp2-244-traefik.json"
+          },
+          {
+            "path": "pkg/lang/config_ranges_test.go",
+            "test": "TestConfigRangesAgreeWithNativeMarks"
+          }
+        ]
+      },
+      {
+        "name": "unit",
+        "state": "unmeasured",
+        "reason": "No unit membership is proven against a native listing for this dialect."
+      },
+      {
+        "name": "unresolved",
+        "state": "unmeasured",
+        "reason": "No coverage proof for references that the reader saw and could not bind."
+      }
+    ],
     "typescript": [
       {
         "name": "check",
@@ -5924,6 +7059,19 @@
       }
     ]
   },
+  "graded_dialects": [
+    "alertmanager",
+    "argo",
+    "crossplane",
+    "envoy",
+    "flux",
+    "gatekeeper",
+    "kyverno",
+    "nginx",
+    "otel-collector",
+    "prometheus",
+    "traefik"
+  ],
   "view_evidence": {
     "ansible": [
       {

@@ -1,0 +1,8 @@
+{
+  "dialect": "traefik",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 4,
+    "range_eligible": 24
+  }
+}

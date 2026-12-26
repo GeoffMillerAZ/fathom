@@ -223,6 +223,10 @@ func (t table) viewByName(name string) (view, bool) {
 	return t.Views[i], true
 }
 
+func (t table) keepsViewFallback(dialect string) bool {
+	return t.Dialects[dialect] == nil || slices.Contains(t.GradedDialects, dialect)
+}
+
 // FinalViewState is the derived state with the dialect's view evidence cap.
 func (t table) FinalViewState(dialect, name string) string {
 	v, ok := t.viewByName(name)
@@ -235,7 +239,7 @@ func (t table) FinalViewState(dialect, name string) string {
 			return CapViewState(state, e.Cap)
 		}
 	}
-	if t.Dialects[dialect] == nil {
+	if t.keepsViewFallback(dialect) {
 		return CapViewState(state, t.ViewFallback[name].Cap)
 	}
 	return state

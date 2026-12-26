@@ -2,7 +2,7 @@
   "dialect": "makefile",
   "measured_at": "2026-12-25",
   "counts": {
-    "range_ok": 3877,
-    "range_eligible": 5289
+    "range_ok": 5941,
+    "range_eligible": 7767
   }
 }

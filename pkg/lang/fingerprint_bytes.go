@@ -19,12 +19,16 @@ func FingerprintBytes(src []byte) string {
 	return "byte:sha256:" + hex.EncodeToString(sum[:])
 }
 
-// byteTier reports whether dialect takes byte fingerprints: L3 or L4, span
-// proven and the structural fingerprint unmeasured. A non-code dialect reads
-// its fingerprint as not-applicable, so none of those qualifies. Shell functions
-// carry an exact-node fingerprint, and delta compares it, so bash takes none.
+// byteDigestDialects are the code dialects that may take the byte digest,
+// sorted. The digest is unkeyed, so a configuration line could be guessed back
+// from it: no document dialect belongs here, whatever its cells say.
+var byteDigestDialects = []string{"css", "html", "jenkinsfile", "php", "rego"}
+
+// byteTier reports whether dialect takes byte fingerprints: on
+// byteDigestDialects, L3 or L4, span proven and the structural fingerprint
+// unmeasured.
 func (r *Reader) byteTier(dialect string) bool {
-	if dialect == "bash" {
+	if !slices.Contains(byteDigestDialects, dialect) {
 		return false
 	}
 	for _, d := range r.dialects {

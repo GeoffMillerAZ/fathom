@@ -1,0 +1,8 @@
+{
+  "dialect": "gitlab-ci",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 394,
+    "range_eligible": 394
+  }
+}

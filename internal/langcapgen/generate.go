@@ -65,10 +65,13 @@ type registry struct {
 	BuiltinRead      fact              `json:"builtin_read"`
 	Rings            []ring            `json:"rings"`
 	OptionalDialects []string          `json:"optional_dialects"`
-	Views            []view            `json:"views"`
-	Evidence         []rule            `json:"evidence"`
-	ViewEvidence     []viewEvidence    `json:"view_evidence,omitempty"`
-	ViewFallback     []viewFallback    `json:"view_fallback,omitempty"`
+	// GradedDialects lie outside the rings and have a graded fact. Their other
+	// facts and view caps stay those of a dialect without a table entry.
+	GradedDialects []string       `json:"graded_dialects,omitempty"`
+	Views          []view         `json:"views"`
+	Evidence       []rule         `json:"evidence"`
+	ViewEvidence   []viewEvidence `json:"view_evidence,omitempty"`
+	ViewFallback   []viewFallback `json:"view_fallback,omitempty"`
 }
 
 type table struct {
@@ -79,8 +82,9 @@ type table struct {
 	Builtin  []fact            `json:"builtin"`
 	Dialects map[string][]fact `json:"dialects"`
 
-	ViewEvidence map[string][]viewEvidence `json:"view_evidence,omitempty"`
-	ViewFallback map[string]viewFallback   `json:"view_fallback,omitempty"`
+	GradedDialects []string                  `json:"graded_dialects,omitempty"`
+	ViewEvidence   map[string][]viewEvidence `json:"view_evidence,omitempty"`
+	ViewFallback   map[string]viewFallback   `json:"view_fallback,omitempty"`
 }
 
 // Generate reads named inputs relative to the repository root, with no
@@ -139,6 +143,14 @@ func build(read readSource, input registry) (table, error) {
 			return out, fmt.Errorf("invalid optional dialect %q", id)
 		}
 		out.Dialects[id] = slices.Clone(out.Defaults)
+	}
+	out.GradedDialects = slices.Clone(input.GradedDialects)
+	slices.Sort(out.GradedDialects)
+	for _, id := range out.GradedDialects {
+		if id == "" || out.Dialects[id] != nil {
+			return out, fmt.Errorf("invalid graded dialect %q", id)
+		}
+		out.Dialects[id] = slices.Clone(out.Builtin)
 	}
 	seen := map[[2]string]bool{}
 	for _, r := range input.Evidence {

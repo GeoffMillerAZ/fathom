@@ -2,7 +2,7 @@
   "dialect": "protobuf",
   "measured_at": "2026-12-25",
   "counts": {
-    "range_ok": 81167,
-    "range_eligible": 81338
+    "range_ok": 82036,
+    "range_eligible": 82207
   }
 }

@@ -1,0 +1,8 @@
+{
+  "dialect": "crossplane",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 514,
+    "range_eligible": 514
+  }
+}

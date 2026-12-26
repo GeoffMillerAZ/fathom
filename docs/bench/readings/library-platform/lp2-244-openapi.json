@@ -1,0 +1,8 @@
+{
+  "dialect": "openapi",
+  "measured_at": "2026-12-25",
+  "counts": {
+    "range_ok": 9822,
+    "range_eligible": 9822
+  }
+}

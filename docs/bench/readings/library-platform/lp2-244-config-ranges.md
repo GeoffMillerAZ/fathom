@@ -1,10 +1,64 @@
-LP2-244 verdict: MISS
+LP2-244 verdict: PASS
 
 # Source ranges of 17 configuration formats against native parsers
 
-9 of the 17 formats meet every bar. 12 were needed. No graded range is wrong in the second reading. The other 8 formats are partial with their number.
+13 of the 17 formats meet every bar. 12 were needed. No graded range is wrong. The other 4 formats are partial with their number.
 
-## Second reading, the verdict
+## Third reading, the verdict
+
+| Format | Projects | Symbols | Start equal | Other start | No place | Ends graded | Ends equal | Result |
+|---|---|---|---|---|---|---|---|---|
+| alertmanager | 6 | 268 | 268 | 0 | 0 | 268 | 268 | meets |
+| ansible | 7 | 9390 | 9390 | 0 | 0 | 9390 | 9390 | meets |
+| argo | 4 | 5543 | 5543 | 0 | 0 | 5543 | 5543 | meets |
+| cloudformation | 4 | 15192 | 15192 | 0 | 0 | 15192 | 15192 | meets |
+| crossplane | 3 | 514 | 514 | 0 | 0 | 514 | 514 | meets |
+| envoy | 8 | 694 | 694 | 0 | 0 | 694 | 694 | meets |
+| flux | 7 | 216 | 216 | 0 | 0 | 216 | 216 | meets |
+| gatekeeper | 4 | 1108 | 1108 | 0 | 0 | 1108 | 1108 | meets |
+| gitlab-ci | 6 | 394 | 394 | 0 | 0 | 394 | 394 | meets |
+| kyverno | 3 | 2384 | 2384 | 0 | 0 | 2384 | 2384 | meets |
+| makefile | 45 | 7767 | 5941 | 407 | 1419 | 0 | 0 | partial: make names starts only, names no place for 1230 symbols, another line for 407 and timed out on 189 |
+| nginx | 8 | 321 | 315 | 0 | 6 | 315 | 315 | partial: 6 symbols sit in 2 files the crossplane lexer rejects |
+| openapi | 11 | 9822 | 9822 | 0 | 0 | 9822 | 9822 | meets |
+| otel-collector | 9 | 2034 | 2034 | 0 | 0 | 2034 | 2034 | meets |
+| prometheus | 14 | 11851 | 11851 | 0 | 0 | 11851 | 11851 | meets |
+| protobuf | 26 | 82207 | 82036 | 0 | 171 | 82036 | 82036 | partial: 171 symbols sit in 20 files protoc does not compile |
+| traefik | 2 | 24 | 4 | 0 | 20 | 4 | 4 | partial: 24 symbols of 200 and 2 projects of 3, and 20 symbols sit in TOML files libyaml cannot read |
+
+The reader of configuration ranges is the one of the second reading. The second reading was a MISS with 9 formats: alertmanager and kyverno were short of projects, and envoy and flux were short of symbols. Ruled 2026-12-25 that a short count is not a miss, so subjects were added and every clause was read again. This is the last reading.
+
+### Added projects
+
+The pins were added to `pins.json` before their first run. Three candidates were dropped for their licence before any run (two AGPL, one CC BY-SA).
+
+| Format | Added | Now holds symbols in |
+|---|---|---|
+| alertmanager | VictoriaMetrics/VictoriaMetrics, cortexproject/cortex, stefanprodan/dockprom, stefanprodan/swarmprom, thanos-io/kube-thanos | 6 projects |
+| kyverno | kyverno/chainsaw | 3 projects, 2384 symbols |
+| envoy | envoyproxy/examples, envoyproxy/go-control-plane, envoyproxy/ratelimit, istio/istio, projectcontour/contour | 8 projects, 694 symbols |
+| flux | fluxcd/flagger, fluxcd/flux2, fluxcd/kustomize-controller | 7 projects, 216 symbols |
+
+The third kyverno project is fluxcd/kustomize-controller, pinned for flux, with 1 kyverno symbol. kyverno/chainsaw, pinned for kyverno, gave none. The other 2383 kyverno symbols sit in kyverno/kyverno and kyverno/policies.
+
+Every added project was read for all 17 formats, so other counts grew too.
+
+## Byte digest
+
+`byteTier` in `pkg/lang/fingerprint_bytes.go` now takes a dialect only from a list of code dialects. The set that takes the byte digest does not change.
+
+| | Dialects |
+|---|---|
+| Before | css, html, jenkinsfile, php, rego |
+| After | css, html, jenkinsfile, php, rego |
+
+`TestByteTierLeavesDocumentDialectsOut` forces every dialect to level L4 with a proven span and an unmeasured fingerprint. Only the list may take a digest, and no symbol of an ansible, gitlab-ci, kyverno or plain YAML fixture with a password line gets one.
+
+## Capability cells
+
+Each of the 17 formats now has a `span` cell that states the numbers above. The 11 formats outside the two rings are listed as `graded_dialects`. Their other cells and their view caps stay those of a dialect without a table entry.
+
+## Second reading
 
 | Format | Projects | Symbols | Start equal | Other start | No place | Ends graded | Ends equal | Result |
 |---|---|---|---|---|---|---|---|---|
@@ -48,10 +102,6 @@ LP2-244 verdict: MISS
 | protobuf | 20 | 81338 | 81167 | 0 | 171 | 81167 | 81167 |
 | traefik | 2 | 24 | 4 | 0 | 20 | 4 | 4 |
 
-The capability matrix has a `span` cell for six of the 17: cloudformation is proven, makefile and protobuf are partial.
-
-ansible, gitlab-ci and openapi meet the bar here, and their cells stay unmeasured. A proven `span` cell on a level L3 dialect with an unmeasured fingerprint turns on `byte_fingerprint`. It is an unkeyed digest of whole lines, and on these formats a line such as `password: hunter2` can be guessed back from it. Their cells can be proven once the byte tier leaves document dialects out (`byteTier` in `pkg/lang/fingerprint_bytes.go`). The other 11 formats have no row in the matrix, so this reading is their only record. This row added no dialect to the matrix.
-
 ## The one repair
 
 The nginx reader ended the file symbol on the last line of the file, also when that was blank or a comment. 9 symbols of the first reading had this cause. The file symbol now ends on the line of its last token. `TestConfigRangesAgreeWithNativeMarks` held the failing case first. The epoch note is `internal/fusion/epochs/nginx-file-end.md`.
@@ -70,27 +120,28 @@ The nginx reader ended the file symbol on the last line of the file, also when t
 
 ## Causes of what remains
 
-Each one is in `lp2-244-disagreements.tsv`, one line per file, kind and cause, with the start line of each symbol in the last column. The first reading had these and the 9 nginx ends below.
+Each one is in `lp2-244-disagreements.tsv`, one line per project, file, kind and cause, with the start line of each symbol in the last column. These are the counts of the third reading.
 
 | Format | Cause | Symbols |
 |---|---|---|
-| makefile | make names no recipe for the rule, so it names no line | 693 |
-| makefile | make keeps no variable or define from this line: a later one replaced it, or a condition skipped it | 204 |
-| makefile | make names another definition of the same name | 321 |
-| makefile | the target is written as a function call, and make names its expansion (`name-not-on-line`) | 5 |
+| makefile | make names no recipe for the rule, so it names no line | 943 |
+| makefile | make keeps no variable or define from this line: a later one replaced it, or a condition skipped it | 278 |
+| makefile | make names another definition of the same name | 407 |
+| makefile | the target is written as a function call, and make names its expansion (`name-not-on-line`) | 9 |
 | makefile | make did not finish within 30 seconds | 189 |
 | nginx | the crossplane lexer rejects the file | 6 |
-| protobuf | protoc does not compile the file, 20 files: 18 of protocolbuffers/protobuf (unknown options or enum values, clashing JSON names, unresolved names or imports), 2 of argoproj/argo-workflows with a name protoc cannot resolve | 171 |
+| protobuf | protoc does not compile the file, 20 files of protocolbuffers/protobuf and argoproj/argo-workflows | 171 |
 | traefik | the file is TOML | 20 |
 
 ## How it was read
 
-- Pins: `calibration/oracles/lang-library/lp2-244/pins.json`, chosen before the first run and not changed for the second. No project was added for a format under its count. The same file pins the projects that only supply protobuf imports. Those were added while the truth side was built, and none is graded.
+- Pins: `calibration/oracles/lang-library/lp2-244/pins.json`. The second reading used the pins of the first. The third added the projects above. The same file pins the projects that only supply protobuf imports. Those were added while the truth side was built, and none is graded.
 - Files: every tracked file with a configuration extension or name that `fathom-lang extract` gives one of the 17 dialects. All symbols are compared.
+- Tools of the third reading: PyYAML 6.0.5 with libyaml, protoc 37.1, the crossplane package, GNU make 4.4.1. protoc 29.3 rejects 173 files with 656 symbols on the same pins, because it does not know the newer editions.
 - YAML truth: libyaml events through PyYAML's C loader. A symbol starts on its key, or on the first key of its item or document. It ends on the last line of a token of its value.
 - protobuf truth: protoc source info, `extend` blocks included. nginx truth: the crossplane lexer's line of each `;` or closing brace, and of the last token for the file. makefile truth: `make -pnRr` of GNU make 4.4.1 in a sandbox without network, writes or the home directory. The rule line is the line above the first recipe line that is not blank, comment or recipe.
 - A symbol is matched to a place of its kind by its start line, by name first when several share the line.
-- The truth side was corrected while the first reading was built: `extend` blocks, the nginx file end and protoc import roots. Both readings above use the final script.
+- The truth side was corrected while the first reading was built: `extend` blocks, the nginx file end and protoc import roots. All readings use the final script.
 - Script: `calibration/oracles/lang-library/lp2-244/oracle.py`. Pins are fetched by `fetch.sh`, and the fixture marks are written by `record.py`.
 
 ## Kind to path
