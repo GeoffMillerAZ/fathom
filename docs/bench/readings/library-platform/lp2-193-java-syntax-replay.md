@@ -10,11 +10,9 @@ Run on 2026-12-25. Java meets every part of the proven bar. No capability cell c
 
 ## Subjects
 
-| Project | License | Commit |
-|---|---|---|
-| google/guava | Apache-2.0 | 8828ed0cfa6f7c2b396982d87648854f5e8fc7a1 |
-| google/gson | Apache-2.0 | e44a74aa314719656369f5f6773fe0d358f8a8cd |
-| square/retrofit | Apache-2.0 | 15c73375c1bd118fcb8ddab24b77c95585b13269 |
+- Project: google/guava, License: Apache-2.0, Commit: 8828ed0cfa6f7c2b396982d87648854f5e8fc7a1
+- Project: google/gson, License: Apache-2.0, Commit: e44a74aa314719656369f5f6773fe0d358f8a8cd
+- Project: square/retrofit, License: Apache-2.0, Commit: 15c73375c1bd118fcb8ddab24b77c95585b13269
 
 ## Method
 

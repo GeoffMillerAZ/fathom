@@ -186,7 +186,8 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 				if f.State == "partial" {
 					c := f.Coverage
 					if c == nil || c.Share < 0 || c.Share > 1 || f.Scope == "" || len(f.Evidence) == 0 ||
-						(c.Share == 1 && (f.Name != "check" || c.Measure != "syntax_check")) {
+						(c.Share == 1 && (f.Name != "check" || c.Measure != "syntax_check") &&
+							!strings.Contains(f.Reason, " Open part: ")) {
 						t.Errorf("%s/%s has no scoped partial proof", id, f.Name)
 					}
 				}
@@ -200,7 +201,7 @@ func TestCapabilitiesRegistryAndEvidence(t *testing.T) {
 		{"go", "check", "proven", "", 1630, 1630},
 		{"javascript", "check", "proven", "", 1362, 1370},
 		{"python", "check", "partial", "", 1499, 1518},
-		{"java", "check", "partial", "", 1313, 1354},
+		{"java", "check", "proven", "", 1551, 1593},
 		{"dockerfile", "check", "ceiling", "", 0, 0},
 		{"typescript", "check", "ceiling", "", 0, 0},
 		{"c", "span", "partial", "A", 5242, 5251},
@@ -324,6 +325,11 @@ func TestCapabilitiesReviewNeedsWhatItComposes(t *testing.T) {
 	}
 	for _, row := range matrix.Dialects {
 		for _, v := range row.Views {
+			// LP2-202: Java review has its reading (LP2-182) and composes the
+			// partial deps of LX-65.
+			if row.ID == "java" && v.Name == "review" && v.State == "partial" {
+				continue
+			}
 			if v.Name == "review" && (v.State == "proven" || v.State == "partial") {
 				t.Errorf("%s/review reads %s", row.ID, v.State)
 			}

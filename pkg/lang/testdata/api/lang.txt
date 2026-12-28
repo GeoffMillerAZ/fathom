@@ -293,15 +293,25 @@ type CapabilityMatrix struct {
 	Rings    []CapabilityRing      `json:"rings"`
 	Views    []CapabilityView      `json:"views"`
 	Dialects []DialectCapabilities `json:"dialects"`
+
+	VerbsWithoutView []CapabilityVerb `json:"verbs_without_view"`
 }
     CapabilityMatrix describes the fact registry, rollout rings, view
-    prerequisites and per-dialect evidence. This metadata is provisional.
+    prerequisites, per-dialect evidence and the verbs with no view. This
+    metadata is provisional.
 
 type CapabilityRing struct {
 	Number   int      `json:"number"`
 	Dialects []string `json:"dialects"`
 }
     CapabilityRing is an ordered rollout tier from ADR-118.
+
+type CapabilityVerb struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+    CapabilityVerb is a verb of the fathom-lang command that has no per-language
+    view, with the reason.
 
 type CapabilityView struct {
 	Name     string     `json:"name"`

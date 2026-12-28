@@ -51,6 +51,16 @@
     "row": "LX-12"
   },
   {
+    "dialect": "ansible",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
+    "dialect": "argo",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
     "dialect": "cmake",
     "view": "occurrences",
     "row": "LX-55"
@@ -158,11 +168,6 @@
   },
   {
     "dialect": "java",
-    "capability": "deps",
-    "row": "LX-15"
-  },
-  {
-    "dialect": "java",
     "capability": "unit",
     "row": "LX-15"
   },
@@ -232,9 +237,79 @@
     "row": "LX-12"
   },
   {
+    "dialect": "crossplane",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "flux",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "gatekeeper",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "gitlab-ci",
+    "view": "delta",
+    "row": "LX-54"
+  },
+  {
     "dialect": "html",
     "view": "occurrences",
     "row": "LX-55"
+  },
+  {
+    "dialect": "java",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "java",
+    "view": "closure",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "java",
+    "view": "cycles",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "java",
+    "view": "paths",
+    "row": "LX-40"
+  },
+  {
+    "dialect": "java",
+    "view": "facts",
+    "row": "LX-49"
+  },
+  {
+    "dialect": "java",
+    "view": "pathrefs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "kotlin",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "kyverno",
+    "view": "needs",
+    "row": "LX-67f"
+  },
+  {
+    "dialect": "php",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
+    "dialect": "ruby",
+    "view": "sbom",
+    "row": "LX-47"
   },
   {
     "dialect": "templ",
@@ -250,11 +325,6 @@
     "dialect": "terraform",
     "capability": "docspan",
     "row": "LX-29"
-  },
-  {
-    "dialect": "terraform",
-    "capability": "links",
-    "row": "LX-50"
   },
   {
     "dialect": "terraform",
@@ -470,12 +540,12 @@
     "dialect": "cue",
     "view": "delta",
     "row": "LX-74h"
-  },  {
+  },
+  {
     "dialect": "cue",
     "view": "needs",
     "row": "LX-67f"
   },
-
   {
     "dialect": "docker-compose",
     "view": "occurrences",
@@ -523,11 +593,6 @@
   },
   {
     "dialect": "csharp",
-    "view": "delta",
-    "row": "LX-54"
-  },
-  {
-    "dialect": "java",
     "view": "delta",
     "row": "LX-54"
   },

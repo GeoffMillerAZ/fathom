@@ -164,6 +164,8 @@ dispatch and `runnable` before invoking a view. A planned view can have
 proven prerequisites while its verb is still pending. Shipped views can
 report incomplete results. The same fact entries are additive on
 `lang.DialectInfo.Capabilities` and on each entry from `fathom-lang dialects`.
+`verbs_without_view` names each verb that has no per-language view, with the
+reason.
 A view lists `needs` (every fact must hold) and may list `any_of` groups (each needs one applicable member and takes the lowest state among them). A dialect's view row may carry `evidence` (reading, reason, optional `cap` of `partial` or `unmeasured`), and a cap only lowers the derived state. Every capped cell names the open plan row that would lift its cap, and once an `any_of` view ships, each cell that reads `proven` or `partial` cites its reading.
 A view fallback applies to reader dialects outside the generated dialect
 table. When it lowers a view state, that state's evidence gives a reason

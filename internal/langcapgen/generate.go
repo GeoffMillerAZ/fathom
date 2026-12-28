@@ -47,6 +47,17 @@ type view struct {
 	Delivery string     `json:"delivery"`
 }
 
+// verbList names the verbs with no view, which share one reason.
+type verbList struct {
+	Reason string   `json:"reason"`
+	Names  []string `json:"names"`
+}
+
+type verb struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
+}
+
 type ring struct {
 	Number   int      `json:"number"`
 	Dialects []string `json:"dialects"`
@@ -58,6 +69,9 @@ type rule struct {
 	Reading       string   `json:"reading"`
 	CountMatch    string   `json:"count_match"`
 	DecidingInput string   `json:"deciding_input,omitempty"`
+	// OpenPart names what a reading did not measure. It holds a cell at partial
+	// where every measured record agreed.
+	OpenPart string `json:"open_part,omitempty"`
 }
 
 type registry struct {
@@ -72,6 +86,8 @@ type registry struct {
 	Evidence       []rule         `json:"evidence"`
 	ViewEvidence   []viewEvidence `json:"view_evidence,omitempty"`
 	ViewFallback   []viewFallback `json:"view_fallback,omitempty"`
+
+	VerbsWithoutView verbList `json:"verbs_without_view"`
 }
 
 type table struct {
@@ -85,6 +101,24 @@ type table struct {
 	GradedDialects []string                  `json:"graded_dialects,omitempty"`
 	ViewEvidence   map[string][]viewEvidence `json:"view_evidence,omitempty"`
 	ViewFallback   map[string]viewFallback   `json:"view_fallback,omitempty"`
+
+	VerbsWithoutView []verb `json:"verbs_without_view,omitempty"`
+}
+
+// resolveVerbs sorts the verbs with no view and gives each the shared reason.
+func resolveVerbs(views []view, list verbList) ([]verb, error) {
+	names := slices.Sorted(slices.Values(list.Names))
+	if len(names) > 0 && strings.TrimSpace(list.Reason) == "" {
+		return nil, fmt.Errorf("verbs without a view need a reason")
+	}
+	var out []verb
+	for i, name := range names {
+		if name == "" || i > 0 && names[i-1] == name || slices.ContainsFunc(views, func(v view) bool { return v.Name == name }) {
+			return nil, fmt.Errorf("invalid verb without a view %q", name)
+		}
+		out = append(out, verb{name, list.Reason})
+	}
+	return out, nil
 }
 
 // Generate reads named inputs relative to the repository root, with no
@@ -174,6 +208,9 @@ func build(read readSource, input registry) (table, error) {
 	if err := validateViews(out.Views, out.Facts); err != nil {
 		return out, err
 	}
+	if out.VerbsWithoutView, err = resolveVerbs(out.Views, input.VerbsWithoutView); err != nil {
+		return out, err
+	}
 	if out.ViewEvidence, err = resolveViewEvidence(read, out.Views, out.Dialects, input.ViewEvidence); err != nil {
 		return out, err
 	}
@@ -210,6 +247,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			measured = []string{"check"}
 		case "unit_directories":
 			measured = []string{"unit"}
+		case "part_records":
+			measured = []string{"deps", "links", "signature"}
 		default:
 			return f, fmt.Errorf("unknown reading metric %q", r.Reading)
 		}
@@ -250,6 +289,8 @@ func resolve(read readSource, r rule) (fact, error) {
 			f.Coverage, f.State, f.Reason, err = resolveSyntaxCheck(b, receipt, r.Dialects, f.Reason)
 		case "unit_directories":
 			f.Coverage, err = unitCoverage(b, r.CountMatch)
+		case "part_records":
+			f.Coverage, err = partCoverage(b, r.CountMatch)
 		case "resolved_link_sites":
 			var residue string
 			f.Coverage, residue, err = resolvedLinkSitesCoverage(b, r.CountMatch)
@@ -275,7 +316,7 @@ func resolve(read readSource, r rule) (fact, error) {
 				return f, fmt.Errorf("partial needs a primary committed reading")
 			}
 			c := f.Coverage
-			if c == nil || (c.Numerator >= c.Denominator && c.Measure != "syntax_check") {
+			if c == nil || (c.Numerator >= c.Denominator && c.Measure != "syntax_check" && r.OpenPart == "") {
 				return f, fmt.Errorf("partial needs a measured share below one")
 			}
 			if c.Numerator == 0 && c.Measure != "syntax_check" && (c.Measure != "complete_files" || !slices.ContainsFunc(f.Evidence, func(e citation) bool { return e.Test != "" })) {
@@ -295,6 +336,12 @@ func resolve(read readSource, r rule) (fact, error) {
 		// A draft observation may carry counts without establishing coverage.
 	default:
 		return f, fmt.Errorf("unknown state %q", f.State)
+	}
+	if r.OpenPart != "" {
+		if f.State != "partial" {
+			return f, fmt.Errorf("open part is only for a partial")
+		}
+		f.Reason += " Open part: " + r.OpenPart
 	}
 	if f.State != "ceiling" && r.DecidingInput != "" {
 		return f, fmt.Errorf("deciding input is only for a ceiling")
@@ -393,6 +440,20 @@ func fingerprintEligibleSymbolsCoverage(b []byte, pattern string) (*coverage, er
 		return nil, fmt.Errorf("invalid fingerprint eligibility counts")
 	}
 	return &coverage{"fingerprint_eligible_symbols", eligible, emitted, float64(eligible) / float64(emitted), ""}, nil
+}
+
+// partCoverage is the agreeing share of the records a reading selected, for a
+// reading that measured one part of a capability.
+func partCoverage(b []byte, pattern string) (*coverage, error) {
+	counts, err := namedCounts(b, pattern, "matched", "selected")
+	if err != nil {
+		return nil, err
+	}
+	n, d := counts[0], counts[1]
+	if d <= 0 || n > d {
+		return nil, fmt.Errorf("invalid part counts")
+	}
+	return &coverage{"part_records", n, d, float64(n) / float64(d), ""}, nil
 }
 
 func recordAgreementCoverage(b []byte, pattern string) (*coverage, string, error) {

@@ -1,0 +1,337 @@
+dialect	fact	before	readings_naming_both	decision
+go	deps	partial	dependency-edges/cov-m3.md dependency-edges/f107-go-admission.md dependency-edges/f107-go-consumers.md dependency-edges/f96-go-admission.md dependency-edges/f96-go-holdout-pins.md dependency-edges/god-0.md dependency-edges/god-1.md dependency-edges/god-2a.md dependency-edges/god-m1.md library-excellence/lx-43a-review.md library-excellence/lx-73h-go-graph-completeness.md library-platform/lp2-90-dependency-answers.md library-platform/lp2-95-go-workspace.md pkg/lang/deps/result.go	stays partial: its stored reading stands
+go	unit	partial	library-excellence/lx-41-go-unit-membership.md	stays partial: its stored reading stands
+go	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+python	refline	partial	library-excellence/lx-10-refline.md	stays partial: its stored reading stands
+python	deps	partial	dependency-edges/dep-m2.md library-excellence/lx-56-python-own-initializers.md library-excellence/lx-60-python-instruments.md	stays partial: its stored reading stands
+python	unit	unmeasured	-	stays unmeasured: no reading names both
+python	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+python	check	partial	library-excellence/lx-3t-accepted-mutants.md library-excellence/lx-3w-python-check.md library-excellence/lx-43e-review-syntax.md	stays partial: its stored reading stands
+typescript	span	partial	library-excellence/lp2-143-span.json library-platform/lp2-47c-script-occurrences.md library-roadmap/lp-8-consumer-helpers.md	stays partial: its stored reading stands
+typescript	deps	partial	dependency-edges/cov-m1.md dependency-edges/dep-m1.md	stays partial: its stored reading stands
+typescript	unit	unmeasured	-	stays unmeasured: no reading names both
+typescript	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+typescript	docspan	partial	library-excellence/lx-6-docspan-window.md	stays partial: its stored reading stands
+typescript	fingerprint	partial	library-excellence/lx-54e-typescript-fingerprints.md library-excellence/lx-54e-typescript-holdout.md	stays partial: its stored reading stands
+javascript	deps	partial	dependency-edges/cov-m1.md dependency-edges/dep-m1.md library-excellence/lx-58.md	stays partial: its stored reading stands
+javascript	unit	unmeasured	-	stays unmeasured: no reading names both
+javascript	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+javascript	docspan	partial	library-excellence/lx-6-docspan-window.md	stays partial: its stored reading stands
+java	deps	unmeasured	library-excellence/lx-15-java-census.md library-excellence/lx-65-java-unique-declaration.md	changed to partial: library-excellence/lx-65-java-unique-declaration.md
+java	unit	unmeasured	-	stays unmeasured: no reading names both
+java	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+java	check	partial	library-platform/lp2-193-java-syntax-replay.md	changed to proven: library-platform/lp2-193-java-syntax-replay.md
+java	docspan	partial	library-excellence/lx-6-docspan-window.md library-platform/lp2-186-java-member-constants.md	stays partial: its stored reading stands
+java	fingerprint	partial	library-excellence/lx-54k-java-fingerprints.md library-platform/lp2-182-java-delta.md library-platform/lp2-22-byte-fingerprint.md	changed to proven: library-excellence/lx-54k-java-fingerprints.md, library-platform/lp2-182-java-delta.md
+dockerfile	refline	partial	library-excellence/lx-20-dockerfile.md	stays partial: its stored reading stands
+dockerfile	deps	partial	dependency-edges/dep-m3.md library-excellence/lx-22-compose.md	stays partial: its stored reading stands
+dockerfile	links	partial	library-excellence/lx-20-dockerfile.md library-excellence/lx-22-compose.md	stays partial: its stored reading stands
+dockerfile	unit	unmeasured	-	stays unmeasured: no reading names both
+dockerfile	unresolved	partial	library-excellence/lx-20-dockerfile.md	stays partial: its stored reading stands
+dockerfile	inputs	partial	library-excellence/lx-20-dockerfile.md library-platform/lp2-46a-build-context.md	stays partial: its stored reading stands
+docker-compose	links	partial	library-excellence/lx-22-compose.md library-excellence/lx-55b-path-operands.md library-platform/lp2-166-in-file-names.md	stays partial: its stored reading stands
+docker-compose	unit	unmeasured	-	stays unmeasured: no reading names both
+docker-compose	unresolved	unmeasured	-	stays unmeasured: no reading names both
+docker-compose	inputs	partial	library-excellence/lx-22-compose.md	stays partial: its stored reading stands
+docker-compose	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+kubernetes	refline	partial	library-excellence/lx-21-kubernetes.md	stays partial: its stored reading stands
+kubernetes	links	partial	library-excellence/lx-21-kubernetes.md library-platform/lp2-218.md	stays partial: its stored reading stands
+kubernetes	unit	unmeasured	-	stays unmeasured: no reading names both
+kubernetes	unresolved	unmeasured	-	stays unmeasured: no reading names both
+kubernetes	inputs	unmeasured	-	stays unmeasured: no reading names both
+kubernetes	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+kubernetes	resources	partial	library-excellence/lx-32-kubernetes-resources.md library-excellence/lx-32b-kubernetes-json.md	stays partial: its stored reading stands
+kustomize	links	partial	library-excellence/lx-23-kustomize.md library-platform/lp2-88-kustomize-helm-links.md	stays partial: its stored reading stands
+kustomize	unit	unmeasured	-	stays unmeasured: no reading names both
+kustomize	unresolved	unmeasured	-	stays unmeasured: no reading names both
+kustomize	inputs	unmeasured	-	stays unmeasured: no reading names both
+kustomize	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+helm	refline	unmeasured	-	stays unmeasured: no reading names both
+helm	deps	unmeasured	library-platform/lp2-165-helm-ranges.md	stays unmeasured: no reading found that measured this fact on this dialect
+helm	unit	unmeasured	-	stays unmeasured: no reading names both
+helm	unresolved	unmeasured	-	stays unmeasured: no reading names both
+helm	inputs	unmeasured	-	stays unmeasured: no reading names both
+helm	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+helm	docspan	unmeasured	-	stays unmeasured: no reading names both
+terraform	deps	unmeasured	-	stays unmeasured: no reading names both
+terraform	links	unmeasured	library-platform/lp2-173-terraform-name-links.md library-platform/lp2-46d-terraform-modules.md	changed to partial: library-platform/lp2-173-terraform-name-links.md, library-platform/lp2-46d-terraform-modules.md
+terraform	unit	unmeasured	-	stays unmeasured: no reading names both
+terraform	unresolved	unmeasured	-	stays unmeasured: no reading names both
+terraform	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+terraform	docspan	unmeasured	-	stays unmeasured: no reading names both
+github-actions	links	partial	library-excellence/lx-26-actions.md library-excellence/lx-55b-path-operands.md	stays partial: its stored reading stands
+github-actions	unit	unmeasured	-	stays unmeasured: no reading names both
+github-actions	unresolved	unmeasured	-	stays unmeasured: no reading names both
+github-actions	inputs	partial	library-excellence/lx-26-actions.md	stays partial: its stored reading stands
+github-actions	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+rust	refline	partial	library-excellence/lx-10-refline.md	stays partial: its stored reading stands
+rust	deps	partial	library-excellence/lx-14-rust-deps.md	stays partial: its stored reading stands
+rust	unit	unmeasured	-	stays unmeasured: no reading names both
+rust	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+rust	check	partial	library-excellence/lx-3r-rust-check.md	stays partial: its stored reading stands
+rust	docspan	partial	library-excellence/lx-6-docspan-window.md	stays partial: its stored reading stands
+rust	fingerprint	partial	library-excellence/lx-54r-rust-fingerprints.md library-platform/lp2-22-byte-fingerprint.md	stays partial: its stored reading stands
+csharp	span	partial	lang/csharp.json library-excellence/lx-11-span.md	stays partial: its stored reading stands
+csharp	deps	unmeasured	-	stays unmeasured: no reading names both
+csharp	unit	unmeasured	-	stays unmeasured: no reading names both
+csharp	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+csharp	check	partial	library-excellence/lx-3-check.md	stays partial: its stored reading stands
+csharp	fingerprint	partial	library-excellence/csharp-fingerprint.md library-platform/lp2-184-csharp-delta.md	changed to partial: library-excellence/csharp-fingerprint.md, library-platform/lp2-184-csharp-delta.md
+c	span	partial	lang/c.json library-excellence/lx-11-span.md library-platform/lp2-200-cfamily-occurrences.md	stays partial: its stored reading stands
+c	refline	partial	library-excellence/lx-10-refline.md	stays partial: its stored reading stands
+c	deps	unmeasured	library-excellence/lx-16-deps-census.md	stays unmeasured: no reading found that measured this fact on this dialect
+c	unit	unmeasured	-	stays unmeasured: no reading names both
+c	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+c	check	unmeasured	-	stays unmeasured: no reading names both
+c	docspan	partial	library-excellence/lx-6-docspan-window.md	stays partial: its stored reading stands
+c	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+cpp	span	partial	lang/cpp.json library-excellence/lx-11-span.md library-platform/lp2-200-cfamily-occurrences.md	stays partial: its stored reading stands
+cpp	refline	partial	library-excellence/lx-10-refline.md	stays partial: its stored reading stands
+cpp	deps	unmeasured	library-excellence/lx-16-deps-census.md	stays unmeasured: no reading found that measured this fact on this dialect
+cpp	unit	unmeasured	-	stays unmeasured: no reading names both
+cpp	unresolved	unmeasured	pkg/lang/reader.go	stays unmeasured: no reading found that measured this fact on this dialect
+cpp	check	unmeasured	-	stays unmeasured: no reading names both
+cpp	docspan	partial	library-excellence/lx-6-docspan-window.md	stays partial: its stored reading stands
+cpp	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+kotlin	span	partial	lang/kotlin.json library-platform/lp2-190-doc-spans.md	stays partial: its stored reading stands
+kotlin	refline	unmeasured	-	stays unmeasured: no reading names both
+kotlin	module	unmeasured	-	stays unmeasured: no reading names both
+kotlin	deps	unmeasured	-	stays unmeasured: no reading names both
+kotlin	links	unmeasured	-	changed to not-applicable: format rule
+kotlin	unit	unmeasured	-	stays unmeasured: no reading names both
+kotlin	unresolved	unmeasured	-	stays unmeasured: no reading names both
+kotlin	inputs	unmeasured	-	changed to not-applicable: format rule
+kotlin	check	unmeasured	library-platform/lp2-191-language-syntax-replay.md	changed to ceiling: library-platform/lp2-191-language-syntax-replay.md
+kotlin	signature	unmeasured	library-platform/lp2-189-ruby-php-signatures.md	changed to partial: library-platform/lp2-189-ruby-php-signatures.md
+kotlin	fingerprint	unmeasured	library-platform/lp2-192-kotlin-delta.md	changed to proven: library-platform/lp2-192-kotlin-delta.md
+php	refline	unmeasured	-	stays unmeasured: no reading names both
+php	module	unmeasured	-	stays unmeasured: no reading names both
+php	deps	unmeasured	-	stays unmeasured: no reading names both
+php	links	unmeasured	-	changed to not-applicable: format rule
+php	unit	unmeasured	-	stays unmeasured: no reading names both
+php	unresolved	unmeasured	-	stays unmeasured: no reading names both
+php	inputs	unmeasured	-	changed to not-applicable: format rule
+php	check	unmeasured	library-platform/lp2-191-language-syntax-replay.md	changed to partial: library-platform/lp2-191-language-syntax-replay.md
+ruby	span	partial	lang/ruby.json library-platform/lp2-165-helm-ranges.md library-platform/lp2-190-doc-spans.md	stays partial: its stored reading stands
+ruby	refline	unmeasured	-	stays unmeasured: no reading names both
+ruby	module	unmeasured	-	stays unmeasured: no reading names both
+ruby	deps	unmeasured	library-platform/lp2-165-helm-ranges.md	stays unmeasured: no reading found that measured this fact on this dialect
+ruby	links	unmeasured	library-uplift/gitlab-ci-links.md	changed to not-applicable: format rule
+ruby	unit	unmeasured	-	stays unmeasured: no reading names both
+ruby	unresolved	unmeasured	-	stays unmeasured: no reading names both
+ruby	inputs	unmeasured	-	changed to not-applicable: format rule
+ruby	check	unmeasured	library-platform/lp2-191-language-syntax-replay.md library-uplift/gitlab-ci-check.md	changed to proven: library-platform/lp2-191-language-syntax-replay.md
+ruby	docspan	partial	library-platform/lp2-190-doc-spans.md	stays partial: its stored reading stands
+ruby	signature	unmeasured	library-platform/lp2-189-ruby-php-signatures.md	changed to partial: library-platform/lp2-189-ruby-php-signatures.md
+ruby	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+swift	read	unmeasured	lang/swift.json	stays unmeasured: no reading found that measured this fact on this dialect
+swift	span	unmeasured	-	stays unmeasured: no reading names both
+swift	refline	unmeasured	-	stays unmeasured: no reading names both
+swift	module	unmeasured	-	stays unmeasured: no reading names both
+swift	deps	unmeasured	-	stays unmeasured: no reading names both
+swift	links	unmeasured	-	stays unmeasured: no reading names both
+swift	unit	unmeasured	-	stays unmeasured: no reading names both
+swift	unresolved	unmeasured	-	stays unmeasured: no reading names both
+swift	inputs	unmeasured	-	stays unmeasured: no reading names both
+swift	check	unmeasured	-	stays unmeasured: no reading names both
+swift	docspan	unmeasured	-	stays unmeasured: no reading names both
+swift	signature	unmeasured	-	stays unmeasured: no reading names both
+swift	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+bash	refline	unmeasured	-	stays unmeasured: no reading names both
+bash	deps	partial	library-platform/lp2-150-shell-deps.md	stays partial: its stored reading stands
+bash	links	partial	library-platform/lp2-150-shell-deps.md	stays partial: its stored reading stands
+bash	unit	unmeasured	-	stays unmeasured: no reading names both
+bash	unresolved	unmeasured	-	stays unmeasured: no reading names both
+bash	inputs	unmeasured	-	stays unmeasured: no reading names both
+sql	span	partial	lang/sql.json library-platform/lp2-159-sql-occurrences.md	stays partial: its stored reading stands
+sql	refline	unmeasured	-	stays unmeasured: no reading names both
+sql	module	unmeasured	-	stays unmeasured: no reading names both
+sql	deps	unmeasured	-	stays unmeasured: no reading names both
+sql	links	unmeasured	-	stays unmeasured: no reading names both
+sql	unit	unmeasured	-	stays unmeasured: no reading names both
+sql	unresolved	unmeasured	-	stays unmeasured: no reading names both
+sql	inputs	unmeasured	-	stays unmeasured: no reading names both
+sql	check	unmeasured	-	stays unmeasured: no reading names both
+sql	docspan	unmeasured	-	stays unmeasured: no reading names both
+sql	signature	unmeasured	-	stays unmeasured: no reading names both
+sql	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	deps	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	links	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	unit	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	unresolved	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	inputs	unmeasured	-	stays unmeasured: no reading names both
+cloudformation	check	partial	iac-facts/c6-cloudformation-l3.md library-excellence/lx-3-check.md	stays partial: its stored reading stands
+gitlab-ci	refline	unmeasured	-	stays unmeasured: no reading names both
+gitlab-ci	module	unmeasured	-	changed to not-applicable: format rule
+gitlab-ci	deps	unmeasured	-	stays unmeasured: no reading names both
+gitlab-ci	links	partial	library-uplift/gitlab-ci-links.md	stays partial: its stored reading stands
+gitlab-ci	unit	unmeasured	-	stays unmeasured: no reading names both
+gitlab-ci	unresolved	unmeasured	-	stays unmeasured: no reading names both
+gitlab-ci	inputs	unmeasured	-	stays unmeasured: no reading names both
+gitlab-ci	check	partial	library-platform/lp2-198-yaml-syntax-replay.md library-uplift/gitlab-ci-check.md	changed to proven: library-platform/lp2-198-yaml-syntax-replay.md, library-uplift/gitlab-ci-check.md
+gitlab-ci	signature	unmeasured	-	changed to not-applicable: format rule
+gitlab-ci	fingerprint	unmeasured	-	changed to not-applicable: format rule
+jenkinsfile	refline	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	module	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	deps	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	links	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	unit	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	unresolved	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	inputs	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	check	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	docspan	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	signature	unmeasured	-	stays unmeasured: no reading names both
+jenkinsfile	fingerprint	unmeasured	library-platform/lp2-22-byte-fingerprint.md	stays unmeasured: no reading found that measured this fact on this dialect
+openapi	refline	unmeasured	-	stays unmeasured: no reading names both
+openapi	module	unmeasured	-	changed to not-applicable: format rule
+openapi	deps	unmeasured	-	stays unmeasured: no reading names both
+openapi	links	unmeasured	-	stays unmeasured: no reading names both
+openapi	unit	unmeasured	-	stays unmeasured: no reading names both
+openapi	unresolved	unmeasured	-	stays unmeasured: no reading names both
+openapi	inputs	unmeasured	-	stays unmeasured: no reading names both
+openapi	check	unmeasured	library-platform/lp2-198-yaml-syntax-replay.md	changed to partial: library-platform/lp2-198-yaml-syntax-replay.md
+openapi	docspan	unmeasured	-	stays unmeasured: no reading names both
+openapi	signature	unmeasured	-	stays unmeasured: no reading names both
+openapi	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+protobuf	span	partial	library-platform/lp2-244-config-ranges.md library-platform/lp2-244-protobuf.json	stays partial: its stored reading stands
+protobuf	refline	unmeasured	-	stays unmeasured: no reading names both
+protobuf	module	unmeasured	-	stays unmeasured: no reading names both
+protobuf	deps	unmeasured	-	stays unmeasured: no reading names both
+protobuf	links	unmeasured	-	stays unmeasured: no reading names both
+protobuf	unit	unmeasured	-	stays unmeasured: no reading names both
+protobuf	unresolved	unmeasured	-	stays unmeasured: no reading names both
+protobuf	inputs	unmeasured	-	stays unmeasured: no reading names both
+protobuf	check	unmeasured	-	stays unmeasured: no reading names both
+protobuf	docspan	unmeasured	-	stays unmeasured: no reading names both
+protobuf	signature	unmeasured	-	stays unmeasured: no reading names both
+protobuf	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+ansible	refline	unmeasured	-	stays unmeasured: no reading names both
+ansible	module	unmeasured	-	changed to not-applicable: format rule
+ansible	deps	unmeasured	-	stays unmeasured: no reading names both
+ansible	links	partial	library-platform/lp2-201-ansible-links.md	stays partial: its stored reading stands
+ansible	unit	unmeasured	-	stays unmeasured: no reading names both
+ansible	unresolved	unmeasured	-	stays unmeasured: no reading names both
+ansible	inputs	unmeasured	-	stays unmeasured: no reading names both
+ansible	check	unmeasured	library-platform/lp2-198-yaml-syntax-replay.md	changed to partial: library-platform/lp2-198-yaml-syntax-replay.md
+ansible	signature	unmeasured	-	changed to not-applicable: format rule
+ansible	fingerprint	unmeasured	-	changed to not-applicable: format rule
+makefile	span	partial	library-platform/lp2-244-config-ranges.md library-platform/lp2-244-makefile.json	stays partial: its stored reading stands
+makefile	refline	unmeasured	-	stays unmeasured: no reading names both
+makefile	module	unmeasured	-	changed to not-applicable: format rule
+makefile	deps	unmeasured	-	stays unmeasured: no reading names both
+makefile	links	unmeasured	-	stays unmeasured: no reading names both
+makefile	unit	unmeasured	-	stays unmeasured: no reading names both
+makefile	unresolved	unmeasured	-	stays unmeasured: no reading names both
+makefile	inputs	unmeasured	-	stays unmeasured: no reading names both
+makefile	check	unmeasured	-	stays unmeasured: no reading names both
+makefile	docspan	unmeasured	-	stays unmeasured: no reading names both
+makefile	signature	unmeasured	-	stays unmeasured: no reading names both
+makefile	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+taskfile	refline	unmeasured	-	stays unmeasured: no reading names both
+taskfile	module	unmeasured	-	changed to not-applicable: format rule
+taskfile	deps	unmeasured	-	stays unmeasured: no reading names both
+taskfile	links	unmeasured	library-platform/lp2-167-taskfile-reads.md library-platform/lp2-179-taskfile-order.md library-platform/lp2-202-group-readings-are.md	changed to partial: library-platform/lp2-179-taskfile-order.md, library-platform/lp2-202-group-readings-are.md
+taskfile	unit	unmeasured	-	stays unmeasured: no reading names both
+taskfile	unresolved	unmeasured	-	stays unmeasured: no reading names both
+taskfile	inputs	unmeasured	-	stays unmeasured: no reading names both
+taskfile	check	unmeasured	-	stays unmeasured: no reading names both
+taskfile	docspan	unmeasured	-	stays unmeasured: no reading names both
+justfile	read	unmeasured	internal/langroute/register.go	stays unmeasured: no reading found that measured this fact on this dialect
+justfile	span	unmeasured	-	stays unmeasured: no reading names both
+justfile	refline	unmeasured	-	stays unmeasured: no reading names both
+justfile	module	unmeasured	-	stays unmeasured: no reading names both
+justfile	deps	unmeasured	-	stays unmeasured: no reading names both
+justfile	links	unmeasured	-	stays unmeasured: no reading names both
+justfile	unit	unmeasured	-	stays unmeasured: no reading names both
+justfile	unresolved	unmeasured	-	stays unmeasured: no reading names both
+justfile	inputs	unmeasured	-	stays unmeasured: no reading names both
+justfile	check	unmeasured	-	stays unmeasured: no reading names both
+justfile	docspan	unmeasured	-	stays unmeasured: no reading names both
+justfile	signature	unmeasured	-	stays unmeasured: no reading names both
+justfile	fingerprint	unmeasured	-	stays unmeasured: no reading names both
+rego	refline	unmeasured	-	stays unmeasured: no reading names both
+rego	module	unmeasured	-	stays unmeasured: no reading names both
+rego	deps	unmeasured	-	stays unmeasured: no reading names both
+rego	links	unmeasured	-	stays unmeasured: no reading names both
+rego	unit	unmeasured	-	stays unmeasured: no reading names both
+rego	unresolved	unmeasured	-	stays unmeasured: no reading names both
+rego	inputs	unmeasured	-	stays unmeasured: no reading names both
+kyverno	refline	unmeasured	-	stays unmeasured: no reading names both
+kyverno	module	unmeasured	-	changed to not-applicable: format rule
+kyverno	deps	unmeasured	-	changed to not-applicable: format rule
+kyverno	links	unmeasured	-	stays unmeasured: no reading names both
+kyverno	unit	unmeasured	-	stays unmeasured: no reading names both
+kyverno	unresolved	unmeasured	-	stays unmeasured: no reading names both
+kyverno	inputs	unmeasured	-	stays unmeasured: no reading names both
+gatekeeper	refline	unmeasured	-	stays unmeasured: no reading names both
+gatekeeper	module	unmeasured	-	changed to not-applicable: format rule
+gatekeeper	deps	unmeasured	-	changed to not-applicable: format rule
+gatekeeper	links	unmeasured	-	stays unmeasured: no reading names both
+gatekeeper	unit	unmeasured	-	stays unmeasured: no reading names both
+gatekeeper	unresolved	unmeasured	-	stays unmeasured: no reading names both
+gatekeeper	inputs	unmeasured	-	stays unmeasured: no reading names both
+argo	refline	unmeasured	-	stays unmeasured: no reading names both
+argo	module	unmeasured	-	changed to not-applicable: format rule
+argo	deps	unmeasured	-	changed to not-applicable: format rule
+argo	links	unmeasured	-	stays unmeasured: no reading names both
+argo	unit	unmeasured	-	stays unmeasured: no reading names both
+argo	unresolved	unmeasured	-	stays unmeasured: no reading names both
+argo	inputs	unmeasured	-	stays unmeasured: no reading names both
+flux	refline	unmeasured	-	stays unmeasured: no reading names both
+flux	module	unmeasured	-	changed to not-applicable: format rule
+flux	deps	unmeasured	-	changed to not-applicable: format rule
+flux	links	unmeasured	-	stays unmeasured: no reading names both
+flux	unit	unmeasured	-	stays unmeasured: no reading names both
+flux	unresolved	unmeasured	-	stays unmeasured: no reading names both
+flux	inputs	unmeasured	-	stays unmeasured: no reading names both
+crossplane	refline	unmeasured	-	stays unmeasured: no reading names both
+crossplane	module	unmeasured	-	changed to not-applicable: format rule
+crossplane	deps	unmeasured	-	changed to not-applicable: format rule
+crossplane	links	unmeasured	-	stays unmeasured: no reading names both
+crossplane	unit	unmeasured	-	stays unmeasured: no reading names both
+crossplane	unresolved	unmeasured	-	stays unmeasured: no reading names both
+crossplane	inputs	unmeasured	-	stays unmeasured: no reading names both
+prometheus	refline	unmeasured	-	stays unmeasured: no reading names both
+prometheus	module	unmeasured	-	changed to not-applicable: format rule
+prometheus	deps	unmeasured	-	stays unmeasured: no reading names both
+prometheus	links	unmeasured	-	stays unmeasured: no reading names both
+prometheus	unit	unmeasured	-	stays unmeasured: no reading names both
+prometheus	unresolved	unmeasured	-	stays unmeasured: no reading names both
+prometheus	inputs	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	refline	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	module	unmeasured	-	changed to not-applicable: format rule
+alertmanager	deps	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	links	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	unit	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	unresolved	unmeasured	-	stays unmeasured: no reading names both
+alertmanager	inputs	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	refline	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	module	unmeasured	-	changed to not-applicable: format rule
+otel-collector	deps	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	links	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	unit	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	unresolved	unmeasured	-	stays unmeasured: no reading names both
+otel-collector	inputs	unmeasured	-	stays unmeasured: no reading names both
+nginx	span	partial	library-platform/lp2-244-config-ranges.md library-platform/lp2-244-nginx.json	stays partial: its stored reading stands
+nginx	refline	unmeasured	-	stays unmeasured: no reading names both
+nginx	module	unmeasured	-	changed to not-applicable: format rule
+nginx	deps	unmeasured	-	stays unmeasured: no reading names both
+nginx	links	unmeasured	-	stays unmeasured: no reading names both
+nginx	unit	unmeasured	-	stays unmeasured: no reading names both
+nginx	unresolved	unmeasured	-	stays unmeasured: no reading names both
+nginx	inputs	unmeasured	-	stays unmeasured: no reading names both
+envoy	refline	unmeasured	-	stays unmeasured: no reading names both
+envoy	module	unmeasured	-	changed to not-applicable: format rule
+envoy	deps	unmeasured	-	stays unmeasured: no reading names both
+envoy	links	unmeasured	-	stays unmeasured: no reading names both
+envoy	unit	unmeasured	-	stays unmeasured: no reading names both
+envoy	unresolved	unmeasured	-	stays unmeasured: no reading names both
+envoy	inputs	unmeasured	-	stays unmeasured: no reading names both
+traefik	span	partial	library-platform/lp2-244-config-ranges.md library-platform/lp2-244-traefik.json	stays partial: its stored reading stands
+traefik	refline	unmeasured	-	stays unmeasured: no reading names both
+traefik	module	unmeasured	-	changed to not-applicable: format rule
+traefik	deps	unmeasured	-	stays unmeasured: no reading names both
+traefik	links	unmeasured	-	stays unmeasured: no reading names both
+traefik	unit	unmeasured	-	stays unmeasured: no reading names both
+traefik	unresolved	unmeasured	-	stays unmeasured: no reading names both
+traefik	inputs	unmeasured	-	stays unmeasured: no reading names both

@@ -6,27 +6,23 @@ Run on 2026-12-25. Ruby meets the proven bar. Kotlin is a ceiling: 3 false alarm
 
 ## Judges
 
-| Language | Parser | accepted | rejected | other |
-|---|---|---|---|---|
-| Kotlin | PSI of the kotlinc 2.2.20 distribution on JDK 21.0.13 | no error element | an error element | the parser threw |
-| PHP | `php -n -l`, PHP 8.4.23 static build | exit 0 | a parse error | a compile error |
-| Ruby | Prism bundled with Ruby 4.0.10 | parse succeeds | parse errors | not used |
+- Language: Kotlin, Parser: PSI of the kotlinc 2.2.20 distribution on JDK 21.0.13, accepted: no error element, rejected: an error element, other: the parser threw
+- Language: PHP, Parser: `php -n -l`, PHP 8.4.23 static build, accepted: exit 0, rejected: a parse error, other: a compile error
+- Language: Ruby, Parser: Prism bundled with Ruby 4.0.10, accepted: parse succeeds, rejected: parse errors, other: not used
 
 No source was run.
 
 ## Subjects
 
-| Language | Project | License | Commit |
-|---|---|---|---|
-| Kotlin | square/okhttp | Apache-2.0 | d2dd1806973f7355b07a45fb1ef6a1bcfc094fdb |
-| Kotlin | square/okio | Apache-2.0 | 2d23125790aa7a8496f476da5e232819ed1e989f |
-| Kotlin | Kotlin/kotlinx.coroutines | Apache-2.0 | 5f8900478a8e20c073145b1608fbc71fe3d7378b |
-| PHP | guzzle/guzzle | MIT | b51ac707cfa420b7bfd4e4d5e510ba8008e822b4 |
-| PHP | Seldaek/monolog | MIT | 10d85740180ecba7896c87e06a166e0c95a0e3b6 |
-| PHP | symfony/console | MIT | 66c1440edf6f339fd82ed6c7caa76cb006211b44 |
-| Ruby | sinatra/sinatra | MIT | 7b50a1bbb5324838908dfaa00ec53ad322673a29 |
-| Ruby | rack/rack | MIT | b68251c03788ff39d4a4b25424df7360426e4afd |
-| Ruby | jekyll/jekyll | MIT | 1f319fb273b6cdf876bc6edd38d7477935cdda8c |
+- Language: Kotlin, Project: square/okhttp, License: Apache-2.0, Commit: d2dd1806973f7355b07a45fb1ef6a1bcfc094fdb
+- Language: Kotlin, Project: square/okio, License: Apache-2.0, Commit: 2d23125790aa7a8496f476da5e232819ed1e989f
+- Language: Kotlin, Project: Kotlin/kotlinx.coroutines, License: Apache-2.0, Commit: 5f8900478a8e20c073145b1608fbc71fe3d7378b
+- Language: PHP, Project: guzzle/guzzle, License: MIT, Commit: b51ac707cfa420b7bfd4e4d5e510ba8008e822b4
+- Language: PHP, Project: Seldaek/monolog, License: MIT, Commit: 10d85740180ecba7896c87e06a166e0c95a0e3b6
+- Language: PHP, Project: symfony/console, License: MIT, Commit: 66c1440edf6f339fd82ed6c7caa76cb006211b44
+- Language: Ruby, Project: sinatra/sinatra, License: MIT, Commit: 7b50a1bbb5324838908dfaa00ec53ad322673a29
+- Language: Ruby, Project: rack/rack, License: MIT, Commit: b68251c03788ff39d4a4b25424df7360426e4afd
+- Language: Ruby, Project: jekyll/jekyll, License: MIT, Commit: 1f319fb273b6cdf876bc6edd38d7477935cdda8c
 
 ## Method
 

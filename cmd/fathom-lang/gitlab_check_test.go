@@ -19,18 +19,18 @@ func TestGitLabCICheck(t *testing.T) {
 		}
 	}
 	out, stderr, code := runCmd(t, "check", "-strict", "-root", root, "bad.gitlab-ci.yml", "ok.gitlab-ci.yml")
-	if code != 0 || stderr != "" {
-		t.Fatalf("a partial state must not fail -strict: exit %d: %s", code, stderr)
+	if code != 1 || stderr != "" {
+		t.Fatalf("a proven syntax error must fail -strict: exit %d: %s", code, stderr)
 	}
 	var report struct{ Files []checkFile }
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatal(err)
 	}
 	bad, ok := report.Files[0], report.Files[1]
-	if bad.Dialect != "gitlab-ci" || bad.Clean || bad.SyntaxErrorCount == 0 || bad.CheckState != "partial" || !bad.Advisory {
+	if bad.Dialect != "gitlab-ci" || bad.Clean || bad.SyntaxErrorCount == 0 || bad.CheckState != "proven" || bad.Advisory {
 		t.Fatalf("broken file: %+v", bad)
 	}
-	if ok.Dialect != "gitlab-ci" || !ok.Clean || ok.SyntaxErrorCount != 0 || ok.CheckState != "partial" {
+	if ok.Dialect != "gitlab-ci" || !ok.Clean || ok.SyntaxErrorCount != 0 || ok.CheckState != "proven" {
 		t.Fatalf("clean file: %+v", ok)
 	}
 }
