@@ -73,10 +73,12 @@ func (p helpProof) flagNames() []string {
 
 // helpFlagHelpers are the flag-only helpers a handler may call between its
 // FlagSet and Parse: each is handed the FlagSet and only defines flags on
-// it (the proof reads their flags from their bodies).
+// it. The proof reads local helpers from their bodies. The collection
+// binder is checked separately in flagCall and by the plans lines help test.
 var helpFlagHelpers = map[string]bool{
-	"addKnowledgeFlags": true,
-	"addHarnessFlag":    true,
+	"collectionview.Bind": true,
+	"addKnowledgeFlags":   true,
+	"addHarnessFlag":      true,
 }
 
 // helpPureCalls are the functions a flag default, a wrapper argument or a
@@ -899,6 +901,16 @@ func (w *hwalker) flagCall(call *ast.CallExpr) string {
 		return ""
 	}
 	fn := hpCallee(call.Fun)
+	if fn == "collectionview.Bind" {
+		// Bind registers flags on the local set. Schema returns a stored
+		// value. Any other argument (including an optional part) needs review.
+		if len(call.Args) == 2 && hpIsIdent(call.Args[0], w.fs) {
+			if schema, ok := call.Args[1].(*ast.CallExpr); ok && hpCallee(schema.Fun) == "plansLinesCollection.Schema" && len(schema.Args) == 0 {
+				return ""
+			}
+		}
+		return "unreviewed collection binding"
+	}
 	if !helpFlagHelpers[fn] {
 		return "calls " + fn
 	}
@@ -1676,5 +1688,23 @@ func init() {
 	}
 	if got := ix.subverbLiterals("ok"); !reflect.DeepEqual(got, []string{"sub"}) {
 		t.Errorf("subverbLiterals(ok) = %v", got)
+	}
+}
+
+func TestHelpProofRejectsUnreviewedCollectionBindings(t *testing.T) {
+	w := hwalker{fs: "fs"}
+	for _, src := range []string{
+		"collectionview.Bind(other, plansLinesCollection.Schema())",
+		"collectionview.Bind(fs, readSchema())",
+		"collectionview.Bind(fs, plansLinesCollection.Schema(fetch()))",
+		"collectionview.Bind(fs, plansLinesCollection.Schema(), readOptions())",
+	} {
+		expr, err := parser.ParseExpr(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.flagCall(expr.(*ast.CallExpr)) == "" {
+			t.Errorf("accepted %s before parsing help", src)
+		}
 	}
 }

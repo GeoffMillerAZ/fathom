@@ -262,3 +262,17 @@ func TestCmdPlansLinesReportsAndNeverActs(t *testing.T) {
 		}
 	}
 }
+
+func TestPlansLinesHelpDoesNotRunGit(t *testing.T) {
+	prev := linesGitRunner
+	t.Cleanup(func() { linesGitRunner = prev })
+	linesGitRunner = func(context.Context, string, ...string) ([]byte, error) {
+		t.Error("help ran git")
+		return nil, fmt.Errorf("unexpected git read")
+	}
+	var out, errb bytes.Buffer
+	cmdPlans([]string{"lines", "-h"}, &out, &errb)
+	if !strings.Contains(errb.String(), "-where") || !strings.Contains(errb.String(), "-root") {
+		t.Fatalf("help missed the list or repository flags: %s", errb.String())
+	}
+}
