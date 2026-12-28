@@ -176,6 +176,20 @@ func TestCmdPlansLinesReportsAndNeverActs(t *testing.T) {
 	if code := cmdPlans([]string{"lines", "--root", root, "--json"}, &jout, &jerr); code != 0 {
 		t.Fatalf("plans lines --json exit %d: %s", code, jerr.String())
 	}
+	var filtered, ferr bytes.Buffer
+	if code := cmdPlans([]string{"lines", "--root", root, "--where", "class=landed", "--group", "kind"}, &filtered, &ferr); code != 0 {
+		t.Fatalf("plans lines filtered exit %d: %s", code, ferr.String())
+	}
+	if !strings.Contains(filtered.String(), "done") || strings.Contains(filtered.String(), "risky") || strings.Contains(filtered.String(), "stash@{0}") {
+		t.Errorf("filtered lines = %q", filtered.String())
+	}
+	var csv, cerr bytes.Buffer
+	if code := cmdPlans([]string{"lines", "--root", root, "--output", "csv"}, &csv, &cerr); code != 0 {
+		t.Fatalf("plans lines CSV exit %d: %s", code, cerr.String())
+	}
+	if !strings.Contains(csv.String(), "Class") || !strings.Contains(csv.String(), "done") {
+		t.Errorf("CSV lines = %q", csv.String())
+	}
 	after := repoState(t, root)
 
 	if len(violations) > 0 {
@@ -204,14 +218,14 @@ func TestCmdPlansLinesReportsAndNeverActs(t *testing.T) {
 			t.Errorf("text output still carries %q:\n%s", gone, text)
 		}
 	}
-	for _, ln := range strings.Split(text, "\n") {
-		if strings.HasPrefix(ln, "class ") && strings.Join(strings.Fields(ln), " ") != "class line age note" {
-			t.Errorf("table header = %q, want the columns class, line, age, note", ln)
+	for _, want := range []string{"Class", "Kind", "Age", "Note"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("table lacks %s: %s", want, text)
 		}
 	}
 	// Only landed lines carry a removal command.
 	for _, ln := range strings.Split(text, "\n") {
-		if strings.Contains(ln, "would remove") && !strings.HasPrefix(ln, "landed") {
+		if strings.Contains(ln, "would remove") && !strings.Contains(ln, "landed") {
 			t.Errorf("a removal command on a line that is not landed: %q", ln)
 		}
 	}

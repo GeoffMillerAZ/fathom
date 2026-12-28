@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
@@ -297,11 +298,22 @@ func TestConsolePlanRemaining_ListsEveryRow(t *testing.T) {
 			t.Errorf("row %s missing", r.ID)
 		}
 	}
-	if strings.Contains(out, "<details") {
-		t.Error("no disclosure")
-	}
 	if none := renderPlanRemaining(console.PlanRemaining{State: console.StateZero, Rows: []console.PlanRowView{}}); !strings.Contains(none, "Nothing remains") {
 		t.Errorf("nothing remaining must say so:\n%s", none)
+	}
+}
+
+func TestConsolePlanRemaining_FiltersAndKeepsRowLinks(t *testing.T) {
+	rows := []console.PlanRowView{
+		{PlanRowFact: console.PlanRowFact{ID: "R-open", Title: "Open task"}, State: console.RowOpen, Href: "/plans/s/p/rows/R-open"},
+		{PlanRowFact: console.PlanRowFact{ID: "R-progress", Title: "In progress"}, State: console.RowInProgress, Href: "/plans/s/p/rows/R-progress"},
+	}
+	out := renderRemainingCollection(rows, "/plans/s/p", url.Values{"row.f.state": {console.RowOpen}})
+	if !strings.Contains(out, `href="/plans/s/p/rows/R-open"`) || strings.Contains(out, `href="/plans/s/p/rows/R-progress"`) {
+		t.Errorf("filtered row links: %s", out)
+	}
+	if !strings.Contains(out, "row.f.state") {
+		t.Errorf("the selected filter is missing from the page: %s", out)
 	}
 }
 
@@ -316,13 +328,16 @@ func TestConsolePlanPage_EachRowInExactlyOneTable(t *testing.T) {
 		rows = append(rows, console.PlanRowFact{ID: fmt.Sprintf("R-%d", i), Title: "row", Claimed: i%2 == 0, Verified: true, Status: "pass"})
 	}
 	v := console.PlanLedger(console.PlanLedgerInput{Plan: console.PlanFacts{Rows: rows, Verified: true}, RowHref: func(id string) string { return "/plans/s/p/rows/" + id }})
-	page := renderPlanPage(v, "s", []string{"fathom plans status", "fathom plans next", "fathom plans history"})
+	remaining := renderPlanRemaining(v.Remaining)
+	other := renderOtherRowsDisclosure(v)
 	for _, r := range rows {
-		if n := strings.Count(page, `data-table-row="remaining-`+r.ID+`"`) + strings.Count(page, `data-table-row="row-`+r.ID+`"`); n != 1 {
-			t.Errorf("row %s is in %d tables, want exactly one", r.ID, n)
+		inRemaining := strings.Contains(remaining, `href="/plans/s/p/rows/`+r.ID+`"`)
+		inOther := strings.Contains(other, `data-table-row="row-`+r.ID+`"`)
+		if inRemaining == inOther {
+			t.Errorf("row %s must appear in exactly one list", r.ID)
 		}
 	}
-	mustContain(t, "plan page", page, "The other 15 rows as a table")
+	mustContain(t, "plan page", other, "The other 15 rows as a table")
 }
 
 // renderPlanBoard caps each lane and says where the rest are.

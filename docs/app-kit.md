@@ -4,8 +4,8 @@ What should move to a kit declaration, in order of value. The mirror is pinned a
 
 | # | Move | To | What blocks it |
 |---|---|---|---|
-| 1 | `fathom plans lines` first, then `/sessions`, `/claims`, `/rules` and `fathom metrics sessions` and `catches` | records | A collection loads every row; a paged log needs a source that takes the query. Truth states and the pages' JSON shape must hold. |
-| 2 | `/plans`, one plan and its rows, with `fathom plans status` and `next` | records (table, board) | The service, plan and row addresses, the gate evidence on a row, weighted totals, live updates. |
+| 1 | `fathom plans lines` (collection and terminal view), then `/sessions`, `/claims`, `/rules` and `fathom metrics sessions` and `catches` | records | The lines pilot copies the standard-library collection packages under `internal/kit`. A paged log still needs a source that takes the query. Truth states and the pages' JSON shape must hold. |
+| 2 | `/plans`, one plan and its rows, with `fathom plans status` and `next` | records (table, board) | The remaining-rows list now uses a separate collection declaration with row links. The whole page still needs the service, plan and row addresses, gate evidence on a row, weighted totals and live updates. |
 | 3 | `/` and `/fleet`, and the planned `fleet health` | overview | No truth state, panel footer or live update; the loader takes no time range or project. |
 | 4 | Latency and traffic on `/operate`, `fathom metrics spend`, parts of `/impact` | measurement | `appkit/measure` is a spec (app-kit U13), not code. |
 
@@ -26,8 +26,11 @@ standard `flag` package and their JSON, and `cmd/fathom-lang` adds no packages (
 
 - `third_party/app-kit` is a mirror reduced to what fathom builds (ADR-070), never edited. `task sync-kit` refreshes it and
   `task ui:css` rebuilds the CSS. The sync is held: the newer tree needs modules that `go.mod` lacks (O1101).
-- The declarations for rows 1 to 3 need only the standard library, so `appkit add` can copy them without the sync. That is a
-  second copy mechanism, so the first use should amend ADR-070.
+- The plan page and `plans lines` use the standard-library packages in `internal/kit`. Slipstock copies the
+  approved public packages separately from the mirror (ADR-070). Run `go test ./internal/kitcheck` to verify
+  the copies against `slipstock.lock` offline. Return fixes with `slipstock back app-kit`.
+  The command classifies Git branches, worktrees and stashes. The page groups plan rows by proof state.
+  Each uses a declaration for its own record type.
 
 ## Theme guide
 

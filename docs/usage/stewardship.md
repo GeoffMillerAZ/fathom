@@ -9,6 +9,8 @@ checks out nothing, and prints the command a person or agent would run instead (
 
 ```sh
 fathom plans lines [--root DIR] [--integration main] [--idle-days 14] [--json]
+fathom plans lines --where class=at-risk --group kind
+fathom plans lines --sort age --output csv
 ```
 
 Classifies every local branch, linked worktree (a detached one, or the integration
@@ -35,6 +37,12 @@ and its tip; `--json` prints the whole report (`root`, `integration`, `integrati
 `lines[]` with `kind`, `name`, `tip`, `worktree`, `class`, `landed`, `at_risk`, `ahead`,
 `committed_at`, `age_days`, `removal`, and `counts`), a compatibility surface
 (`docs/intent/scope.md`).
+
+The text list is a collection: `--where` filters class, kind or age; `--group` groups
+by class or kind; `--sort` orders a field. `--view board` and `--view matrix` offer
+other layouts. `--output csv|json|jsonl|markdown` exports the selected records.
+These exports are collection views; the existing `--json` report keeps its original
+shape for programs that already read it.
 
 Every git read runs through `internal/gitro`: `git status` and `git diff` read a private
 copy of the index, so the report never locks or rewrites `.git/index` in a checkout

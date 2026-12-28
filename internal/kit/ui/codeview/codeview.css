@@ -1,0 +1,18 @@
+/* Lines of a program. Colors come only from the kit's semantic tokens. Long lines
+   wrap under their own start, because the page is the only scroller. */
+.akx{position:relative;border:1px solid var(--ak-color-line);border-radius:var(--ak-radius-lg);background:var(--ak-color-surface-raised);color:var(--ak-color-ink)}
+.akx pre{margin:0;padding:1rem 1.125rem;font:400 .8125rem/1.65 var(--ak-font-mono);tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.akx code{font:inherit}
+.akx code>span{display:block;padding-inline-start:2ch;text-indent:-2ch}
+.akx .is-numbered{padding-inline-start:0}
+.akx .is-numbered code>span{position:relative;padding-inline-start:calc(3.25rem + 2ch)}
+.akx .is-numbered code>span::before{counter-increment:akx;content:counter(akx);position:absolute;inset-block-start:0;inset-inline-start:0;width:2.25rem;text-align:end;text-indent:0;color:var(--ak-color-ink-muted);user-select:none}
+.akx .is-word{color:var(--ak-color-ink-muted)}
+.akx .is-text{color:var(--ak-color-accent)}
+.akx .is-note{color:var(--ak-color-ink-muted);font-style:italic}
+.akx-copy{position:absolute;inset:.5rem .5rem auto auto;min-height:2rem;padding-inline:.75rem;border:1px solid var(--ak-color-line);border-radius:var(--ak-radius-md);background:var(--ak-color-surface);color:var(--ak-color-ink-muted);font:550 .8125rem/1 var(--ak-font-sans);cursor:pointer}
+.akx-copy:hover{color:var(--ak-color-ink);border-color:var(--ak-color-line-strong)}
+.akx-copy:focus-visible{outline:2px solid var(--ak-color-focus);outline-offset:2px}
+.akx[data-live] pre{padding-inline-end:4.75rem}
+@media (pointer:coarse){.akx-copy{min-height:2.75rem}}
+@media print{.akx-copy{display:none}}

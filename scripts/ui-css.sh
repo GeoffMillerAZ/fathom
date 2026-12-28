@@ -34,6 +34,9 @@ SOURCE_DECLARATIONS=(
   "../observatory_render.go"
   "../observatory_series.go"
   "../observatory_story.go"
+  "../../../internal/kit/ui/collectionview/collection.css"
+  "../../../internal/kit/ui/codeview/codeview.css"
+  "../../../internal/kit/ui/explainview/explain.css"
   "../../../third_party/app-kit/appkit/ui/appearance/*.go"
   "../../../third_party/app-kit/appkit/ui/callout/*.go"
   "../../../third_party/app-kit/appkit/ui/card/*.go"
@@ -63,6 +66,9 @@ render_expected_input() {
    it can SEE, so every production renderer and consumed kit package is named. */
 @import "tailwindcss" source(none);
 @import "./tokens/theme.css";
+@import "../../../internal/kit/ui/codeview/codeview.css";
+@import "../../../internal/kit/ui/explainview/explain.css";
+@import "../../../internal/kit/ui/collectionview/collection.css";
 @import "../../../third_party/app-kit/appkit/ui/docs/prose.css";
 
 /* fathom's complete production observatory source set; every console page
