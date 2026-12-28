@@ -191,16 +191,12 @@ func buildPlanPage(cr *consoleRequest) (consoleOut, error) {
 		Crumbs: []chrome.Crumb{{Label: "Plans", Href: "/plans"}, {Label: sr.Service, Href: "/plans?svc=" + url.QueryEscape(sr.Service)}},
 		Meta:   meta, Model: model, Sections: sections, Verbs: verbs,
 		Body: func() string {
-			return renderPlanPageAt(view, sr.Service, verbs, cr.r.URL.Query()) + renderPlanToolMix(model.ToolMix, sr.Service)
+			return renderPlanPage(view, sr.Service, verbs, cr.r.URL.Query()) + renderPlanToolMix(model.ToolMix, sr.Service)
 		},
 	}, nil
 }
 
-func renderPlanPage(v console.PlanLedgerView, service string, verbs []string) string {
-	return renderPlanPageAt(v, service, verbs, nil)
-}
-
-func renderPlanPageAt(v console.PlanLedgerView, service string, verbs []string, query url.Values) string {
+func renderPlanPage(v console.PlanLedgerView, service string, verbs []string, query url.Values) string {
 	live := "plans:" + service
 	var b strings.Builder
 	barBody := proofBarHTML(v.Bar, v.Title+" rows by proof state")
@@ -229,7 +225,7 @@ func renderPlanPageAt(v console.PlanLedgerView, service string, verbs []string, 
 		Freshness:   planStamp(v.Stamp),
 		State:       v.Remaining.State,
 		Reason:      v.Remaining.Reason,
-		Body:        renderPlanRemainingAt(v.Remaining, planHref(service, console.PlanSlug(v.Plan)), query),
+		Body:        renderPlanRemaining(v.Remaining, planHref(service, console.PlanSlug(v.Plan)), query),
 	}))
 	b.WriteString(`</div>`)
 
@@ -417,11 +413,7 @@ func remainingTitle(r console.PlanRemaining) string {
 // behind a disclosure — each ID linking to its row page. With nothing
 // remaining it says so; a lower bound with no unclaimed row lists nothing
 // (the panel's truth line names the rows still being verified).
-func renderPlanRemaining(r console.PlanRemaining) string {
-	return renderPlanRemainingAt(r, "", nil)
-}
-
-func renderPlanRemainingAt(r console.PlanRemaining, path string, query url.Values) string {
+func renderPlanRemaining(r console.PlanRemaining, path string, query url.Values) string {
 	if len(r.Rows) == 0 {
 		if r.State == console.StateZero {
 			return chrome.RenderEmptyState(chrome.EmptyState{
