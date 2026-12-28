@@ -399,6 +399,11 @@ func TestDaemonInstallRunsNoTelemetryUnderAFakeHome(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
+	// Exercise every fallback even on hosts with these paths already set.
+	for _, key := range daemonGoEnvKeys {
+		t.Setenv(key, "")
+	}
+	t.Setenv("GOENV", "")
 	stubLaunchctl(t)
 	bin := filepath.Join(t.TempDir(), "fathom")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"), 0o755); err != nil {
