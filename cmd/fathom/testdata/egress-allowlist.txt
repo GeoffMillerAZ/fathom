@@ -55,6 +55,10 @@ github.com/geoffmilleraz/fathom/internal/gatereceipt | os/exec | read-only git f
 github.com/geoffmilleraz/fathom/internal/gitro | os/exec | the read-only git runner | git read commands only
 github.com/geoffmilleraz/fathom/internal/goenv | os/exec | `go env GOFLAGS`, to read the GOENV file's GOFLAGS before stripping -mod=mod | GOTOOLCHAIN=local; go env reads configuration only (ADR-083)
 github.com/geoffmilleraz/fathom/internal/hookguard | net net/http | the hooks' daemon transport with deadlines | loopback daemon only (pkg/client CallerTransport)
+github.com/geoffmilleraz/fathom/internal/kit/internal/piece | net/http | read fragment and page headers from a request | same-host references only, no client
+github.com/geoffmilleraz/fathom/internal/kit/internal/refuse | net/http | read query parameters and write validation errors | writes only to the response, no client
+github.com/geoffmilleraz/fathom/internal/kit/ui/collectionview | net/http | serve a list for GET and HEAD requests | server handlers only, no outbound calls
+github.com/geoffmilleraz/fathom/internal/kit/ui/listpart | net/http | choose the list layout from a request cookie and user agent | reads the request only, no client
 github.com/geoffmilleraz/fathom/internal/labs | net | parses a loopback address for the eval suite | no connection is opened
 github.com/geoffmilleraz/fathom/internal/mcp | os/exec | read-only git and rg for the search tool | git read commands and rg only
 github.com/geoffmilleraz/fathom/internal/modulehost | os/exec | `git rev-parse HEAD` for a federated module | git read commands only
