@@ -12,6 +12,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -33,10 +34,25 @@ func cmdPlansLines(args []string, stdout, stderr io.Writer) int {
 	root := fs.String("root", "", "a working tree of the repository (default: the current directory)")
 	integration := fs.String("integration", "main", "the integration branch lines are measured against")
 	idleDays := fs.Int("idle-days", 14, "days without a commit before a line with no other fact reads idle")
-	jsonOut := fs.Bool("json", false, "emit JSON")
+	jsonOut := fs.Bool("json", false, "emit the full repository report (use --output json for a filtered list)")
 	view := collectionview.Bind(fs, plansLinesCollection.Schema())
 	if err := fs.Parse(args); err != nil {
 		return 1
+	}
+	if *jsonOut {
+		// The report includes totals for every line. Never silently drop a selection.
+		selection := fs.NArg() != 0
+		fs.Visit(func(f *flag.Flag) {
+			switch f.Name {
+			case "root", "integration", "idle-days", "json":
+			default:
+				selection = true
+			}
+		})
+		if selection {
+			fmt.Fprintln(stderr, "error: --json gives the full report. For list flags or a record ID use --output json instead.")
+			return 1
+		}
 	}
 	dir := *root
 	if dir == "" {

@@ -183,6 +183,13 @@ func TestCmdPlansLinesReportsAndNeverActs(t *testing.T) {
 	if !strings.Contains(filtered.String(), "done") || strings.Contains(filtered.String(), "risky") || strings.Contains(filtered.String(), "stash@{0}") {
 		t.Errorf("filtered lines = %q", filtered.String())
 	}
+	var selected, diagnostics bytes.Buffer
+	if code := cmdPlans([]string{"lines", "--root", root, "--where", "class=landed", "--output", "json"}, &selected, &diagnostics); code != 0 {
+		t.Fatalf("filtered JSON exit %d: %s", code, diagnostics.String())
+	}
+	if !json.Valid(selected.Bytes()) || !strings.Contains(selected.String(), "done") || strings.Contains(selected.String(), "risky") {
+		t.Errorf("filtered JSON = %q", selected.String())
+	}
 	var csv, cerr bytes.Buffer
 	if code := cmdPlans([]string{"lines", "--root", root, "--output", "csv"}, &csv, &cerr); code != 0 {
 		t.Fatalf("plans lines CSV exit %d: %s", code, cerr.String())
@@ -274,5 +281,28 @@ func TestPlansLinesHelpDoesNotRunGit(t *testing.T) {
 	cmdPlans([]string{"lines", "-h"}, &out, &errb)
 	if !strings.Contains(errb.String(), "-where") || !strings.Contains(errb.String(), "-root") {
 		t.Fatalf("help missed the list or repository flags: %s", errb.String())
+	}
+}
+
+func TestPlansLinesNeverIgnoresSelectionWithReportJSON(t *testing.T) {
+	prev := linesGitRunner
+	t.Cleanup(func() { linesGitRunner = prev })
+	linesGitRunner = func(context.Context, string, ...string) ([]byte, error) {
+		t.Error("conflicting flags reached Git")
+		return nil, fmt.Errorf("unexpected git read")
+	}
+	for _, args := range [][]string{
+		{"--json", "--where", "class=landed"},
+		{"--group", "kind", "--json"},
+		{"--json", "--output", "csv"},
+		{"--json", "-o", "json"},
+		{"--json", "-s", "done"},
+		{"--json", "branch:done"},
+	} {
+		var out, diagnostics bytes.Buffer
+		code := cmdPlans(append([]string{"lines"}, args...), &out, &diagnostics)
+		if code == 0 || out.Len() != 0 || !strings.Contains(diagnostics.String(), "--output json") {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, code, out.String(), diagnostics.String())
+		}
 	}
 }
