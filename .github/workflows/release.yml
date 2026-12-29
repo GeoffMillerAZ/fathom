@@ -1,4 +1,4 @@
-# Release binaries (DS-3). When a GitHub release is published, one macos-14
+# Release binaries (DS-3). When a GitHub release is published, one macos-26
 # runner builds darwin/arm64, darwin/amd64 (cgo, ADR-066) and linux/amd64,
 # linux/arm64 (CGO_ENABLED=0) with GoReleaser (.goreleaser.yaml), validates
 # their grammar notices, attests them, then appends archives and checksums.txt
@@ -37,7 +37,7 @@ jobs:
   binaries:
     name: GoReleaser (darwin + linux)
     if: ${{ !inputs.dry_run }}
-    runs-on: macos-14
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       contents: write # upload assets to the existing release
@@ -140,7 +140,7 @@ jobs:
   dry-run:
     name: GoReleaser dry run
     if: ${{ inputs.dry_run }}
-    runs-on: macos-14
+    runs-on: macos-26
     timeout-minutes: 60
     permissions:
       contents: read

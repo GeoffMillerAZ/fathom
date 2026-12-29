@@ -166,12 +166,18 @@ test_release_version
 python3 -B scripts/check-release-archives_test.py
 python3 -B - <<'PY'
 from pathlib import Path
+import re
 s = Path(".github/workflows/release.yml").read_text()
+publish, rehearsal = s.split("\n  dry-run:", 1)
+for job in (publish, rehearsal):
+    # Both jobs must exercise the same Arm runner. The deployment target
+    # is independent of the hosted runner image.
+    assert re.findall(r"^    runs-on: (\S+)$", job, re.M) == ["macos-26"], "release runner mismatch"
 steps = ["scripts/validate-release-archives.sh --manifest", "scripts/grammar-notice.sh check",
          "scripts/validate-release-archives.sh verify-dist", "actions/attest-build-provenance@",
          "scripts/validate-release-archives.sh verify-dist", "gh release upload"]
 pos = 0
 for step in steps:
     pos = s.index(step, pos)+len(step)
-assert "scripts/validate-release-archives.sh --manifest" in s.split("\n  dry-run:",1)[1]
+assert "scripts/validate-release-archives.sh --manifest" in rehearsal
 PY

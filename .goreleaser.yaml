@@ -1,4 +1,4 @@
-# Release binaries (DS-3): GoReleaser OSS builds every target on one macos-14
+# Release binaries (DS-3): GoReleaser OSS builds every target on one macos-26
 # runner (.github/workflows/release.yml). The workflow validates and attests
 # local archives before uploading to the release `gh release create` made.
 # The build mirrors `task build` and ADR-066: darwin keeps cgo (the two proc
