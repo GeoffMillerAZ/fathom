@@ -30,3 +30,21 @@ func TestTSRequireNodeRelative(t *testing.T) {
 		}
 	}
 }
+
+func TestTSRequireNodePackageProof(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		tree fstest.MapFS
+		want []string
+	}{
+		{"installed package", fstest.MapFS{"package.json": {Data: []byte(`{"dependencies":{"example":"1.0.0"}}`)}, "node_modules/example/index.ts": {}}, nil},
+		{"compiler alias", fstest.MapFS{"package.json": {Data: []byte(`{}`)}, "tsconfig.json": {Data: []byte(`{"compilerOptions":{"baseUrl":".","paths":{"example":["alias.ts"]}}}`)}, "alias.ts": {}}, []string{"npm:example"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := readTSJSFixture(t, tc.tree, "main.ts", "", `require('example')`, deps.TrustUnmeasured("typescript"))
+			if targets := tsjsTargets(got, deps.KindImport); !slices.Equal(targets, tc.want) || got.Complete {
+				t.Fatalf("targets %v, complete %v, unknowns %+v", targets, got.Complete, got.Unknowns)
+			}
+		})
+	}
+}

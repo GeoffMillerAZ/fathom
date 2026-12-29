@@ -89,10 +89,19 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 	if g.out.Dialect == "typescript" && r.mode == tsjsRequireCall {
 		if tsjsBareNodeBuiltins[raw] {
 			g.edge(KindImport, raw, "node:"+raw, ResolvedRuntime, "", r.line)
-		} else {
-			// Compiler aliases and package conditions do not prove Node lookup.
-			g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideToolchain, DecideConfigFile)
+			return
 		}
+		// Node calls do not use TypeScript aliases or compiler package lookup.
+		if !validPath(raw) {
+			g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideToolchain)
+			return
+		}
+		pkg, sub := tsjsPackageName(raw)
+		if pkg == "" || g.sourceManifest.file == "" || pkg == g.sourceManifest.name {
+			g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideToolchain, DecideConfigFile)
+			return
+		}
+		g.external(r, pkg, sub, true)
 		return
 	}
 	if !validPath(raw) {

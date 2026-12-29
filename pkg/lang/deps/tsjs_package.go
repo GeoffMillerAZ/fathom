@@ -181,6 +181,10 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 				g.finishTarget(r, "", code)
 				return
 			}
+			if g.out.Dialect == "typescript" && r.mode == tsjsRequireCall {
+				g.finishTarget(r, "", UnknownUnsupportedConstruct)
+				return
+			}
 			g.packageImport(r, base, sub, require)
 			return
 		}
@@ -194,6 +198,10 @@ func (g *tsjsRead) external(r tsjsRequest, pkg, sub string, require bool) {
 		return
 	}
 	if ok {
+		if g.out.Dialect == "typescript" && r.mode == tsjsRequireCall {
+			g.finishTarget(r, "", UnknownUnresolvedAlias)
+			return
+		}
 		g.memberImport(r, member, sub, require)
 		return
 	}
