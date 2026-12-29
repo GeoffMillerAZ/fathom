@@ -79,12 +79,17 @@ func cmdPathFilters(ctx context.Context, args []string, out io.Writer) error {
 		changed = append(changed, name)
 		return nil
 	})
+	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err := fmt.Fprint(out, pathFiltersUsage)
 			return err
 		}
 		return usageError{errors.New("invalid pathfilters flags; see fathom-lang pathfilters -h")}
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	if len(changed) > 0 {
 		if *mapFile != "" || *trust != "" || flags.NArg() > 0 {

@@ -48,7 +48,7 @@ res, err := r.Extract(ctx, lang.File{Path: "infra/main.tf", Src: src, Siblings: 
 - **References.** `Reference.To` is the target as the dialect writes it (with a URL's userinfo dropped), and `ToKey` is the `Key` of the one symbol of the same file it names, empty otherwise (another file, an ambiguous name). `Edge` is the relation the dialect declared (`ref`, `depends_on`, `uses`, `references`), `call` for a call, and `reference` for a document dialect that declares none. `Line` is where it is written, 0 when the engine records none (a call read by the Go or a tree-sitter engine).
 - **`Canonical` and `Kind`.** `Symbol.Canonical` is a closed cross-dialect vocabulary that only grows, and is compatibility surface. `Symbol.Kind` is each dialect's own name (for example `TerraformResource`) and changes as a language improves: do not branch on a `Kind` across dialects.
 - **Concurrency and determinism.** A `Reader` is safe for concurrent use. Equal inputs give byte-equal JSON.
-- **No side effects.** The library opens no socket and writes no file. The one opt-in is `lang.EnableCompilationCache(dir)`, which keeps the compiled grammars (machine code) in `dir`; it refuses a directory that a group or other user can write, and errors on a second directory.
+- **Opt-in caches.** The library opens no socket. By default it writes no files. `lang.EnableCompilationCache(dir)` keeps compiled grammars in one private directory. `lang.OpenResultCache(dir, identity)` keeps complete file readings for a known reader. Use `cache.Extract(ctx, reader, file)` for one read or pass `lang.WithResultCache(ctx, cache)` to a tree view. A nil cache requests an independent read.
 - **Limits.** Files over 2 MiB are skipped. `WithLimits` may lower the limit, never raise it.
 - **Context and the deadline.** `Extract` checks `ctx` on entry and between a file's stages, and returns by `lang.DefaultReadDeadline` (30 seconds, lowered by `WithLimits`). A context that ends mid-parse returns its error at once and abandons the read. The deadline, the engine's own 10 second parse and query deadline and a grammar module's memory limit are the wall-clock and memory inputs to a `Result`: a slower machine can read fewer files fully than a faster one.
 - **Dialect and Level.** `Dialect` is "" only for a skipped file. The JSON and TOML files no dialect claims are read by `generic-json` and `generic-toml`, which `Dialects` lists as unmeasured. `Level` is "" on a skipped file.
@@ -75,6 +75,24 @@ incumbent headings when it can read the input.
 ---
 
 ## From a shell
+
+For repeated questions, set a private absolute directory outside all input trees.
+
+```sh
+fathom-lang find -root project -result-cache "$HOME/.cache/fathom-reads" New
+fathom-lang links -root project -result-cache "$HOME/.cache/fathom-reads"
+fathom-lang serve -root project -result-cache "$HOME/.cache/fathom-reads"
+```
+
+`-result-cache DIR` is optional on tree commands. It reuses completed
+`lang.Reader.Extract` results for the same reader, options, path, bytes and
+sibling list. Directory walks, dependency resolution, specialized parsers and
+review confirmation reads still run. A build without a known version keeps
+nothing. Keep the directory private. It holds symbol names, paths and other
+file facts. Only the operator of `serve` can choose the directory at startup.
+Requests cannot set it, and editor overlays stay in memory.
+
+### Command forms
 
 ```
 fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
@@ -503,7 +521,7 @@ same identity check. Each document carries a `<document>` residual for text
 outside its sections. A populated side needs at least one exact section, and
 text in a supplied empty body is checked from the bytes.
 
-`fathom-lang serve -root DIR` (provisional) answers `at`, `closure`, `find`, `outline`, `window` and `describe` as JSON-RPC 2.0 over standard input and output, one object per line. Every verb request names the tree digest that `describe` returns. A Go embedder gets the same protocol from `supervise.ServeStdio` and the same documents from `pkg/lang/view` (`AnswerAt`, `AnswerWindow`, `OutlineEntry`, `Find`). See the cookbook recipe. `serve -mcp` speaks MCP over the same session (`supervise.ServeMCP`), with the agent tool table as its tool list.
+`fathom-lang serve -root DIR [-result-cache DIR]` (provisional) answers `at`, `boundaries`, `closure`, `deps`, `extract`, `find`, `mentions`, `outline`, `window` and `describe` as JSON-RPC 2.0 over standard input and output, one object per line. Every verb request names the tree digest that `describe` returns. A Go embedder gets the same protocol from `supervise.ServeStdio` and the same documents from `pkg/lang/view` (`AnswerAt`, `AnswerWindow`, `OutlineEntry`, `Find`). See the cookbook recipe. `serve -mcp` speaks MCP over the same session (`supervise.ServeMCP`), with the agent tool table as its tool list.
 
 The `overlay` method (provisional) takes `tree` and either `files` (path to base64 bytes) with `delete` (paths), or a unified `diff`. It applies them in memory and returns a new tree digest that later requests of the session may name. An overlay is never written to disk and ends with the session. A change that does not apply is refused with a typed reason such as `context-mismatch`. `closure` refuses an overlay with `overlay-unsupported`. The Go form is `supervise.ApplyOverlay`. MCP mode has no overlays.
 
@@ -1027,4 +1045,4 @@ With or without the flag, an external test file (`package x_test` beside `packag
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, splice, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`, `WithResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, splice, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-result-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

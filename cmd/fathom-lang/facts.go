@@ -90,7 +90,10 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		}
 		return usageError{errors.New("invalid facts flags. See fathom-lang facts -h")}
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("facts takes no PATH")}
 	}

@@ -147,7 +147,7 @@ type graphVerbFlags struct {
 	roots                              *rootList
 	kinds, depsKinds, trust, maxMemory *string
 	flags                              *flag.FlagSet
-	bounds                             func(context.Context) context.Context
+	bounds                             treeSettings
 }
 
 func newGraphFlags(name string) (*flag.FlagSet, graphVerbFlags) {
@@ -231,7 +231,10 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, closureUsage, out); help || err != nil {
 		return err
 	}
-	ctx = common.bounds(ctx)
+	ctx, cacheErr := common.bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	switch {
 	case flags.NArg() == 0:
 		return usageError{errors.New("closure needs at least one PATH")}

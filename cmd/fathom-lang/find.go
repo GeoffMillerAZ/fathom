@@ -53,7 +53,11 @@ func cmdFind(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = jobs(bounds(ctx))
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
+	ctx = jobs(ctx)
 	if flags.NArg() != 1 || flags.Arg(0) == "" {
 		return usageError{errors.New("find needs one nonempty name pattern")}
 	}

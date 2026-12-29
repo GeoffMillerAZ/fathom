@@ -56,7 +56,10 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
@@ -274,7 +277,8 @@ func serveReviewChild(ctx context.Context, memory uint64, in io.Reader, out io.W
 				return entry[*reviewChildResult]{}, errors.New("invalid supervised review input")
 			}
 			if src.Alone != nil {
-				return reviewSecondReading(ctx, reader, checks, src), nil
+				// The confirmation must run the parser again.
+				return reviewSecondReading(lang.WithResultCache(ctx, nil), reader, checks, src), nil
 			}
 			if beforeRead != nil {
 				beforeRead(src.Path)
@@ -432,7 +436,11 @@ func reviewFrom(ctx context.Context, oldSource, newSource reviewSource, oldLabel
 		deadline: linksDeadline, memory: memory,
 		task: task[*reviewChildResult]{
 			childArgs: func(_ string, memory uint64) []string {
-				return []string{"review", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
+				args := []string{"review", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
+				if cache := treeResultCache(ctx); cache != "" {
+					args = append(args, "-result-cache", cache)
+				}
+				return args
 			},
 			killed: func(path, why string) entry[*reviewChildResult] {
 				return entry[*reviewChildResult]{Path: path, Result: &reviewChildResult{Killed: reviewKilledReason(why)}}

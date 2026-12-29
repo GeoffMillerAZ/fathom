@@ -74,12 +74,17 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go files read")
 	dependents := flags.String("dependents", "", "unit ID whose transitive dependents to print")
+	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			_, err := fmt.Fprint(out, rollupUsage)
 			return err
 		}
 		return usageError{errors.New("invalid rollup flags; see fathom-lang rollup -h")}
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	if flags.NArg() != 0 || *maxFiles < 1 {
 		return usageError{errors.New("rollup takes no PATH and a positive -max-files")}

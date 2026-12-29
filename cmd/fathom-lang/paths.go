@@ -64,7 +64,10 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, pathsUsage, out); help || err != nil {
 		return err
 	}
-	ctx = common.bounds(ctx)
+	ctx, cacheErr := common.bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 2 {
 		return usageError{errors.New("paths takes exactly two PATH arguments: A B")}
 	}

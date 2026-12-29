@@ -150,7 +150,10 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if help, err := parseGraphFlags(flags, args, affectedUsage, out); help || err != nil {
 		return err
 	}
-	ctx = common.bounds(ctx)
+	ctx, cacheErr := common.bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if !*keys && *toolchain != "" {
 		return usageError{errors.New("-toolchain needs -keys")}
 	}

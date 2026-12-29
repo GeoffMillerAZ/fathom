@@ -53,7 +53,10 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid sbom flags. See fathom-lang sbom -h")}
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("sbom takes no PATH")}
 	}

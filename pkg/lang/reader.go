@@ -270,6 +270,16 @@ func (r *Reader) Dialects() []DialectInfo {
 // kill (cmd/fathom-lang does, by default). A context that ends first returns
 // its error, and abandons the read the same way.
 func (r *Reader) Extract(ctx context.Context, f File) (Result, error) {
+	if ctx != nil {
+		if cache, _ := ctx.Value(resultCacheKey{}).(*ResultCache); cache != nil {
+			return cache.Extract(ctx, r, f)
+		}
+	}
+	return r.extract(ctx, f)
+}
+
+// extract is the uncached path, including when a cache lookup missed.
+func (r *Reader) extract(ctx context.Context, f File) (Result, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}

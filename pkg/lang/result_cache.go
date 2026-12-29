@@ -39,6 +39,9 @@ func OpenResultCache(dir string, identity ReaderIdentity) (*ResultCache, error) 
 	if err := os.MkdirAll(results, 0o700); err != nil {
 		return nil, fmt.Errorf("lang: result cache: %w", err)
 	}
+	if fi, err := os.Lstat(results); err != nil || !fi.IsDir() {
+		return nil, fmt.Errorf("lang: result cache: results must be a directory, not a symlink")
+	}
 	for _, d := range []string{dir, results} {
 		if err := privateDir(d, "result cache", "it holds readings"); err != nil {
 			return nil, err
@@ -47,13 +50,24 @@ func OpenResultCache(dir string, identity ReaderIdentity) (*ResultCache, error) 
 	return &ResultCache{dir: results, identity: identity.Digest}, nil
 }
 
-// cacheEntry is one stored reading. Joins and SyntaxChecked carry what the
-// JSON form of a Result leaves out.
+type resultCacheKey struct{}
+
+// WithResultCache returns a context in which Reader.Extract uses cache, including
+// reads made by tree views. A nil cache disables reuse for an independent read.
+// The caller supplies the reader identity to OpenResultCache. Provisional.
+func WithResultCache(ctx context.Context, cache *ResultCache) context.Context {
+	return context.WithValue(ctx, resultCacheKey{}, cache)
+}
+
+// cacheEntry preserves the fields that the JSON form of a Result leaves out.
 type cacheEntry struct {
-	Key           string `json:"key"`
-	Result        Result `json:"result"`
-	Joins         *Joins `json:"joins"`
-	SyntaxChecked bool   `json:"syntax_checked"`
+	Key             string         `json:"key"`
+	Result          Result         `json:"result"`
+	Joins           *Joins         `json:"joins"`
+	SyntaxChecked   bool           `json:"syntax_checked"`
+	MarkdownLinks   []MarkdownLink `json:"markdown_links"`
+	MarkdownImages  int            `json:"markdown_images"`
+	MarkdownAnchors []string       `json:"markdown_anchors"`
 }
 
 // Extract is r.Extract, answered from the cache when this identity has read
@@ -68,14 +82,14 @@ func (c *ResultCache) Extract(ctx context.Context, r *Reader, f File) (Result, e
 	}
 	key := c.key(r, f)
 	if key == "" || f.Path == "" || len(f.Siblings) > maxSiblings || r.closing.Load() || ctx.Err() != nil {
-		return r.Extract(ctx, f)
+		return r.extract(ctx, f)
 	}
 	name := filepath.Join(c.dir, key+".json")
 	if res, ok := loadResult(name, key); ok {
 		return res, nil
 	}
-	res, err := r.Extract(ctx, f)
-	if err == nil && !res.Incomplete && res.Stop == "" && res.Skipped != SkipBusy && res.Skipped != SkipDeadline {
+	res, err := r.extract(ctx, f)
+	if err == nil && ctx.Err() == nil && !res.Incomplete && res.Stop == "" && res.Skipped != SkipBusy && res.Skipped != SkipDeadline {
 		c.store(name, key, res)
 	}
 	return res, err
@@ -90,6 +104,7 @@ func (c *ResultCache) key(r *Reader, f File) string {
 	content := sha256.Sum256(f.Src)
 	writeField(h, c.identity)
 	writeField(h, strconv.Itoa(r.maxFile))
+	writeField(h, r.deadline.String())
 	writeField(h, r.packDigest)
 	writeField(h, strconv.Itoa(len(r.dialects)))
 	for _, d := range r.dialects {
@@ -152,6 +167,7 @@ func decodeResult(body []byte, key string) (Result, bool) {
 		return Result{}, false
 	}
 	e.Result.Joins = e.Joins
+	e.Result.MarkdownLinks, e.Result.MarkdownImages, e.Result.MarkdownAnchors = e.MarkdownLinks, e.MarkdownImages, e.MarkdownAnchors
 	if e.SyntaxChecked && e.Result.SyntaxErrors == nil {
 		e.Result.SyntaxErrors = []SyntaxError{}
 	}
@@ -161,7 +177,8 @@ func decodeResult(body []byte, key string) (Result, bool) {
 // store writes res unless it would not read back as it is (JSON replaces
 // bytes that are not UTF-8).
 func (c *ResultCache) store(name, key string, res Result) {
-	body, err := json.Marshal(cacheEntry{Key: key, Result: res, Joins: res.Joins, SyntaxChecked: res.SyntaxErrors != nil})
+	body, err := json.Marshal(cacheEntry{Key: key, Result: res, Joins: res.Joins, SyntaxChecked: res.SyntaxErrors != nil,
+		MarkdownLinks: res.MarkdownLinks, MarkdownImages: res.MarkdownImages, MarkdownAnchors: res.MarkdownAnchors})
 	if err != nil {
 		return
 	}

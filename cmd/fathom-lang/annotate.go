@@ -43,7 +43,10 @@ func cmdAnnotate(ctx context.Context, args []string, in io.Reader, out io.Writer
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("annotate takes PATH:LINE[:TEXT] records on stdin")}
 	}
@@ -56,7 +59,7 @@ func cmdAnnotate(ctx context.Context, args []string, in io.Reader, out io.Writer
 	if err != nil {
 		return err
 	}
-	sup := newTreeSupervisor(memory, nil)
+	sup := newTreeSupervisor(ctx, memory, nil)
 	defer sup.kill()
 	rootIdentity, _ := repo.Stat(".")
 	rootPrefix := absoluteRootPrefix(repo.Name())

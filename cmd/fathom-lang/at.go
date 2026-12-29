@@ -109,7 +109,7 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 			paths = append(paths, q.path)
 		}
 	}
-	cfg := readConfig{deadline: *deadline}
+	cfg := readConfig{deadline: *deadline, results: treeResultCache(ctx)}
 	var files []fileResult
 	var unreadable bool
 	if tree := supervise.OverlayTree(ctx); tree != nil {

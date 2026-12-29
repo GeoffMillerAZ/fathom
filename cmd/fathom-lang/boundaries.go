@@ -39,6 +39,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	strict := flags.Bool("strict", false, "fail on unverified rules")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	sarif := flags.Bool("sarif", false, "print SARIF 2.1.0 instead of JSON")
+	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			if _, err := fmt.Fprint(out, boundariesUsage); err != nil {
@@ -47,6 +48,10 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 			return nil
 		}
 		return usageError{errors.New("invalid boundaries flags; see fathom-lang boundaries -h")}
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	if *rulesFile == "" {
 		return usageError{errors.New("boundaries requires --rules")}

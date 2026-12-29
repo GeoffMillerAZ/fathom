@@ -49,7 +49,10 @@ func cmdMentions(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("mentions takes no arguments")}
 	}

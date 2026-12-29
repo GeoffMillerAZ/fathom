@@ -50,7 +50,10 @@ func cmdStoppers(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if help, err := parseGraphFlags(flags, args, stoppersUsage, out); help || err != nil {
 		return err
 	}
-	ctx = common.bounds(ctx)
+	ctx, cacheErr := common.bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() == 0 {
 		return usageError{errors.New("stoppers needs at least one PATH")}
 	}

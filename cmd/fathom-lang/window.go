@@ -67,6 +67,7 @@ type windowAnswer struct {
 // never runs past the end. Positions only: the file's text is never printed.
 func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	fs := flag.NewFlagSet("window", flag.ContinueOnError)
+	cache := treeCacheFlag(fs)
 	root := fs.String("root", ".", "directory the PATH parts are relative to")
 	size := fs.Int("size", defaultWindowSize, "the most lines one window holds")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
@@ -79,6 +80,10 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	positional, err := parseFlagsAnywhere(fs, args)
 	if err != nil {
 		return err
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	if *size < 1 {
 		return usageError{fmt.Errorf("-size %d must be 1 or more", *size)}
@@ -121,7 +126,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 			paths = append(paths, q.path)
 		}
 	}
-	cfg := readConfig{deadline: *deadline}
+	cfg := readConfig{deadline: *deadline, results: treeResultCache(ctx)}
 	var files []windowEntry
 	var unreadable bool
 	if tree := supervise.OverlayTree(ctx); tree != nil {
@@ -354,6 +359,9 @@ func windowTask(cfg readConfig) task[*windowRead] {
 	return task[*windowRead]{
 		childArgs: func(root string, memory uint64) []string {
 			args := []string{"window", "-supervised-child", "-root", root, "-deadline", cfg.deadline.String(), "-max-memory", strconv.FormatUint(memory, 10)}
+			if cfg.results != "" {
+				args = append(args, "-result-cache", cfg.results)
+			}
 			if cfg.segment {
 				args = append(args, "-segment")
 			}

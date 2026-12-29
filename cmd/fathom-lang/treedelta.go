@@ -66,7 +66,10 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 2 {
 		return usageError{errors.New("treedelta takes OLD and NEW")}
 	}

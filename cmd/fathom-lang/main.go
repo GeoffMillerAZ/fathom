@@ -11,10 +11,10 @@
 //	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
 //	    [-max-memory SIZE] [-in-process] PATH...
-//	fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
+//	fathom-lang links [-root DIR] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
 //	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
-//	fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
+//	fathom-lang find [-root DIR] [-result-cache DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
 //	fathom-lang needs -root DIR -target FILE [-deadline DURATION] [-max-memory SIZE] (provisional)
 //	fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
@@ -108,14 +108,14 @@ const usage = `usage:
                       [-max-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
+  fathom-lang links [-root DIR] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR] [-statement] [-crypto]
   fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
   fathom-lang annotate [-root DIR]
-  fathom-lang find [-root DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
+  fathom-lang find [-root DIR] [-result-cache DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-locks] [-graph] OLD NEW
   fathom-lang treedelta [-list-unchanged] [-symbols] [-facts] [-git DIR] OLD NEW
   fathom-lang prepare-package-record -root DIR -provider PATH -go ABSOLUTE-BINARY -out FILE
@@ -684,7 +684,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	siblings := fs.String("siblings", "", "file listing sibling paths, one per line ('-' reads standard input)")
 	walk := fs.Bool("walk", false, "use every file under -root as the sibling list")
 	cache := fs.String("cache", "", "directory for wazero's compilation cache (off by default)")
-	results := fs.String("result-cache", "", "directory that keeps each file's result for the next run (provisional, off by default)")
+	results := fs.String("result-cache", treeResultCache(ctx), "directory that keeps each file's result for the next run (provisional, off by default)")
 	pack := fs.String("pack", "", "directory of a dialect pack to add")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
@@ -848,11 +848,7 @@ func (c readConfig) reader(r *lang.Reader) (fileReader, error) {
 	if c.results == "" {
 		return r, nil
 	}
-	identity, err := readerIdentity(map[string]string{"verb": "extract"})
-	if err != nil {
-		return nil, err
-	}
-	cache, err := lang.OpenResultCache(c.results, identity)
+	cache, err := openFileCache(c.results)
 	if err != nil {
 		return nil, err
 	}

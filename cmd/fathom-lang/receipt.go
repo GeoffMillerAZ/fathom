@@ -42,7 +42,10 @@ func cmdLangReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.W
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	patched := *base != "" || *diff != ""
 	if patched && (*base == "" || *diff == "" || flags.NArg() != 0) || !patched && flags.NArg() != 2 {
 		return usageError{errors.New("receipt takes OLD and NEW, or -base DIR -diff FILE")}

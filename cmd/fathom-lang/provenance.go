@@ -72,7 +72,7 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 	set := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	flags.VisitAll(func(f *flag.Flag) {
-		if (!isTreeBound(f.Name) || set[f.Name]) && f.Name != "root" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "brief" && (f.Name != "crypto" || set[f.Name]) && f.Name != "supervised-child" && f.Name != "catalog" &&
+		if (!isTreeBound(f.Name) || set[f.Name]) && f.Name != "root" && f.Name != "result-cache" && f.Name != "rules" && f.Name != "sarif" && f.Name != "statement" && f.Name != "brief" && (f.Name != "crypto" || set[f.Name]) && f.Name != "supervised-child" && f.Name != "catalog" &&
 			(flags.Name() != "review" && flags.Name() != "links" || f.Name != "base" && f.Name != "diff" && f.Name != "git") {
 			options[f.Name] = f.Value.String()
 		}

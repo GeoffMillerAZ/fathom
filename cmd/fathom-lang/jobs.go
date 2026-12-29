@@ -66,7 +66,7 @@ func parallelTreeRead(ctx context.Context, jobs int, memory uint64) *treeChildre
 	c := &treeChildren{idle: make(chan *supervisor[*linkChildResult], jobs)}
 	c.ctx, c.cancel = context.WithCancel(ctx)
 	for range jobs {
-		sup := newTreeSupervisor(memory, nil)
+		sup := newTreeSupervisor(ctx, memory, nil)
 		c.all = append(c.all, &sup)
 		c.idle <- &sup
 	}

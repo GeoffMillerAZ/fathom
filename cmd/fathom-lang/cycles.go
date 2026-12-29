@@ -48,7 +48,10 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 	if help, err := parseGraphFlags(flags, args, cyclesUsage, out); help || err != nil {
 		return err
 	}
-	ctx = common.bounds(ctx)
+	ctx, cacheErr := common.bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("cycles takes no PATH")}
 	}

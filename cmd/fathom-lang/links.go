@@ -136,7 +136,11 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = jobs(bounds(ctx))
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
+	ctx = jobs(ctx)
 	if flags.NArg() != 0 {
 		return usageError{errors.New("links takes no PATH")}
 	}
@@ -343,12 +347,16 @@ func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory
 	return readTreeFilesFrom(ctx, repo, paths, skipped, limits, memory)
 }
 
-func newTreeSupervisor(memory uint64, siblings []string) supervisor[*linkChildResult] {
+func newTreeSupervisor(ctx context.Context, memory uint64, siblings []string) supervisor[*linkChildResult] {
 	return supervisor[*linkChildResult]{
 		deadline: linksDeadline, memory: memory, sibs: siblings,
 		task: task[*linkChildResult]{
 			childArgs: func(_ string, memory uint64) []string {
-				return []string{"links", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
+				args := []string{"links", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}
+				if dir := treeResultCache(ctx); dir != "" {
+					args = append(args, "-result-cache", dir)
+				}
+				return args
 			},
 			killed: func(path, why string) entry[*linkChildResult] {
 				return linkChildEntry(path, killedResult(path, why).Result)

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang"
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
 
@@ -28,7 +29,7 @@ const overlayUnsupported = "overlay-unsupported"
 
 var _ = registerVerb(verbRecord{
 	Name:        "serve",
-	Usage:       "  fathom-lang serve [-root DIR] [-mcp]",
+	Usage:       "  fathom-lang serve [-root DIR] [-result-cache DIR] [-mcp]",
 	Run:         cmdServe,
 	Schemas:     []string{"serve"},
 	Provisional: true,
@@ -39,6 +40,7 @@ var _ = registerVerb(verbRecord{
 // speaks MCP instead (supervise.ServeMCP) over the same methods.
 func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	cache := treeCacheFlag(flags)
 	root := flags.String("root", ".", "directory to serve")
 	mcp := flags.Bool("mcp", false, "speak MCP over standard input and output")
 	if err := flags.Parse(args); err != nil {
@@ -52,6 +54,10 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 		return err
 	}
 	defer repo.Close()
+	ctx, err = cache(ctx)
+	if err != nil {
+		return err
+	}
 	verbRuns := map[string]func(context.Context, []string, io.Writer) error{
 		"at":      cmdAt,
 		"closure": cmdClosure,
@@ -93,6 +99,10 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 				return supervise.ServeAnswer{}, err
 			}
 			var buf bytes.Buffer
+			// An overlay must leave no trace in the disk cache.
+			if supervise.OverlayTree(ctx) != nil {
+				ctx = lang.WithResultCache(ctx, nil)
+			}
 			err = run(ctx, append([]string{"-root", *root}, args...), &buf)
 			answer := redactSecrets(buf.Bytes())
 			var usage usageError
@@ -121,6 +131,11 @@ func cmdServe(ctx context.Context, args []string, in io.Reader, out, _ io.Writer
 func confineArgs(tree fs.FS, verb string, args []string) error {
 	flagsEnded := false
 	for _, a := range args {
+		// A value-taking flag can consume "--". Never let a request choose a
+		// directory, even if this scan and the flag parser disagree on position.
+		if name, _, _ := strings.Cut(a, "="); name == "-result-cache" || name == "--result-cache" {
+			return &supervise.ServeRefusal{Reason: "flag_not_served"}
+		}
 		if !flagsEnded && a == "--" {
 			flagsEnded = true
 			continue

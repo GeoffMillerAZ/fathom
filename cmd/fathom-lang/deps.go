@@ -97,7 +97,10 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid deps flags; see fathom-lang deps -h")}
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	seen := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { seen[f.Name] = true })
 	if !*tree && slices.ContainsFunc(treeBounds, func(b treeBound) bool { return seen[b.flag] }) {

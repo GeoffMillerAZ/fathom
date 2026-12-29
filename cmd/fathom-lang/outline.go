@@ -53,7 +53,7 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	cfg := readConfig{deadline: *deadline}
+	cfg := readConfig{deadline: *deadline, results: treeResultCache(ctx)}
 	var files []fileResult
 	var unreadable bool
 	if tree := supervise.OverlayTree(ctx); tree != nil {

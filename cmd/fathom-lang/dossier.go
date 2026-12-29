@@ -54,7 +54,10 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return usageError{errors.New("invalid dossier flags. See fathom-lang dossier -h")}
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 {
 		return usageError{errors.New("dossier takes no PATH")}
 	}

@@ -101,7 +101,10 @@ func cmdPack(ctx context.Context, args []string, out io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 || btoi(*diff != "")+btoi(*trace != "")+btoi(len(anchors) != 0) != 1 {
 		return usageError{errors.New("pack takes -at PATH:LINE[-END] flags, -diff FILE or -trace FILE, and no other argument")}
 	}

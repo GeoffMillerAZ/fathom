@@ -41,7 +41,10 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
 	}
-	ctx = bounds(ctx)
+	ctx, cacheErr := bounds(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
 	if flags.NArg() != 0 || (*table == "") == (*file == "") || *table != "" && *table != "env" && *table != "routes" && *table != "crypto" {
 		return usageError{errors.New("callkeys needs -table env, -table routes, -table crypto or -tables FILE and no other argument")}
 	}

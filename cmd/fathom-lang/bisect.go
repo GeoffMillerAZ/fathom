@@ -102,8 +102,13 @@ func cmdBisect(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer
 	flags := flag.NewFlagSet("bisect", flag.ContinueOnError)
 	repo := flags.String("git", "", "repository whose commit range OLD..NEW gives the steps")
 	name := flags.String("predicate", "pinned", "pinned or exported")
+	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	dirs := flags.Args()
 	if len(dirs) == 0 || slices.ContainsFunc(dirs, func(d string) bool { return d == "" || !utf8.ValidString(d) }) {

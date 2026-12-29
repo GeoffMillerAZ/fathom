@@ -77,7 +77,8 @@ func treeLimits(ctx context.Context) linkLimits {
 // names. After Parse, the returned function puts the flags the caller set on a
 // context, over the limits it already carries: dossier runs verbs that parse
 // no limit of their own.
-func treeBoundFlags(flags *flag.FlagSet, only ...string) func(context.Context) context.Context {
+func treeBoundFlags(flags *flag.FlagSet, only ...string) treeSettings {
+	cache := treeCacheFlag(flags)
 	var set [][2]string
 	for _, b := range treeBounds {
 		if len(only) != 0 && !slices.Contains(only, b.flag) {
@@ -92,7 +93,7 @@ func treeBoundFlags(flags *flag.FlagSet, only ...string) func(context.Context) c
 	if len(only) == 0 {
 		flags.BoolVar(&includeIgnored, "include-ignored", false, "walk the folders that git ignores or a package manager installs into")
 	}
-	return func(ctx context.Context) context.Context {
+	return func(ctx context.Context) (context.Context, error) {
 		if includeIgnored {
 			ctx = lang.IncludeIgnored(ctx)
 		}
@@ -101,7 +102,7 @@ func treeBoundFlags(flags *flag.FlagSet, only ...string) func(context.Context) c
 			// Parse already refused a value set would refuse here.
 			_ = limits.set(s[0], s[1])
 		}
-		return context.WithValue(ctx, treeLimitsKey{}, limits)
+		return cache(context.WithValue(ctx, treeLimitsKey{}, limits))
 	}
 }
 

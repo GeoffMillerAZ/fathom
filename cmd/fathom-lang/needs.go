@@ -98,8 +98,13 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	flags.Var(&writtenExclude, "written-exclude", "a file or directory, relative to -root, the -written walk does not read (repeatable; exclude any file that lists the provider's files)")
 	target := flags.String("target", "", "a TypeScript or JavaScript file, relative to -root: list the tree files it needs (not with -provider)")
 	child := flags.Bool("supervised-child", false, "run as the supervised child (internal)")
+	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
+	}
+	ctx, cacheErr := cache(ctx)
+	if cacheErr != nil {
+		return cacheErr
 	}
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
@@ -118,7 +123,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if *target != "" {
 		var other []string
 		flags.Visit(func(f *flag.Flag) {
-			if !slices.Contains([]string{"root", "target", "deadline", "max-memory"}, f.Name) {
+			if !slices.Contains([]string{"root", "target", "deadline", "max-memory", "result-cache"}, f.Name) {
 				other = append(other, "-"+f.Name)
 			}
 		})

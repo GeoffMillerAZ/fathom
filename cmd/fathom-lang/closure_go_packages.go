@@ -24,7 +24,7 @@ type goPackageReport struct {
 func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool, roots rootList, out io.Writer) error {
 	var refused string
 	flags.Visit(func(f *flag.Flag) {
-		if refused == "" && f.Name != "root" && f.Name != "reverse" && f.Name != "go-packages" {
+		if refused == "" && f.Name != "root" && f.Name != "reverse" && f.Name != "go-packages" && f.Name != "result-cache" {
 			refused = f.Name
 		}
 	})

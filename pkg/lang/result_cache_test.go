@@ -241,3 +241,57 @@ func TestResultCacheCorruptEntryIsAMiss(t *testing.T) {
 		t.Fatal("a relative directory was accepted")
 	}
 }
+
+func TestResultCacheContextIsScoped(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := lang.OpenResultCache(dir, cacheIdentity("v1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	file := lang.File{Path: "a.py", Src: []byte("def f():\n    pass\n")}
+	ctx := lang.WithResultCache(t.Context(), cache)
+	read := func(ctx context.Context, r *lang.Reader) string {
+		t.Helper()
+		result, err := r.Extract(ctx, file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range result.Symbols {
+			if s.Name == "h" || s.Name == "f" {
+				return s.Name
+			}
+		}
+		t.Fatal("function missing")
+		return ""
+	}
+	if read(ctx, r) != "f" {
+		t.Fatal("bad cold read")
+	}
+	alterEntry(t, dir)
+	if read(ctx, r) != "h" || read(lang.WithResultCache(ctx, nil), r) != "f" || read(t.Context(), r) != "f" {
+		t.Fatal("cached answer did not stay in its context")
+	}
+	shorter, err := lang.New(lang.WithLimits(lang.Limits{ReadDeadline: lang.DefaultReadDeadline / 2}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer shorter.Close()
+	if read(ctx, shorter) != "f" {
+		t.Fatal("another deadline reused a reading")
+	}
+}
+
+func TestResultCacheRefusesRedirectedResults(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Symlink(t.TempDir(), filepath.Join(dir, "results")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lang.OpenResultCache(dir, cacheIdentity("v1")); err == nil {
+		t.Fatal("results directory can redirect cache writes")
+	}
+}
