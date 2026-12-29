@@ -29,6 +29,7 @@ const (
 	tsjsStatic tsjsMode = iota
 	tsjsImport
 	tsjsRequire
+	tsjsRequireCall
 )
 
 type tsjsConfig struct {
@@ -245,7 +246,7 @@ func tsjsJoin(dir, operand string) string {
 
 func (c tsjsConfig) requireMode(req tsjsMode, file, packageType string, esm bool) bool {
 	switch req {
-	case tsjsRequire:
+	case tsjsRequire, tsjsRequireCall:
 		return true
 	case tsjsImport:
 		return false

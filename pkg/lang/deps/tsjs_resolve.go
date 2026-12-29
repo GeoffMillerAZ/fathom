@@ -68,6 +68,11 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 		if tsjsDirectoryRequest(raw) {
 			base += "/" // the join drops the directory marker localTarget honors
 		}
+		if g.out.Dialect == "typescript" && r.mode == tsjsRequireCall {
+			to, code := g.nodeRequireFile(base)
+			g.finishTarget(r, to, code)
+			return
+		}
 		to, code := g.localTarget(base, extensions, true)
 		g.finishTarget(r, to, code)
 		g.runtimeSibling(r, base, to)
@@ -79,6 +84,15 @@ func (g *tsjsRead) resolve(r tsjsRequest, esm bool) {
 	}
 	if nodeRuntimeTarget(raw) {
 		g.edge(KindImport, raw, raw, ResolvedRuntime, "", r.line)
+		return
+	}
+	if g.out.Dialect == "typescript" && r.mode == tsjsRequireCall {
+		if tsjsBareNodeBuiltins[raw] {
+			g.edge(KindImport, raw, "node:"+raw, ResolvedRuntime, "", r.line)
+		} else {
+			// Compiler aliases and package conditions do not prove Node lookup.
+			g.unknown(UnknownUnsupportedConstruct, raw, r.line, DecideToolchain, DecideConfigFile)
+		}
 		return
 	}
 	if !validPath(raw) {
@@ -312,4 +326,24 @@ func tsjsPackageName(raw string) (name, sub string) {
 
 func tsjsWithin(dir, file string) bool {
 	return dir == "." && validTreePath(file) || strings.HasPrefix(file, dir+"/")
+}
+
+// nodeRequireFile resolves the bounded file portion of Node's require lookup.
+// Directory and native-addon resolution need more evidence than this reader has.
+func (g *tsjsRead) nodeRequireFile(base string) (string, UnknownCode) {
+	if !strings.HasSuffix(base, "/") {
+		name, code := g.firstFile(base, base+".js", base+".json", base+".node")
+		if strings.HasSuffix(name, ".node") {
+			return "", UnknownUnsupportedConstruct
+		}
+		if name != "" || code != "" {
+			return name, code
+		}
+	}
+	if ok, code := g.probe(strings.TrimSuffix(base, "/"), true); code != "" {
+		return "", code
+	} else if ok {
+		return "", UnknownUnsupportedConstruct
+	}
+	return "", ""
 }

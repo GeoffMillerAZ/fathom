@@ -91,7 +91,7 @@ func (g *tsjsRead) firstFile(names ...string) (string, UnknownCode) {
 // with an extension, then the directory's main or index. A static import in
 // an .mjs file does no search.
 func (g *tsjsRead) nodeTarget(r tsjsRequest, base string) (string, UnknownCode) {
-	exact := path.Ext(g.out.Path) == ".mjs" && r.mode != tsjsRequire
+	exact := path.Ext(g.out.Path) == ".mjs" && r.mode != tsjsRequire && r.mode != tsjsRequireCall
 	if exact {
 		return g.firstFile(base)
 	}

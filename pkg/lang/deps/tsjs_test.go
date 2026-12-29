@@ -45,12 +45,14 @@ func TestTSJSDependencyForms(t *testing.T) {
 		targets          []string
 		dynamicLines     []int
 	}{
-		{"typescript", "forms.ts", []string{"side.ts", "types.ts", "namespace.ts", "equals.ts", "named.ts", "all.ts", "barrel.ts", "type-import.ts", "common.ts", "dynamic.ts", "template.ts", "nested.ts"}, []int{12, 13}},
+		{"typescript", "forms.ts", []string{"side.ts", "types.ts", "namespace.ts", "equals.ts", "named.ts", "all.ts", "barrel.ts", "type-import.ts", "dynamic.ts", "template.ts"}, []int{12, 13}},
 		{"javascript", "forms.js", []string{"side.js", "named.js", "exported.js", "barrel.js", "namespace.js", "common.cjs", "resolved.cjs", "template.js", "nested.js"}, []int{9, 10}},
 	} {
 		t.Run(tc.dialect, func(t *testing.T) {
 			repo := fstest.MapFS{}
 			if tc.dialect == "typescript" {
+				repo["common.ts"] = &fstest.MapFile{}
+				repo["nested.ts"] = &fstest.MapFile{}
 				repo["tsconfig.json"] = &fstest.MapFile{Data: []byte(`{"compilerOptions":{"module":"commonjs"}}`)}
 			}
 			for _, name := range tc.targets {
@@ -64,12 +66,19 @@ func TestTSJSDependencyForms(t *testing.T) {
 			if got.Dialect != tc.dialect || got.Complete || !reflect.DeepEqual(tsjsTargets(got, deps.KindImport), tc.targets) {
 				t.Fatalf("imports: %+v", got)
 			}
-			var lines []int
+			var lines, unresolved []int
 			for _, unknown := range got.Unknowns {
+				if tc.dialect == "typescript" && unknown.Code == deps.UnknownUnresolvedAlias && (unknown.Line == 9 || unknown.Line == 18) {
+					unresolved = append(unresolved, unknown.Line)
+					continue
+				}
 				if unknown.Code != deps.UnknownDynamicImport || unknown.Raw != "***" {
 					t.Fatalf("unexpected unknown: %+v", unknown)
 				}
 				lines = append(lines, unknown.Line)
+			}
+			if tc.dialect == "typescript" && !slices.Equal(unresolved, []int{9, 18}) {
+				t.Fatalf("unresolved require lines: %v", unresolved)
 			}
 			if !slices.Equal(lines, tc.dynamicLines) {
 				t.Fatalf("computed import lines: %v", lines)

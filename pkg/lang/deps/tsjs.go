@@ -353,7 +353,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match, blanked [][2]i
 		case "dynamic", "direct", "member":
 			mode := tsjsImport
 			if kind != "dynamic" {
-				mode = tsjsRequire
+				mode = tsjsRequireCall
 				if kind == "direct" {
 					loader = node
 				}
@@ -427,7 +427,7 @@ func (g *tsjsRead) requests(src []byte, matches []tsengine.Match, blanked [][2]i
 	g.jsdocComments(&syntax, src, comments, followers)
 	for _, key := range callOrder {
 		call := calls[key]
-		if shadowed && call.mode == tsjsRequire {
+		if shadowed && call.mode == tsjsRequireCall {
 			continue
 		}
 		before := len(syntax.requests)
