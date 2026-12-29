@@ -100,6 +100,8 @@ func TestLX22ComposeMatchesPinnedConfig(t *testing.T) {
 				for _, row := range []composeRecord{
 					{root, "", "reference", "includes", "stack/layers/compose.include.yaml"},
 					{root, "compose.layered.compose.layered.yaml", "unknown", "compose.merge", "merged-configuration"},
+					{root, "compose.layered.compose.layered.yaml", "unknown", "compose.env", "merged-configuration"},
+					{root, "compose.layered.compose.layered.yaml", "unknown", "compose.envfile", "merged-configuration"},
 					{root, "compose.layered.worker", "reference", "extends", "stack/layers/compose.base.yaml"},
 					{root, "compose.layered.worker", "unknown", "compose.merge", "merged-configuration"},
 					{root, "compose.layered.worker", "unknown", "compose.env", "merged-configuration"},
