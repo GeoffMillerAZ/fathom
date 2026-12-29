@@ -66,6 +66,10 @@ type javaFacts struct {
 	tokens  []javaToken
 	regions map[int]*javaRegion // field, method and type declarations by start
 	scopes  []*javaRegion       // every region a declaration can sit inside
+	// Adjacent members usually have the same enclosing headers. Keep just
+	// one result per parse, and only when no comment can change a context.
+	noDocs                 bool
+	lastOuter, lastContext string
 }
 
 func readJavaFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCount func() (int, bool)) *javaFacts {
@@ -90,6 +94,7 @@ func readJavaFacts(p *tsengine.Parser, tree *tsengine.Tree, src []byte, errCount
 		return nil
 	}
 	f := &javaFacts{src: src, ranges: core.NewSourceIndex(src), tokens: tokens, regions: map[int]*javaRegion{}}
+	f.noDocs = !slices.ContainsFunc(tokens, func(t javaToken) bool { return t.doc != "" })
 	byKey := map[string]*javaRegion{}
 	for _, m := range matches {
 		var owner, name, body, declarator tsengine.Node
@@ -231,9 +236,19 @@ func (f *javaFacts) fingerprint(def *tsDef) NodeFingerprint {
 // head, an initializer block by its kind. Each doc comment that may deprecate
 // r or one of them is in it.
 func (f *javaFacts) context(r *javaRegion, sigEnd int) string {
-	out := f.docs([]goToken{{kind: "java-context-v2"}}, r.start, sigEnd)
-	out = append(out, goToken{kind: "outer", text: f.chain(r.outer, r.start)})
-	return encodeTokens(out)
+	outer := f.chain(r.outer, r.start)
+	if f.noDocs && f.lastContext != "" && outer == f.lastOuter {
+		return f.lastContext
+	}
+	out := []goToken{{kind: "java-context-v2"}}
+	if !f.noDocs {
+		out = f.docs(out, r.start, sigEnd)
+	}
+	digest := encodeTokens(append(out, goToken{kind: "outer", text: outer}))
+	if f.noDocs {
+		f.lastOuter, f.lastContext = outer, digest
+	}
+	return digest
 }
 
 func (f *javaFacts) docs(out []goToken, start, end int) []goToken {
