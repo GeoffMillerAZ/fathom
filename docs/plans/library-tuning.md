@@ -232,8 +232,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### internal/iacfacts
 
 - LP2-48d: internal/iacfacts/policy.go:547, a policy computed as a whole (PolicyDocument: !Ref X) still reads complete: true. The reading states this limit, but consider a gap where it can be detected without a property list.
-- LP2-48e: internal/iacfacts/policy_terraform.go:142, a *policy attribute set to a bare reference (policy = var.x or local.doc) is skipped with no unread entry and the file reads complete. The reading documents this, but naming it as a reference gap would be safer.
-- LP2-48e: internal/iacfacts/policy_terraform.go:299, namesOne treats any reference ending in arn, id or name as one string, so a list-typed variable with such a name standing as the whole Resource reads complete. Add a fixture or note it next to the row's whole-list rule.
 - LP2-48e: internal/iacfacts/policy_terraform_oracle_test.go:165, the corpus grade is skipped unless FATHOM_TF_POLICY_CORPUS is set, so the certifying test normally proves only the hand-written fixtures. Confirm the grader runs run.sh.
 
 ### pkg/depgraph

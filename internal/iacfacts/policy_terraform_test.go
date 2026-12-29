@@ -222,3 +222,34 @@ Resources:
 		t.Fatalf("set %+v", set)
 	}
 }
+
+func TestTerraformPolicyReferencesDoNotAssumeCardinality(t *testing.T) {
+	set := readTF(t, "main.tf", `resource "aws_iam_role_policy" "p" {
+  policy = var.x
+}
+resource "aws_iam_role_policy" "q" {
+  policy = local.doc
+}
+resource "aws_iam_role_policy" "r" {
+  policy = jsonencode({ Statement = [
+    { Effect = "Allow", Action = "s3:GetObject", Resource = var.arn },
+    { Effect = "Allow", Action = "s3:GetObject", Resource = local.name },
+    { Effect = "Allow", Action = "s3:GetObject", Resource = [var.arn] },
+  ] })
+}`)
+	if set.Complete || !slices.Equal(reasons(set.Unread), []string{"document reference", "document reference"}) {
+		t.Fatalf("unread: %+v", set)
+	}
+	if len(set.Statements) != 3 {
+		t.Fatalf("statements: %+v", set.Statements)
+	}
+	for i := 0; i < 2; i++ {
+		s := set.Statements[i]
+		if s.Complete || !slices.Equal(reasons(s.Incomplete), []string{"resource reference-list"}) || classes(s.Resources) != "expression" {
+			t.Errorf("statement %d: %+v", i, s)
+		}
+	}
+	if s := set.Statements[2]; !s.Complete || classes(s.Resources) != "reference" {
+		t.Errorf("explicit list: %+v", s)
+	}
+}

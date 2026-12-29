@@ -9,7 +9,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -20,8 +19,6 @@ import (
 const (
 	tagTFComputed = "!tf"
 	tagTFRef      = "!tfref"
-	// tfOne is the type of a plain reference that names one string, so it may stand alone.
-	tfOne = "one"
 )
 
 const tfPolicyDocument = "aws_iam_policy_document"
@@ -362,11 +359,7 @@ func (r *tfPolicyReader) convert(e hclsyntax.Expression, depth int) *node {
 		}
 		return n
 	case *hclsyntax.ScopeTraversalExpr:
-		n := &node{kind: nodeAlias, tag: tagTFRef, value: "reference", span: span}
-		if namesOne(x.Traversal) {
-			n.typ = tfOne
-		}
-		return n
+		return &node{kind: nodeAlias, tag: tagTFRef, value: "reference", span: span}
 	case *hclsyntax.ParenthesesExpr:
 		return r.convert(x.Expression, depth+1)
 	case *hclsyntax.TemplateWrapExpr, *hclsyntax.TemplateJoinExpr:
@@ -379,18 +372,6 @@ func (r *tfPolicyReader) convert(e hclsyntax.Expression, depth int) *node {
 		return tfComputed("conditional", span)
 	}
 	return tfComputed("expression", span)
-}
-
-// namesOne reports a reference whose last name says it holds one string: arn, id or name, alone or as a suffix.
-// Any other reference standing alone may be a whole list.
-func namesOne(t hcl.Traversal) bool {
-	for i := len(t) - 1; i >= 0; i-- {
-		if a, ok := t[i].(hcl.TraverseAttr); ok {
-			words := strings.FieldsFunc(a.Name, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) })
-			return len(words) > 0 && slices.Contains([]string{"arn", "id", "name"}, words[len(words)-1])
-		}
-	}
-	return false
 }
 
 // Arguments of the data source that merge other documents into this one.

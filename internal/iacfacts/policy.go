@@ -257,7 +257,7 @@ func (r *policyReader) members(v *node, member string, miss missFunc) []PolicyMe
 		}
 		return out
 	}
-	if v.tag == tagTFRef && member != "action" && v.typ != tfOne {
+	if v.tag == tagTFRef && member != "action" {
 		v = tfComputed("reference-list", v.span)
 	}
 	return []PolicyMember{r.member(v, member, miss)}
