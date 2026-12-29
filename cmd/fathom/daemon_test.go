@@ -188,3 +188,38 @@ func TestDaemonGoEnvIsAbsolute(t *testing.T) {
 		t.Fatalf("daemonGoEnv did not resolve GOPATH from a relative one: %v", got)
 	}
 }
+
+// Installing the service must respect go env -w without starting Go under
+// the installer's HOME. A list of workspaces uses its first module cache.
+func TestDaemonGoEnvReadsSavedPaths(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("GOPATH", "")
+	t.Setenv("GOCACHE", "")
+	t.Setenv("GOMODCACHE", "")
+	file := filepath.Join(home, "settings")
+	t.Setenv("GOENV", file)
+	first, second := filepath.Join(home, "one"), filepath.Join(home, "two")
+	paths := first + string(os.PathListSeparator) + second
+	cache := filepath.Join(home, "saved cache")
+	modules := filepath.Join(home, "saved modules")
+	settings := "GOPATH=" + paths + "\nGOCACHE=" + cache + "\nGOMODCACHE=" + modules + "\nGOFLAGS=-x\n"
+	if err := os.WriteFile(file, []byte(settings), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want ...string) {
+		t.Helper()
+		if got := daemonGoEnv(); strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	check("GOPATH="+paths, "GOCACHE="+cache, "GOMODCACHE="+modules)
+	t.Setenv("GOCACHE", second)
+	if err := os.WriteFile(file, []byte("GOPATH="+paths+"\nGOCACHE="+cache+"\nGOMODCACHE=$HOME/mod\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check("GOPATH="+paths, "GOCACHE="+second, "GOMODCACHE="+filepath.Join(first, "pkg", "mod"))
+	t.Setenv("GOENV", "off")
+	check("GOPATH="+filepath.Join(home, "go"), "GOCACHE="+second, "GOMODCACHE="+filepath.Join(home, "go", "pkg", "mod"))
+}

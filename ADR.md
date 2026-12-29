@@ -5174,6 +5174,14 @@ force-push public `main`, move every tag and release, and break the commit SHAs 
 **Revisit when** app-kit offers a narrow CSS entry point (Tailwind build and token generation without the
 design-asset tooling): `cmd/appkit`'s TailwindPlus and MatDash code then leaves the closure.
 
+**Pilot amendment (2026-12-28).** Slipstock supplies the standard-library declarations for
+`fathom plans lines` and the plan page while O1101 holds the mirror. The reduced mirror's pin lacks
+these packages. We allow a separate copy under `internal/kit` for these two uses. The owner approved
+the public package list and the use of the project license for these copies. The root `slipstock.lock`
+records the public setting, exact revisions and file hashes. `TestKitCopies` checks both the kit and the
+offline verifier. The existing mirror's pin and checks still apply to `third_party/app-kit`.
+Revisit the second copy when the mirror can be refreshed.
+
 ## ADR-071: Readouts: fathom shows the agent a command's output as a compact, enriched or raw readout with a receipt; a view of tool output, never a command runner (2026-10-16)
 
 **Status.** Accepted 2026-10-16 (owner direction of 2026-10-16, "build a more powerful version of it ... extensible

@@ -4,6 +4,9 @@
    it can SEE, so every production renderer and consumed kit package is named. */
 @import "tailwindcss" source(none);
 @import "./tokens/theme.css";
+@import "../../../internal/kit/ui/codeview/codeview.css";
+@import "../../../internal/kit/ui/explainview/explain.css";
+@import "../../../internal/kit/ui/collectionview/collection.css";
 @import "../../../third_party/app-kit/appkit/ui/docs/prose.css";
 
 /* fathom's complete production observatory source set; every console page

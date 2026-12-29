@@ -345,7 +345,7 @@ func daemonPathEnv() string {
 var daemonGoEnvKeys = []string{"GOPATH", "GOCACHE", "GOMODCACHE"}
 
 // daemonGoEnv resolves absolute values for daemonGoEnvKeys from THIS
-// shell's environment, falling back to `go env` and then to home-relative
+// shell's environment, falling back to saved Go settings and then to local
 // defaults — the same repair ladder the typed-edge loader itself walks
 // (internal/fusion.ToolchainPathEnv), applied once at install time so the
 // daemon never has to.

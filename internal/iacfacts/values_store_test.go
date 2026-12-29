@@ -16,6 +16,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -47,6 +48,11 @@ func valuesUses(t *testing.T, files map[string][]byte) []string {
 		for _, p := range valuesAllowed {
 			allowed = allowed || strings.HasPrefix(rel, p)
 		}
+		// Both readers have a private config.values switch. Only code in the
+		// same package can name that field. Calls to WithValues are checked
+		// across the repository, including packages with unrelated values fields.
+		dir := path.Dir(rel)
+		ownsSwitch := dir == "internal/iacfacts" || dir == "pkg/lang/iac"
 		inDefinition := func(stack []ast.Node) bool {
 			for _, n := range stack {
 				if fd, ok := n.(*ast.FuncDecl); ok && fd.Name.Name == "WithValues" && fd.Recv == nil {
@@ -79,14 +85,16 @@ func valuesUses(t *testing.T, files map[string][]byte) []string {
 					out = append(out, fset.Position(x.Pos()).String()+": "+exprName(x.X)+".WithValues")
 				}
 			case *ast.AssignStmt:
-				// The reader's switch is config.values: it is set by WithValues alone.
+				if !ownsSwitch || inDefinition(stack) {
+					break
+				}
 				for _, l := range x.Lhs {
-					if sel, ok := l.(*ast.SelectorExpr); ok && sel.Sel.Name == "values" && !inDefinition(stack) {
+					if sel, ok := l.(*ast.SelectorExpr); ok && sel.Sel.Name == "values" {
 						out = append(out, fset.Position(x.Pos()).String()+": assigns a .values field outside WithValues")
 					}
 				}
 			case *ast.KeyValueExpr:
-				if k, ok := x.Key.(*ast.Ident); ok && k.Name == "values" && !allowed && strings.HasPrefix(rel, "internal/iacfacts/") && !inDefinition(stack) {
+				if k, ok := x.Key.(*ast.Ident); ok && k.Name == "values" && ownsSwitch && !inDefinition(stack) {
 					out = append(out, fset.Position(x.Pos()).String()+": sets values in a literal outside WithValues")
 				}
 			}
@@ -170,6 +178,8 @@ func TestResourceValuesNeverReachTheStore(t *testing.T) {
 			"door option":             {"internal/mcp/x.go", "package mcp\nimport \"github.com/geoffmilleraz/fathom/pkg/lang/iac\"\nfunc f() { _ = iac.WithValues() }\n"},
 			"function value":          {"cmd/fathom/x.go", "package main\nimport \"x/iac\"\nvar opt = iac.WithValues\n"},
 			"inside reader":           {"internal/iacfacts/x.go", "package iacfacts\nfunc f() { _ = newConfig([]Option{WithValues()}) }\n"},
+			"door switch set":         {"pkg/lang/iac/x.go", "package iac\nfunc f(c *config) { c.values = true }\n"},
+			"door literal":            {"pkg/lang/iac/x.go", "package iac\nvar c = config{values: true}\n"},
 			"switch set":              {"internal/iacfacts/x.go", "package iacfacts\nfunc f() { var c config; c.values = true }\n"},
 			"literal":                 {"internal/iacfacts/x.go", "package iacfacts\nvar c = config{values: true}\n"},
 			"pkg/lang sibling prefix": {"pkg/langx/x.go", "package langx\nimport \"x/iac\"\nvar _ = iac.WithValues()\n"},
@@ -181,6 +191,7 @@ func TestResourceValuesNeverReachTheStore(t *testing.T) {
 		for name, c := range map[string]struct{ path, src string }{
 			"the door":       {"pkg/lang/iac/x.go", "package iac\nvar _ = iacfacts.WithValues()\n"},
 			"the CLI":        {"cmd/fathom-lang/x.go", "package main\nvar _ = iac.WithValues()\n"},
+			"unrelated list": {"internal/list/x.go", "package list\ntype tally struct{ values []string }\nfunc (t *tally) add(v string) { t.values = append(t.values, v) }\n"},
 			"the definition": {"internal/iacfacts/resource.go", "package iacfacts\nfunc WithValues() Option { return func(c *config) { c.values = true } }\n"},
 		} {
 			if got := valuesUses(t, map[string][]byte{c.path: []byte(c.src)}); len(got) != 0 {

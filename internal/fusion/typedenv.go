@@ -103,13 +103,39 @@ func TypedEdgeEnv() []string {
 	return append(backgroundToolchainEnv(goenv.Apply(repairedGoEnv("GOWORK=off", "GOPACKAGESDRIVER=off"))), goToolchainLocal)
 }
 
-// ToolchainPathEnv is the environment with GOPATH, GOCACHE and GOMODCACHE
-// repaired to absolute paths (TypedEdgeEnv's repair ladder) and nothing else
-// added: no offline overrides, no caps, and so no `go env GOFLAGS` query. A
-// caller that reads only those three paths (daemon install) runs no go
-// command that needs GOFLAGS, which under a fake HOME would write the go
-// telemetry counters there.
-func ToolchainPathEnv() []string { return repairedGoEnv() }
+// ToolchainPathEnv resolves the three paths saved by daemon install. Read
+// the user's go env -w settings directly. Even a query to the go command
+// can start a telemetry child that keeps writing after installation ends.
+func ToolchainPathEnv() []string {
+	saved := savedGoPaths()
+	return repairPaths(func(key string, _ ...string) string { return saved[key] })
+}
+
+func savedGoPaths() map[string]string {
+	file := os.Getenv("GOENV")
+	switch file {
+	case "off":
+		return nil
+	case "":
+		dir, err := os.UserConfigDir()
+		if err != nil || dir == "" {
+			return nil
+		}
+		file = filepath.Join(dir, "go", "env")
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	saved := make(map[string]string)
+	for line := range strings.SplitSeq(string(data), "\n") {
+		k, v, ok := strings.Cut(line, "=")
+		if ok && (k == "GOPATH" || k == "GOCACHE" || k == "GOMODCACHE") {
+			saved[k] = strings.TrimSuffix(v, "\r")
+		}
+	}
+	return saved
+}
 
 // goToolchainLocal pins the go command to the toolchain on PATH (K22): no
 // automatic invocation switches to, or downloads, a toolchain a
@@ -127,6 +153,12 @@ const goToolchainLocal = "GOTOOLCHAIN=local"
 // extra is appended last (e.g. "GOWORK=off" for TypedEdgeEnv, nothing for
 // detection) — later entries win in exec's environment.
 func repairedGoEnv(extra ...string) []string {
+	return repairPaths(goEnvValue, extra...)
+}
+
+// repairPaths prefers usable environment entries, then configured paths,
+// then the local defaults. Only the typed loader needs a live Go command.
+func repairPaths(lookup func(string, ...string) string, extra ...string) []string {
 	env := make([]string, 0, len(os.Environ())+4)
 	env = append(env, os.Environ()...)
 
@@ -137,7 +169,7 @@ func repairedGoEnv(extra ...string) []string {
 		// `go env GOPATH` under a broken GOPATH prints its refusal to
 		// stderr and nothing to stdout, so an empty answer here is the
 		// expected shape of the failure, not a surprise.
-		gopath = usablePath(goEnvValue("GOPATH"))
+		gopath = usablePath(lookup("GOPATH"))
 	}
 	if gopath == "" && home != "" {
 		gopath = filepath.Join(home, "go")
@@ -148,7 +180,7 @@ func repairedGoEnv(extra ...string) []string {
 
 	gocache := usablePath(os.Getenv("GOCACHE"))
 	if gocache == "" {
-		gocache = usablePath(goEnvValue("GOCACHE", "GOPATH="+gopath))
+		gocache = usablePath(lookup("GOCACHE", "GOPATH="+gopath))
 	}
 	if gocache == "" {
 		if dir, err := os.UserCacheDir(); err == nil {
@@ -161,10 +193,10 @@ func repairedGoEnv(extra ...string) []string {
 
 	gomodcache := usablePath(os.Getenv("GOMODCACHE"))
 	if gomodcache == "" {
-		gomodcache = usablePath(goEnvValue("GOMODCACHE", "GOPATH="+gopath))
+		gomodcache = usablePath(lookup("GOMODCACHE", "GOPATH="+gopath))
 	}
 	if gomodcache == "" && gopath != "" {
-		gomodcache = filepath.Join(gopath, "pkg", "mod")
+		gomodcache = filepath.Join(filepath.SplitList(gopath)[0], "pkg", "mod")
 	}
 	if gomodcache != "" {
 		env = append(env, "GOMODCACHE="+gomodcache)

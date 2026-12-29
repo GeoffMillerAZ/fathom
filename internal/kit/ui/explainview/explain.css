@@ -1,0 +1,69 @@
+/* What a word means. The card is the browser's own popover, so it needs no script to open. */
+.ake,.ake-tip{box-sizing:border-box;margin:0;padding:0;border:1px solid var(--ak-color-line-strong);border-radius:var(--ak-radius-md);background:var(--ak-color-surface-overlay,var(--ak-color-surface));color:var(--ak-color-ink);font:400 .9375rem/1.5 var(--ak-font-sans);box-shadow:0 1px 2px rgb(0 0 0/.08),0 12px 32px -8px rgb(0 0 0/.28)}
+.ake{inset:0;margin:auto;width:min(40rem,calc(100vw - 2rem));max-height:min(44rem,calc(100dvh - 2rem));overflow:auto;overscroll-behavior:contain;padding:1.25rem 1.5rem 1.5rem}
+.ake::backdrop{background:rgb(0 0 0/.18)}
+.ake :is(h2,h3,p,dl,dd){margin:0}
+.ake-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.ake.ake h2{font:var(--ak-head-weight,650) calc(1.25rem*var(--ak-head-size,1))/1.3 var(--ak-font-display);letter-spacing:var(--ak-head-track,-.01em)}
+.ake section{margin-block-start:1.25rem}
+.ake.ake h3{font:600 .9375rem/1.4 var(--ak-font-sans)}
+.ake section p,.ake dd,.ake-tip dd,.ake-tip p{color:var(--ak-color-ink-muted);text-wrap:pretty}
+.ake dl{display:grid;gap:.5rem;margin-block-start:.5rem}
+.ake dl>div{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:1rem}
+.ake dt,.ake-tip dt{font-weight:550}
+.ake-close,.ake-ask{appearance:none;margin:0;padding:.25rem 0;border:0;background:none;color:var(--ak-color-accent);font:500 .875rem/1.4 var(--ak-font-sans);cursor:pointer}
+:is(.ake-close,.ake-ask):hover{text-decoration:underline;text-underline-offset:3px}
+:is(.ake-close,.ake-ask):focus-visible{outline:2px solid var(--ak-color-focus);outline-offset:3px;border-radius:var(--ak-radius-sm)}
+
+.ake-term{appearance:none;min-block-size:1.5rem;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:start;cursor:help;text-decoration:underline dotted color-mix(in oklab,currentColor 45%,transparent);text-decoration-thickness:1px;text-underline-offset:4px}
+/* A term of the project in a sentence. It is a link to its entry, and looks like the sentence. */
+a.ake-word[href]{color:inherit;font-weight:inherit;cursor:help;text-decoration:underline dotted color-mix(in oklab,currentColor 55%,transparent);text-decoration-thickness:1px;text-underline-offset:.2em}
+/* A phrase that stands for one thing. It keeps the color of its sentence, because a sentence can have many. */
+a.ake-to[href]{border-radius:.1em;color:inherit;font-weight:inherit;text-decoration:underline color-mix(in oklab,var(--ak-color-accent) 60%,transparent);text-decoration-thickness:max(1px,.055em);text-underline-offset:.16em}
+a.ake-to:is(:hover,:focus-visible){text-decoration-color:var(--ak-color-accent);background:var(--ak-color-accent-soft);box-shadow:0 0 0 .1em var(--ak-color-accent-soft)}
+a.ake-word[href]:is(:hover,.is-asked){color:inherit;text-decoration-color:currentColor}
+.ake-term:focus-visible{outline:2px solid var(--ak-color-focus);outline-offset:3px;border-radius:var(--ak-radius-sm)}
+
+/* One entry beside its word. */
+.ake-tip{inset:auto;position:fixed;width:max-content;max-width:min(22rem,calc(100vw - 1.5rem));padding:.625rem .875rem .75rem;overflow:auto;overscroll-behavior:contain;font-size:.875rem}
+.ake-tip :is(h3,p,dt,dd){margin:0}
+.ake-tip.ake-tip :is(h3,dt){font:600 .875rem/1.45 var(--ak-font-sans)}
+.ake-tip :is(p,dd){margin-block-start:.125rem}
+[data-ake]:not(a){cursor:help}
+/* What a link leads to. */
+.ake-tip .ake-kind{font-size:.8125rem;color:var(--ak-color-ink-muted)}
+.ake-tip.ake-tip .ake-kind+h3{font-size:.9375rem;line-height:1.35;text-wrap:pretty;overflow-wrap:anywhere}
+.ake-facts{display:flex;flex-wrap:wrap;gap:.125rem .875rem;font-variant-numeric:tabular-nums}
+.ake-facts b{font-weight:550}
+.ake-tip .ake-facts+*{margin-block-start:.375rem}
+.ake-tip blockquote{margin:.375rem 0 0;padding-inline-start:.625rem;border-inline-start:2px solid var(--ak-color-line-strong);font-family:var(--ak-font-mono);font-size:.8125rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.ake-tip:has(blockquote){max-width:min(36rem,calc(100vw - 1.5rem))}
+/* What else names a thing. */
+.ake-from{margin-block-start:2rem}
+.ake-from :is(h2,h4){margin:0 0 .25rem;font:600 .9375rem/1.4 var(--ak-font-sans)}
+.ake-from ul{margin:0;padding:0;list-style:none}
+.ake-from li{padding-block:.1875rem;overflow-wrap:anywhere}
+.ake-from li>a{margin-inline-end:.375rem;color:var(--ak-color-accent);text-decoration:none}
+.ake-from li>a:hover{text-decoration:underline;text-underline-offset:3px}
+.ake-from span{color:var(--ak-color-ink-muted)}
+.ake-from summary{width:fit-content;padding-block:.25rem;color:var(--ak-color-accent);cursor:pointer}
+.ake-sign{--t:var(--ak-color-ink-faint);display:inline-block;width:.5rem;height:.5rem;margin-inline-end:.4rem;border-radius:50%;background:var(--t);vertical-align:.05em}
+.ake-sign[data-tone=accent]{--t:var(--ak-color-accent);border-radius:1px;height:.25rem;vertical-align:.2em}
+.ake-sign[data-tone=info]{--t:var(--ak-color-info-mark,var(--ak-color-info));border-radius:1px}
+.ake-sign[data-tone=positive]{--t:var(--ak-color-positive-mark,var(--ak-color-positive))}
+.ake-sign[data-tone=caution]{--t:var(--ak-color-caution-mark,var(--ak-color-caution));border-radius:1px 1px 0 0;clip-path:polygon(50% 0,100% 100%,0 100%);width:.6rem;height:.55rem}
+.ake-sign[data-tone=danger]{--t:var(--ak-color-danger-mark,var(--ak-color-danger));border-radius:1px;transform:rotate(45deg)}
+.ake-sign:is([data-tone=muted],[data-tone=unknown]){background:none;border:1.5px solid var(--t)}
+.ake-sign[data-tone=unknown]{--t:var(--ak-color-caution-mark,var(--ak-color-caution));border-radius:1px;transform:rotate(45deg)}
+[data-ake].is-asked{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:4px}
+/* On the way from the word to the card the pointer crosses this and not the page. */
+.ake-tip::before{content:"";position:absolute;inset-inline:0;inset-block:-.625rem;z-index:-1}
+
+/* Where a pointer reaches each word, this button waits for the Tab key. Without a script it is always there. */
+.ake-touch .ake{text-align:start}
+@media (hover:hover) and (min-width:40.01rem){.has-ake .ake-touch .ake-ask:not(:focus-visible){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+
+@media (max-width:40rem){.ake{padding:1rem}.ake dl>div{grid-template-columns:minmax(0,1fr);gap:0}:is(.ake-close,.ake-ask){min-height:2.75rem}}
+@media (prefers-reduced-motion:no-preference){.ake-tip:popover-open{animation:ake-in .12s ease-out}@keyframes ake-in{from{opacity:0;translate:0 2px}}}
+@media (forced-colors:active){.ake,.ake-tip{border-color:CanvasText}}
+@media print{.ake,.ake-tip,.ake-ask{display:none!important}}

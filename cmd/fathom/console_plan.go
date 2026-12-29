@@ -3,10 +3,10 @@ package main
 // console_plan.go — one plan's page, /plans/{svc}/{plan} (OC-22): the proof
 // bar, every row that remains (what `plans next` lists, uncapped — OC-56),
 // a board of its rows by the state the gate computed (the kit's kanban,
-// read-only, each card naming its contract kind) with the same rows as a
-// table, the evidence drawer the cards open, and the burn-up from the
-// plan's git history cross-checked with the verify ledger (the proven trend
-// gated on 14 days of ledger rows, SD-3).
+// read-only, each card naming its contract kind) with the remaining rows as a
+// collection and the other rows as a table, the evidence drawer the cards
+// open, and the burn-up from the plan's git history cross-checked with the
+// verify ledger (the proven trend gated on 14 days of ledger rows, SD-3).
 
 import (
 	"bytes"
@@ -191,12 +191,12 @@ func buildPlanPage(cr *consoleRequest) (consoleOut, error) {
 		Crumbs: []chrome.Crumb{{Label: "Plans", Href: "/plans"}, {Label: sr.Service, Href: "/plans?svc=" + url.QueryEscape(sr.Service)}},
 		Meta:   meta, Model: model, Sections: sections, Verbs: verbs,
 		Body: func() string {
-			return renderPlanPage(view, sr.Service, verbs) + renderPlanToolMix(model.ToolMix, sr.Service)
+			return renderPlanPage(view, sr.Service, verbs, cr.r.URL.Query()) + renderPlanToolMix(model.ToolMix, sr.Service)
 		},
 	}, nil
 }
 
-func renderPlanPage(v console.PlanLedgerView, service string, verbs []string) string {
+func renderPlanPage(v console.PlanLedgerView, service string, verbs []string, query url.Values) string {
 	live := "plans:" + service
 	var b strings.Builder
 	barBody := proofBarHTML(v.Bar, v.Title+" rows by proof state")
@@ -225,7 +225,7 @@ func renderPlanPage(v console.PlanLedgerView, service string, verbs []string) st
 		Freshness:   planStamp(v.Stamp),
 		State:       v.Remaining.State,
 		Reason:      v.Remaining.Reason,
-		Body:        renderPlanRemaining(v.Remaining),
+		Body:        renderPlanRemaining(v.Remaining, planHref(service, console.PlanSlug(v.Plan)), query),
 	}))
 	b.WriteString(`</div>`)
 
@@ -413,7 +413,7 @@ func remainingTitle(r console.PlanRemaining) string {
 // behind a disclosure — each ID linking to its row page. With nothing
 // remaining it says so; a lower bound with no unclaimed row lists nothing
 // (the panel's truth line names the rows still being verified).
-func renderPlanRemaining(r console.PlanRemaining) string {
+func renderPlanRemaining(r console.PlanRemaining, path string, query url.Values) string {
 	if len(r.Rows) == 0 {
 		if r.State == console.StateZero {
 			return chrome.RenderEmptyState(chrome.EmptyState{
@@ -423,7 +423,7 @@ func renderPlanRemaining(r console.PlanRemaining) string {
 		}
 		return ""
 	}
-	return planRowsKitTable("plan-remaining", "remaining-", "Every remaining row in document order", r.Rows)
+	return renderRemainingCollection(r.Rows, path, query)
 }
 
 // planRowsKitTable is a table of plan rows: the ID links to the row page.

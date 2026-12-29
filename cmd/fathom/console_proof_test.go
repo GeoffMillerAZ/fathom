@@ -12,12 +12,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/net/html"
 
 	"github.com/geoffmilleraz/fathom/internal/console"
 	"github.com/geoffmilleraz/fathom/third_party/app-kit/appkit/ui/chrome"
@@ -220,6 +223,42 @@ func TestConsolePlanPage_BoardDrawerAndBurnup(t *testing.T) {
 	}
 }
 
+func remainingRowLinks(t *testing.T, page string) map[string]int {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]int{}
+	walkHTML(doc, func(n *html.Node) {
+		if !isElement(n, "a") {
+			return
+		}
+		table, panel := false, false
+		for a := n.Parent; a != nil; a = a.Parent {
+			if isElement(a, "details") {
+				return
+			}
+			table = table || isElement(a, "table")
+			for _, attr := range a.Attr {
+				panel = panel || attr.Key == "data-plan-remaining"
+			}
+		}
+		if table && panel {
+			links[appkitDisplayAttr(n, "href")]++
+		}
+	})
+	return links
+}
+
+func TestRemainingRowsRejectsHiddenLinks(t *testing.T) {
+	row := `<table><tr><td><a href="/row">Row</a></td></tr></table>`
+	got := remainingRowLinks(t, `<section data-plan-remaining><details><summary>Filters</summary>`+row+`</details>`+row+`</section>`+row)
+	if got["/row"] != 1 {
+		t.Fatalf("the disclosure and the other table must not count: %v", got)
+	}
+}
+
 // "Which rows of plan P remain?" is answered on the plan page itself, at
 // the third click (UX-M1 T1): a Remaining panel lists every row `fathom
 // plans next` lists — none cut by the board's lane cap, none behind a
@@ -233,10 +272,9 @@ func TestConsolePlanPage_RemainingAnswersWhichRowsRemain(t *testing.T) {
 	if at < 0 || board < 0 || at > board {
 		t.Fatalf("the plan page must lead with its remaining rows, before the board (remaining at %d, board at %d)", at, board)
 	}
-	panel := page[at:board]
-	if strings.Contains(panel, "<details") {
-		t.Error("the remaining rows must not sit behind a disclosure")
-	}
+	// Filters may fold away. The linked rows themselves must be in a table
+	// inside the remaining panel and outside every disclosure.
+	visible := remainingRowLinks(t, page)
 
 	next := "fathom plans next --service proof-service --plan docs/plans/settlement.md --json"
 	status := "fathom plans status --service proof-service --plan docs/plans/settlement.md --json"
@@ -252,8 +290,8 @@ func TestConsolePlanPage_RemainingAnswersWhichRowsRemain(t *testing.T) {
 		t.Fatalf("plans next on the fixture = %v", want)
 	}
 	for _, id := range want {
-		if !strings.Contains(panel, `href="`+plan+`/rows/`+id+`"`) {
-			t.Errorf("remaining row %s is not linked in the panel", id)
+		if count := visible[plan+"/rows/"+id]; count != 1 {
+			t.Errorf("row %s has %d visible table links in the remaining panel", id, count)
 		}
 	}
 
@@ -291,17 +329,41 @@ func TestConsolePlanRemaining_ListsEveryRow(t *testing.T) {
 		id := fmt.Sprintf("R-%d", i)
 		rows = append(rows, console.PlanRowView{PlanRowFact: console.PlanRowFact{ID: id, Title: "open row " + id}, State: console.RowOpen, Contract: console.ContractReach, Href: "/plans/s/p/rows/" + id})
 	}
-	out := renderPlanRemaining(console.PlanRemaining{State: console.StatePresent, Rows: rows})
+	out := renderPlanRemaining(console.PlanRemaining{State: console.StatePresent, Rows: rows}, "/plans/s/p", nil)
 	for _, r := range rows {
 		if !strings.Contains(out, `href="`+r.Href+`"`) {
 			t.Errorf("row %s missing", r.ID)
 		}
 	}
-	if strings.Contains(out, "<details") {
-		t.Error("no disclosure")
-	}
-	if none := renderPlanRemaining(console.PlanRemaining{State: console.StateZero, Rows: []console.PlanRowView{}}); !strings.Contains(none, "Nothing remains") {
+	if none := renderPlanRemaining(console.PlanRemaining{State: console.StateZero, Rows: []console.PlanRowView{}}, "/plans/s/p", nil); !strings.Contains(none, "Nothing remains") {
 		t.Errorf("nothing remaining must say so:\n%s", none)
+	}
+}
+
+func TestConsolePlanRemaining_UsesTheSameStateLabelsAsTheBoard(t *testing.T) {
+	rows := []console.PlanRowView{
+		{PlanRowFact: console.PlanRowFact{ID: "S-5", Title: "Audit trail"}, State: console.RowInProgress, Href: "/plans/s/p/rows/S-5"},
+		{PlanRowFact: console.PlanRowFact{ID: "S-6", Title: "Settlement report"}, State: console.RowOpWaiting, Href: "/plans/s/p/rows/S-6"},
+	}
+	out := renderPlanRemaining(console.PlanRemaining{State: console.StatePresent, Rows: rows}, "/plans/s/p", nil)
+	for _, row := range rows {
+		if label := stateBadge[row.State].Label; label == "" || !strings.Contains(out, ">"+label+"<") {
+			t.Errorf("the remaining list lost the board's label for %q", row.State)
+		}
+	}
+}
+
+func TestConsolePlanRemaining_FiltersAndKeepsRowLinks(t *testing.T) {
+	rows := []console.PlanRowView{
+		{PlanRowFact: console.PlanRowFact{ID: "R-open", Title: "Open task"}, State: console.RowOpen, Href: "/plans/s/p/rows/R-open"},
+		{PlanRowFact: console.PlanRowFact{ID: "R-progress", Title: "In progress"}, State: console.RowInProgress, Href: "/plans/s/p/rows/R-progress"},
+	}
+	out := renderPlanRemaining(console.PlanRemaining{State: console.StatePresent, Rows: rows}, "/plans/s/p", url.Values{"row.f.state": {console.RowOpen}})
+	if !strings.Contains(out, `href="/plans/s/p/rows/R-open"`) || strings.Contains(out, `href="/plans/s/p/rows/R-progress"`) {
+		t.Errorf("filtered row links: %s", out)
+	}
+	if !strings.Contains(out, "row.f.state") {
+		t.Errorf("the selected filter is missing from the page: %s", out)
 	}
 }
 
@@ -316,13 +378,16 @@ func TestConsolePlanPage_EachRowInExactlyOneTable(t *testing.T) {
 		rows = append(rows, console.PlanRowFact{ID: fmt.Sprintf("R-%d", i), Title: "row", Claimed: i%2 == 0, Verified: true, Status: "pass"})
 	}
 	v := console.PlanLedger(console.PlanLedgerInput{Plan: console.PlanFacts{Rows: rows, Verified: true}, RowHref: func(id string) string { return "/plans/s/p/rows/" + id }})
-	page := renderPlanPage(v, "s", []string{"fathom plans status", "fathom plans next", "fathom plans history"})
+	remaining := renderPlanRemaining(v.Remaining, "/plans/s/p", nil)
+	other := renderOtherRowsDisclosure(v)
 	for _, r := range rows {
-		if n := strings.Count(page, `data-table-row="remaining-`+r.ID+`"`) + strings.Count(page, `data-table-row="row-`+r.ID+`"`); n != 1 {
-			t.Errorf("row %s is in %d tables, want exactly one", r.ID, n)
+		inRemaining := strings.Contains(remaining, `href="/plans/s/p/rows/`+r.ID+`"`)
+		inOther := strings.Contains(other, `data-table-row="row-`+r.ID+`"`)
+		if inRemaining == inOther {
+			t.Errorf("row %s must appear in exactly one list", r.ID)
 		}
 	}
-	mustContain(t, "plan page", page, "The other 15 rows as a table")
+	mustContain(t, "plan page", other, "The other 15 rows as a table")
 }
 
 // renderPlanBoard caps each lane and says where the rest are.
