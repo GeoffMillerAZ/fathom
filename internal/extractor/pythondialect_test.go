@@ -170,7 +170,8 @@ func TestPythonDialectMembers(t *testing.T) {
 		{"flag", "PythonVar", 8}, // and its `else` (module scope is never de-duplicated)
 		{"first", "PythonVar", 9},
 		{"second", "PythonVar", 9},
-		{"head", "PythonVar", 10}, // a module-level chained assignment's later target is no symbol
+		{"head", "PythonVar", 10},
+		{"tail", "PythonField", 10}, // a later target is a module declaration
 		{"Model.name", "PythonField", 19},
 		{"Model.count", "PythonVar", 20},
 		{"Model.untyped", "PythonVar", 21},
@@ -194,7 +195,7 @@ func TestPythonDialectMembers(t *testing.T) {
 			t.Errorf("%s %s at line %d emitted %d times, want once", w.kind, w.name, w.line, have[w])
 		}
 	}
-	for _, absent := range []string{"tail", "local", "Model.local", "Model.attr", "count", "attr", "Model.label", "Model.x", "Model.y", "Model.field"} {
+	for _, absent := range []string{"local", "Model.local", "Model.attr", "count", "attr", "Model.label", "Model.x", "Model.y", "Model.field"} {
 		if n := byName[absent]; n != 0 && absent != "Model.label" {
 			t.Errorf("%s emitted %d times, want none", absent, n)
 		}
@@ -247,6 +248,42 @@ func TestPythonMemberCallsFollowTheTruth(t *testing.T) {
 	} {
 		if calls[w.def][w.call] {
 			t.Errorf("%s calls %q, want it owned elsewhere", w.def, w.call)
+		}
+	}
+}
+
+func TestPythonChainedAssignmentTargets(t *testing.T) {
+	e, err := NewTSExtractor("python")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	src := `a = b = c = 1
+obj.attr = d = 2
+items[0] = e = 3
+f = obj.attr = 4
+x, y = pair = (1, 2)
+def fun():
+    local1 = local2 = 0
+class C:
+    one = two = 0
+`
+	nodes, err := e.Extract("s", "t.py", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, n := range nodes {
+		counts[n.Name]++
+	}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f", "x", "y", "pair", "C.one", "C.two"} {
+		if counts[name] != 1 {
+			t.Errorf("%s: got %d, want 1", name, counts[name])
+		}
+	}
+	for _, name := range []string{"attr", "obj", "items", "local1", "local2", "C.local1", "C.local2"} {
+		if counts[name] != 0 {
+			t.Errorf("%s: got %d, want 0", name, counts[name])
 		}
 	}
 }

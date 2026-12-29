@@ -13,7 +13,7 @@ Reviewers of the library platform rows file two lists. What makes an answer wron
 
 The 356 notes the reviewers left up to 2026-12-23, by the row that was under review. They are copied as written. None has been checked again since, so read the code before acting on one.
 
-Three more from the gate: `TestMutantsChangeOneNativeNode` and `TestSeededSecretsAcrossVerbs` are slow enough to lengthen every publish, and the Python extractor drops the second name of `A = B = x`.
+Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode` and `TestSeededSecretsAcrossVerbs`.
 
 ### calibration/oracles
 

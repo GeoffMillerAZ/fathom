@@ -43,7 +43,8 @@
 ; an assignment nested in a block, a class attribute with an annotation and
 ; a value such as `count: int = 0`); the shapes it never tags are fields
 ; (PythonField, outside oracle_kinds): an annotation without a value, a
-; chained assignment's later targets, an attribute set on self.
+; chained assignment's later targets, an attribute set on self. Later module
+; targets are fields too; locals remain excluded by the member pass.
 ; A repeated class attribute is one symbol. This marks each statement with an
 ; annotation and a value, so a repeat keeps its calls (pythonmembers.go).
 (expression_statement
@@ -70,7 +71,7 @@
 
 (assignment
   right: (assignment
-    left: (identifier) @name) @definition.field @member.strict)
+    left: (identifier) @name) @definition.field @member)
 
 (expression_statement
   (assignment

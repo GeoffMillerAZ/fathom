@@ -49,3 +49,8 @@
   per document. The goldens changed by additions only (TestModuleSymbolIsAnAddition): each fixture
   gains its `<module>` at line 1, `members.py` with the module-level call `os.environ.get`;
   `module.py` is the new fixture.
+
+- Chained module assignments: later identifier targets are emitted as `PythonField`,
+  matching the existing class-target kind. Attribute and subscript targets are not
+  declarations, and function locals remain excluded. See the standalone Python
+  calibration in `docs/bench/readings/library-platform/python-chained-assignment.md`.

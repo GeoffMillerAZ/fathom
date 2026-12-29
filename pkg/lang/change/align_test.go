@@ -249,6 +249,57 @@ func TestAlignFileNamesEveryChainTarget(t *testing.T) {
 	}
 }
 
+func TestAlignFileChainTargetRanges(t *testing.T) {
+	base := "A = B = C = 1\nB = 2\n"
+	got := align(t, "m.py", []byte(base), []byte(base), []byte(base))
+	if got.Status != change.AlignComplete {
+		t.Fatalf("status %s: %v", got.Status, got.Reasons)
+	}
+	for _, c := range []struct {
+		name string
+		want []change.AlignRange
+	}{{"A", []change.AlignRange{{0, 14}}}, {"B", []change.AlignRange{{0, 14}, {14, 20}}}, {"C", []change.AlignRange{{0, 14}}}} {
+		address := "m.py#m." + c.name
+		i := slices.IndexFunc(got.Entries, func(e change.AlignEntry) bool { return e.Address == address })
+		if i < 0 {
+			t.Errorf("missing %s", address)
+			continue
+		}
+		e := got.Entries[i]
+		for _, ranges := range [][]change.AlignRange{e.Base, e.Ours, e.Theirs} {
+			if !slices.Equal(ranges, c.want) {
+				t.Errorf("%s ranges %v, want %v", address, ranges, c.want)
+			}
+			for j, r := range ranges {
+				if slices.Contains(ranges[:j], r) {
+					t.Errorf("%s duplicate range %v", address, r)
+				}
+			}
+		}
+	}
+}
+
+func TestAlignFileChainFingerprintWithheld(t *testing.T) {
+	base := []byte("A = B = C = 1\n")
+	ours := []byte("A  = B = C = 1\n")
+	got := align(t, "m.py", base, ours, base)
+	if got.Status != change.AlignComplete {
+		t.Fatalf("status %s: %v", got.Status, got.Reasons)
+	}
+	for _, name := range []string{"A", "B", "C"} {
+		address := "m.py#m." + name
+		i := slices.IndexFunc(got.Entries, func(e change.AlignEntry) bool { return e.Address == address })
+		if i < 0 {
+			t.Errorf("missing %s", address)
+			continue
+		}
+		e := got.Entries[i]
+		if e.Class != change.AlignOurs || len(e.FormatOnly) != 0 {
+			t.Errorf("%s: class %s, format-only %v", address, e.Class, e.FormatOnly)
+		}
+	}
+}
+
 func TestAlignFileHoldsNoContentAndRepeats(t *testing.T) {
 	base := []byte("package a\n\n// secretword\nconst K = \"hunter2\"\n")
 	ours := []byte("package a\n\n// secretword\nconst K = \"hunter3\"\n")
