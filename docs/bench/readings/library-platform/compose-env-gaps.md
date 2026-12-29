@@ -1,0 +1,7 @@
+# Compose environment unknowns, 2026-12-28
+
+Docker Compose v5.1.4, `docker compose -f internal/extractor/testdata/composeenv/native/<name>.yaml config --no-env-resolution`, loaded each of `extends`, `include`, and `merge`. The output showed the base and local environment keys and env-file paths for extends, the base and local services for include, and both aliased services for merge. Inputs and values are synthetic. Raw output is local under `workspace/logs/standalone-20261228/compose-native-*.log`.
+
+`TestComposeEnvironmentNativeExpansionCoverage` checks that each observed slot is either represented locally or covered by an environment or env-file set unknown. It also checks that the synthetic values are withheld. `TestComposeEnvironmentUnknownSources` checks unresolved service and services merges and include. Before the fix, include and a service merge hiding extends lacked set unknowns; `workspace/logs/standalone-20261228/compose-env-red.log` records the failing test.
+
+The existing compose-go fixture oracle disables extends and include. The Docker observations above exercise those expansions but are not a new corpus reading or a live runtime test. Unresolved YAML merge sources are intentionally invalid input to Compose and are tested as conservative static-reader behavior, not native parity. Included services remain unnamed by the local reader; the file-level unknown covers them.

@@ -241,7 +241,7 @@ services:
   s:
     <<: [text]
     environment: [KEEP=x]
-`, []string{"4 s compose.env.0.KEEP.value_class=literal", "3 s ?compose.envfile=merged-configuration"}},
+`, []string{"4 s compose.env.0.KEEP.value_class=literal", "3 s ?compose.env=merged-configuration", "3 s ?compose.envfile=merged-configuration"}},
 		{"services brought in by a merge", `x-s: &s
   app:
     environment: [A=x]
@@ -283,4 +283,52 @@ func composeMergeChain(n int) string {
 		fmt.Fprintf(&b, "x-%d: &a%d {<<: *a%d}\n", i, i, i-1)
 	}
 	return b.String()
+}
+
+func TestComposeEnvironmentUnknownSources(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []string
+	}{
+		{"include", "include: other.yaml\nservices:\n  app:\n    environment: [KEEP=hidden]\n", []string{"4 app compose.env.0.KEEP.value_class=literal", "1  ?compose.env=merged-configuration", "1  ?compose.envfile=merged-configuration"}},
+		{"unresolved service merge may hide extends", "services:\n  app:\n    <<: [invalid]\n    environment: [KEEP=hidden]\n    env_file: local.env\n", []string{"4 app compose.env.0.KEEP.value_class=literal", "5 app compose.envfile.0.value_class=literal", "5 app compose.envfile.0.path=local.env", "3 app ?compose.env=merged-configuration", "3 app ?compose.envfile=merged-configuration"}},
+		{"unresolved services merge", "services:\n  <<: [invalid]\n  app:\n    environment: [KEEP=hidden]\n", []string{"4 app compose.env.0.KEEP.value_class=literal", "2  ?compose.env=merged-configuration", "2  ?compose.envfile=merged-configuration"}},
+		{"extends with env file", "services:\n  app:\n    extends: {service: base}\n    env_file: local.env\n", []string{"4 app compose.envfile.0.value_class=literal", "4 app compose.envfile.0.path=local.env", "3 app ?compose.env=merged-configuration", "3 app ?compose.envfile=merged-configuration"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := composeEnvLines(t, tc.source)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// Native Compose expands these files across extends and include. Every expanded
+// slot is either read locally or covered by the appropriate set-level unknown.
+func TestComposeEnvironmentNativeExpansionCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want []string
+	}{
+		{"extends", []string{"app compose.env.0.LOCAL.value_class=literal", "app compose.envfile.0.path=local.env", "app ?compose.env=merged-configuration", "app ?compose.envfile=merged-configuration"}},
+		{"include", []string{"app compose.env.0.LOCAL.value_class=literal", " ?compose.env=merged-configuration", " ?compose.envfile=merged-configuration"}},
+		{"merge", []string{"app compose.env.0.SHARED.value_class=literal", "app compose.envfile.0.path=one.env", "other compose.env.0.SHARED.value_class=literal"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src, err := os.ReadFile(filepath.Join("testdata/composeenv/native", tc.name+".yaml"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Join(composeEnvLines(t, string(src)), "\n")
+			for _, want := range tc.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("missing %q in %s", want, got)
+				}
+			}
+			if strings.Contains(got, "synthetic") {
+				t.Errorf("environment value leaked: %s", got)
+			}
+		})
+	}
 }

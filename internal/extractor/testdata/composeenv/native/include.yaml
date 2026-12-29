@@ -1,0 +1,5 @@
+include: [base.yaml]
+services:
+  app:
+    image: example
+    environment: {LOCAL: synthetic}

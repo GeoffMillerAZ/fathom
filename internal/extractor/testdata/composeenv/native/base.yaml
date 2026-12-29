@@ -1,0 +1,5 @@
+services:
+  base:
+    image: example
+    environment: {BASE: synthetic}
+    env_file: [{path: base.env, required: false}]

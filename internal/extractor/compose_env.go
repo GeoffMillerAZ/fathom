@@ -132,9 +132,13 @@ func (r *composeEnvReader) environments(owner string, root *yaml.Node) {
 		return
 	}
 	top := r.resolve(root, 0)
+	r.unresolved(owner, top)
+	if include := top.value("include"); include != nil {
+		composeUnknown(r.out, owner, "compose.env", "merged-configuration", include.Line)
+		composeUnknown(r.out, owner, "compose.envfile", "merged-configuration", include.Line)
+	}
 	services := composeNode(top.value("services"), 0)
 	if services == nil || services.Kind != yaml.MappingNode {
-		r.unresolved(owner, top)
 		return
 	}
 	all := r.resolve(services, 0)
@@ -163,6 +167,7 @@ func (r *composeEnvReader) unresolved(owner string, mapping composeMapping) {
 // value of a slot is written.
 func (r *composeEnvReader) readComposeEnvironment(owner string, service *yaml.Node) {
 	resolved := r.resolve(service, 0)
+	r.unresolved(owner, resolved)
 	if extends := resolved.value("extends"); extends != nil {
 		composeUnknown(r.out, owner, "compose.env", "merged-configuration", extends.Line)
 		composeUnknown(r.out, owner, "compose.envfile", "merged-configuration", extends.Line)
@@ -171,9 +176,6 @@ func (r *composeEnvReader) readComposeEnvironment(owner string, service *yaml.No
 		raw := resolved.value(field.name)
 		switch node := composeNode(raw, 0); {
 		case raw == nil:
-			if resolved.reason != "" {
-				composeUnknown(r.out, owner, field.set, resolved.reason, resolved.line)
-			}
 		case node == nil:
 			composeUnknown(r.out, owner, field.set, "unsupported-source-shape", raw.Line)
 		case field.name == "environment":

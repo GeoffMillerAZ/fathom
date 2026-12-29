@@ -215,9 +215,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-48a: internal/extractor/k8s_env.go:13, the 10000-entry cap is per object, so many aliased List items or documents can still multiply facts; bound it per file.
 - LP2-48a: internal/extractor/k8s_env.go:45, a container name replaced by `_<index>` carries no name-withheld unknown; emit one.
 - LP2-48a: internal/extractor/k8s_env_test.go:1, no case covers CronJob jobTemplate pods or an aliased `valueFrom` or `envFrom` source.
-- LP2-48b: internal/extractor/composesemantic.go:74, entries of services merged in through `services: {<<: ...}` get only a `compose.merge` unknown. Add `compose.env` and `compose.envfile` unknowns there.
-- LP2-48b: internal/extractor/testdata/composeenv, the fixtures behind the conformance test have no `extends` with `env_file`, `include` or services-level `<<` case.
-- LP2-48b: internal/extractor/testdata/composeenv/forms.yaml: the conformance proof rests on one fixture file and cannot show unknown or absent cases against compose-go; add fixtures for merge, alias and extends that assert an unknown covers each native slot.
 - LP2-48c: internal/extractor/ghaslots_test.go, the certifying test compares classes only, so hold secret names and the mixed mark for the same fixtures too
 - LP2-55a: internal/extractor/ghascript.go (consume), a parent object used only in a comparison or negation, such as github.event.pull_request != null, reads unknown:untrusted-parent although only a boolean is pasted
 - LP2-55a: internal/extractor/ghascript.go (readGHAScript line search), the scan is not bounded to the scalar, so an escaped ${{ can take the line of a later step's literal opening

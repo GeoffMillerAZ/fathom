@@ -1,0 +1,10 @@
+x-services: &services
+  app:
+    image: example
+    environment: &env {SHARED: synthetic}
+    env_file: [{path: one.env, required: false}]
+services:
+  <<: *services
+  other:
+    image: example
+    environment: *env
