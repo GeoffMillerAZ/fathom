@@ -8146,7 +8146,8 @@ one slot per live module, one grow copy, and two slots per operation that
 could reach the hard backstop before the parent kills the child. Divide the
 per-file deadline plus the kill margin by the live backstop, rounding down.
 Cap the raised tree worker's per-file deadline at the ordinary 30 seconds.
-Keep the whole-tree deadline separate. Reserve at least 1 GiB for other
+Keep the whole-tree deadline independent of the per-file deadline.
+Reserve at least 1 GiB for other
 allocations, or 3.65 times the module size with a 25 percent margin rounded
 up to MiB, whichever is greater. At the default timings a 256 MiB request
 requires 3,984 MiB. This is an admission estimate. The watchdog enforces
