@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests use only local synthetic archives, never a published binary.
 set -euo pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 cd "$(dirname "$0")/.."
 export GOWORK=off GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local
 mkdir -p workspace/tmp
