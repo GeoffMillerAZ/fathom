@@ -132,6 +132,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	base := flags.String("base", "", "with -broken, list only what is not missing in this old tree (provisional)")
 	brief := flags.Bool("brief", false, "count the skipped paths by reason (provisional)")
 	child := flags.Bool("supervised-child", false, "read bounded source bytes from the parent (internal)")
+	moduleSize := moduleFlag(flags)
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process (internal)")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
@@ -147,6 +148,10 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, flags, *moduleSize, memory, lang.DefaultReadDeadline)
+	if err != nil {
+		return err
 	}
 	if *child {
 		return serveLinksChild(ctx, memory, in, unredacted(out))
@@ -348,8 +353,12 @@ func readTreeFiles(ctx context.Context, repo *os.Root, limits linkLimits, memory
 }
 
 func newTreeSupervisor(ctx context.Context, memory uint64, siblings []string) supervisor[*linkChildResult] {
+	deadline := linksDeadline
+	if ctx.Value(moduleBudgetKey{}) != nil {
+		deadline = min(deadline, lang.DefaultReadDeadline)
+	}
 	return supervisor[*linkChildResult]{
-		deadline: linksDeadline, memory: memory, sibs: siblings,
+		deadline: deadline, memory: memory, sibs: siblings,
 		task: task[*linkChildResult]{
 			childArgs: func(_ string, memory uint64) []string {
 				args := []string{"links", "-supervised-child", "-max-memory", strconv.FormatUint(memory, 10)}

@@ -78,7 +78,7 @@ Budget (ESCALATE-26 R1): `pkg/lang/view` is opt-in, like `pkg/lang/cue`. The doo
 door's plus `view` and nothing else, so a consumer of `view` links one package more than a consumer of `pkg/lang`
 alone. `view` does not import `pkg/lang/deps`.
 
-Binary: `fathom-lang at [-root DIR] [-deadline D] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...` (`LINE` and `END` at least 1, `END` not below `LINE`, else a usage error, exit 2) reads each
+Binary: `fathom-lang at [-root DIR] [-deadline D] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE[-END]...` (`LINE` and `END` at least 1, `END` not below `LINE`, else a usage error, exit 2) reads each
 file once under the existing supervised boundary and prints
 `{"schema_version":1,"queries":[{"path","start","end","status","enclosing":{symbol}|null,"touched":[symbols],"complete":bool,"error":""}]}`.
 Several queries on one path share one read. Exit codes as `extract`. No source text is printed.
@@ -161,7 +161,7 @@ Semantics:
 - An `Incomplete` or `Skipped` read still produces a document, with the flag in the header, so a consumer is told
   the outline may be partial.
 
-Binary: `fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline D] [-max-memory SIZE]
+Binary: `fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-deadline D] [-max-memory SIZE] [-module-memory SIZE]
 [-in-process] PATH...` prints the text form, or `{"schema_version":1,"files":[{"path","error","outline":{...}}]}`.
 
 As built: the JSON field names are the snake case of the Go fields (`end_line`, `span_known`), `nodes` and `children`

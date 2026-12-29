@@ -21,9 +21,11 @@ import (
 const CompilationCacheMaxAge = 30 * 24 * time.Hour
 
 var (
-	cacheMu     sync.Mutex
-	cacheDir    string // "" = no compilation cache (the default)
-	runtimeMade bool
+	cacheMu            sync.Mutex
+	cacheDir           string // "" = no compilation cache (the default)
+	runtimeMade        bool
+	memoryLimitRaised  bool
+	memoryLimitLowered bool
 )
 
 // memoryLimitPages is the limit MemoryLimit reports (T175-R4 a).
@@ -100,12 +102,28 @@ func LowerMemoryLimitPages(pages uint32) error {
 	if cur := memoryLimitPages.Load(); pages == 0 || pages > cur {
 		return fmt.Errorf("tsengine: memory limit of %d pages refused: it may only be lowered, from %d pages", pages, cur)
 	}
+	if pages < memoryLimitPages.Load() {
+		memoryLimitLowered = true
+	}
+	memoryLimitPages.Store(pages)
+	return nil
+}
+
+// RaiseMemoryLimitPages opts this process into a larger per-module limit.
+// It is available once, before the first runtime and before any lowering.
+func RaiseMemoryLimitPages(pages uint32) error {
+	cacheMu.Lock()
+	defer cacheMu.Unlock()
+	if pages <= MemoryLimitPages || pages > 4096 || runtimeMade || memoryLimitRaised || memoryLimitLowered || memoryLimitPages.Load() != MemoryLimitPages {
+		return fmt.Errorf("tsengine: memory limit raise to %d pages refused", pages)
+	}
+	memoryLimitRaised = true
 	memoryLimitPages.Store(pages)
 	return nil
 }
 
 // MemoryLimit is the grammar module memory limit in force, in 64 KiB pages:
-// MemoryLimitPages unless LowerMemoryLimitPages lowered it.
+// MemoryLimitPages unless changed before runtime creation.
 func MemoryLimit() uint32 { return memoryLimitPages.Load() }
 
 // CompilationCacheDir is the cache directory in force, or "" when off.

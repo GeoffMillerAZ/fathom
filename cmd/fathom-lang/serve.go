@@ -133,7 +133,7 @@ func confineArgs(tree fs.FS, verb string, args []string) error {
 	for _, a := range args {
 		// A value-taking flag can consume "--". Never let a request choose a
 		// directory, even if this scan and the flag parser disagree on position.
-		if name, _, _ := strings.Cut(a, "="); name == "-result-cache" || name == "--result-cache" {
+		if name, _, _ := strings.Cut(a, "="); name == "-result-cache" || name == "--result-cache" || name == "-module-memory" || name == "--module-memory" {
 			return &supervise.ServeRefusal{Reason: "flag_not_served"}
 		}
 		if !flagsEnded && a == "--" {

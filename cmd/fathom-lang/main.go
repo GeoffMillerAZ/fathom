@@ -3,15 +3,15 @@
 // package. Dependency checks compose the standalone family packages here.
 //
 //	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
-//	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+//	    [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] PATH...
 //	fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
-//	    [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
+//	    [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
 //	fathom-lang check [-root DIR] [-result-cache DIR] [-strict] PATH...
-//	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
-//	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
+//	fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE[-END]...
+//	fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE...
 //	fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
-//	    [-max-memory SIZE] [-in-process] PATH...
-//	fathom-lang links [-root DIR] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
+//	    [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH...
+//	fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
 //	fathom-lang gitlab [-root DIR] [PATH]
 //	fathom-lang annotate [-root DIR]
 //	fathom-lang find [-root DIR] [-result-cache DIR] [-jobs N] [-kind CANONICAL] [-dialect ID] [-max N] [-brief] PATTERN
@@ -98,19 +98,19 @@ import (
 
 const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
-                      [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] PATH...
+                      [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] PATH...
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
-                      [-deadline DURATION] [-max-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
+                      [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
   fathom-lang check [-root DIR] [-result-cache DIR] [-strict] PATH...
-  fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE[-END]...
-  fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-in-process] PATH:LINE...
+  fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE[-END]...
+  fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE...
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
-                      [-max-memory SIZE] [-in-process] PATH...
+                      [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
+  fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
   fathom-lang gitlab [-root DIR] [PATH]
-  fathom-lang inventory [-root DIR]
+  fathom-lang inventory [-root DIR] [-max-memory SIZE] [-module-memory SIZE]
   fathom-lang facts [-root DIR] [-values]
   fathom-lang sbom [-root DIR] [-statement] [-crypto]
   fathom-lang delta [-root DIR] [-path PATH] [-parameters | -schema] OLD NEW
@@ -187,6 +187,9 @@ the whole answer unknown and exits 1.
 With -schema and two .cue files (provisional) each exported definition reads breaking only when it is gone or
 a counterexample shows data the old one accepted and the new one rejects. It reads safe when unchanged or added.
 
+-module-memory SIZE (provisional) allows 64 to 256 whole MiB per grammar module on extract, at, outline,
+window, links and inventory. A raise requires a supervised process and enough -max-memory. It uses one
+worker and excludes archive, in-process, WASI and served reads. The default is 64MiB.
 extract reads each PATH (absolute, or relative to -root, default the working
 directory) and prints {"schema_version":1,"files":[{"path":...,"error":...,
 "result":...}]} as JSON. A file that cannot be read has an error and a null
@@ -687,6 +690,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	results := fs.String("result-cache", treeResultCache(ctx), "directory that keeps each file's result for the next run (provisional, off by default)")
 	pack := fs.String("pack", "", "directory of a dialect pack to add")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
+	moduleSize := moduleFlag(fs)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	rows := fs.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
@@ -709,6 +713,10 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, fs, *moduleSize, memory, *deadline)
+	if err != nil {
+		return err
 	}
 	cfg := readConfig{pack: *pack, deadline: *deadline, results: *results}
 	if (*gitDir == "") != (*rev == "") {

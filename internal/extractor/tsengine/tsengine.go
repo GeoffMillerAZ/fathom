@@ -454,14 +454,19 @@ func (p *Parser) call(name string, args ...uint64) ([]uint64, error) {
 	return res, nil
 }
 
-// hardBackstop resolves ParseHardBackstop: zero means 2x ParseTimeout (20s
+// EffectiveParseBackstop resolves ParseHardBackstop: zero means 2x ParseTimeout (20s
 // at the 10s product default).
-func hardBackstop() time.Duration {
+func EffectiveParseBackstop() time.Duration {
 	if ParseHardBackstop > 0 {
 		return ParseHardBackstop
 	}
 	return 2 * ParseTimeout
 }
+
+// BackstopCount reports hard-backstop abandonments for this process.
+func BackstopCount() uint64 { return backstopCount.Load() }
+
+var backstopCount atomic.Uint64
 
 // bounded runs op under the ParseHardBackstop wall-clock bound, abandoning
 // it (and this Parser) on expiry. op wraps the guest work whose runtime is
@@ -474,7 +479,7 @@ func hardBackstop() time.Duration {
 // only touches op-local state plus construction-time-immutable Parser
 // fields, so abandonment does not race with the caller.
 func (p *Parser) bounded(what string, op func() (any, error)) (any, error) {
-	backstop := hardBackstop()
+	backstop := EffectiveParseBackstop()
 
 	type opResult struct {
 		val any
@@ -493,6 +498,7 @@ func (p *Parser) bounded(what string, op func() (any, error)) (any, error) {
 	case r := <-ch:
 		return r.val, r.err
 	case <-timer.C:
+		backstopCount.Add(1)
 		// Hard backstop: the guest work is stuck past its budget in a
 		// progress-check-free phase. Abandon it — this Parser is dead to
 		// callers from here on; the reaper closes the module when the op

@@ -71,6 +71,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	root := fs.String("root", ".", "directory the PATH parts are relative to")
 	size := fs.Int("size", defaultWindowSize, "the most lines one window holds")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
+	moduleSize := moduleFlag(fs)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	child := fs.Bool("supervised-child", false, "run as the supervised child: read the batch from standard input (internal)")
@@ -94,6 +95,10 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, fs, *moduleSize, memory, *deadline)
+	if err != nil {
+		return err
 	}
 	if *child {
 		return runWindowChild(ctx, readConfig{deadline: *deadline, segment: *segment, yamlKeys: *yamlKeys}, *root, memory, *sent, in, unredacted(out))

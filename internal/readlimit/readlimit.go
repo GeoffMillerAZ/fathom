@@ -133,3 +133,17 @@ func Run[T any](ctx context.Context, g *Group, d time.Duration, fn func() (T, er
 		return zero, Canceled, ctx.Err()
 	}
 }
+
+type recycleKey struct{}
+
+// WithChildRecycle gives a supervised reader a check for abandoned work
+// that the entry itself cannot report. Only a process owner installs it.
+func WithChildRecycle(ctx context.Context, check func() bool) context.Context {
+	return context.WithValue(ctx, recycleKey{}, check)
+}
+
+// RecycleChild reports whether to finish this answer and retire its process.
+func RecycleChild(ctx context.Context) bool {
+	check, _ := ctx.Value(recycleKey{}).(func() bool)
+	return check != nil && check()
+}

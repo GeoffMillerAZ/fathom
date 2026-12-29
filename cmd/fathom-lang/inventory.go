@@ -23,6 +23,7 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("inventory", flag.ContinueOnError)
 	bounds := treeBoundFlags(flags)
 	root := flags.String("root", ".", "repository root")
+	moduleSize := moduleFlag(flags)
 	maxMemory := flags.String("max-memory", defaultMaxMemory, "memory ceiling of the reader process")
 	if err := flags.Parse(args); err != nil {
 		return parseError(err)
@@ -37,6 +38,10 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, flags, *moduleSize, memory, lang.DefaultReadDeadline)
+	if err != nil {
+		return err
 	}
 	repo, err := os.OpenRoot(*root)
 	if err != nil {

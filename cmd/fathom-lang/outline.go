@@ -24,6 +24,7 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	format := fs.String("format", "text", "output form: text or json")
 	maxNodes := fs.Int("max-nodes", 0, "the most nodes one file's outline holds, deepest level dropped first; 0 means no limit")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
+	moduleSize := moduleFlag(fs)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	skeleton := fs.Bool("skeleton", false, "text form with each node's doc span (doc=FIRST-LAST, doc=- when none or unknown) and the dialect's docspan state; the doc span is positions only, never comment text")
@@ -45,6 +46,10 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, fs, *moduleSize, memory, *deadline)
+	if err != nil {
+		return err
 	}
 	if fs.NArg() == 0 {
 		return usageError{errors.New("outline needs at least one PATH")}

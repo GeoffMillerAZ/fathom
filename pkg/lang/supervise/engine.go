@@ -120,11 +120,16 @@ func Serve[T any](ctx context.Context, memory uint64, in io.Reader, out io.Write
 			if rerr != nil {
 				return rerr
 			}
-			if err := enc.Encode(toWire(fr)); err != nil {
+			w := toWire(fr)
+			w.Recycle = readlimit.RecycleChild(ctx)
+			if err := enc.Encode(w); err != nil {
 				return err
 			}
 			if err := bw.Flush(); err != nil {
 				return err
+			}
+			if w.Recycle {
+				return nil
 			}
 		}
 		if err != nil {
@@ -205,7 +210,9 @@ func Ask[T any](ctx context.Context, s *Supervised, input, shown string, task Ta
 		return task.Killed(shown, StopDied, "the reader process answered with something other than a result"), nil
 	}
 	fr := w.fromWire()
-	if task.Abandoned(fr) {
+	if w.Recycle {
+		s.reap()
+	} else if task.Abandoned(fr) {
 		s.kill() // the child gave up on a parser that is still running: end it rather than let it burn a core
 	}
 	return fr, nil
@@ -369,6 +376,7 @@ type wireEntry[T any] struct {
 	Entry[T]
 	Joins         *lang.Joins `json:"joins,omitempty"`
 	SyntaxChecked bool        `json:"syntax_checked,omitempty"`
+	Recycle       bool        `json:"recycle,omitempty"`
 }
 
 func toWire[T any](fr Entry[T]) wireEntry[T] {

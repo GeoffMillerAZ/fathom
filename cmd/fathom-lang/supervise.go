@@ -237,9 +237,14 @@ func (s *supervisor[T]) readInput(ctx context.Context, input, shown string) (ent
 		return s.readInProcess(ctx, input, shown)
 	}
 	if s.child == nil {
+		readCtx := ctx
 		child, err := supervise.NewSupervised(supervise.Options{
 			Command: func(ctx context.Context) (*exec.Cmd, error) {
-				return childCommand(ctx, s.task.childArgs(s.root, s.memory))
+				cmd, err := childCommand(ctx, childModuleArgs(readCtx, s.task.childArgs(s.root, s.memory)))
+				if err == nil && readCtx.Value(moduleBudgetKey{}) != nil {
+					cmd.Env = append(cmd.Environ(), moduleBudgetParent+"="+strconv.Itoa(os.Getpid()))
+				}
+				return cmd, err
 			},
 			Siblings: s.sibs, Deadline: s.deadline, MaxMemory: s.memory,
 			KillMargin: killMargin, StartupTimeout: startupTimeout, WaitGrace: waitGrace,

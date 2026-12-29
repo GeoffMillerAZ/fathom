@@ -210,6 +210,7 @@ func TestEngine_HardBackstopAbandonsRunawayCall(t *testing.T) {
 
 	ParseHardBackstop = 2 * time.Second
 	owned := ownedModules.Load()
+	count := BackstopCount()
 	start := time.Now()
 	_, err = q.Run(tree) // the 45s+ scan; guest budget disabled -> backstop must fire
 	elapsed := time.Since(start)
@@ -220,6 +221,9 @@ func TestEngine_HardBackstopAbandonsRunawayCall(t *testing.T) {
 	if elapsed > 30*time.Second {
 		t.Fatalf("Run took %v — the 2s hard backstop did not bound the call", elapsed)
 	}
+	if got := BackstopCount(); got != count+1 {
+		t.Fatalf("backstop count = %d, want %d", got, count+1)
+	}
 	// The abandoned module is the reaper's now: no Parser owns it, though it
 	// stays live until the runaway burns out (CS-8).
 	if got := ownedModules.Load(); got != owned-1 {
@@ -228,6 +232,9 @@ func TestEngine_HardBackstopAbandonsRunawayCall(t *testing.T) {
 
 	// The abandoned parser is dead — a fresh Parser must work immediately.
 	ParseHardBackstop = 10 * time.Minute
+	if got := BackstopCount(); got != count+1 {
+		t.Fatalf("backstop count after configuration change = %d, want %d", got, count+1)
+	}
 	p2, err := NewParser(ctx, "javascript", "tree_sitter_javascript")
 	if err != nil {
 		t.Fatalf("NewParser after abandonment: %v", err)
@@ -448,7 +455,7 @@ func TestHardBackstopDefaultIsTwiceTheGuestBudget(t *testing.T) {
 	if ParseTimeout != 10*time.Second {
 		t.Fatalf("ParseTimeout = %v, want 10s", ParseTimeout)
 	}
-	if got := hardBackstop(); got != 20*time.Second {
+	if got := EffectiveParseBackstop(); got != 20*time.Second {
 		t.Fatalf("default hard backstop = %v, want 20s", got)
 	}
 }

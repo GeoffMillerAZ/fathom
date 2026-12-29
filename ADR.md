@@ -8119,3 +8119,49 @@ risk that well-measured surfaces go uncalled is real and accepted. Tiers and the
 - A coverage reading finds one false `vouched`, or the seeded-secret corpus finds one leak or one guessable digest:
   that family demotes, and the cut rule applies to it.
 - The first stable contract major: the one-module decision is read again.
+
+## ADR-122: Allow more grammar memory in one supervised CLI child (2026-12-28)
+
+**Status.** Accepted 2026-12-28 for LX-54t, provisional. **Type.** product / architecture.
+Amends rule 6 of `docs/design/lang-library.md` for the standalone command only.
+
+**Context.** The LX-54q revisit fired. A dense TypeScript source and a second
+registered input, a large Python dictionary, hit the grammar limit inside the
+file limit. The public reader has no process it can kill. The CLI already has
+a child watchdog, a deadline and a parent that can kill and reap a child.
+Parallel tree reads and the result cache make a process-wide increase unsafe.
+
+**Decision.** The operator can opt in to 65 through 256 whole MiB per grammar
+module on extract, at, outline, window, links and inventory. A request for
+64 MiB preserves the default. No library option, daemon setting or served
+request can raise it. A raise requires a separate process. Archive shards,
+in-process reads and WASI are excluded. A raised tree uses one worker.
+A caller asking for more workers gets a usage error. The choice of limit is
+part of the file cache key, including for a lowered engine.
+
+The parent and child each check the budget before a raised read.
+The child also checks the immediate parent PID passed at launch. This
+catches accidental direct invocation. It does not authenticate a local caller. Budget
+one slot per live module, one grow copy, and two slots per operation that
+could reach the hard backstop before the parent kills the child. Divide the
+per-file deadline plus the kill margin by the live backstop, rounding down.
+Cap the raised tree worker's per-file deadline at the ordinary 30 seconds.
+Keep the whole-tree deadline separate. Reserve at least 1 GiB for other
+allocations, or 3.65 times the module size with a 25 percent margin rounded
+up to MiB, whichever is greater. At the default timings a 256 MiB request
+requires 3,984 MiB. This is an admission estimate. The watchdog enforces
+the actual process ceiling. The raised child uses Go's default collector
+settings and sets the allocator limit before opening any runtime. A hard
+backstop ends that child after the answer is flushed. The parent reaps it
+before accepting another read.
+
+**Alternatives.** Raising all processes would expose every library consumer
+to additional memory pressure. It would need a kill boundary in the library.
+Multiple raised workers require measured aggregate admission first.
+
+**Decision models.** None. The user's explicit budget, file limits and
+supervision timings determine admission with provider none.
+
+**Revisit when.** A registered file still hits the raised ceiling, observed
+overhead exceeds the reserve, a raise is needed on another path, or the
+allocator, parser pool, collector, watchdog, backstop or restart policy changes.

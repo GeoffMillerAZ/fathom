@@ -4,6 +4,10 @@ Part of the scope router, `../scope.md` (the goal index, the compatibility surfa
 
 ## Current boundaries
 
+- Standalone grammar memory (ADR-122, provisional). Only the six supervised
+  CLI commands named in ADR-122 can opt in above the 64 MiB default. A
+  raised read has one worker. The library and daemon retain their limits.
+
 - Languages: Go via `go/parser`; every tree-sitter language (Python, JS/TS, Ruby, Kotlin,
   Java, C, C++, C#, Rust, Scala, PHP, Bash, Lua, …) on wazero (`internal/extractor/tsengine`,
   ADR-048), no CGO (ADR-066); HCL, Kubernetes YAML, CUE, Markdown, `go.mod` natively; tool identity for

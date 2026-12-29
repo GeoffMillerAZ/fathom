@@ -14,6 +14,8 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/internal/extractor/tsengine"
 )
 
 // ResultCache keeps readings on disk so the same file is not parsed twice,
@@ -105,6 +107,7 @@ func (c *ResultCache) key(r *Reader, f File) string {
 	writeField(h, c.identity)
 	writeField(h, strconv.Itoa(r.maxFile))
 	writeField(h, r.deadline.String())
+	writeField(h, strconv.FormatUint(uint64(tsengine.MemoryLimit()), 10))
 	writeField(h, r.packDigest)
 	writeField(h, strconv.Itoa(len(r.dialects)))
 	for _, d := range r.dialects {

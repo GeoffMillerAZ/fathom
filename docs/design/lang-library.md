@@ -80,7 +80,7 @@ Rules:
    time limit decides (rule 10).
 5. **Compilation cache.** The wazero runtime is process-wide, so the on-disk cache is a package function, `lang.EnableCompilationCache(dir)`. It errors on a second directory and refuses a group- or world-writable one, because the cache holds machine code (LB-F26). It is off by default.
 6. **Limits.** The product's limits apply (2 MiB file, 64 MiB module, binary and generated sniffs). `WithLimits` may lower them. No
-   option raises a module's memory cap.
+   library option raises a module's memory cap. ADR-122 permits the standalone CLI to raise it in one supervised child only.
 7. **Measured levels.** `Level` and `Dialects()` report what readings proved, from `docs/bench/readings/lang/*.json`, through a generated
    and embedded table with a drift test. A pack dialect, and a dialect a Go extractor declares, always reads `unmeasured` in this
    version: no mechanism loads a pack's reading, and a claim to the contrary would be untrue. `Dialects()` lists only what `Extract`

@@ -72,6 +72,7 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("at", flag.ContinueOnError)
 	root := fs.String("root", ".", "directory the PATH parts are relative to")
 	deadline := fs.Duration("deadline", lang.DefaultReadDeadline, "the time one file's read may take; it may only be lowered")
+	moduleSize := moduleFlag(fs)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	if err := fs.Parse(args); err != nil {
@@ -83,6 +84,10 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 	memory, err := parseSize(*maxMemory)
 	if err != nil {
 		return usageError{err}
+	}
+	ctx, err = configureModule(ctx, fs, *moduleSize, memory, *deadline)
+	if err != nil {
+		return err
 	}
 	if fs.NArg() == 0 {
 		return usageError{errors.New("at needs at least one PATH:LINE[-END]")}

@@ -43,7 +43,7 @@ Decisions taken while building that ADR-121 does not hold:
 | Some public projects are reserved for later measurements. A lane gets the list from the operator before it chooses subjects. | A project used in development cannot serve as an unseen test. Seven were used on 2026-12-23 and leave the reserve. |
 | SQL with PostgreSQL's own grammar is not merged (LP2-93). | It adds an untagged dependency, and its notices are unchecked. The reading says when to look again. |
 
-Carried from the excellence program (`docs/plans/library-excellence.md`): the second build of LX-54t waits for its review, the LX-50 desk table is unfinished, a TypeScript file the reader refuses needs a row, and so does an import back from a directory provider.
+Carried from the excellence program (`docs/plans/library-excellence.md`): LX-54t has a supervised implementation under ADR-122 and still needs the registered TypeScript replay, LX-50 has a public development census and still needs an independent cross-file denominator, a TypeScript file the reader refuses needs a row, and so does an import back from a directory provider.
 
 ## How to read this plan
 
