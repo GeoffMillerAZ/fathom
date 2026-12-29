@@ -128,6 +128,20 @@ func TestExtractWithoutRowsIsNested(t *testing.T) {
 }
 
 var schemaNames = []string{
+	"boundaries",
+	"capabilities",
+	"catalog-import",
+	"contract-catalog",
+	"contract",
+	"delta",
+	"gitlab",
+	"pathfilters",
+	"resources",
+	"resources-policies",
+	"rollup",
+	"treedelta",
+	"package-record",
+
 	"interface",
 	"interface-diff",
 	"extract",
@@ -431,7 +445,8 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if _, ok := props[tag]; !ok {
 					t.Errorf("%s schema $defs.%s lacks property %q", which, s.def, tag)
 				}
-				optional := tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
+				optional := s.def == "HeaderRow" && (tag == "schema" || tag == "tier") ||
+					tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
 					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow") ||
 					tag == "input_bytes" && s.def == "Unknown" ||
 					tag == "body_token_count" && s.def == "SymbolRow" ||
@@ -519,7 +534,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 		{"NoteRow", []string{"row", "path", "i", "note"}},
 		{"SiteRow", []string{"row", "path", "i", "reference_i", "line"}},
 		{"SyntaxErrorRow", append(append([]string{}, rowKey...), jsonTags(lang.SyntaxError{})...)},
-		{"HeaderRow", []string{"row", "rows_version", "schema_version"}},
+		{"HeaderRow", []string{"row", "rows_version", "schema_version", "schema", "tier"}},
 		{"FileRow", append(append([]string{"row", "path", "error"}, resultScalars...), "has_result", "null_arrays", "syntax_error_count", "stop", "structure")},
 	})
 	// The at schema carries lang.Symbol for its enclosing and touched symbols.

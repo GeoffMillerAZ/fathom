@@ -5,6 +5,8 @@
   "title": "fathom-lang inventory (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "inventory"},
+    "tier": {"const": "provisional"},
     "schema_version": { "const": 1 },
     "inputs": { "type": "array", "items": { "$ref": "#/$defs/Input" } },
     "files_read": { "type": "integer", "minimum": 0 },

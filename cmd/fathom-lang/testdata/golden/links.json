@@ -61,5 +61,7 @@
     }
   ],
   "files_read": 2,
-  "skipped": []
+  "skipped": [],
+  "schema": "links",
+  "tier": "provisional"
 }

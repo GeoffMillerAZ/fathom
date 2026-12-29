@@ -10,6 +10,8 @@
     "diff"
   ],
   "properties": {
+    "schema": {"const": "catalog-diff"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

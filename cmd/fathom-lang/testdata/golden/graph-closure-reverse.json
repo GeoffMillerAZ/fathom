@@ -200,5 +200,7 @@
         ]
       }
     ]
-  }
+  },
+  "schema": "closure",
+  "tier": "provisional"
 }

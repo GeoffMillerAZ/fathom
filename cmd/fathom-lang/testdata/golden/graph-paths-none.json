@@ -125,5 +125,7 @@
   },
   "trusted": [],
   "files_read": 10,
-  "skipped": []
+  "skipped": [],
+  "schema": "paths",
+  "tier": "provisional"
 }

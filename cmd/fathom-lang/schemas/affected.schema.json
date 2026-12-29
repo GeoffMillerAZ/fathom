@@ -6,6 +6,8 @@
   "description": "What a set of changed files may reach: an exact core, and the files a stopper adds to it.",
   "type": "object",
   "properties": {
+    "schema": {"const": "affected"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

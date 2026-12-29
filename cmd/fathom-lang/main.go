@@ -100,15 +100,18 @@ const usage = `usage:
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
                       [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] PATH...
   fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
-                      [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
+                      [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows]
+                      [-git DIR -rev REV] PATH...
   fathom-lang check [-root DIR] [-result-cache DIR] [-strict] PATH...
   fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE[-END]...
-  fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE...
+  fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE]
+                      [-in-process] PATH:LINE...
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
                       [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
-  fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR] [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
+  fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR]
+                      [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
   fathom-lang gitlab [-root DIR] [PATH]
   fathom-lang inventory [-root DIR] [-max-memory SIZE] [-module-memory SIZE]
   fathom-lang facts [-root DIR] [-values]
@@ -186,6 +189,10 @@ each change reads breaking, dangerous, safe or unknown by the rules of graphql-j
 the whole answer unknown and exits 1.
 With -schema and two .cue files (provisional) each exported definition reads breaking only when it is gone or
 a counterexample shows data the old one accepted and the new one rejects. It reads safe when unchanged or added.
+
+Native JSON documents also carry schema (the name for fathom-lang schema NAME) and tier (its stability).
+These fields appear only on the header of a framed stream. Older documents may omit them. The sketches
+below omit them for brevity. Headerless streams and foreign formats keep their own shapes.
 
 -module-memory SIZE (provisional) allows 64 to 256 whole MiB per grammar module on extract, at, outline,
 window, links and inventory. A raise requires a supervised process and enough -max-memory. It uses one
@@ -824,7 +831,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		if err := writeRows(out, files); err != nil {
 			return err
 		}
-	} else if err := writeJSON(out, struct {
+	} else if err := writeDocument(out, "extract", struct {
 		SchemaVersion int          `json:"schema_version"`
 		Tree          *extractTree `json:"tree,omitempty"`
 		Files         []fileResult `json:"files"`
@@ -1045,7 +1052,7 @@ func cmdDialects(args []string, out io.Writer) error {
 	for _, d := range r.Dialects() {
 		dialects = append(dialects, dialect{d, lang.CohortState(cohorts[d.ID]), cohorts[d.ID]})
 	}
-	return writeJSON(out, struct {
+	return writeDocument(out, "dialects", struct {
 		SchemaVersion int       `json:"schema_version"`
 		Dialects      []dialect `json:"dialects"`
 	}{schemaVersion, dialects})

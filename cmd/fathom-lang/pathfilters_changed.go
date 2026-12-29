@@ -60,7 +60,7 @@ func changedPathRuns(root string, changed []string, out io.Writer) error {
 	slices.SortFunc(report.NotPathFiltered, func(a, b notPathFiltered) int {
 		return cmp.Or(cmp.Compare(a.Workflow, b.Workflow), cmp.Compare(a.Event, b.Event))
 	})
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "pathfilters-changed", report); err != nil {
 		return errors.New("cannot write pathfilters JSON")
 	}
 	if slices.ContainsFunc(report.Results, func(r changedRun) bool { return r.Verdict == "unknown" }) {

@@ -78,7 +78,7 @@ type briefSymbol struct {
 // several roots, whose node IDs start with one.
 func writeBriefGraph(out io.Writer, report closureReport, roots []string) error {
 	report.Provenance = briefProvenance(report.Provenance)
-	return writeJSON(out, briefClosure{closureReport: report, SchemaVersion: briefSchemaVersion, Brief: true,
+	return writeDocument(out, "closure-brief", briefClosure{closureReport: report, SchemaVersion: briefSchemaVersion, Brief: true,
 		Stoppers: briefStops(report.Stoppers, roots)})
 }
 
@@ -92,7 +92,7 @@ func writeBriefAffected(out io.Writer, report affectedReport) error {
 			doc.WidenedUnreached++
 		}
 	}
-	return writeJSON(out, doc)
+	return writeDocument(out, "affected-brief", doc)
 }
 
 func writeBriefReview(out io.Writer, report reviewReport) error {
@@ -122,7 +122,7 @@ func writeBriefReview(out io.Writer, report reviewReport) error {
 			doc.Symbols.Entries = append(doc.Symbols.Entries, s)
 		}
 	}
-	return writeJSON(out, doc)
+	return writeDocument(out, "review-brief", doc)
 }
 
 func signatureChanged(before, after lang.Symbol) string {

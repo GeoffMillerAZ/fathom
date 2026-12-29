@@ -70,7 +70,7 @@ func cmdLangTasks(ctx context.Context, args []string, _ io.Reader, out, _ io.Wri
 	if skipped == nil {
 		skipped = []treeSkipWire{}
 	}
-	if err := writeJSON(out, taskReport{
+	if err := writeDocument(out, "tasks", taskReport{
 		SchemaVersion: schemaVersion, Tasks: listed.Tasks, LeftOut: listed.LeftOut,
 		FilesRead: listed.FilesRead, Skipped: skipped,
 	}); err != nil {

@@ -475,5 +475,7 @@
         }
       }
     }
-  ]
+  ],
+  "schema": "segment",
+  "tier": "provisional"
 }

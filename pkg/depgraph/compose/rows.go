@@ -42,6 +42,8 @@ type graphHeaderRow struct {
 	DepsKinds     []string `json:"deps_kinds"`
 	GoConfig      string   `json:"go_config,omitempty"`
 	Trusted       []string `json:"trusted"`
+	Schema        string   `json:"schema"`
+	Tier          string   `json:"tier"`
 }
 
 type graphNodeRow struct {
@@ -85,7 +87,7 @@ func WriteGraphRows(w io.Writer, a GraphAnswer) error {
 	enc := json.NewEncoder(&buf)
 	rows := []any{graphHeaderRow{
 		Row: "header", RowsVersion: GraphRowsVersion, SchemaVersion: a.SchemaVersion, Reverse: a.Reverse, Depth: a.Depth,
-		Kinds: orEmpty(a.Kinds), DepsKinds: orEmpty(a.DepsKinds), GoConfig: a.GoConfig, Trusted: orEmpty(a.Trusted),
+		Kinds: orEmpty(a.Kinds), DepsKinds: orEmpty(a.DepsKinds), GoConfig: a.GoConfig, Trusted: orEmpty(a.Trusted), Schema: "closure-rows", Tier: "provisional",
 	}}
 	for i, n := range a.Nodes {
 		rows = append(rows, graphNodeRow{"node", i, n})

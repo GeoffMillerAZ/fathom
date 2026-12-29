@@ -99,7 +99,7 @@ func cmdCite(ctx context.Context, args []string, _ io.Reader, out, _ io.Writer) 
 	if err != nil {
 		return err
 	}
-	return writeJSON(out, citeReport{SchemaVersion: schemaVersion, Claims: cited})
+	return writeDocument(out, "cite", citeReport{SchemaVersion: schemaVersion, Claims: cited})
 }
 
 // readCited reads each file a claim is about once per family the claims cite. A file that was not read is left out.

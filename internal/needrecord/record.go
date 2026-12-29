@@ -124,13 +124,24 @@ func Decode(data []byte) (Record, error) {
 	}
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
-	if err := d.Decode(&r); err != nil {
+	// A legacy record omits both fields. If present, each must match
+	// its schema constant, including when the JSON value is null.
+	wire := struct {
+		*Record
+		Schema json.RawMessage `json:"schema"`
+		Tier   json.RawMessage `json:"tier"`
+	}{Record: &r}
+	if err := d.Decode(&wire); err != nil {
 		return r, Fail(Malformed, err.Error())
 	}
 	if err := d.Decode(new(any)); err != io.EOF {
 		return r, Fail(Malformed, "trailing record data")
 	}
-	if r.SchemaVersion != Version {
+	matches := func(raw json.RawMessage, want string) bool {
+		var got string
+		return raw == nil || (json.Unmarshal(raw, &got) == nil && got == want)
+	}
+	if r.SchemaVersion != Version || !matches(wire.Schema, "package-record") || !matches(wire.Tier, "provisional") {
 		return r, Fail(Schema, "unsupported package record schema")
 	}
 	if !importPath(r.ProviderModule) || r.Modules == nil {

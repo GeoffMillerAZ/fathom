@@ -221,6 +221,7 @@ func TestDepsSchemasAcceptOutputs(t *testing.T) {
 		t.Errorf("deps.json does not validate against the deps schema: %v", err)
 	}
 	rows, _, _ := runCmd(t, "deps", "-rows", "-root", depsRoot, "-dialect", "go", "lib/lib.go", "main.go")
+	checkOutputID(t, "deps-rows", depsRowLines(rows)[0], true)
 	if err := validateRows(validator(t, "deps-rows"), rows); err != nil {
 		t.Errorf("deps -rows output does not validate: %v", err)
 	}
@@ -256,7 +257,7 @@ func TestDepsSchemasCarryOptionalEvidence(t *testing.T) {
 		},
 	}
 	var doc bytes.Buffer
-	if err := writeJSON(&doc, struct {
+	if err := writeDocument(&doc, "deps", struct {
 		SchemaVersion int        `json:"schema_version"`
 		Files         []depsFile `json:"files"`
 	}{schemaVersion, depsFiles(files)}); err != nil {
@@ -351,7 +352,7 @@ func TestDepsSchemasCoverEveryJSONTag(t *testing.T) {
 		{"deps-rows", rowsDoc, "FileRow", append([]string{"row"}, scalars...), optionalOf(deps.FileRow{})},
 		{"deps-rows", rowsDoc, "EdgeRow", append(append([]string{}, rowKey...), edgeTags...), optionalOf(deps.Edge{})},
 		{"deps-rows", rowsDoc, "UnknownRow", append(append([]string{}, rowKey...), unknownTags...), optionalOf(deps.Unknown{})},
-		{"deps-rows", rowsDoc, "HeaderRow", []string{"row", "rows_version", "schema_version"}, nil},
+		{"deps-rows", rowsDoc, "HeaderRow", []string{"row", "rows_version", "schema_version", "schema", "tier"}, map[string]bool{"schema": true, "tier": true}},
 		{"deps-rows", rowsDoc, "SkipRow", []string{"row", "path", "reason", "subtree"}, optionalOf(deps.SkipRow{})},
 	} {
 		props, required := propsAndRequired(t, c.doc, c.def)
@@ -564,7 +565,7 @@ func rebuildDeps(lines []string) ([]byte, error) {
 		return nil, fmt.Errorf("coverage rows are %v, want %v", got, want)
 	}
 	var b bytes.Buffer
-	err = writeJSON(&b, struct {
+	err = writeDocument(&b, "deps", struct {
 		SchemaVersion int        `json:"schema_version"`
 		Files         []depsFile `json:"files"`
 	}{version, depsFiles(files)})

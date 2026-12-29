@@ -66,5 +66,5 @@ func cmdMutants(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	if err != nil {
 		return err
 	}
-	return writeJSON(out, mutantReport{SchemaVersion: schemaVersion, Path: name, Mutants: listed})
+	return writeDocument(out, "mutants", mutantReport{SchemaVersion: schemaVersion, Path: name, Mutants: listed})
 }

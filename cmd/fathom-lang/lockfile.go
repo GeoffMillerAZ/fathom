@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -66,7 +65,7 @@ func cmdLockfile(_ context.Context, args []string, _ io.Reader, out, _ io.Writer
 		lock := deps.ReadLockfile(src)
 		report, refused = lockfileReport{SchemaVersion: schemaVersion, Path: flags.Arg(0), Lockfile: lock}, lock.Refused
 	}
-	if err := json.NewEncoder(out).Encode(report); err != nil {
+	if err := writeCompactDocument(out, "lockfile", report); err != nil {
 		return err
 	}
 	if refused != "" {

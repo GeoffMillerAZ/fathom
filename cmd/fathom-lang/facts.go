@@ -170,7 +170,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "facts", report); err != nil {
 		return err
 	}
 	return treeReadExit(ctx, report.Skipped, "facts tree read incomplete; see skipped paths")

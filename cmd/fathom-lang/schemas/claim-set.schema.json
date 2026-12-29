@@ -5,6 +5,8 @@
   "title": "fathom-lang cite -claims document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "claim-set"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

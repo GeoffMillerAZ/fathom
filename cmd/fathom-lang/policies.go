@@ -45,7 +45,7 @@ func cmdPolicies(ctx context.Context, cfg resourcesConfig, rootAbs string, memor
 		SchemaVersion int            `json:"schema_version"`
 		Files         []policyResult `json:"files"`
 	}{SchemaVersion: schemaVersion, Files: files}
-	if err := writeJSON(out, res); err != nil {
+	if err := writeDocument(out, "resources-policies", res); err != nil {
 		return err
 	}
 	if unreadable {

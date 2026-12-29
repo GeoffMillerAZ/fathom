@@ -99,5 +99,7 @@
         ]
       }
     ]
-  }
+  },
+  "schema": "closure",
+  "tier": "provisional"
 }

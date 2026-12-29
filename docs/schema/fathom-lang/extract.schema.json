@@ -6,6 +6,8 @@
   "description": "The nested document fathom-lang extract prints. Provisional: the shape may change in a minor release. The compose.env, compose.envfile and rego.type facts are experimental.",
   "type": "object",
   "properties": {
+    "schema": {"const": "extract"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

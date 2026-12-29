@@ -6,6 +6,8 @@
   "description": "The files that block the closure verdicts of a target set. A verdict is one target's closure, and it is complete when that closure is. stoppers is sorted by unblocks then blocks, both descending, then id.",
   "type": "object",
   "properties": {
+    "schema": {"const": "stoppers"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

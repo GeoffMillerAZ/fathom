@@ -116,7 +116,7 @@ func cmdLangResources(ctx context.Context, args []string, in io.Reader, out io.W
 		Files         []resourceResult       `json:"files"`
 		Coverage      []iac.ResourceCoverage `json:"coverage"`
 	}{SchemaVersion: schemaVersion, Files: files, Coverage: covered.sorted()}
-	if err := writeJSON(out, res); err != nil {
+	if err := writeDocument(out, "resources", res); err != nil {
 		return err
 	}
 	if unreadable {

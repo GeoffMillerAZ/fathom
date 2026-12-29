@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/boundaries.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang boundaries (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "boundaries"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "rules"
+  ]
+}

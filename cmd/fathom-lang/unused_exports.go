@@ -53,7 +53,7 @@ func cmdUnusedExports(ctx context.Context, args []string, _ io.Reader, out, _ io
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, unusedExportsReport{SchemaVersion: schemaVersion, UnusedExportsResult: got}); err != nil {
+	if err := writeDocument(out, "unused-exports", unusedExportsReport{SchemaVersion: schemaVersion, UnusedExportsResult: got}); err != nil {
 		return err
 	}
 	var skips []view.TreeSkip

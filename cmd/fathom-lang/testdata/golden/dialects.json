@@ -34,5 +34,7 @@
       "cohorts": "<array>",
       "capabilities": "<array>"
     }
-  ]
+  ],
+  "schema": "dialects",
+  "tier": "provisional"
 }

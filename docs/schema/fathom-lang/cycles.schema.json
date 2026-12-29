@@ -6,6 +6,8 @@
   "description": "Every cycle: a strongly connected set of more than one node, or one node that depends on itself. complete is false when an inward stop or an unread node could hide an arc that closes a cycle, or when a component holds a directory import, which is exact in neither direction.",
   "type": "object",
   "properties": {
+    "schema": {"const": "cycles"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

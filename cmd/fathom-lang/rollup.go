@@ -112,7 +112,7 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 		}
 		report.Dependents = compose.RollupDependents(report, *dependents)
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "rollup", report); err != nil {
 		return errors.New("cannot write rollup JSON")
 	}
 	return nil

@@ -87,7 +87,7 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		dirty = dirty || observation.strictFinding()
 		rows[i] = checkFile{Path: f.Path, Error: f.Error, checkObservation: observation}
 	}
-	if err := writeJSON(out, struct {
+	if err := writeDocument(out, "check", struct {
 		SchemaVersion int         `json:"schema_version"`
 		Files         []checkFile `json:"files"`
 	}{schemaVersion, rows}); err != nil {

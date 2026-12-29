@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/pathfilters.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang pathfilters (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "pathfilters"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "unused_patterns": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "results",
+    "unused_patterns"
+  ]
+}

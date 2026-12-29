@@ -202,6 +202,10 @@ func preparePackageRecord(ctx context.Context, root, provider, tool, output stri
 	if err != nil {
 		return err
 	}
+	encoded, err = identifyOutput("package-record", encoded)
+	if err != nil {
+		return err
+	}
 	encoded = append(encoded, '\n')
 	if len(encoded) > needrecord.MaxBytes {
 		return errors.New("package record exceeds 8 MiB")

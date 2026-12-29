@@ -13,6 +13,8 @@
     "instruction_files"
   ],
   "properties": {
+    "schema": {"const": "agent-config"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

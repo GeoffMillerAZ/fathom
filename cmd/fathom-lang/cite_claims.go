@@ -61,7 +61,7 @@ func citeClaimSet(ctx context.Context, root, document string, out io.Writer) err
 	if err != nil {
 		return err
 	}
-	return writeJSON(out, claimSetReport{SchemaVersion: schemaVersion, ClaimSetAnswer: answer})
+	return writeDocument(out, "claim-set", claimSetReport{SchemaVersion: schemaVersion, ClaimSetAnswer: answer})
 }
 
 func readClaimDocument(name string) ([]byte, error) {

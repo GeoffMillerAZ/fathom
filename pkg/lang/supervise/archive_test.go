@@ -5,7 +5,10 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -285,3 +288,91 @@ func TestArchiveShardThatAlwaysDiesIsAnIncompleteRow(t *testing.T) {
 }
 
 var _ fs.ReadDirFS = (*Archive)(nil)
+
+// Legacy archives remain valid and resumable without rewriting retained rows.
+func TestArchiveLegacyHeaderCompatibility(t *testing.T) {
+	full := runArchive(t, ArchiveOptions{Shards: 2})
+	first := bytes.IndexByte(full, '\n') + 1
+	if !bytes.Contains(full[:first], []byte(`"schema":"archive","tier":"provisional"`)) {
+		t.Fatalf("header: %s", full[:first])
+	}
+	legacyHeader := bytes.Replace(full[:first], []byte(`,"schema":"archive","tier":"provisional"`), nil, 1)
+	footer := bytes.LastIndex(full[:len(full)-1], []byte("\n")) + 1
+	body := append(bytes.Clone(legacyHeader), full[first:footer]...)
+	sum := sha256.Sum256(body)
+	var f footerRow
+	if err := json.Unmarshal(bytes.TrimSpace(full[footer:]), &f); err != nil {
+		t.Fatal(err)
+	}
+	f.Digest = fmt.Sprintf("sha256:%x", sum)
+	end, err := jsonLine(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := append(body, end...)
+	if _, err := ValidateArchive(bytes.NewReader(legacy)); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "legacy.jsonl")
+	firstFile := len(legacyHeader) + bytes.IndexByte(body[len(legacyHeader):], '\n') + 1
+	for _, prior := range [][]byte{legacy, body, body[:firstFile]} {
+		if err := os.WriteFile(path, prior, 0600); err != nil {
+			t.Fatal(err)
+		}
+		file, err := os.OpenFile(path, os.O_RDWR, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = ResumeArchive(context.Background(), file, archiveRoots(t), ArchiveOptions{Shards: 2})
+		file.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(path)
+		if err != nil || !bytes.Equal(got, legacy) {
+			t.Fatalf("legacy resume: %v", err)
+		}
+	}
+	tampered := bytes.Replace(bytes.Clone(legacy), []byte(`"reader":`), []byte(`"readex":`), 1)
+	if _, err := ValidateArchive(bytes.NewReader(tampered)); !errors.Is(err, ErrCorrupt) {
+		t.Fatalf("tamper: %v", err)
+	}
+}
+
+func TestArchiveResumeLegacyHeaderWithIdentityLikeReader(t *testing.T) {
+	o := ArchiveOptions{Reader: `prefix,"schema":"archive","tier":"provisional"`, Shards: 2}
+	full := runArchive(t, o)
+	first := bytes.IndexByte(full, '\n') + 1
+	var h headerRow
+	if err := json.Unmarshal(full[:first], &h); err != nil {
+		t.Fatal(err)
+	}
+	h.Schema, h.Tier = "", ""
+	legacy, err := jsonLine(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "legacy.jsonl")
+	if err := os.WriteFile(path, legacy, 0600); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = ResumeArchive(context.Background(), f, archiveRoots(t), o)
+	f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(got, legacy) {
+		t.Fatalf("legacy header changed: %s", got)
+	}
+	if _, err := ValidateArchive(bytes.NewReader(got)); err != nil {
+		t.Fatal(err)
+	}
+}

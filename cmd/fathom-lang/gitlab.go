@@ -45,5 +45,5 @@ func cmdGitLab(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return lang.PublicReadError(rootAbs, err)
 	}
-	return writeJSON(out, gitlabReport{SchemaVersion: schemaVersion, GitLabPipeline: pipeline})
+	return writeDocument(out, "gitlab", gitlabReport{SchemaVersion: schemaVersion, GitLabPipeline: pipeline})
 }

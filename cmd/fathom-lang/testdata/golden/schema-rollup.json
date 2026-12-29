@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/rollup.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang rollup (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "rollup"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "internal": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "dependents": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "units",
+    "edges",
+    "internal",
+    "unresolved",
+    "skipped"
+  ]
+}

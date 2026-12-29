@@ -47,7 +47,7 @@ func sampleFile() deps.FileDeps {
 func TestRowsOrderAndShape(t *testing.T) {
 	got := linesOfRows(t, append([]deps.Row{deps.Header(1)}, deps.Rows(sampleFile())...))
 	want := []string{
-		`{"row":"header","rows_version":2,"schema_version":1}`,
+		`{"row":"header","rows_version":2,"schema_version":1,"schema":"deps-rows","tier":"provisional"}`,
 		`{"row":"file","path":"a.go","dialect":"go","measured":false,"trusted":true,"complete":false,"complete_kinds":["embed","import"]}`,
 		`{"row":"edge","path":"a.go","i":0,"from":"a.go","kind":"import","raw":"b","to":"b.go","resolution":"file","version":"","line":3,"provenance":"builtin"}`,
 		`{"row":"edge","path":"a.go","i":1,"from":"a.go","kind":"import","raw":"x/y","to":"go:x/y","resolution":"external","version":"v1.2.3","line":4,"provenance":"builtin"}`,

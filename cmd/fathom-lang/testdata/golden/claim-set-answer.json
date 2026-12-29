@@ -139,5 +139,7 @@
       "whole": true,
       "empty": false
     }
-  ]
+  ],
+  "schema": "claim-set",
+  "tier": "provisional"
 }

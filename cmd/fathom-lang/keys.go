@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -44,7 +43,7 @@ func cmdKeys(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(out).Encode(catalog)
+	return writeCompactDocument(out, "keys", catalog)
 }
 
 func checkFacts(path string, out io.Writer) error {
@@ -56,7 +55,7 @@ func checkFacts(path string, out io.Writer) error {
 	if err != nil {
 		return usageError{err}
 	}
-	if err := json.NewEncoder(out).Encode(result); err != nil {
+	if err := writeCompactDocument(out, "keys", result); err != nil {
 		return err
 	}
 	if n := len(result.Violations); n > 0 {

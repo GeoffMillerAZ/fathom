@@ -10,10 +10,12 @@ export interface Affected {
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
   "not_in_tree"?: string[];
   "outside_build"?: string[];
+  "schema"?: "affected";
   "schema_version": 1;
   "skipped": Affected_Skip[];
   "stoppers": Affected_Stopper[];
   "test_inputs"?: Affected_TestInputs;
+  "tier"?: "provisional";
   "trusted": string[];
   "unfollowed_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "unread_feeders": ("build-context" | "deps" | "image-name" | "links" | "order")[];
@@ -32,10 +34,12 @@ export interface AffectedBrief {
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
   "not_in_tree"?: string[];
   "outside_build"?: string[];
+  "schema"?: "affected-brief";
   "schema_version": 1;
   "skipped": AffectedBrief_Skip[];
   "stoppers": AffectedBrief_Stop[];
   "test_inputs"?: AffectedBrief_TestInputs;
+  "tier"?: "provisional";
   "trusted": string[];
   "unfollowed_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "unread_feeders": ("build-context" | "deps" | "image-name" | "links" | "order")[];
@@ -96,8 +100,10 @@ export interface AffectedBrief_TestInputs {
 export interface AffectedKeys {
   "files_read": number;
   "go_config"?: string;
+  "schema"?: "affected-keys";
   "schema_version": 1;
   "skipped": AffectedKeys_skipped_item[];
+  "tier"?: "provisional";
   "units": AffectedKeys_UnitKey[];
   "units_unknown"?: string;
 }
@@ -179,7 +185,9 @@ export interface AgentConfig {
   "files": AgentConfig_files_item[];
   "instruction_files": AgentConfig_instruction_files_item[];
   "open_files": AgentConfig_open_files_item[];
+  "schema"?: "agent-config";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 // Narrowed: if {"properties":{"status":{"const":"read"}}} then {"required":["servers"]} else {"not":{"required":["servers"]},"required":["reason"]}
@@ -262,8 +270,10 @@ export interface Align {
   "entries": Align_Entry[];
   "path": string;
   "reasons": string[];
+  "schema"?: "align";
   "schema_version": 1;
   "status": "complete" | "unknown";
+  "tier"?: "provisional";
 }
 
 export interface Align_Entry {
@@ -386,8 +396,10 @@ export interface Archive_HeaderRow {
   "reader": string;
   "roots": Archive_HeaderRow_roots_item[];
   "row": "header";
+  "schema"?: "archive";
   "schema_version": 1;
   "settings": string;
+  "tier"?: "provisional";
 }
 
 export interface Archive_HeaderRow_roots_item {
@@ -504,7 +516,9 @@ export interface Archive_Unresolved_range {
 
 export interface At {
   "queries": At_Query[];
+  "schema"?: "at";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface At_Query {
@@ -629,6 +643,13 @@ export interface Bisect_Summary {
   "steps": string[];
 }
 
+export interface Boundaries {
+  "rules": { [key: string]: unknown }[];
+  "schema"?: "boundaries";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
 export interface Callfit {
   "complete": boolean;
   "files_read": number;
@@ -636,8 +657,10 @@ export interface Callfit {
   "module_unknown": Callfit_module_unknown_item[];
   "not_judged": Callfit_not_judged;
   "rows": Callfit_rows_item[];
+  "schema"?: "callfit";
   "schema_version": 1;
   "skipped": Callfit_skipped_item[];
+  "tier"?: "provisional";
   "unknown": Callfit_unknown_item[];
 }
 
@@ -689,11 +712,13 @@ export interface Callkeys {
   "looked_for": Callkeys_looked_for_item[];
   "measured"?: false;
   "packages"?: string[];
+  "schema"?: "callkeys";
   "schema_version": 1;
   "sites": Callkeys_Site[];
   "skipped": Callkeys_Skip[];
   "table": "env" | "routes" | "crypto" | "caller";
   "table_digest"?: string;
+  "tier"?: "provisional";
 }
 
 // Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"anyOf":[{"required":["key"]},{"required":["algorithm"]}]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
@@ -731,9 +756,22 @@ export interface Callkeys_looked_for_item {
   "row": string;
 }
 
+export interface Capabilities {
+  "dialects": { [key: string]: unknown }[];
+  "facts": string[];
+  "rings": { [key: string]: unknown }[];
+  "schema"?: "capabilities";
+  "schema_version": 1;
+  "tier"?: "provisional";
+  "verbs_without_view": { [key: string]: unknown }[];
+  "views": { [key: string]: unknown }[];
+}
+
 export interface CatalogDiff {
   "diff": CatalogDiff_CatalogDiff;
+  "schema"?: "catalog-diff";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface CatalogDiff_CatalogAttributeChange {
@@ -773,9 +811,41 @@ export interface CatalogDiff_UnreadType {
   "type": string;
 }
 
+export interface CatalogImport {
+  "catalog": CatalogImport_catalog;
+  "schema"?: "catalog-import";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
+export interface CatalogImport_catalog {
+  "added"?: unknown[];
+  "bytes"?: number;
+  "date"?: string;
+  "facts"?: string;
+  "kept"?: unknown[];
+  "line"?: string;
+  "merged"?: boolean;
+  "name"?: string;
+  "path"?: string;
+  "previous_digest"?: string;
+  "replaced"?: unknown[];
+  "replacement_facts"?: string;
+  "schema_digest"?: string;
+  "sha256"?: string;
+  "snapshot_replaced"?: boolean;
+  "snapshot_unchanged"?: boolean;
+  "source"?: string;
+  "types"?: number;
+  "unchanged"?: unknown[];
+  "versions"?: unknown[];
+}
+
 export interface Check {
   "files": Check_files_item[];
+  "schema"?: "check";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Check_Structure {
@@ -809,7 +879,9 @@ export interface Check_files_item {
 
 export interface Cite {
   "claims": Cite_Cited[];
+  "schema"?: "cite";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 // Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc","written"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent","no-file","no-line","comment-or-string","not-written"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target","unmeasured-language"]}},"required":["answer","ground"],"type":"object"}
@@ -846,8 +918,10 @@ export interface ClaimSet {
   "answer": "yes" | "no" | "unknown";
   "decided_by": number[];
   "leaves": ClaimSet_Leaf[];
+  "schema"?: "claim-set";
   "schema_version": 1;
   "sets": ClaimSet_SetRead[];
+  "tier"?: "provisional";
 }
 
 export interface ClaimSet_Coverage {
@@ -900,10 +974,12 @@ export interface Closure {
   "nodes": Closure_Node[];
   "provenance"?: Closure_Provenance;
   "reverse": boolean;
+  "schema"?: "closure";
   "schema_version": 1;
   "seeds": string[];
   "skipped": Closure_Skip[];
   "stoppers": Closure_Stopper[];
+  "tier"?: "provisional";
   "tree_complete": boolean;
   "trusted": string[];
 }
@@ -921,10 +997,12 @@ export interface ClosureBrief {
   "nodes": ClosureBrief_Node[];
   "provenance"?: ClosureBrief_Provenance;
   "reverse": boolean;
+  "schema"?: "closure-brief";
   "schema_version": 1;
   "seeds": string[];
   "skipped": ClosureBrief_Skip[];
   "stoppers": ClosureBrief_Stop[];
+  "tier"?: "provisional";
   "tree_complete": boolean;
   "trusted": string[];
 }
@@ -996,10 +1074,12 @@ export interface ClosureGoPackages {
   "files_read": number;
   "packages": ClosureGoPackages_Package[];
   "provenance"?: ClosureGoPackages_Provenance;
+  "schema"?: "closure-go-packages";
   "schema_version": 1;
   "seeds": string[];
   "skipped": ClosureGoPackages_Skip[];
   "stoppers": ClosureGoPackages_Stopper[];
+  "tier"?: "provisional";
 }
 
 export interface ClosureGoPackages_Arc {
@@ -1097,7 +1177,9 @@ export interface ClosureRows_HeaderRow {
   "reverse": boolean;
   "row": "header";
   "rows_version": 1;
+  "schema"?: "closure-rows";
   "schema_version": 1;
+  "tier"?: "provisional";
   "trusted": string[];
 }
 
@@ -1208,10 +1290,12 @@ export interface Commands {
   "files_read": number;
   "kinds_read": ("make" | "npm" | "task")[];
   "not_read": Commands_NotRead[];
+  "schema"?: "commands";
   "schema_version": 1;
   "shell_calls"?: Commands_ShellCall[];
   "shell_gaps"?: Commands_Gap[];
   "skipped": Commands_Skip[];
+  "tier"?: "provisional";
   "unmatched"?: Commands_Unmatched[];
 }
 
@@ -1347,15 +1431,39 @@ export interface Compat_payload_schemas_item {
   "tier": "stable" | "provisional" | "experimental";
 }
 
+export interface Contract {
+  "contract": { [key: string]: unknown } | null;
+  "schema"?: "contract";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
+export interface ContractCatalog {
+  "catalog": ContractCatalog_catalog;
+  "schema"?: "contract-catalog";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
+export interface ContractCatalog_catalog {
+  "catalog"?: string;
+  "line"?: string;
+  "replacement_facts"?: string;
+  "source"?: string;
+  "versions"?: unknown[];
+}
+
 export interface Cycles {
   "complete": boolean;
   "components": Cycles_components_item[];
   "deps_kinds": ("build-input" | "config-ref" | "embed" | "exec" | "import" | "include")[];
   "files_read": number;
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
+  "schema"?: "cycles";
   "schema_version": 1;
   "skipped": Cycles_Skip[];
   "stoppers": Cycles_Stopper[];
+  "tier"?: "provisional";
   "tree_complete": boolean;
   "trusted": string[];
 }
@@ -1402,14 +1510,32 @@ export interface Cycles_components_item {
   "nodes": string[];
 }
 
+export interface Delta {
+  "after_error"?: string;
+  "before_error"?: string;
+  "carried"?: { [key: string]: unknown }[];
+  "entries": { [key: string]: unknown }[];
+  "error"?: string;
+  "parameters"?: { [key: string]: unknown };
+  "partial": boolean;
+  "path": string;
+  "residuals": { [key: string]: unknown }[];
+  "residue"?: { [key: string]: unknown }[];
+  "schema"?: "delta";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
 export interface DeltaCue {
   "after_error"?: string;
   "before_error"?: string;
   "changes": DeltaCue_SchemaChange[] | null;
   "error"?: string;
   "path": string;
+  "schema"?: "delta-cue";
   "schema_version": 1;
   "state": "compared" | "unknown";
+  "tier"?: "provisional";
   "unread"?: DeltaCue_SchemaUnread[];
 }
 
@@ -1437,8 +1563,10 @@ export interface DeltaGraphql {
   "changes": DeltaGraphql_Change[] | null;
   "error"?: string;
   "path": string;
+  "schema"?: "delta-graphql";
   "schema_version": 1;
   "state": "compared" | "unknown";
+  "tier"?: "provisional";
   "unread"?: DeltaGraphql_Unread[];
 }
 
@@ -1464,7 +1592,9 @@ export interface Deps {
   "context"?: string;
   "files": Deps_File[];
   "ignore_file"?: string;
+  "schema"?: "deps";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export type DepsRows = DepsRows_HeaderRow | DepsRows_FileRow | DepsRows_EdgeRow | DepsRows_UnknownRow | DepsRows_SkipRow | DepsRows_CoverageRow;
@@ -1511,7 +1641,9 @@ export interface DepsRows_FileRow {
 export interface DepsRows_HeaderRow {
   "row": "header";
   "rows_version": 2;
+  "schema"?: "deps-rows";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface DepsRows_SkipRow {
@@ -1537,8 +1669,10 @@ export interface DepsTree {
   "files": string[];
   "readers": DepsTree_Reader[];
   "root": string;
+  "schema"?: "deps-tree";
   "schema_version": 1;
   "skips": DepsTree_Skip[];
+  "tier"?: "provisional";
   "transport_kind": "deps" | "deps-rows";
   "transport_sha256": string;
 }
@@ -1610,7 +1744,9 @@ export interface Deps_Unknown {
 
 export interface Dialects {
   "dialects": Dialects_Dialect[];
+  "schema"?: "dialects";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Dialects_Capability {
@@ -1659,8 +1795,10 @@ export interface Dialects_Evidence {
 
 export interface Dossier {
   "provenance": { [key: string]: unknown };
+  "schema"?: "dossier";
   "schema_version": 1;
   "sections": Dossier_section[];
+  "tier"?: "provisional";
 }
 
 export interface Dossier_component {
@@ -1729,8 +1867,10 @@ export interface Envjoin {
   "gaps": Envjoin_gaps_item[];
   "keys": Envjoin_keys_item[];
   "looked_for": Envjoin_looked_for_item[];
+  "schema"?: "envjoin";
   "schema_version": 1;
   "strategy": "exact-name";
+  "tier"?: "provisional";
   "writers_withheld": number;
 }
 
@@ -1790,7 +1930,9 @@ export interface Envjoin_looked_for_item {
 
 export interface Extract {
   "files": Extract_files_item[];
+  "schema"?: "extract";
   "schema_version": 1;
+  "tier"?: "provisional";
   "tree"?: Extract_tree;
 }
 
@@ -1942,9 +2084,11 @@ export interface Facts {
   "links": Facts_Link[];
   "provenance"?: Facts_Provenance;
   "resources": Facts_ResourceFile[];
+  "schema"?: "facts";
   "schema_version": 1;
   "skipped": Facts_Skip[];
   "suppressions": Facts_SuppressionFile[];
+  "tier"?: "provisional";
   "unavailable_sections": Facts_FactState[];
 }
 
@@ -2236,10 +2380,24 @@ export interface Find_Unfit {
   "reason": "unfit-syntax";
 }
 
+export interface Gitlab {
+  "complete": boolean;
+  "files": string[];
+  "jobs": { [key: string]: unknown }[];
+  "links": { [key: string]: unknown }[];
+  "root": string;
+  "schema"?: "gitlab";
+  "schema_version": 1;
+  "tier"?: "provisional";
+  "unknowns": { [key: string]: unknown }[];
+}
+
 export interface Ignored {
   "not_read": string[];
   "paths": Ignored_paths_item[];
+  "schema"?: "ignored";
   "schema_version": 1;
+  "tier"?: "provisional";
   "unsupported": Ignored_unsupported_item[];
 }
 
@@ -2262,7 +2420,9 @@ export interface Interface {
   "inputs": Interface_Input[];
   "outputs": Interface_Output[];
   "partial": Interface_Gap[];
+  "schema"?: "interface";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface InterfaceDiff {
@@ -2272,7 +2432,9 @@ export interface InterfaceDiff {
   "class": "compatible" | "unknown" | "breaking";
   "dir": string;
   "partial": InterfaceDiff_Gap[];
+  "schema"?: "interface-diff";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface InterfaceDiff_Change {
@@ -2314,8 +2476,10 @@ export interface Interface_Output {
 export interface Inventory {
   "files_read": number;
   "inputs": Inventory_Input[];
+  "schema"?: "inventory";
   "schema_version": 1;
   "skipped": Inventory_Skip[];
+  "tier"?: "provisional";
 }
 
 // Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
@@ -2350,7 +2514,9 @@ export type Keys = Keys_1 | Keys_2;
 export interface Keys_1 {
   "digest": string;
   "keys": Keys_1_keys_item[];
+  "schema"?: "keys";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Keys_1_keys_item {
@@ -2377,7 +2543,9 @@ export interface Keys_1_keys_item_domain {
 export interface Keys_2 {
   "catalog_digest": string;
   "checked": number;
+  "schema"?: "keys";
   "schema_version": 1;
+  "tier"?: "provisional";
   "unchecked": Keys_2_unchecked_item[];
   "violations": Keys_2_violations_item[];
 }
@@ -2452,8 +2620,10 @@ export interface Links {
   "files_read": number;
   "links": Links_Link[];
   "markdown_images"?: number;
+  "schema"?: "links";
   "schema_version": 1;
   "skipped": Links_Skip[];
+  "tier"?: "provisional";
   "undecided"?: Links_Undecided[];
 }
 
@@ -2462,8 +2632,10 @@ export interface LinksBrief {
   "files_read": number;
   "links": LinksBrief_Link[];
   "markdown_images"?: number;
+  "schema"?: "links-brief";
   "schema_version": 1;
   "skipped_counts": LinksBrief_SkipCount[];
+  "tier"?: "provisional";
   "undecided"?: LinksBrief_Undecided[];
 }
 
@@ -2613,7 +2785,9 @@ export interface Lockfile {
   "path": string;
   "reading"?: "measured" | "unmeasured";
   "refused"?: "too-large" | "syntax-error" | "version-1" | "unsupported-version" | "no-packages" | "duplicate-key" | "bad-entry";
+  "schema"?: "lockfile";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Lockfile_cargo_entry {
@@ -2710,7 +2884,9 @@ export interface Mentions_Summary {
 export interface Mutants {
   "mutants": Mutants_Mutant[];
   "path": string;
+  "schema"?: "mutants";
   "schema_version": 1;
+  "tier"?: "provisional";
   "unknown": string[];
 }
 
@@ -2756,9 +2932,11 @@ export interface Needs {
   "provider": string;
   "provider_files": number;
   "reaches": Needs_Reach[];
+  "schema"?: "needs";
   "schema_version": 1;
   "skipped": Needs_Skip[];
   "stoppers": Needs_Stopper[];
+  "tier"?: "provisional";
   "unresolved_listed": Needs_Listed[];
   "written_directories"?: Needs_WrittenName[];
   "written_exclude"?: string[];
@@ -2772,10 +2950,12 @@ export interface Needs {
 
 export interface NeedsTarget {
   "files": NeedsTarget_File[];
+  "schema"?: "needs-target";
   "schema_version": 1;
   "set": "complete" | "unproven";
   "stoppers": NeedsTarget_Stopper[];
   "target": string;
+  "tier"?: "provisional";
 }
 
 export interface NeedsTarget_Arc {
@@ -3060,7 +3240,9 @@ export interface Occurrences_Summary {
 
 export interface Outline {
   "files": Outline_File[];
+  "schema"?: "outline";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Outline_File {
@@ -3106,7 +3288,9 @@ export interface Owners {
   "ignored": string[];
   "paths": Owners_paths_item[];
   "reason"?: string;
+  "schema"?: "owners";
   "schema_version": 1;
+  "tier"?: "provisional";
   "unsupported": Owners_unsupported_item[];
 }
 
@@ -3207,11 +3391,33 @@ export interface Pack_Trace {
   "stale": number;
 }
 
+export interface PackageRecord {
+  "go_env": { [key: string]: unknown };
+  "modules_txt": string;
+  "provider_module": string;
+  "root_digests": { [key: string]: unknown };
+  "schema"?: "package-record";
+  "schema_version": 1;
+  "tier"?: "provisional";
+  "toolchain_version": string;
+  "vendor_mode": string;
+}
+
+export interface Pathfilters {
+  "results": { [key: string]: unknown }[];
+  "schema"?: "pathfilters";
+  "schema_version": 1;
+  "tier"?: "provisional";
+  "unused_patterns": { [key: string]: unknown }[];
+}
+
 export interface PathfiltersChanged {
   "changed": string[];
   "not_path_filtered": PathfiltersChanged_not_path_filtered_item[];
   "results": PathfiltersChanged_results_item[];
+  "schema"?: "pathfilters-changed";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface PathfiltersChanged_not_path_filtered_item {
@@ -3237,9 +3443,11 @@ export interface Paths {
   "from": string;
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
   "reach": Paths_Reach;
+  "schema"?: "paths";
   "schema_version": 1;
   "skipped": Paths_Skip[];
   "stoppers": Paths_Stopper[];
+  "tier"?: "provisional";
   "to": string;
   "tree_complete": boolean;
   "trusted": string[];
@@ -3292,7 +3500,9 @@ export interface Receipt {
   "answer": "inside" | "outside" | "unknown";
   "moved": Receipt_Region[];
   "regions": Receipt_Region[];
+  "schema"?: "receipt";
   "schema_version": 1;
+  "tier"?: "provisional";
   "unknown": Receipt_Unknown[];
 }
 
@@ -3325,9 +3535,11 @@ export interface Resolve_Found {
   "candidates": Resolve_Symbol[];
   "dialect": string;
   "precondition": "none" | "held" | "not-applied";
+  "schema"?: "resolve";
   "schema_version": 1;
   "status": "found";
   "symbol": Resolve_Symbol;
+  "tier"?: "provisional";
 }
 
 export interface Resolve_Refused {
@@ -3336,8 +3548,10 @@ export interface Resolve_Refused {
   "dialect"?: string;
   "precondition": "none" | "refused" | "not-applied";
   "reason": string;
+  "schema"?: "resolve";
   "schema_version": 1;
   "status": "not-found" | "ambiguous" | "stale" | "unread";
+  "tier"?: "provisional";
 }
 
 export interface Resolve_SourceRange {
@@ -3357,6 +3571,33 @@ export interface Resolve_Symbol {
   "node"?: Resolve_SourceRange;
 }
 
+export interface Resources {
+  "coverage": { [key: string]: unknown }[];
+  "files": Resources_files_item[];
+  "schema"?: "resources";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
+export interface ResourcesPolicies {
+  "files": ResourcesPolicies_files_item[];
+  "schema"?: "resources-policies";
+  "schema_version": 1;
+  "tier"?: "provisional";
+}
+
+export interface ResourcesPolicies_files_item {
+  "error": string;
+  "path": string;
+  "result": { [key: string]: unknown } | null;
+}
+
+export interface Resources_files_item {
+  "error": string;
+  "path": string;
+  "result": { [key: string]: unknown } | null;
+}
+
 export interface Review {
   "changed_files": Review_Changed[];
   "files": Review_Files;
@@ -3369,11 +3610,13 @@ export interface Review {
   "provenance"?: Review_Provenance;
   "resources": Review_Resource[];
   "resources_unknown": Review_SectionUnknown[];
+  "schema"?: "review";
   "schema_version": 1;
   "settings": Review_Setting[];
   "symbols": Review_Symbols;
   "syntax": Review_SyntaxEntry[];
   "tests": Review_Tests;
+  "tier"?: "provisional";
 }
 
 export interface ReviewBrief {
@@ -3389,11 +3632,13 @@ export interface ReviewBrief {
   "provenance"?: ReviewBrief_Provenance;
   "resources": ReviewBrief_Resource[];
   "resources_unknown": ReviewBrief_SectionUnknown[];
+  "schema"?: "review-brief";
   "schema_version": 1;
   "settings": ReviewBrief_Setting[];
   "symbols": ReviewBrief_Symbols;
   "syntax": ReviewBrief_SyntaxEntry[];
   "tests": ReviewBrief_Tests;
+  "tier"?: "provisional";
 }
 
 export interface ReviewBrief_Changed {
@@ -4126,6 +4371,18 @@ export interface Roles_TestUnit {
   "runner": "pytest" | "jest";
 }
 
+export interface Rollup {
+  "dependents"?: { [key: string]: unknown };
+  "edges": { [key: string]: unknown }[];
+  "internal": { [key: string]: unknown }[];
+  "schema"?: "rollup";
+  "schema_version": 1;
+  "skipped": { [key: string]: unknown }[];
+  "tier"?: "provisional";
+  "units": { [key: string]: unknown }[];
+  "unresolved": { [key: string]: unknown }[];
+}
+
 export type Rows = Rows_HeaderRow | Rows_FileRow | Rows_SymbolRow | Rows_ReferenceRow | Rows_UnresolvedRow | Rows_FactRow | Rows_NoteRow | Rows_SiteRow | Rows_SyntaxErrorRow;
 
 // Narrowed: not {"required":["range","range_withheld"]}
@@ -4184,7 +4441,9 @@ export interface Rows_FileRow_structure_errors_item {
 export interface Rows_HeaderRow {
   "row": "header";
   "rows_version": 2;
+  "schema"?: "rows";
   "schema_version": number;
+  "tier"?: "provisional";
 }
 
 export interface Rows_NoteRow {
@@ -4303,7 +4562,9 @@ export interface Rows_UnresolvedRow_range {
 
 export interface Segment {
   "files": Segment_file[];
+  "schema"?: "segment";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Segment_file {
@@ -4403,10 +4664,12 @@ export interface Stoppers {
   "files_read": number;
   "kinds": ("deps" | "links" | "order" | "build-context" | "image-name")[];
   "reverse": boolean;
+  "schema"?: "stoppers";
   "schema_version": 1;
   "skipped": Stoppers_Skip[];
   "stoppers": Stoppers_RankedStopper[];
   "targets": string[];
+  "tier"?: "provisional";
   "trusted": string[];
   "verdicts": number;
 }
@@ -4429,9 +4692,11 @@ export interface Stoppers_Skip {
 export interface Tasks {
   "files_read": number;
   "left_out": Tasks_LeftOut[];
+  "schema"?: "tasks";
   "schema_version": 1;
   "skipped": Tasks_Skip[];
   "tasks": Tasks_Task[];
+  "tier"?: "provisional";
 }
 
 export interface Tasks_Import {
@@ -4468,11 +4733,38 @@ export interface Tasks_Task {
   "tests": string[];
 }
 
+export interface Treedelta {
+  "complete": boolean;
+  "counts": { [key: string]: unknown };
+  "entries": { [key: string]: unknown }[];
+  "facts"?: { [key: string]: unknown };
+  "graph"?: { [key: string]: unknown };
+  "groups": { [key: string]: unknown }[];
+  "javascript_deltas"?: { [key: string]: unknown }[];
+  "locks"?: { [key: string]: unknown };
+  "moves": { [key: string]: unknown }[];
+  "new": { [key: string]: unknown };
+  "old": { [key: string]: unknown };
+  "residuals": { [key: string]: unknown }[];
+  "schema"?: "treedelta";
+  "schema_version": 1;
+  "symbols"?: { [key: string]: unknown };
+  "tier"?: "provisional";
+  "tree_digests": Treedelta_tree_digests;
+}
+
+export interface Treedelta_tree_digests {
+  "new"?: { [key: string]: unknown };
+  "old"?: { [key: string]: unknown };
+}
+
 export interface UnusedExports {
   "candidates": UnusedExports_candidates_item[];
   "files_read": number;
+  "schema"?: "unused-exports";
   "schema_version": 1;
   "status": "read" | "unknown";
+  "tier"?: "provisional";
   "unknown": UnusedExports_unknown_item[];
 }
 
@@ -4500,7 +4792,9 @@ export interface UnusedExports_unknown_item {
 
 export interface Window {
   "queries": Window_Query[];
+  "schema"?: "window";
   "schema_version": 1;
+  "tier"?: "provisional";
 }
 
 export interface Window_Plan {

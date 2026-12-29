@@ -5,6 +5,8 @@
   "title": "fathom-lang check (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "check"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

@@ -37,6 +37,12 @@ func AddImportEvidence(bom *BOM, imports []Import)
     and makes the composition incomplete. An implied import is only counted.
     It states no judgement about any package.
 
+func IdentifyDocument(doc []byte, schema, tier string) ([]byte, error)
+    IdentifyDocument adds the schema name and stability tier to a native JSON
+    object without re-encoding its fields. The input may be compact or indented
+    with two spaces. It must not already carry either field at the top level.
+    Foreign interchange formats and headerless streams do not use this function.
+
 func SafePath(path string) string
     SafePath returns path, or the empty string when path carries a
     credential-shaped literal. Callers that write a path outside the document

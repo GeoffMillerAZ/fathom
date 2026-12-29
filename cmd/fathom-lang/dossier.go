@@ -161,7 +161,7 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if _, err := out.Write(doc); err != nil {
+	if err := writeIdentified(out, "dossier", doc); err != nil {
 		return err
 	}
 	if incomplete {

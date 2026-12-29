@@ -77,5 +77,7 @@
         ]
       }
     ]
-  }
+  },
+  "schema": "closure",
+  "tier": "provisional"
 }

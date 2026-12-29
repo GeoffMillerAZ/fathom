@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"io"
@@ -43,7 +42,7 @@ func cmdAgentConfig(_ context.Context, args []string, _ io.Reader, out, _ io.Wri
 	}
 	defer repo.Close()
 	report := agentConfigReport{SchemaVersion: schemaVersion, Files: view.ReadMCPServers(repo.FS()), OpenFiles: view.ReadOpenCommands(repo.FS()), InstructionFiles: view.ReadInstructionPaths(repo.FS())}
-	if err := json.NewEncoder(out).Encode(report); err != nil {
+	if err := writeCompactDocument(out, "agent-config", report); err != nil {
 		return err
 	}
 	for _, file := range report.Files {

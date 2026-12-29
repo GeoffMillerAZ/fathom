@@ -51,9 +51,7 @@ func TestTreeDeltaLocks(t *testing.T) {
 	var plain, flagged, errw bytes.Buffer
 	run(context.Background(), []string{"treedelta", oldRoot, newRoot}, strings.NewReader(""), &plain, &errw)
 	run(context.Background(), []string{"treedelta", "-locks", oldRoot, newRoot}, strings.NewReader(""), &flagged, &errw)
-	if !strings.HasPrefix(flagged.String(), strings.TrimRight(plain.String(), "}\n ")) || strings.Contains(plain.String(), `"locks"`) {
-		t.Error("the flag changed the output before its section")
-	}
+	checkDeltaSection(t, plain.String(), flagged.String(), "locks")
 
 	refused, _ := runTreeDelta(t, oldRoot, newRoot+"-absent", "-locks")
 	if refused.Locks == nil || len(refused.Locks.Files) != 0 || len(refused.Locks.Unread) != 1 || refused.Locks.Unread[0].Path != "." {

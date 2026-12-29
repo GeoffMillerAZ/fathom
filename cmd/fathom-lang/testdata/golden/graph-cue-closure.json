@@ -143,5 +143,7 @@
         ]
       }
     ]
-  }
+  },
+  "schema": "closure",
+  "tier": "provisional"
 }

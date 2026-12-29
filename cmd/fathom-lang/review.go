@@ -153,7 +153,7 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 		if *brief {
 			err = writeBriefReview(out, report)
 		} else {
-			err = writeJSON(out, report)
+			err = writeDocument(out, "review", report)
 		}
 	}
 	if err != nil {

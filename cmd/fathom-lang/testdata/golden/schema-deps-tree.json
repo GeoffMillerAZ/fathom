@@ -6,6 +6,8 @@
   "description": "Binds one deps tree transport to its caller-spelled root, optional caller commit assertion, complete inventory, skips and the reader dialect/kind table.",
   "type": "object",
   "properties": {
+    "schema": {"const": "deps-tree"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

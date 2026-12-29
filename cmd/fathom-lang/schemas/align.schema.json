@@ -5,6 +5,8 @@
   "title": "fathom-lang align document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "align"},
+    "tier": {"const": "provisional"},
     "schema_version": {"const": 1},
     "path": {"type": "string", "minLength": 1},
     "dialect": {"type": "string"},

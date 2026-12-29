@@ -5,6 +5,8 @@
   "title": "fathom-lang dialects document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "dialects"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

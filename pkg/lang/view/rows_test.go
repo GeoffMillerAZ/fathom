@@ -33,7 +33,9 @@ func encodeNested(t testing.TB, version int, files []nestedEntry) []byte {
 	if err := enc.Encode(struct {
 		SchemaVersion int           `json:"schema_version"`
 		Files         []nestedEntry `json:"files"`
-	}{version, files}); err != nil {
+		Schema        string        `json:"schema"`
+		Tier          string        `json:"tier"`
+	}{version, files, "extract", "provisional"}); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()
@@ -118,10 +120,15 @@ func rebuildNested(t testing.TB, lines []string) []byte {
 		switch head.Row {
 		case "header":
 			var h struct {
-				SchemaVersion int `json:"schema_version"`
+				SchemaVersion int    `json:"schema_version"`
+				Schema        string `json:"schema"`
+				Tier          string `json:"tier"`
 			}
 			if err := json.Unmarshal([]byte(line), &h); err != nil {
 				t.Fatal(err)
+			}
+			if h.Schema != "rows" || h.Tier != "provisional" {
+				t.Fatalf("unexpected extract row identity %q/%q", h.Schema, h.Tier)
 			}
 			version = h.SchemaVersion
 		case "file":
@@ -230,7 +237,7 @@ func TestRowsShape(t *testing.T) {
 	r := sampleResult()
 	got := linesOf(t, append([]view.Row{view.Header(1)}, view.Rows("a.go", "", r)...))
 	want := []string{
-		`{"row":"header","rows_version":2,"schema_version":1}`,
+		`{"row":"header","rows_version":2,"schema_version":1,"schema":"rows","tier":"provisional"}`,
 		`{"row":"file","path":"a.go","error":"","dialect":"go","language":"go","skipped":"","level":"L3","incomplete":false,"has_result":true,"null_arrays":[]}`,
 		`{"row":"symbol","path":"a.go","i":0,"key":"a.F","name":"F","package":"a","kind":"func","canonical":"function","line":3,"end_line":5,"signature":"func F()","tier":"verified"}`,
 		`{"row":"symbol","path":"a.go","i":1,"key":"a.G","name":"G","package":"a","kind":"func","canonical":"function","line":7,"end_line":0,"signature":"","tier":""}`,
@@ -501,7 +508,7 @@ func TestRowsHeader(t *testing.T) {
 		t.Errorf("RowsVersion = %d, want 2", view.RowsVersion)
 	}
 	h := linesOf(t, []view.Row{view.Header(7)})
-	if h[0] != `{"row":"header","rows_version":2,"schema_version":7}` {
+	if h[0] != `{"row":"header","rows_version":2,"schema_version":7,"schema":"rows","tier":"provisional"}` {
 		t.Errorf("header = %s", h[0])
 	}
 	_ = fmt.Sprint

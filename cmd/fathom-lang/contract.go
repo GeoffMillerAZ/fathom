@@ -43,7 +43,7 @@ func cmdContract(args []string, out io.Writer) error {
 		return err
 	}
 	if fs.NArg() == 0 {
-		return writeJSON(out, struct {
+		return writeDocument(out, "contract-catalog", struct {
 			SchemaVersion int         `json:"schema_version"`
 			Catalog       catalogInfo `json:"catalog"`
 		}{schemaVersion, catalogInfo{Catalog: *catalog, Source: cat.Source(), Line: cat.Line(), Versions: cat.Versions(), ReplacementFacts: cat.ReplacementFacts()}})
@@ -79,7 +79,7 @@ func cmdContract(args []string, out io.Writer) error {
 		}
 		ct.Attributes = keep
 	}
-	return writeJSON(out, struct {
+	return writeDocument(out, "contract", struct {
 		SchemaVersion int           `json:"schema_version"`
 		Contract      *iac.Contract `json:"contract"`
 	}{schemaVersion, ct})

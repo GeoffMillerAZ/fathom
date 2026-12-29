@@ -89,7 +89,7 @@ func cmdCallFit(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	})
 	report.Skipped = slices.Compact(report.Skipped)
 	report.Complete = len(report.Skipped) == 0
-	if err := writeJSON(out, callFitReport{SchemaVersion: schemaVersion, CallMisfitReport: report, ModuleRows: modules.Rows, ModuleUnknown: modules.Unknown}); err != nil {
+	if err := writeDocument(out, "callfit", callFitReport{SchemaVersion: schemaVersion, CallMisfitReport: report, ModuleRows: modules.Rows, ModuleUnknown: modules.Unknown}); err != nil {
 		return err
 	}
 	if report.Complete {

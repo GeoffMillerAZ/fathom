@@ -51,7 +51,7 @@ func cmdAlign(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, alignReport{SchemaVersion: schemaVersion, Alignment: aligned}); err != nil {
+	if err := writeDocument(out, "align", alignReport{SchemaVersion: schemaVersion, Alignment: aligned}); err != nil {
 		return err
 	}
 	if aligned.Status != change.AlignComplete {

@@ -5,6 +5,8 @@
   "title": "fathom-lang mutants document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "mutants"},
+    "tier": {"const": "provisional"},
     "schema_version": {"const": 1},
     "path": {"type": "string", "minLength": 1},
     "mutants": {"type": "array", "items": {"$ref": "#/$defs/Mutant"}},

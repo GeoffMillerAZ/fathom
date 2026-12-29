@@ -352,7 +352,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		for _, n := range named {
 			rootNames = append(rootNames, n.name)
 		}
-		write := func() error { return writeJSON(out, report) }
+		write := func() error { return writeDocument(out, "closure", report) }
 		if *brief {
 			write = func() error { return writeBriefGraph(out, report, rootNames) }
 		}

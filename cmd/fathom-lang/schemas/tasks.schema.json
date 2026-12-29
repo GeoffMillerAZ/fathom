@@ -6,6 +6,8 @@
   "description": "Go functions whose name a test of the same package uses. A use is a candidate and does not prove that the test checks the function. Byte ranges are [start,end). Nothing is written. The lists are lower bounds when skipped is not empty.",
   "type": "object",
   "properties": {
+    "schema": {"const": "tasks"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

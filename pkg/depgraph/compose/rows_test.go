@@ -30,7 +30,7 @@ func TestWriteGraphRows(t *testing.T) {
 			{Code: "dynamic-import", Line: 2, Inward: true}, {Code: "parse-error", Line: 3},
 		}}},
 	})
-	want := `{"row":"header","rows_version":1,"schema_version":1,"reverse":false,"depth":0,"kinds":["deps"],"deps_kinds":[],"trusted":[]}
+	want := `{"row":"header","rows_version":1,"schema_version":1,"reverse":false,"depth":0,"kinds":["deps"],"deps_kinds":[],"trusted":[],"schema":"closure-rows","tier":"provisional"}
 {"row":"node","i":0,"id":"a","kind":"file","path":"a","key":"","name":"","depth":0}
 {"row":"arc","i":0,"from":"a","to":"a","kind":"import","detail":"","line":1}
 {"row":"stopper","i":0,"id":"a","class":"may","code":"dynamic-import","line":2,"reason":"","inward":true}

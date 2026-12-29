@@ -6,6 +6,8 @@
   "description": "Provisional. The fields of -calls and -functions are experimental.",
   "type": "object",
   "properties": {
+    "schema": {"const": "commands"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

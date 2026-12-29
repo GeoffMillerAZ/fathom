@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/delta.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang delta (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "delta"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "path": {
+      "type": "string"
+    },
+    "partial": {
+      "type": "boolean"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "residuals": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "carried": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "residue": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "parameters": {
+      "type": "object"
+    },
+    "before_error": {
+      "type": "string"
+    },
+    "after_error": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "path",
+    "partial",
+    "entries",
+    "residuals"
+  ]
+}

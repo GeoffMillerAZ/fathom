@@ -140,5 +140,7 @@
       "error": "open missing.go: no such file",
       "outline": null
     }
-  ]
+  ],
+  "schema": "outline",
+  "tier": "provisional"
 }

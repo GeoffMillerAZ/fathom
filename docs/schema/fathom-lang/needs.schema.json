@@ -6,6 +6,8 @@
   "description": "LX-67: the provider files a Go consumer needs over every build configuration at once, each with a reason and one shortest chain, and the stoppers that keep the set from being proven complete. LX-68 adds -entry, -declared and -check: check holds the check of the tree as it is. LX-69a adds -written and -written-exclude: the written_* keys and check.counts.proven_written, present only under -written. LX-70a adds -exposure under -check: counts of provider entries by directory and proof. LX-70b adds written qualified Go names per provider package. Each optional feature adds its own fields. Sorted and byte-identical across runs and checkout paths.",
   "type": "object",
   "properties": {
+    "schema": {"const": "needs"},
+    "tier": {"const": "provisional"},
     "schema_version": { "const": 1 },
     "module": { "type": "string" },
     "provider": { "type": "string", "minLength": 1 },

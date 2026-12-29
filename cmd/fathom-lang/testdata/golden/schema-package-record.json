@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/package-record.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang package-record (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "package-record"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "provider_module": {
+      "type": "string"
+    },
+    "toolchain_version": {
+      "type": "string"
+    },
+    "go_env": {
+      "type": "object"
+    },
+    "vendor_mode": {
+      "type": "string"
+    },
+    "root_digests": {
+      "type": "object"
+    },
+    "modules_txt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "provider_module",
+    "toolchain_version",
+    "go_env",
+    "vendor_mode",
+    "root_digests",
+    "modules_txt"
+  ]
+}

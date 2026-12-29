@@ -63,5 +63,7 @@
       "before": 1,
       "after": 1
     }
-  ]
+  ],
+  "schema": "delta",
+  "tier": "provisional"
 }

@@ -33,7 +33,7 @@ func cmdCatalogDiff(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(out, struct {
+	return writeDocument(out, "catalog-diff", struct {
 		SchemaVersion int              `json:"schema_version"`
 		Diff          *iac.CatalogDiff `json:"diff"`
 	}{schemaVersion, d})

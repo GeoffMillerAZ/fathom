@@ -166,7 +166,7 @@ func cmdAt(ctx context.Context, args []string, out io.Writer) error {
 			Touched: answer.Touched, Complete: answer.Complete, Error: answer.Error, Reason: reasons[shown],
 		})
 	}
-	if err := writeJSON(out, struct {
+	if err := writeDocument(out, "at", struct {
 		SchemaVersion int        `json:"schema_version"`
 		Queries       []atAnswer `json:"queries"`
 	}{view.NewAtReport(nil).SchemaVersion, answers}); err != nil {

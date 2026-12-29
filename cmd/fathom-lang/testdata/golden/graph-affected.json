@@ -59,5 +59,7 @@
   "not_in_tree": [],
   "trusted": [],
   "files_read": 3,
-  "skipped": []
+  "skipped": [],
+  "schema": "affected",
+  "tier": "provisional"
 }

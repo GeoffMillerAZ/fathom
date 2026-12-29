@@ -6,6 +6,8 @@
   "description": "The answer of closure without the bulk: each inputs list is a count and stoppers are grouped by stop code.",
   "type": "object",
   "properties": {
+    "schema": {"const": "closure-brief"},
+    "tier": {"const": "provisional"},
     "provenance": {
       "$ref": "#/$defs/Provenance"
     },

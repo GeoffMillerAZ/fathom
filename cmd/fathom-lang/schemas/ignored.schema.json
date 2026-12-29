@@ -8,6 +8,8 @@
   "additionalProperties": false,
   "required": ["schema_version", "not_read", "unsupported", "paths"],
   "properties": {
+    "schema": {"const": "ignored"},
+    "tier": {"const": "provisional"},
     "schema_version": {"const": 1},
     "not_read": {"type": "array", "items": {"type": "string"}, "description": "What git may also use and this answer does not."},
     "unsupported": {

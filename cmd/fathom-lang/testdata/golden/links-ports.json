@@ -153,5 +153,7 @@
     }
   ],
   "files_read": 1,
-  "skipped": []
+  "skipped": [],
+  "schema": "links",
+  "tier": "provisional"
 }

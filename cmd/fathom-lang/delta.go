@@ -125,7 +125,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return errors.New("the delta reader answered without a result")
 	}
 	if s := result.Result.Schema; s != nil {
-		if err := writeJSON(out, s); err != nil {
+		if err := writeDocument(out, "delta-graphql", s); err != nil {
 			return err
 		}
 		if s.State != view.GraphQLCompared {
@@ -134,7 +134,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return nil
 	}
 	if c := result.Result.CUE; c != nil {
-		if err := writeJSON(out, c); err != nil {
+		if err := writeDocument(out, "delta-cue", c); err != nil {
 			return err
 		}
 		if c.State != cue.SchemaCompared {
@@ -143,7 +143,7 @@ func cmdDelta(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 		return nil
 	}
 	report := result.Result.Report
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "delta", report); err != nil {
 		return err
 	}
 	if report.BeforeError != "" || report.AfterError != "" || report.Error != "" {

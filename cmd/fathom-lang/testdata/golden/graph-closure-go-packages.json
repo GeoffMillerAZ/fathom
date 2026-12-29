@@ -87,5 +87,7 @@
         ]
       }
     ]
-  }
+  },
+  "schema": "closure-go-packages",
+  "tier": "provisional"
 }

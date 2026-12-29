@@ -8,6 +8,8 @@
   "additionalProperties": false,
   "required": ["schema_version", "ignored", "unsupported", "paths"],
   "properties": {
+    "schema": {"const": "owners"},
+    "tier": {"const": "provisional"},
     "schema_version": {"const": 1},
     "file": {"type": "string", "description": "The CODEOWNERS file used. Absent when the tree has none."},
     "ignored": {"type": "array", "items": {"type": "string"}, "description": "Later CODEOWNERS files GitHub does not read."},

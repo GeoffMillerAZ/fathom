@@ -54,7 +54,7 @@ func cmdInventory(ctx context.Context, args []string, out io.Writer) error {
 	results, skipped, filesRead := readTreeFiles(ctx, repo, treeLimits(ctx), memory)
 	stop()
 	report := inventoryReport{SchemaVersion: schemaVersion, Inputs: view.InventoryWithPackages(results), FilesRead: filesRead, Skipped: skipped}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "inventory", report); err != nil {
 		return err
 	}
 	return treeReadExit(ctx, skipped, "inventory tree read incomplete; see skipped paths")

@@ -42,5 +42,7 @@
       "syntax_errors": [],
       "incomplete": true
     }
-  ]
+  ],
+  "schema": "check",
+  "tier": "provisional"
 }

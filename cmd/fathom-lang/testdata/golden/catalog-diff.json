@@ -167,5 +167,7 @@
         "replacement_to": "unknown"
       }
     ]
-  }
+  },
+  "schema": "catalog-diff",
+  "tier": "provisional"
 }

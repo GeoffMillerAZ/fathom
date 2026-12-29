@@ -13,6 +13,8 @@
         "keys"
       ],
       "properties": {
+        "schema": {"const": "keys"},
+        "tier": {"const": "provisional"},
         "schema_version": {
           "const": 1
         },
@@ -123,6 +125,8 @@
         "unchecked"
       ],
       "properties": {
+        "schema": {"const": "keys"},
+        "tier": {"const": "provisional"},
         "schema_version": {
           "const": 1
         },

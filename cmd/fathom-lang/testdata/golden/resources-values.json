@@ -333,5 +333,7 @@
       "state": "vouched",
       "grounds": []
     }
-  ]
+  ],
+  "schema": "resources",
+  "tier": "provisional"
 }

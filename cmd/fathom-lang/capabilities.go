@@ -23,7 +23,7 @@ func cmdLangCapabilities(args []string, out, errw io.Writer) error {
 		return err
 	}
 	defer r.Close()
-	return writeJSON(out, struct {
+	return writeDocument(out, "capabilities", struct {
 		SchemaVersion int `json:"schema_version"`
 		lang.CapabilityMatrix
 	}{schemaVersion, r.CapabilityMatrix()})

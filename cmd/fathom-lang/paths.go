@@ -112,7 +112,7 @@ func cmdPaths(ctx context.Context, args []string, out io.Writer) error {
 	if report.Trusted == nil {
 		report.Trusted = []string{}
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "paths", report); err != nil {
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped, from, to)

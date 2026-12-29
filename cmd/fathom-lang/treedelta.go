@@ -112,7 +112,7 @@ func cmdTreeDelta(ctx context.Context, args []string, out io.Writer) error {
 		}
 		report.Graph = section
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "treedelta", report); err != nil {
 		return err
 	}
 	if !result.Complete {

@@ -5,6 +5,8 @@
   "title": "fathom-lang unused-exports document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "unused-exports"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

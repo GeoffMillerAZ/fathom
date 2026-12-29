@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/contract.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang contract (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "contract"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "contract": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "contract"
+  ]
+}

@@ -82,7 +82,7 @@ func cmdStoppers(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if report.Trusted == nil {
 		report.Trusted = []string{}
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "stoppers", report); err != nil {
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped, targets...)

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/treedelta.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang treedelta (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "treedelta"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "tree_digests": {
+      "type": "object",
+      "properties": {
+        "old": {
+          "type": "object"
+        },
+        "new": {
+          "type": "object"
+        }
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "counts": {
+      "type": "object"
+    },
+    "old": {
+      "type": "object"
+    },
+    "new": {
+      "type": "object"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "residuals": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "symbols": {
+      "type": "object"
+    },
+    "javascript_deltas": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "facts": {
+      "type": "object"
+    },
+    "locks": {
+      "type": "object"
+    },
+    "graph": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "tree_digests",
+    "complete",
+    "counts",
+    "old",
+    "new",
+    "entries",
+    "moves",
+    "groups",
+    "residuals"
+  ]
+}

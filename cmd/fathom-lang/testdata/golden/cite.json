@@ -170,5 +170,7 @@
         ]
       }
     }
-  ]
+  ],
+  "schema": "cite",
+  "tier": "provisional"
 }

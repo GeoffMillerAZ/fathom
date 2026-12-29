@@ -107,7 +107,7 @@ func cmdOutline(ctx context.Context, args []string, out io.Writer) error {
 		entries = append(entries, e)
 	}
 	if *format == "json" {
-		err = writeJSON(out, view.NewOutlineReport(entries))
+		err = writeDocument(out, "outline", view.NewOutlineReport(entries))
 	} else {
 		err = writeOutlineText(out, entries, *skeleton)
 	}

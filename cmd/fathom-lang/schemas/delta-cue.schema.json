@@ -5,6 +5,8 @@
   "title": "fathom-lang delta -schema document for CUE files and folders (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "delta-cue"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

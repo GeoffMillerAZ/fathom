@@ -2,7 +2,7 @@
 
 Jobs a coding agent does over source files and configuration, each as one recipe on `fathom-lang`: the exact command, the shape of the output and what unknown means for that job. No store, daemon, index, network or server.
 
-Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output against the binary's own `fathom-lang schema` output where a schema exists (`boundaries` has none, so the test checks its fields). The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
+Every command block below marked as a recipe is run by `TestAgentCookbook` in `cmd/fathom-lang`, which builds the binary, runs the exact text against a small tree and validates each JSON output, including the package record written to a file, against the binary's own `fathom-lang schema` output where a schema exists. The tool definitions in [examples/lang/agenttools/tools.json](../../examples/lang/agenttools/tools.json) are run the same way. A recipe that stops running, or whose output stops validating, fails the gate. Each verb of the usage text must also have been invoked by its recipe: the test puts a wrapper named `fathom-lang` first on `PATH` and logs what the recipes actually ran, so a verb named only in a comment, an `echo` or a quoted string has no coverage. LBK-11's cookbook links this chapter when it lands.
 
 ## The tree the recipes run on
 
@@ -75,7 +75,7 @@ fathom-lang at app.py:6 pkg/a.go:9
   {"path":"app.py","start":6,"end":6,"status":"found",
    "enclosing":{"key":"app.Greeter.hello","name":"Greeter.hello",...,"line":5,"end_line":6,...},
    "touched":[...],"complete":true,"error":""},
-  ...]}
+  ...],"schema":"at","tier":"provisional"}
 ```
 
 (Abridged, `...` marks what the output has and the sample leaves out, and the output is indented: each symbol carries `key`, `name`, `package`, `kind`, `canonical`, `line`, `end_line`, `signature` and `tier`. The output validates against `fathom-lang schema at`.)
@@ -159,7 +159,7 @@ fathom-lang deps app.py web/index.ts pkg/a.go
   {"path":"app.py","dialect":"python","measured":true,"trusted":false,"complete":false,
    "edges":[{"from":"app.py","kind":"import","raw":"util","to":"util.py","resolution":"file",...,"line":2,...}],
    "unknowns":[{"from":"app.py","code":"outside-tree","raw":"os","line":1,...}, ...]},
-  ...]}
+  ...],"schema":"deps","tier":"provisional"}
 ```
 
 Paths are repository-relative with forward slashes, and each is read once. An edge has a `resolution` of `file`, `directory`, `external` or `unknown`, and `to` names the target when there is one. An external edge also carries `package_url` (provisional), read from the pinned version of a Go, npm or Cargo package, or `package_withheld` with one reason: `unpinned`, `ecosystem-unmeasured` or `target-shape`. The URL claims a name and a version, never a registry.
@@ -403,6 +403,14 @@ Here `aws_s3_bucket.logs` has `bucket` as a literal and `acl` as a reference to 
 
 `resources -policies` (provisional) lists IAM policy statements of JSON policy documents, CloudFormation or SAM templates and Terraform or OpenTofu files in place of resources. Each has its position, effect, action patterns, resource and principal classes, and condition operators and keys. No condition value is printed. A condition key prints only in the `service:Name` form, with what follows a slash cut, and any other key reads `withheld`. A policy is found by its shape, a `Statement` whose members have an `Effect`, so one computed as a whole (a `Ref` to a parameter) is not found. `complete` false on a statement names the computed member. `complete` false on a file, with `unread`, names a policy that was not read, such as SAM shorthand or a policy given as text. In Terraform it reads the `aws_iam_policy_document` data source, a `jsonencode` object and a heredoc of plain JSON. A plain reference that stands as one resource or principal reads `reference`. Alone, outside a list, it does so only when its last name is `arn`, `id` or `name`, alone or as a suffix, since any other may be a whole list. Interpolation, `for`, a function call, a `dynamic` block or a merged document leaves the statement or the file incomplete with the reason. It reads one file, so it sees no override from another file, and it does not judge what a policy allows.
 
+The policy form reads a policy document without printing condition values.
+
+```sh recipe=resources-policies
+d=$(mktemp -d) && printf '{"Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"*"}]}' > "$d/p.json" && fathom-lang resources -policies -root "$d" p.json; code=$?; rm -rf "$d"; exit $code
+```
+
+Its output validates against `fathom-lang schema resources-policies`.
+
 ## Does a workflow's path filter cover what its entry file needs
 
 `pathfilters` takes a coverage map (which workflow job guards which entry file) and checks the workflow's `on.push.paths` and `on.pull_request.paths` against the entry and the files it imports.
@@ -441,6 +449,20 @@ fathom-lang catalog import -dir "$d/cat" -version 1.0.0 "$d/a.json" >/dev/null &
 ```
 
 **Unknown here.** A catalog built from an export carries attributes, required, sensitive, deprecated and upgrade impact, and `replacement_facts` is `absent`: a deprecated attribute has no named replacement (`replacement` is null), which is not a proof there is none. The contract is for the versions in the catalog only: another version, or a type the export did not include, is an error, not a default.
+
+The import result and catalog inventory have their own schemas. These recipes use a local schema export.
+
+```sh recipe=catalog-import
+d=$(mktemp -d)
+printf '%s\n' '{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{"provider":{"version":0,"block":{"attributes":{}}},"resource_schemas":{},"data_source_schemas":{}}}}' > "$d/export.json"
+fathom-lang catalog import -dir "$d/cat" -version 1.2.0 "$d/export.json"; code=$?; rm -rf "$d"; exit $code
+```
+
+```sh recipe=contract-catalog
+d=$(mktemp -d)
+printf '%s\n' '{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{"provider":{"version":0,"block":{"attributes":{}}},"resource_schemas":{},"data_source_schemas":{}}}}' > "$d/export.json"
+fathom-lang catalog import -dir "$d/cat" -version 1.2.0 "$d/export.json" >/dev/null && fathom-lang contract -catalog "$d/cat/registry.opentofu.org_example_widget.v1.iaccat.zip"; code=$?; rm -rf "$d"; exit $code
+```
 
 ## Which dialects and capabilities can I trust in this tree
 
@@ -490,9 +512,9 @@ Trust a dialect for a question when its capability for that question is `proven`
 fathom-lang schema inventory
 ```
 
-The names `fathom-lang schema` prints are `archive`, `at`, `check`, `closure`, `closure-go-packages`, `closure-rows`, `cycles`, `deps`, `deps-rows`, `extract`, `facts`, `find`, `inventory`, `links`, `outline`, `paths`, `review`, `rows` and `window`. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has none, so the test checks its fields.
+Run `fathom-lang schema` without a name to list the current schema names on stderr. It exits 2. A command whose JSON no longer validates has changed shape: the schema is the contract, the examples in this cookbook are not. `deps` has a schema for its nested document and `deps -rows`; `boundaries` has its own schema.
 
-Each schema declares its tier as `x-tier`. `fathom-lang schema -compat DIR` (provisional) compares the embedded schemas with a copy you pinned in DIR. It prints the breaks and exits 1 on a removed or retyped key or a shrunk closed set. A directory with no schema, or a file that does not parse, fails too. The report validates against `fathom-lang schema compat`.
+Each schema declares its tier as `x-tier`. Native JSON documents name their `schema` and `tier` at the top level. JSON Lines outputs put them in the header where one exists. Foreign formats and headerless streams keep their own formats. `fathom-lang schema -compat DIR` (provisional) compares the embedded schemas with a copy you pinned in DIR. It prints the breaks and exits 1 on a removed or retyped key or a shrunk closed set. A directory with no schema, or a file that does not parse, fails too. The report validates against `fathom-lang schema compat`.
 
 **Unknown here.** The surfaces are provisional, so a schema may gain fields in a minor release: ignore fields you do not know and fail on a missing required one. A document that validates is well formed, which is not a proof the answer is complete: completeness is in `complete`, `incomplete`, `skipped` and `unknown` fields, recipe by recipe.
 
@@ -953,6 +975,12 @@ Supply the Go executable and an output outside the consumer root. The preparer r
 
 ```sh recipe=prepare-package-record
 d=$(mktemp -d) && d=$(cd "$d" && pwd -P) && mkdir -p "$d/consumer/lib" && printf 'module example.com/app\ngo 1.26\nrequire example.com/lib v0.0.0\nreplace example.com/lib => ./lib\n' > "$d/consumer/go.mod" && printf 'module example.com/lib\ngo 1.26\n' > "$d/consumer/lib/go.mod" && printf 'package lib\n' > "$d/consumer/lib/lib.go" && printf 'package app\nimport _ "example.com/lib"\n' > "$d/consumer/app.go" && GOENV=off GOFLAGS= GOPROXY=off GOSUMDB=off GONOPROXY=none GOAUTH=off fathom-lang prepare-package-record -root "$d/consumer" -provider lib -go "$(command -v go)" -out "$d/package-record.json" && fathom-lang needs -root "$d/consumer" -provider lib -package-record "$d/package-record.json"; code=$?; rm -rf "$d"; exit $code
+```
+
+The record itself validates against `fathom-lang schema package-record`.
+
+```sh recipe=package-record
+d=$(mktemp -d) && d=$(cd "$d" && pwd -P) && mkdir -p "$d/consumer/lib" && printf 'module example.com/app\ngo 1.26\nrequire example.com/lib v0.0.0\nreplace example.com/lib => ./lib\n' > "$d/consumer/go.mod" && printf 'module example.com/lib\ngo 1.26\n' > "$d/consumer/lib/go.mod" && printf 'package lib\n' > "$d/consumer/lib/lib.go" && printf 'package app\nimport _ "example.com/lib"\n' > "$d/consumer/app.go" && GOENV=off GOFLAGS= GOPROXY=off GOSUMDB=off GONOPROXY=none GOAUTH=off fathom-lang prepare-package-record -root "$d/consumer" -provider lib -go "$(command -v go)" -out "$d/package-record.json" && cat "$d/package-record.json"; code=$?; rm -rf "$d"; exit $code
 ```
 
 ## Ask several questions in one session

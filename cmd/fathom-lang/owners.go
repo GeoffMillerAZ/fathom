@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"io"
@@ -44,7 +43,7 @@ func cmdOwners(_ context.Context, args []string, _ io.Reader, out, _ io.Writer) 
 	}
 	defer repo.Close()
 	report := pathrules.MatchOwners(repo.FS(), flags.Args()...)
-	if err := json.NewEncoder(out).Encode(ownersDocument{SchemaVersion: schemaVersion, OwnersReport: report}); err != nil {
+	if err := writeCompactDocument(out, "owners", ownersDocument{SchemaVersion: schemaVersion, OwnersReport: report}); err != nil {
 		return err
 	}
 	for _, answer := range report.Paths {

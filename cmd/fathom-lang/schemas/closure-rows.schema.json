@@ -25,6 +25,8 @@
     "HeaderRow": {
       "type": "object",
       "properties": {
+        "schema": {"const": "closure-rows"},
+        "tier": {"const": "provisional"},
         "row": {
           "const": "header"
         },

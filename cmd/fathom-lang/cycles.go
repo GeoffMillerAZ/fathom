@@ -79,7 +79,7 @@ func cmdCycles(ctx context.Context, args []string, out io.Writer) error {
 	for _, c := range scc.Components {
 		report.Components = append(report.Components, cycleOut{Nodes: c.Nodes, Arcs: b.ArcsOut(c.Arcs)})
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "cycles", report); err != nil {
 		return err
 	}
 	return graphExit(ctx, b, tree.Skipped)

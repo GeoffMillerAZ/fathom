@@ -6,6 +6,8 @@
   "description": "One document for a change between two directory trees, composed from the treedelta, delta, inventory, resource and fileclass views. Every property is yes, no or unknown; nothing says a change is safe, and equal fingerprints carry no entry (tokens-equal), never a bare unchanged.",
   "type": "object",
   "properties": {
+    "schema": {"const": "review"},
+    "tier": {"const": "provisional"},
     "provenance": { "$ref": "#/$defs/Provenance" },
     "schema_version": { "const": 1 },
     "header": { "$ref": "#/$defs/Header" },

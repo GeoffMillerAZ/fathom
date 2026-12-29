@@ -105,13 +105,16 @@ unchanged. Archive, in-process, WASI and served reads cannot opt in.
 fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-result-cache DIR] [-pack DIR]
                     [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] PATH...
 fathom-lang extract [-root DIR] [-siblings FILE|-] [-walk] [-cache DIR] [-pack DIR]
-                    [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows] [-git DIR -rev REV] PATH...
+                    [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] [-rows]
+                    [-git DIR -rev REV] PATH...
 fathom-lang check [-root DIR] [-result-cache DIR] [-strict] PATH...
 fathom-lang at [-root DIR] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE[-END]...
-fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH:LINE...
+fathom-lang window [-root DIR] [-size N] [-deadline DURATION] [-max-memory SIZE] [-module-memory SIZE]
+                    [-in-process] PATH:LINE...
 fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
                     [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH...
-fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-jobs N] [-family ID]
+fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR]
+                    [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
 fathom-lang inventory [-root DIR] [-max-memory SIZE] [-module-memory SIZE]
 fathom-lang rows [-engine sqlite|duckdb] [-file PATH]
 fathom-lang facts [-root DIR] [-values]
@@ -177,7 +180,9 @@ version. The binary digest differs by platform and is not part of the identity.
 
 `deps` (provisional) adds a `coverage` list to each file, and `deps -rows` adds `coverage` rows: one record per edge kind with `scope`, `family`, `state` (`vouched`, `partial` or `unvouched`) and `grounds`. Only `import` can read `vouched`. `exec` has the ground `unsupported-construct`, and `build-input`, `config-ref`, `embed` and `include` have `unmeasured-reader` (`docs/bench/readings/library-platform/lp2-13-coverage.md`). A path that `deps -tree` skipped has a skip and no record.
 
-`extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}]}`, `dialects` prints `{"schema_version":1,"dialects":[...]}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
+A native JSON document carries `schema` (the name to pass to `fathom-lang schema NAME`) and `tier` (the schema’s stability, from `x-tier`). Older documents may omit either. In JSON Lines these fields appear on the header only. The tier of a symbol row still describes its evidence. Headerless streams, the flat dependency export and foreign formats such as SARIF and CycloneDX retain their original shapes.
+
+`extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}],"schema":"extract","tier":"provisional"}`, `dialects` prints `{"schema_version":1,"dialects":[...],"schema":"dialects","tier":"provisional"}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
 
 In the `dialects` output each dialect also carries `cohort_state` and, when it has a table, `cohorts` (provisional): ranges of releases that share syntax, each with `id`, `from`, `to`, `constructs`, `oracle` and `state`. `lang.LoadCohorts` returns the same tables and `lang.CohortState` the dialect state. `lang.DialectInfo` does not carry them. A dialect with no table, or with any range not yet proven, reads `unmeasured`, which is not a claim of support. A release outside every range, older than the first `from` or newer than the last `to`, is in no cohort and reads `unmeasured`. `schema dialects` prints the schema.
 

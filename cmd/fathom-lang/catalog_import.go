@@ -116,7 +116,7 @@ func cmdCatalogImport(args []string, out io.Writer) error {
 		j.Merged = &res.Merged
 		j.Added, j.Kept, j.Unchanged, j.Replaced = res.Added, res.Kept, res.Unchanged, res.Replaced
 	}
-	return writeJSON(out, struct {
+	return writeDocument(out, "catalog-import", struct {
 		SchemaVersion int               `json:"schema_version"`
 		Catalog       catalogImportJSON `json:"catalog"`
 	}{schemaVersion, j})

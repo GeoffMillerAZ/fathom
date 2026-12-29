@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -44,9 +45,7 @@ func TestTreeDeltaGraph(t *testing.T) {
 		return compact.String()
 	}
 	flagged, plain := output("-graph", oldRoot, newRoot), output(oldRoot, newRoot)
-	if !strings.HasPrefix(flagged, strings.TrimRight(plain, "}\n ")) || strings.Contains(plain, `"graph"`) {
-		t.Error("the flag changed the output before its section")
-	}
+	checkDeltaSection(t, plain, flagged, "graph")
 	if flagged != output("-graph", oldRoot, newRoot) {
 		t.Error("the output is not the same on a second run")
 	}
@@ -70,5 +69,22 @@ func TestTreeDeltaGraph(t *testing.T) {
 	}
 	if got := section(output("-graph", oldRoot, newRoot+"-absent")); got != `{"unknown":"unreadable"}` {
 		t.Errorf("a refused root: %s", got)
+	}
+}
+
+// A flag adds only its own last section before the document identity.
+// Removing that section must recover the exact bytes of the ordinary report.
+func checkDeltaSection(t *testing.T, plain, flagged, key string) {
+	t.Helper()
+	checkOutputID(t, "treedelta", plain, true)
+	checkOutputID(t, "treedelta", flagged, true)
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(flagged), &fields); err != nil {
+		t.Fatal(err)
+	}
+	section := ",\n  " + strconv.Quote(key) + ": " + string(fields[key])
+	prefix, rest, found := strings.Cut(flagged, section)
+	if !found || !strings.HasPrefix(rest, ",\n  \"schema\":") || prefix+rest != plain || strings.Contains(plain, strconv.Quote(key)) {
+		t.Errorf("-%s changed bytes outside its section", key)
 	}
 }

@@ -6,6 +6,8 @@
   "description": "One input key for each folder with a _test.go file. A key is evidence that nothing it covers changed. It proves no test result.",
   "type": "object",
   "properties": {
+    "schema": {"const": "affected-keys"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

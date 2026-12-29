@@ -5,6 +5,8 @@
   "title": "fathom-lang callkeys document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "callkeys"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

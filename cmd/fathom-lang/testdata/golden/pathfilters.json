@@ -78,5 +78,7 @@
       "pattern": "never/**",
       "position": 3
     }
-  ]
+  ],
+  "schema": "pathfilters",
+  "tier": "provisional"
 }

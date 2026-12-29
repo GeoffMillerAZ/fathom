@@ -40,5 +40,7 @@
         "json_path": "block.block_types.rule.block.attributes.port"
       }
     ]
-  }
+  },
+  "schema": "contract",
+  "tier": "provisional"
 }

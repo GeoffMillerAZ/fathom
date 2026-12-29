@@ -74,7 +74,7 @@ func cmdCallKeys(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, callKeysReport{
+	if err := writeDocument(out, "callkeys", callKeysReport{
 		SchemaVersion: schemaVersion, Table: got.Table, LookedFor: got.LookedFor, Packages: got.Packages, Sites: got.Sites,
 		FilesRead: got.FilesRead, FilesSkipped: len(got.Skipped), Skipped: treeSkipDisplay(got.Skipped),
 		Measured: got.Measured, TableDigest: got.TableDigest,

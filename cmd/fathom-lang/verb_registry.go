@@ -22,6 +22,20 @@ var verbs = map[string]verbRecord{}
 
 // fixedSchemas are the schema names of the verbs that main.go dispatches itself.
 var fixedSchemas = []string{
+	"boundaries",
+	"capabilities",
+	"catalog-import",
+	"contract-catalog",
+	"contract",
+	"delta",
+	"gitlab",
+	"pathfilters",
+	"resources",
+	"resources-policies",
+	"rollup",
+	"treedelta",
+	"package-record",
+
 	"extract",
 	"rows",
 	"at",

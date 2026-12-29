@@ -6,6 +6,8 @@
   "description": "Which GitHub Actions workflows a change to the named files runs, by path filter alone. runs means at least one changed file passes the event's paths or paths-ignore, or the event has none. skipped means none passes. unknown means the workflow or the workflow directory was not read. not_evaluated names the event selectors and job conditions that can still change the outcome. Events that take no path filter are in not_path_filtered.",
   "type": "object",
   "properties": {
+    "schema": {"const": "pathfilters-changed"},
+    "tier": {"const": "provisional"},
     "schema_version": {"const": 1},
     "changed": {"type": "array", "items": {"type": "string"}, "minItems": 1},
     "results": {

@@ -53,7 +53,7 @@ func needsTarget(ctx context.Context, root, target, maxMemory string, deadline t
 	if err != nil {
 		return inputUsage(err)
 	}
-	if err := writeJSON(out, needsTargetReport{SchemaVersion: deps.NeedsSchemaVersion, Needed: needed}); err != nil {
+	if err := writeDocument(out, "needs-target", needsTargetReport{SchemaVersion: deps.NeedsSchemaVersion, Needed: needed}); err != nil {
 		return err
 	}
 	if needed.Set != compose.NeededComplete {
@@ -211,7 +211,7 @@ func cmdNeeds(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if result.Result == nil {
 		return errors.New("the needs reader answered without a result")
 	}
-	if err := writeJSON(out, result.Result); err != nil {
+	if err := writeDocument(out, "needs", result.Result); err != nil {
 		return err
 	}
 	if c := result.Result.Check; c != nil {

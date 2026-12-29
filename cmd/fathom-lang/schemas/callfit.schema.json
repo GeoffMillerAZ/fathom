@@ -5,6 +5,8 @@
   "title": "fathom-lang callfit document (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "callfit"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

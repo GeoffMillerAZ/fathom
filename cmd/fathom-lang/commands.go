@@ -3,7 +3,6 @@ package main
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"io"
@@ -109,9 +108,7 @@ func cmdCommands(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		tasks := report.ChangedTasks(changed)
 		document.Changed, document.AlwaysRun = &tasks.Changed, &tasks.AlwaysRun
 	}
-	encoder := json.NewEncoder(out)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(document); err != nil {
+	if err := writeDocument(out, "commands", document); err != nil {
 		return err
 	}
 	for _, file := range report.Files {

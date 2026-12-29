@@ -131,7 +131,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 		if err := writeVerbSARIF(out, "boundaries", header, boundarySARIF(results)); err != nil {
 			return errors.New("cannot write boundary SARIF")
 		}
-	} else if err := writeJSON(out, doc); err != nil {
+	} else if err := writeDocument(out, "boundaries", doc); err != nil {
 		return errors.New("cannot write boundary JSON")
 	}
 	failed := false

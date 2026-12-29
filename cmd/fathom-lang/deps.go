@@ -171,14 +171,18 @@ func cmdDeps(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return err
 	}
-	var document any = struct {
+	document := struct {
 		SchemaVersion int        `json:"schema_version"`
 		Files         []depsFile `json:"files"`
 	}{schemaVersion, depsFiles(files)}
 	if *export {
-		document = declaredPairs(files)
+		// -export supplies the flat array consumed by the dependency graph.
+		if err := writeJSON(out, declaredPairs(files)); err != nil {
+			return errors.New("cannot write dependency pairs")
+		}
+		return nil
 	}
-	if writeJSON(out, document) != nil {
+	if writeDocument(out, "deps", document) != nil {
 		return errors.New("cannot write dependency JSON")
 	}
 	return err
@@ -219,7 +223,7 @@ func cmdDepsBuildContext(ctx context.Context, root, trust, dir, dockerfile strin
 	if read.File.Path == "" {
 		return err
 	}
-	if writeJSON(out, struct {
+	if writeDocument(out, "deps", struct {
 		SchemaVersion int        `json:"schema_version"`
 		Context       string     `json:"context"`
 		IgnoreFile    string     `json:"ignore_file"`
@@ -291,7 +295,7 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 			return errors.New("cannot write dependency rows")
 		}
 	} else {
-		if err := writeJSON(&transport, struct {
+		if err := writeDocument(&transport, "deps", struct {
 			SchemaVersion int        `json:"schema_version"`
 			Files         []depsFile `json:"files"`
 		}{schemaVersion, depsFiles(files)}); err != nil {
@@ -318,7 +322,7 @@ func cmdDepsTreeWithLimits(ctx context.Context, root, trust string, rows bool, c
 		companion.TransportKind = "deps-rows"
 	}
 	var companionBytes bytes.Buffer
-	if err := writeJSON(&companionBytes, companion); err != nil {
+	if err := writeDocument(&companionBytes, "deps-tree", companion); err != nil {
 		return errors.New("cannot encode dependency tree companion")
 	}
 	if err := os.WriteFile(companionPath, redactSecrets(companionBytes.Bytes()), 0o644); err != nil {

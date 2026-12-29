@@ -65,7 +65,7 @@ func cmdLangReceipt(ctx context.Context, args []string, _ io.Reader, out, _ io.W
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, receiptReport{SchemaVersion: schemaVersion, Receipt: report}); err != nil {
+	if err := writeDocument(out, "receipt", receiptReport{SchemaVersion: schemaVersion, Receipt: report}); err != nil {
 		return err
 	}
 	if report.Answer != change.ReceiptInside {

@@ -65,7 +65,7 @@ func cmdEnvJoin(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 		return err
 	}
 	got := view.JoinEnvKeys(tree, reads, compose.EnvPrograms(ctx, repo.FS(), tree.Files, reader))
-	if err := writeJSON(out, envJoinReport{
+	if err := writeDocument(out, "envjoin", envJoinReport{
 		SchemaVersion: schemaVersion, Strategy: got.Strategy, LookedFor: reads.LookedFor, Keys: got.Keys,
 		Gaps: got.Gaps, WritersWithheld: got.WritersWithheld, FilesRead: tree.FilesRead,
 	}); err != nil {

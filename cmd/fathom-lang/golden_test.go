@@ -145,6 +145,8 @@ func shapeOfDialects(t *testing.T, raw []byte) []byte {
 	var doc struct {
 		SchemaVersion int     `json:"schema_version"`
 		Dialects      []entry `json:"dialects"`
+		Schema        string  `json:"schema"`
+		Tier          string  `json:"tier"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -175,7 +177,9 @@ func shapeOfDialects(t *testing.T, raw []byte) []byte {
 	if err := enc.Encode(struct {
 		SchemaVersion int     `json:"schema_version"`
 		Dialects      []entry `json:"dialects"`
-	}{doc.SchemaVersion, out}); err != nil {
+		Schema        string  `json:"schema"`
+		Tier          string  `json:"tier"`
+	}{doc.SchemaVersion, out, doc.Schema, doc.Tier}); err != nil {
 		t.Fatal(err)
 	}
 	return b.Bytes()

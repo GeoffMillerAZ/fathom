@@ -5,6 +5,8 @@
   "title": "fathom-lang links (provisional)",
   "type": "object",
   "properties": {
+    "schema": {"const": "links"},
+    "tier": {"const": "provisional"},
     "schema_version": { "const": 1 },
     "links": { "type": "array", "items": { "$ref": "#/$defs/Link" } },
     "markdown_images": { "type": "integer", "minimum": 1, "description": "Markdown image destinations in the files read. They are not joined." },

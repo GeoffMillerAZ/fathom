@@ -215,9 +215,9 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	write := func() error {
 		if *brief {
-			return writeJSON(out, briefLinks(report))
+			return writeDocument(out, "links-brief", briefLinks(report))
 		}
-		return writeJSON(out, report)
+		return writeDocument(out, "links", report)
 	}
 	if !*broken {
 		if err := write(); err != nil {

@@ -46,11 +46,13 @@ func DepsFiles(lines []string) (version int, files []deps.FileDeps, err error) {
 		switch kind.Row {
 		case "header":
 			var h struct {
-				Row           string `json:"row"`
-				RowsVersion   int    `json:"rows_version"`
-				SchemaVersion int    `json:"schema_version"`
+				Row           string          `json:"row"`
+				RowsVersion   int             `json:"rows_version"`
+				SchemaVersion int             `json:"schema_version"`
+				Schema        json.RawMessage `json:"schema"`
+				Tier          json.RawMessage `json:"tier"`
 			}
-			if err := strict(line, &h); err != nil || n != 0 || h.RowsVersion != 2 {
+			if err := strict(line, &h); err != nil || n != 0 || h.RowsVersion != 2 || !validDepsIdentity(h.Schema, h.Tier) {
 				return 0, nil, fmt.Errorf("line %d: bad header: %v", n+1, err)
 			}
 			version = h.SchemaVersion
@@ -118,4 +120,9 @@ func DepsRebuild(lines []string) ([]byte, error) {
 		return nil, err
 	}
 	return DepsNested(version, files)
+}
+
+// Both identity fields are absent on legacy rows, or carry the declared pair.
+func validDepsIdentity(schema, tier json.RawMessage) bool {
+	return len(schema) == 0 && len(tier) == 0 || string(schema) == `"deps-rows"` && string(tier) == `"provisional"`
 }

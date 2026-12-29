@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/catalog-import.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang catalog-import (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "catalog-import"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "catalog": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string"
+        },
+        "versions": {
+          "type": "array"
+        },
+        "replacement_facts": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "string"
+        },
+        "merged": {
+          "type": "boolean"
+        },
+        "added": {
+          "type": "array"
+        },
+        "kept": {
+          "type": "array"
+        },
+        "unchanged": {
+          "type": "array"
+        },
+        "replaced": {
+          "type": "array"
+        },
+        "types": {
+          "type": "integer"
+        },
+        "schema_digest": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "snapshot_replaced": {
+          "type": "boolean"
+        },
+        "previous_digest": {
+          "type": "string"
+        },
+        "snapshot_unchanged": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "catalog"
+  ]
+}

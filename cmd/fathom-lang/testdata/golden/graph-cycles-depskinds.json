@@ -12,5 +12,7 @@
   "stoppers": [],
   "trusted": [],
   "files_read": 4,
-  "skipped": []
+  "skipped": [],
+  "schema": "cycles",
+  "tier": "provisional"
 }

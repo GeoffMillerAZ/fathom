@@ -147,5 +147,7 @@
         }
       ]
     }
-  ]
+  ],
+  "schema": "deps",
+  "tier": "provisional"
 }

@@ -403,6 +403,19 @@ func checkOutline(t *testing.T, out string) {
 // flag form maps to the verb of that form: deps-rows is `deps -rows`, rows is `extract -rows`, extract is the nested
 // `extract` document.
 var schemaVerb = map[string]string{
+	"boundaries":          "boundaries",
+	"capabilities":        "capabilities",
+	"catalog-import":      "catalog",
+	"contract-catalog":    "contract",
+	"contract":            "contract",
+	"delta":               "delta",
+	"gitlab":              "gitlab",
+	"pathfilters":         "pathfilters",
+	"resources":           "resources",
+	"resources-policies":  "resources",
+	"rollup":              "rollup",
+	"treedelta":           "treedelta",
+	"package-record":      "prepare-package-record",
 	"mutants":             "mutants",
 	"receipt":             "receipt",
 	"archive":             "extract",
@@ -595,11 +608,19 @@ func TestAgentCookbook(t *testing.T) {
 	// counts, and neither does a failed call or a help call (executedFromLog).
 	wrapDir, verbLog, capDir := t.TempDir(), filepath.Join(t.TempDir(), "verbs.log"), t.TempDir()
 	// The wrapper also keeps the exact stdout bytes of each invocation (RECIPE.VERB.PID under capDir), so the
-	// validator can prove the bytes it checks are what the verb printed (rawStdout).
+	// validator can prove the bytes it checks are what the verb printed (rawStdout). The package-record
+	// command writes a file instead, so capture that file before the recipe removes it.
 	wrapper := `#!/bin/sh
 cap="$COOKBOOK_CAP_DIR/${COOKBOOK_RECIPE:-none}.${1:-}.$$"
 "$COOKBOOK_REAL_BIN" "$@" > "$cap"
 rc=$?
+if [ "$1" = prepare-package-record ] && [ "$rc" -eq 0 ]; then
+  prev=
+  for a in "$@"; do
+    if [ "$prev" = -out ]; then cp "$a" "$cap.record"; break; fi
+    prev=$a
+  done
+fi
 cat "$cap"
 help=0
 for a in "$@"; do
@@ -633,6 +654,7 @@ exit "$rc"
 	// rawStdout: the bytes under validation must equal the stdout of one of the current recipe's own invocations of
 	// the verb the schema describes (the wrapper's capture). A rewrite between the run and the check, or a recipe
 	// that pipes the output through anything else, makes the bytes differ and is an error (F77-R6).
+	// The package-record schema describes the file captured from the command, not its empty stdout.
 	rawStdout := func(schema, out string) error {
 		verb, ok := schemaVerb[schema]
 		if !ok {
@@ -657,6 +679,9 @@ exit "$rc"
 			return fmt.Errorf("deps-tree companion does not bind any captured deps transport (%d captured)", len(files))
 		}
 		for _, f := range files {
+			if schema == "package-record" && !strings.HasSuffix(f, ".record") {
+				continue
+			}
 			if b, err := os.ReadFile(f); err == nil && string(b) == out {
 				return nil
 			}
@@ -683,8 +708,12 @@ exit "$rc"
 	// Recipes: the exact text of each block, run with sh in the tree.
 	recipes := parseCookbook(t)
 	cases := map[string]recipeCase{
-		"outline":      {0, "", "text", func(t *testing.T, out, _ string) { checkOutline(t, out) }},
-		"outline-json": {0, "outline", "json", nil},
+		"catalog-import":     {0, "catalog-import", "json", nil},
+		"contract-catalog":   {0, "contract-catalog", "json", nil},
+		"resources-policies": {0, "resources-policies", "json", nil},
+		"package-record":     {0, "package-record", "json", nil},
+		"outline":            {0, "", "text", func(t *testing.T, out, _ string) { checkOutline(t, out) }},
+		"outline-json":       {0, "outline", "json", nil},
 		"at-line": {0, "at", "json", func(t *testing.T, out, _ string) {
 			d := decodeAt(t, out)
 			if len(d.Queries) != 2 || d.Queries[0].Status != "found" || d.Queries[0].Enclosing == nil || d.Queries[0].Enclosing.Name != "Greeter.hello" ||
@@ -701,7 +730,7 @@ exit "$rc"
 		"diff-symbols":    {0, "at", "json", func(t *testing.T, out, e string) { checkDiffSymbols(t, out, e) }},
 		"deps":            {0, "deps", "json", func(t *testing.T, out, _ string) { checkDeps(t, out) }},
 		"deps-tree":       {0, "deps-tree", "json", nil},
-		"boundaries":      {1, "", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
+		"boundaries":      {1, "boundaries", "json", func(t *testing.T, out, _ string) { checkBoundaries(t, out) }},
 		"rows":            {0, "rows", "jsonl", nil},
 		"deps-rows":       {0, "deps-rows", "jsonl", nil},
 		"closure-rows":    {0, "closure-rows", "jsonl", nil},
@@ -749,28 +778,28 @@ exit "$rc"
 		"links":         {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinks(t, out) }},
 		"link-operands": {0, "links", "json", func(t *testing.T, out, _ string) { checkCookbookLinkOperands(t, root, out) }},
 		"inventory":     {0, "inventory", "json", func(t *testing.T, out, _ string) { checkCookbookInventory(t, out) }},
-		"treedelta":     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
-		"resources":     {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
-		"pathfilters":   {1, "", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
+		"treedelta":     {0, "treedelta", "json", func(t *testing.T, out, _ string) { checkCookbookTreedelta(t, out) }},
+		"resources":     {0, "resources", "json", func(t *testing.T, out, _ string) { checkCookbookResources(t, out) }},
+		"pathfilters":   {1, "pathfilters", "json", func(t *testing.T, out, _ string) { checkCookbookPathfilters(t, out) }},
 		"pathfilters-changed": {0, "pathfilters-changed", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"verdict": "skipped"`) || !strings.Contains(out, `"event": "push"`) {
 				t.Errorf("pathfilters -changed: %s", out)
 			}
 		}},
-		"catalog-contract": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
+		"catalog-contract": {0, "contract", "json", func(t *testing.T, out, _ string) { checkCookbookContract(t, out) }},
 		"catalog-diff": {0, "catalog-diff", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"size"`) {
 				t.Errorf("catalog diff: %s", out)
 			}
 		}},
-		"capabilities":      {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
+		"capabilities":      {0, "capabilities", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
 		"dialects":          {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
 		"readability-rows":  {0, "rows", "jsonl", nil},
 		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
 		"compat":            {0, "compat", "json", nil},
-		"rollup-dependents": {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
+		"rollup-dependents": {0, "rollup", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
 		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
-		"delta":             {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
+		"delta":             {0, "delta", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},
 		"delta-graphql": {0, "delta-graphql", "json", func(t *testing.T, out, _ string) {
 			if !strings.Contains(out, `"kind": "FIELD_REMOVED"`) || !strings.Contains(out, `"class": "breaking"`) {
 				t.Errorf("delta-graphql: %s", out)
@@ -786,7 +815,7 @@ exit "$rc"
 				t.Errorf("delta-cue-folders: %s", out)
 			}
 		}},
-		"gitlab-pipeline": {0, "", "text", func(t *testing.T, out, _ string) {
+		"gitlab-pipeline": {0, "gitlab", "json", func(t *testing.T, out, _ string) {
 			var d gitlabReport
 			if err := json.Unmarshal([]byte(out), &d); err != nil || d.GitLabPipeline == nil {
 				t.Fatalf("gitlab report: %v: %s", err, out)
@@ -1069,8 +1098,8 @@ exit "$rc"
 		})
 	}
 
-	// Every schema the binary prints is proven by a recipe: some executed recipe whose raw stdout validates against
-	// it (the loop above validates the raw output and nothing else, F77-R6) and whose logged verb is the verb the
+	// Every schema the binary prints is proven by a recipe: some executed recipe whose raw output validates against
+	// it (stdout or the package-record file, unchanged, F77-R6) and whose logged verb is the verb the
 	// schema describes. A new schema with no row in schemaVerb, or with no recipe, fails here.
 	t.Run("every-schema-has-a-recipe", func(t *testing.T) {
 		logged, err := os.ReadFile(verbLog)

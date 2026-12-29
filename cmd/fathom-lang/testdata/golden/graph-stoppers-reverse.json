@@ -95,5 +95,7 @@
   ],
   "trusted": [],
   "files_read": 10,
-  "skipped": []
+  "skipped": [],
+  "schema": "stoppers",
+  "tier": "provisional"
 }

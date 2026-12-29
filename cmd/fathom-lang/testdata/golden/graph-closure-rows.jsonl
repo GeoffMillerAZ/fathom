@@ -1,4 +1,4 @@
-{"row":"header","rows_version":1,"schema_version":1,"reverse":false,"depth":0,"kinds":["deps"],"deps_kinds":["build-input","embed","import"],"trusted":[]}
+{"row":"header","rows_version":1,"schema_version":1,"reverse":false,"depth":0,"kinds":["deps"],"deps_kinds":["build-input","embed","import"],"trusted":[],"schema":"closure-rows","tier":"provisional"}
 {"row":"node","i":0,"id":"d:lib/","kind":"directory","path":"lib","key":"","name":"lib","depth":1}
 {"row":"node","i":1,"id":"f:main.go","kind":"file","path":"main.go","key":"","name":"main.go","depth":0}
 {"row":"arc","i":0,"from":"f:main.go","to":"d:lib/","kind":"deps","detail":"import","line":3}

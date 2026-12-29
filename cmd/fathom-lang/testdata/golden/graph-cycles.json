@@ -134,5 +134,7 @@
   ],
   "trusted": [],
   "files_read": 10,
-  "skipped": []
+  "skipped": [],
+  "schema": "cycles",
+  "tier": "provisional"
 }

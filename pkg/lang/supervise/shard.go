@@ -76,6 +76,8 @@ type headerRow struct {
 	Reader        string     `json:"reader"`
 	Settings      string     `json:"settings"`
 	Roots         []rootInfo `json:"roots"`
+	Schema        string     `json:"schema,omitempty"`
+	Tier          string     `json:"tier,omitempty"`
 }
 
 type rootInfo struct {
@@ -162,7 +164,7 @@ func plan(roots []ArchiveRoot, o ArchiveOptions) ([]ArchiveRoot, []byte, error) 
 			return nil, nil, fmt.Errorf("supervise: reader identity: %w", err)
 		}
 	}
-	h := headerRow{Row: "header", SchemaVersion: ArchiveSchemaVersion, Reader: reader, Settings: o.Settings, Roots: []rootInfo{}}
+	h := headerRow{Row: "header", SchemaVersion: ArchiveSchemaVersion, Reader: reader, Settings: o.Settings, Roots: []rootInfo{}, Schema: "archive", Tier: "provisional"}
 	for i, r := range roots {
 		if i > 0 && r.Name == roots[i-1].Name {
 			return nil, nil, fmt.Errorf("supervise: root name %q is declared twice", r.Name)
@@ -203,14 +205,21 @@ func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o Ar
 		return ArchiveSummary{}, err
 	}
 	br := bufio.NewReader(f)
+	// The identity is emitted as the final fields. Strip only that exact suffix,
+	// never matching data inside a header value.
+	prefix, ok := bytes.CutSuffix(header, []byte(",\"schema\":\"archive\",\"tier\":\"provisional\"}\n"))
+	if !ok {
+		return ArchiveSummary{}, fmt.Errorf("supervise: unexpected archive header encoding")
+	}
+	legacyHeader := append(bytes.Clone(prefix), '}', '\n')
 	s := &stream{w: f, sum: sha256.New()}
 	var keep int64
 	line, err := br.ReadBytes('\n')
 	switch {
-	case bytes.Equal(line, header):
+	case bytes.Equal(line, header) || bytes.Equal(line, legacyHeader):
 		keep = int64(len(line))
 		s.sum.Write(line)
-	case errors.Is(err, io.EOF) && bytes.HasPrefix(header, line):
+	case errors.Is(err, io.EOF) && (bytes.HasPrefix(header, line) || bytes.HasPrefix(legacyHeader, line)):
 	case err != nil && !errors.Is(err, io.EOF):
 		return ArchiveSummary{}, err
 	default:

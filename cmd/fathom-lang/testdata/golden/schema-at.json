@@ -6,6 +6,8 @@
   "description": "The document fathom-lang at prints. Provisional: the shape may change in a minor release.",
   "type": "object",
   "properties": {
+    "schema": {"const": "at"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

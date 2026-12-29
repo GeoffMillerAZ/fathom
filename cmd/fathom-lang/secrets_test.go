@@ -525,7 +525,10 @@ func TestSeededSecretsAcrossVerbs(t *testing.T) {
 					t.Errorf("%s wrote no file (exit %d): %s", verb, code, errw.String())
 				}
 				written += len(b)
+				checkSeededDocument(t, c.args, b)
 				out.Write(b)
+			} else {
+				checkSeededDocument(t, c.args, out.Bytes())
 			}
 			if code == 2 || written == 0 {
 				t.Errorf("%s %v: exit %d with %d bytes: %.400s", verb, c.args[1:min(len(c.args), 4)], code, written, errw.String())

@@ -39,6 +39,8 @@ func TestDepsTreeMatchesExplicitValuesAndBindsCompanion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkOutputID(t, "deps", transport, true)
+	checkOutputID(t, "deps-tree", string(companionBytes), true)
 	if err := validator(t, "deps-tree")(companionBytes); err != nil {
 		t.Fatalf("companion schema: %v", err)
 	}
@@ -398,7 +400,7 @@ func TestDepsTreeSchemaCoversCompanionTags(t *testing.T) {
 		slices.Sort(keys)
 		return keys
 	}
-	if got, want := properties(doc), jsonTags(depsTreeCompanion{}); !sameSet(got, want) {
+	if got, want := properties(doc), append(jsonTags(depsTreeCompanion{}), "schema", "tier"); !sameSet(got, want) {
 		t.Errorf("deps-tree companion schema properties %v, want JSON tags %v", got, want)
 	}
 	props := doc["properties"].(map[string]any)

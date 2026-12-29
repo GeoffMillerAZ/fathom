@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fathom.invalid/schema/fathom-lang/capabilities.schema.json",
+  "x-tier": "provisional",
+  "title": "fathom-lang capabilities (provisional)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "schema": {
+      "const": "capabilities"
+    },
+    "tier": {
+      "const": "provisional"
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "dialects": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "verbs_without_view": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "facts",
+    "rings",
+    "views",
+    "dialects",
+    "verbs_without_view"
+  ]
+}

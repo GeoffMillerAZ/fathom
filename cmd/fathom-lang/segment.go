@@ -72,7 +72,7 @@ func cmdSegment(ctx context.Context, args []string, out io.Writer) error {
 		unreadable = unreadable || e.Error != ""
 		entries = append(entries, e)
 	}
-	if err := writeJSON(out, struct {
+	if err := writeDocument(out, "segment", struct {
 		SchemaVersion int           `json:"schema_version"`
 		Files         []segmentFile `json:"files"`
 	}{segmentVersion, entries}); err != nil {

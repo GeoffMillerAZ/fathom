@@ -6,6 +6,8 @@
   "description": "The answer of review without the bulk: inputs lists are counts, fully read changed files have no row and symbol entries have no records.",
   "type": "object",
   "properties": {
+    "schema": {"const": "review-brief"},
+    "tier": {"const": "provisional"},
     "provenance": {
       "$ref": "#/$defs/Provenance"
     },

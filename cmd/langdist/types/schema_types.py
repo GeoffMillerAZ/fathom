@@ -13,10 +13,12 @@ Affected = TypedDict("Affected", {
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
     "not_in_tree": NotRequired[List[str]],
     "outside_build": NotRequired[List[str]],
+    "schema": NotRequired[Literal["affected"]],
     "schema_version": Literal[1],
     "skipped": List["Affected_Skip"],
     "stoppers": List["Affected_Stopper"],
     "test_inputs": NotRequired["Affected_TestInputs"],
+    "tier": NotRequired[Literal["provisional"]],
     "trusted": List[str],
     "unfollowed_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "unread_feeders": List[Literal["build-context", "deps", "image-name", "links", "order"]],
@@ -35,10 +37,12 @@ AffectedBrief = TypedDict("AffectedBrief", {
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
     "not_in_tree": NotRequired[List[str]],
     "outside_build": NotRequired[List[str]],
+    "schema": NotRequired[Literal["affected-brief"]],
     "schema_version": Literal[1],
     "skipped": List["AffectedBrief_Skip"],
     "stoppers": List["AffectedBrief_Stop"],
     "test_inputs": NotRequired["AffectedBrief_TestInputs"],
+    "tier": NotRequired[Literal["provisional"]],
     "trusted": List[str],
     "unfollowed_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "unread_feeders": List[Literal["build-context", "deps", "image-name", "links", "order"]],
@@ -99,8 +103,10 @@ AffectedBrief_TestInputs = TypedDict("AffectedBrief_TestInputs", {
 AffectedKeys = TypedDict("AffectedKeys", {
     "files_read": int,
     "go_config": NotRequired[str],
+    "schema": NotRequired[Literal["affected-keys"]],
     "schema_version": Literal[1],
     "skipped": List["AffectedKeys_skipped_item"],
+    "tier": NotRequired[Literal["provisional"]],
     "units": List["AffectedKeys_UnitKey"],
     "units_unknown": NotRequired[str],
 })
@@ -182,7 +188,9 @@ AgentConfig = TypedDict("AgentConfig", {
     "files": List["AgentConfig_files_item"],
     "instruction_files": List["AgentConfig_instruction_files_item"],
     "open_files": List["AgentConfig_open_files_item"],
+    "schema": NotRequired[Literal["agent-config"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 # Narrowed: if {"properties":{"status":{"const":"read"}}} then {"required":["servers"]} else {"not":{"required":["servers"]},"required":["reason"]}
@@ -265,8 +273,10 @@ Align = TypedDict("Align", {
     "entries": List["Align_Entry"],
     "path": str,
     "reasons": List[str],
+    "schema": NotRequired[Literal["align"]],
     "schema_version": Literal[1],
     "status": Literal["complete", "unknown"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Align_Entry = TypedDict("Align_Entry", {
@@ -389,8 +399,10 @@ Archive_HeaderRow = TypedDict("Archive_HeaderRow", {
     "reader": str,
     "roots": List["Archive_HeaderRow_roots_item"],
     "row": Literal["header"],
+    "schema": NotRequired[Literal["archive"]],
     "schema_version": Literal[1],
     "settings": str,
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Archive_HeaderRow_roots_item = TypedDict("Archive_HeaderRow_roots_item", {
@@ -507,7 +519,9 @@ Archive_Unresolved_range = TypedDict("Archive_Unresolved_range", {
 
 At = TypedDict("At", {
     "queries": List["At_Query"],
+    "schema": NotRequired[Literal["at"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 At_Query = TypedDict("At_Query", {
@@ -632,6 +646,13 @@ Bisect_Summary = TypedDict("Bisect_Summary", {
     "steps": List[str],
 })
 
+Boundaries = TypedDict("Boundaries", {
+    "rules": List[Dict[str, object]],
+    "schema": NotRequired[Literal["boundaries"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
 Callfit = TypedDict("Callfit", {
     "complete": bool,
     "files_read": int,
@@ -639,8 +660,10 @@ Callfit = TypedDict("Callfit", {
     "module_unknown": List["Callfit_module_unknown_item"],
     "not_judged": "Callfit_not_judged",
     "rows": List["Callfit_rows_item"],
+    "schema": NotRequired[Literal["callfit"]],
     "schema_version": Literal[1],
     "skipped": List["Callfit_skipped_item"],
+    "tier": NotRequired[Literal["provisional"]],
     "unknown": List["Callfit_unknown_item"],
 })
 
@@ -692,11 +715,13 @@ Callkeys = TypedDict("Callkeys", {
     "looked_for": List["Callkeys_looked_for_item"],
     "measured": NotRequired[Literal[False]],
     "packages": NotRequired[List[str]],
+    "schema": NotRequired[Literal["callkeys"]],
     "schema_version": Literal[1],
     "sites": List["Callkeys_Site"],
     "skipped": List["Callkeys_Skip"],
     "table": Literal["env", "routes", "crypto", "caller"],
     "table_digest": NotRequired[str],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 # Narrowed: if {"properties":{"class":{"const":"literal"}}} then {"anyOf":[{"required":["key"]},{"required":["algorithm"]}]} else {"not":{"anyOf":[{"required":["key"]},{"required":["method"]}]}}
@@ -734,9 +759,22 @@ Callkeys_looked_for_item = TypedDict("Callkeys_looked_for_item", {
     "row": str,
 })
 
+Capabilities = TypedDict("Capabilities", {
+    "dialects": List[Dict[str, object]],
+    "facts": List[str],
+    "rings": List[Dict[str, object]],
+    "schema": NotRequired[Literal["capabilities"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+    "verbs_without_view": List[Dict[str, object]],
+    "views": List[Dict[str, object]],
+})
+
 CatalogDiff = TypedDict("CatalogDiff", {
     "diff": "CatalogDiff_CatalogDiff",
+    "schema": NotRequired[Literal["catalog-diff"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 CatalogDiff_CatalogAttributeChange = TypedDict("CatalogDiff_CatalogAttributeChange", {
@@ -776,9 +814,41 @@ CatalogDiff_UnreadType = TypedDict("CatalogDiff_UnreadType", {
     "type": str,
 })
 
+CatalogImport = TypedDict("CatalogImport", {
+    "catalog": "CatalogImport_catalog",
+    "schema": NotRequired[Literal["catalog-import"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
+CatalogImport_catalog = TypedDict("CatalogImport_catalog", {
+    "added": NotRequired[List[object]],
+    "bytes": NotRequired[int],
+    "date": NotRequired[str],
+    "facts": NotRequired[str],
+    "kept": NotRequired[List[object]],
+    "line": NotRequired[str],
+    "merged": NotRequired[bool],
+    "name": NotRequired[str],
+    "path": NotRequired[str],
+    "previous_digest": NotRequired[str],
+    "replaced": NotRequired[List[object]],
+    "replacement_facts": NotRequired[str],
+    "schema_digest": NotRequired[str],
+    "sha256": NotRequired[str],
+    "snapshot_replaced": NotRequired[bool],
+    "snapshot_unchanged": NotRequired[bool],
+    "source": NotRequired[str],
+    "types": NotRequired[int],
+    "unchanged": NotRequired[List[object]],
+    "versions": NotRequired[List[object]],
+})
+
 Check = TypedDict("Check", {
     "files": List["Check_files_item"],
+    "schema": NotRequired[Literal["check"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Check_Structure = TypedDict("Check_Structure", {
@@ -812,7 +882,9 @@ Check_files_item = TypedDict("Check_files_item", {
 
 Cite = TypedDict("Cite", {
     "claims": List["Cite_Cited"],
+    "schema": NotRequired[Literal["cite"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 # Narrowed: oneOf {"properties":{"answer":{"const":"yes"},"ground":{"enum":["symbol","arc","written"]}},"required":["answer","ground"],"type":"object"} | {"properties":{"answer":{"const":"no"},"coverage":{"properties":{"state":{"const":"vouched"}},"required":["state"],"type":"object"},"ground":{"enum":["absent","no-file","no-line","comment-or-string","not-written"]}},"required":["answer","ground","coverage"],"type":"object"} | {"properties":{"answer":{"const":"unknown"},"ground":{"enum":["not-vouched","unread-file","misread","several-of-key","span-unknown","fingerprint-unknown","not-a-definition","implied-arc","directory-arc","unresolved-arc","external-target","unmeasured-language"]}},"required":["answer","ground"],"type":"object"}
@@ -849,8 +921,10 @@ ClaimSet = TypedDict("ClaimSet", {
     "answer": Literal["yes", "no", "unknown"],
     "decided_by": List[int],
     "leaves": List["ClaimSet_Leaf"],
+    "schema": NotRequired[Literal["claim-set"]],
     "schema_version": Literal[1],
     "sets": List["ClaimSet_SetRead"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 ClaimSet_Coverage = TypedDict("ClaimSet_Coverage", {
@@ -903,10 +977,12 @@ Closure = TypedDict("Closure", {
     "nodes": List["Closure_Node"],
     "provenance": NotRequired["Closure_Provenance"],
     "reverse": bool,
+    "schema": NotRequired[Literal["closure"]],
     "schema_version": Literal[1],
     "seeds": List[str],
     "skipped": List["Closure_Skip"],
     "stoppers": List["Closure_Stopper"],
+    "tier": NotRequired[Literal["provisional"]],
     "tree_complete": bool,
     "trusted": List[str],
 })
@@ -924,10 +1000,12 @@ ClosureBrief = TypedDict("ClosureBrief", {
     "nodes": List["ClosureBrief_Node"],
     "provenance": NotRequired["ClosureBrief_Provenance"],
     "reverse": bool,
+    "schema": NotRequired[Literal["closure-brief"]],
     "schema_version": Literal[1],
     "seeds": List[str],
     "skipped": List["ClosureBrief_Skip"],
     "stoppers": List["ClosureBrief_Stop"],
+    "tier": NotRequired[Literal["provisional"]],
     "tree_complete": bool,
     "trusted": List[str],
 })
@@ -999,10 +1077,12 @@ ClosureGoPackages = TypedDict("ClosureGoPackages", {
     "files_read": int,
     "packages": List["ClosureGoPackages_Package"],
     "provenance": NotRequired["ClosureGoPackages_Provenance"],
+    "schema": NotRequired[Literal["closure-go-packages"]],
     "schema_version": Literal[1],
     "seeds": List[str],
     "skipped": List["ClosureGoPackages_Skip"],
     "stoppers": List["ClosureGoPackages_Stopper"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 ClosureGoPackages_Arc = TypedDict("ClosureGoPackages_Arc", {
@@ -1100,7 +1180,9 @@ ClosureRows_HeaderRow = TypedDict("ClosureRows_HeaderRow", {
     "reverse": bool,
     "row": Literal["header"],
     "rows_version": Literal[1],
+    "schema": NotRequired[Literal["closure-rows"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "trusted": List[str],
 })
 
@@ -1211,10 +1293,12 @@ Commands = TypedDict("Commands", {
     "files_read": int,
     "kinds_read": List[Literal["make", "npm", "task"]],
     "not_read": List["Commands_NotRead"],
+    "schema": NotRequired[Literal["commands"]],
     "schema_version": Literal[1],
     "shell_calls": NotRequired[List["Commands_ShellCall"]],
     "shell_gaps": NotRequired[List["Commands_Gap"]],
     "skipped": List["Commands_Skip"],
+    "tier": NotRequired[Literal["provisional"]],
     "unmatched": NotRequired[List["Commands_Unmatched"]],
 })
 
@@ -1350,15 +1434,39 @@ Compat_payload_schemas_item = TypedDict("Compat_payload_schemas_item", {
     "tier": Literal["stable", "provisional", "experimental"],
 })
 
+Contract = TypedDict("Contract", {
+    "contract": Union[Dict[str, object], None],
+    "schema": NotRequired[Literal["contract"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
+ContractCatalog = TypedDict("ContractCatalog", {
+    "catalog": "ContractCatalog_catalog",
+    "schema": NotRequired[Literal["contract-catalog"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
+ContractCatalog_catalog = TypedDict("ContractCatalog_catalog", {
+    "catalog": NotRequired[str],
+    "line": NotRequired[str],
+    "replacement_facts": NotRequired[str],
+    "source": NotRequired[str],
+    "versions": NotRequired[List[object]],
+})
+
 Cycles = TypedDict("Cycles", {
     "complete": bool,
     "components": List["Cycles_components_item"],
     "deps_kinds": List[Literal["build-input", "config-ref", "embed", "exec", "import", "include"]],
     "files_read": int,
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
+    "schema": NotRequired[Literal["cycles"]],
     "schema_version": Literal[1],
     "skipped": List["Cycles_Skip"],
     "stoppers": List["Cycles_Stopper"],
+    "tier": NotRequired[Literal["provisional"]],
     "tree_complete": bool,
     "trusted": List[str],
 })
@@ -1405,14 +1513,32 @@ Cycles_components_item = TypedDict("Cycles_components_item", {
     "nodes": List[str],
 })
 
+Delta = TypedDict("Delta", {
+    "after_error": NotRequired[str],
+    "before_error": NotRequired[str],
+    "carried": NotRequired[List[Dict[str, object]]],
+    "entries": List[Dict[str, object]],
+    "error": NotRequired[str],
+    "parameters": NotRequired[Dict[str, object]],
+    "partial": bool,
+    "path": str,
+    "residuals": List[Dict[str, object]],
+    "residue": NotRequired[List[Dict[str, object]]],
+    "schema": NotRequired[Literal["delta"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
 DeltaCue = TypedDict("DeltaCue", {
     "after_error": NotRequired[str],
     "before_error": NotRequired[str],
     "changes": Union[List["DeltaCue_SchemaChange"], None],
     "error": NotRequired[str],
     "path": str,
+    "schema": NotRequired[Literal["delta-cue"]],
     "schema_version": Literal[1],
     "state": Literal["compared", "unknown"],
+    "tier": NotRequired[Literal["provisional"]],
     "unread": NotRequired[List["DeltaCue_SchemaUnread"]],
 })
 
@@ -1440,8 +1566,10 @@ DeltaGraphql = TypedDict("DeltaGraphql", {
     "changes": Union[List["DeltaGraphql_Change"], None],
     "error": NotRequired[str],
     "path": str,
+    "schema": NotRequired[Literal["delta-graphql"]],
     "schema_version": Literal[1],
     "state": Literal["compared", "unknown"],
+    "tier": NotRequired[Literal["provisional"]],
     "unread": NotRequired[List["DeltaGraphql_Unread"]],
 })
 
@@ -1467,7 +1595,9 @@ Deps = TypedDict("Deps", {
     "context": NotRequired[str],
     "files": List["Deps_File"],
     "ignore_file": NotRequired[str],
+    "schema": NotRequired[Literal["deps"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 DepsRows: TypeAlias = Union["DepsRows_HeaderRow", "DepsRows_FileRow", "DepsRows_EdgeRow", "DepsRows_UnknownRow", "DepsRows_SkipRow", "DepsRows_CoverageRow"]
@@ -1514,7 +1644,9 @@ DepsRows_FileRow = TypedDict("DepsRows_FileRow", {
 DepsRows_HeaderRow = TypedDict("DepsRows_HeaderRow", {
     "row": Literal["header"],
     "rows_version": Literal[2],
+    "schema": NotRequired[Literal["deps-rows"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 DepsRows_SkipRow = TypedDict("DepsRows_SkipRow", {
@@ -1540,8 +1672,10 @@ DepsTree = TypedDict("DepsTree", {
     "files": List[str],
     "readers": List["DepsTree_Reader"],
     "root": str,
+    "schema": NotRequired[Literal["deps-tree"]],
     "schema_version": Literal[1],
     "skips": List["DepsTree_Skip"],
+    "tier": NotRequired[Literal["provisional"]],
     "transport_kind": Literal["deps", "deps-rows"],
     "transport_sha256": str,
 })
@@ -1613,7 +1747,9 @@ Deps_Unknown = TypedDict("Deps_Unknown", {
 
 Dialects = TypedDict("Dialects", {
     "dialects": List["Dialects_Dialect"],
+    "schema": NotRequired[Literal["dialects"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Dialects_Capability = TypedDict("Dialects_Capability", {
@@ -1662,8 +1798,10 @@ Dialects_Evidence = TypedDict("Dialects_Evidence", {
 
 Dossier = TypedDict("Dossier", {
     "provenance": Dict[str, object],
+    "schema": NotRequired[Literal["dossier"]],
     "schema_version": Literal[1],
     "sections": List["Dossier_section"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Dossier_component = TypedDict("Dossier_component", {
@@ -1732,8 +1870,10 @@ Envjoin = TypedDict("Envjoin", {
     "gaps": List["Envjoin_gaps_item"],
     "keys": List["Envjoin_keys_item"],
     "looked_for": List["Envjoin_looked_for_item"],
+    "schema": NotRequired[Literal["envjoin"]],
     "schema_version": Literal[1],
     "strategy": Literal["exact-name"],
+    "tier": NotRequired[Literal["provisional"]],
     "writers_withheld": int,
 })
 
@@ -1793,7 +1933,9 @@ Envjoin_looked_for_item = TypedDict("Envjoin_looked_for_item", {
 
 Extract = TypedDict("Extract", {
     "files": List["Extract_files_item"],
+    "schema": NotRequired[Literal["extract"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "tree": NotRequired["Extract_tree"],
 })
 
@@ -1945,9 +2087,11 @@ Facts = TypedDict("Facts", {
     "links": List["Facts_Link"],
     "provenance": NotRequired["Facts_Provenance"],
     "resources": List["Facts_ResourceFile"],
+    "schema": NotRequired[Literal["facts"]],
     "schema_version": Literal[1],
     "skipped": List["Facts_Skip"],
     "suppressions": List["Facts_SuppressionFile"],
+    "tier": NotRequired[Literal["provisional"]],
     "unavailable_sections": List["Facts_FactState"],
 })
 
@@ -2239,10 +2383,24 @@ Find_Unfit = TypedDict("Find_Unfit", {
     "reason": Literal["unfit-syntax"],
 })
 
+Gitlab = TypedDict("Gitlab", {
+    "complete": bool,
+    "files": List[str],
+    "jobs": List[Dict[str, object]],
+    "links": List[Dict[str, object]],
+    "root": str,
+    "schema": NotRequired[Literal["gitlab"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+    "unknowns": List[Dict[str, object]],
+})
+
 Ignored = TypedDict("Ignored", {
     "not_read": List[str],
     "paths": List["Ignored_paths_item"],
+    "schema": NotRequired[Literal["ignored"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "unsupported": List["Ignored_unsupported_item"],
 })
 
@@ -2265,7 +2423,9 @@ Interface = TypedDict("Interface", {
     "inputs": List["Interface_Input"],
     "outputs": List["Interface_Output"],
     "partial": List["Interface_Gap"],
+    "schema": NotRequired[Literal["interface"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 InterfaceDiff = TypedDict("InterfaceDiff", {
@@ -2275,7 +2435,9 @@ InterfaceDiff = TypedDict("InterfaceDiff", {
     "class": Literal["compatible", "unknown", "breaking"],
     "dir": str,
     "partial": List["InterfaceDiff_Gap"],
+    "schema": NotRequired[Literal["interface-diff"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 InterfaceDiff_Change = TypedDict("InterfaceDiff_Change", {
@@ -2317,8 +2479,10 @@ Interface_Output = TypedDict("Interface_Output", {
 Inventory = TypedDict("Inventory", {
     "files_read": int,
     "inputs": List["Inventory_Input"],
+    "schema": NotRequired[Literal["inventory"]],
     "schema_version": Literal[1],
     "skipped": List["Inventory_Skip"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 # Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
@@ -2353,7 +2517,9 @@ Keys: TypeAlias = Union["Keys_1", "Keys_2"]
 Keys_1 = TypedDict("Keys_1", {
     "digest": str,
     "keys": List["Keys_1_keys_item"],
+    "schema": NotRequired[Literal["keys"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Keys_1_keys_item = TypedDict("Keys_1_keys_item", {
@@ -2380,7 +2546,9 @@ Keys_1_keys_item_domain = TypedDict("Keys_1_keys_item_domain", {
 Keys_2 = TypedDict("Keys_2", {
     "catalog_digest": str,
     "checked": int,
+    "schema": NotRequired[Literal["keys"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "unchecked": List["Keys_2_unchecked_item"],
     "violations": List["Keys_2_violations_item"],
 })
@@ -2455,8 +2623,10 @@ Links = TypedDict("Links", {
     "files_read": int,
     "links": List["Links_Link"],
     "markdown_images": NotRequired[int],
+    "schema": NotRequired[Literal["links"]],
     "schema_version": Literal[1],
     "skipped": List["Links_Skip"],
+    "tier": NotRequired[Literal["provisional"]],
     "undecided": NotRequired[List["Links_Undecided"]],
 })
 
@@ -2465,8 +2635,10 @@ LinksBrief = TypedDict("LinksBrief", {
     "files_read": int,
     "links": List["LinksBrief_Link"],
     "markdown_images": NotRequired[int],
+    "schema": NotRequired[Literal["links-brief"]],
     "schema_version": Literal[1],
     "skipped_counts": List["LinksBrief_SkipCount"],
+    "tier": NotRequired[Literal["provisional"]],
     "undecided": NotRequired[List["LinksBrief_Undecided"]],
 })
 
@@ -2616,7 +2788,9 @@ Lockfile = TypedDict("Lockfile", {
     "path": str,
     "reading": NotRequired[Literal["measured", "unmeasured"]],
     "refused": NotRequired[Literal["too-large", "syntax-error", "version-1", "unsupported-version", "no-packages", "duplicate-key", "bad-entry"]],
+    "schema": NotRequired[Literal["lockfile"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Lockfile_cargo_entry = TypedDict("Lockfile_cargo_entry", {
@@ -2713,7 +2887,9 @@ Mentions_Summary = TypedDict("Mentions_Summary", {
 Mutants = TypedDict("Mutants", {
     "mutants": List["Mutants_Mutant"],
     "path": str,
+    "schema": NotRequired[Literal["mutants"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "unknown": List[str],
 })
 
@@ -2759,9 +2935,11 @@ Needs = TypedDict("Needs", {
     "provider": str,
     "provider_files": int,
     "reaches": List["Needs_Reach"],
+    "schema": NotRequired[Literal["needs"]],
     "schema_version": Literal[1],
     "skipped": List["Needs_Skip"],
     "stoppers": List["Needs_Stopper"],
+    "tier": NotRequired[Literal["provisional"]],
     "unresolved_listed": List["Needs_Listed"],
     "written_directories": NotRequired[List["Needs_WrittenName"]],
     "written_exclude": NotRequired[List[str]],
@@ -2775,10 +2953,12 @@ Needs = TypedDict("Needs", {
 
 NeedsTarget = TypedDict("NeedsTarget", {
     "files": List["NeedsTarget_File"],
+    "schema": NotRequired[Literal["needs-target"]],
     "schema_version": Literal[1],
     "set": Literal["complete", "unproven"],
     "stoppers": List["NeedsTarget_Stopper"],
     "target": str,
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 NeedsTarget_Arc = TypedDict("NeedsTarget_Arc", {
@@ -3063,7 +3243,9 @@ Occurrences_Summary = TypedDict("Occurrences_Summary", {
 
 Outline = TypedDict("Outline", {
     "files": List["Outline_File"],
+    "schema": NotRequired[Literal["outline"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Outline_File = TypedDict("Outline_File", {
@@ -3109,7 +3291,9 @@ Owners = TypedDict("Owners", {
     "ignored": List[str],
     "paths": List["Owners_paths_item"],
     "reason": NotRequired[str],
+    "schema": NotRequired[Literal["owners"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "unsupported": List["Owners_unsupported_item"],
 })
 
@@ -3210,11 +3394,33 @@ Pack_Trace = TypedDict("Pack_Trace", {
     "stale": int,
 })
 
+PackageRecord = TypedDict("PackageRecord", {
+    "go_env": Dict[str, object],
+    "modules_txt": str,
+    "provider_module": str,
+    "root_digests": Dict[str, object],
+    "schema": NotRequired[Literal["package-record"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+    "toolchain_version": str,
+    "vendor_mode": str,
+})
+
+Pathfilters = TypedDict("Pathfilters", {
+    "results": List[Dict[str, object]],
+    "schema": NotRequired[Literal["pathfilters"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+    "unused_patterns": List[Dict[str, object]],
+})
+
 PathfiltersChanged = TypedDict("PathfiltersChanged", {
     "changed": List[str],
     "not_path_filtered": List["PathfiltersChanged_not_path_filtered_item"],
     "results": List["PathfiltersChanged_results_item"],
+    "schema": NotRequired[Literal["pathfilters-changed"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 PathfiltersChanged_not_path_filtered_item = TypedDict("PathfiltersChanged_not_path_filtered_item", {
@@ -3240,9 +3446,11 @@ Paths = TypedDict("Paths", {
     "from": str,
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
     "reach": "Paths_Reach",
+    "schema": NotRequired[Literal["paths"]],
     "schema_version": Literal[1],
     "skipped": List["Paths_Skip"],
     "stoppers": List["Paths_Stopper"],
+    "tier": NotRequired[Literal["provisional"]],
     "to": str,
     "tree_complete": bool,
     "trusted": List[str],
@@ -3295,7 +3503,9 @@ Receipt = TypedDict("Receipt", {
     "answer": Literal["inside", "outside", "unknown"],
     "moved": List["Receipt_Region"],
     "regions": List["Receipt_Region"],
+    "schema": NotRequired[Literal["receipt"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
     "unknown": List["Receipt_Unknown"],
 })
 
@@ -3328,9 +3538,11 @@ Resolve_Found = TypedDict("Resolve_Found", {
     "candidates": List["Resolve_Symbol"],
     "dialect": str,
     "precondition": Literal["none", "held", "not-applied"],
+    "schema": NotRequired[Literal["resolve"]],
     "schema_version": Literal[1],
     "status": Literal["found"],
     "symbol": "Resolve_Symbol",
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Resolve_Refused = TypedDict("Resolve_Refused", {
@@ -3339,8 +3551,10 @@ Resolve_Refused = TypedDict("Resolve_Refused", {
     "dialect": NotRequired[str],
     "precondition": Literal["none", "refused", "not-applied"],
     "reason": str,
+    "schema": NotRequired[Literal["resolve"]],
     "schema_version": Literal[1],
     "status": Literal["not-found", "ambiguous", "stale", "unread"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Resolve_SourceRange = TypedDict("Resolve_SourceRange", {
@@ -3360,6 +3574,33 @@ Resolve_Symbol = TypedDict("Resolve_Symbol", {
     "node": NotRequired["Resolve_SourceRange"],
 })
 
+Resources = TypedDict("Resources", {
+    "coverage": List[Dict[str, object]],
+    "files": List["Resources_files_item"],
+    "schema": NotRequired[Literal["resources"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
+ResourcesPolicies = TypedDict("ResourcesPolicies", {
+    "files": List["ResourcesPolicies_files_item"],
+    "schema": NotRequired[Literal["resources-policies"]],
+    "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
+})
+
+ResourcesPolicies_files_item = TypedDict("ResourcesPolicies_files_item", {
+    "error": str,
+    "path": str,
+    "result": Union[Dict[str, object], None],
+})
+
+Resources_files_item = TypedDict("Resources_files_item", {
+    "error": str,
+    "path": str,
+    "result": Union[Dict[str, object], None],
+})
+
 Review = TypedDict("Review", {
     "changed_files": List["Review_Changed"],
     "files": "Review_Files",
@@ -3372,11 +3613,13 @@ Review = TypedDict("Review", {
     "provenance": NotRequired["Review_Provenance"],
     "resources": List["Review_Resource"],
     "resources_unknown": List["Review_SectionUnknown"],
+    "schema": NotRequired[Literal["review"]],
     "schema_version": Literal[1],
     "settings": List["Review_Setting"],
     "symbols": "Review_Symbols",
     "syntax": List["Review_SyntaxEntry"],
     "tests": "Review_Tests",
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 ReviewBrief = TypedDict("ReviewBrief", {
@@ -3392,11 +3635,13 @@ ReviewBrief = TypedDict("ReviewBrief", {
     "provenance": NotRequired["ReviewBrief_Provenance"],
     "resources": List["ReviewBrief_Resource"],
     "resources_unknown": List["ReviewBrief_SectionUnknown"],
+    "schema": NotRequired[Literal["review-brief"]],
     "schema_version": Literal[1],
     "settings": List["ReviewBrief_Setting"],
     "symbols": "ReviewBrief_Symbols",
     "syntax": List["ReviewBrief_SyntaxEntry"],
     "tests": "ReviewBrief_Tests",
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 ReviewBrief_Changed = TypedDict("ReviewBrief_Changed", {
@@ -4129,6 +4374,18 @@ Roles_TestUnit = TypedDict("Roles_TestUnit", {
     "runner": Literal["pytest", "jest"],
 })
 
+Rollup = TypedDict("Rollup", {
+    "dependents": NotRequired[Dict[str, object]],
+    "edges": List[Dict[str, object]],
+    "internal": List[Dict[str, object]],
+    "schema": NotRequired[Literal["rollup"]],
+    "schema_version": Literal[1],
+    "skipped": List[Dict[str, object]],
+    "tier": NotRequired[Literal["provisional"]],
+    "units": List[Dict[str, object]],
+    "unresolved": List[Dict[str, object]],
+})
+
 Rows: TypeAlias = Union["Rows_HeaderRow", "Rows_FileRow", "Rows_SymbolRow", "Rows_ReferenceRow", "Rows_UnresolvedRow", "Rows_FactRow", "Rows_NoteRow", "Rows_SiteRow", "Rows_SyntaxErrorRow"]
 
 # Narrowed: not {"required":["range","range_withheld"]}
@@ -4187,7 +4444,9 @@ Rows_FileRow_structure_errors_item = TypedDict("Rows_FileRow_structure_errors_it
 Rows_HeaderRow = TypedDict("Rows_HeaderRow", {
     "row": Literal["header"],
     "rows_version": Literal[2],
+    "schema": NotRequired[Literal["rows"]],
     "schema_version": int,
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Rows_NoteRow = TypedDict("Rows_NoteRow", {
@@ -4306,7 +4565,9 @@ Rows_UnresolvedRow_range = TypedDict("Rows_UnresolvedRow_range", {
 
 Segment = TypedDict("Segment", {
     "files": List["Segment_file"],
+    "schema": NotRequired[Literal["segment"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Segment_file = TypedDict("Segment_file", {
@@ -4406,10 +4667,12 @@ Stoppers = TypedDict("Stoppers", {
     "files_read": int,
     "kinds": List[Literal["deps", "links", "order", "build-context", "image-name"]],
     "reverse": bool,
+    "schema": NotRequired[Literal["stoppers"]],
     "schema_version": Literal[1],
     "skipped": List["Stoppers_Skip"],
     "stoppers": List["Stoppers_RankedStopper"],
     "targets": List[str],
+    "tier": NotRequired[Literal["provisional"]],
     "trusted": List[str],
     "verdicts": int,
 })
@@ -4432,9 +4695,11 @@ Stoppers_Skip = TypedDict("Stoppers_Skip", {
 Tasks = TypedDict("Tasks", {
     "files_read": int,
     "left_out": List["Tasks_LeftOut"],
+    "schema": NotRequired[Literal["tasks"]],
     "schema_version": Literal[1],
     "skipped": List["Tasks_Skip"],
     "tasks": List["Tasks_Task"],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Tasks_Import = TypedDict("Tasks_Import", {
@@ -4471,11 +4736,38 @@ Tasks_Task = TypedDict("Tasks_Task", {
     "tests": List[str],
 })
 
+Treedelta = TypedDict("Treedelta", {
+    "complete": bool,
+    "counts": Dict[str, object],
+    "entries": List[Dict[str, object]],
+    "facts": NotRequired[Dict[str, object]],
+    "graph": NotRequired[Dict[str, object]],
+    "groups": List[Dict[str, object]],
+    "javascript_deltas": NotRequired[List[Dict[str, object]]],
+    "locks": NotRequired[Dict[str, object]],
+    "moves": List[Dict[str, object]],
+    "new": Dict[str, object],
+    "old": Dict[str, object],
+    "residuals": List[Dict[str, object]],
+    "schema": NotRequired[Literal["treedelta"]],
+    "schema_version": Literal[1],
+    "symbols": NotRequired[Dict[str, object]],
+    "tier": NotRequired[Literal["provisional"]],
+    "tree_digests": "Treedelta_tree_digests",
+})
+
+Treedelta_tree_digests = TypedDict("Treedelta_tree_digests", {
+    "new": NotRequired[Dict[str, object]],
+    "old": NotRequired[Dict[str, object]],
+})
+
 UnusedExports = TypedDict("UnusedExports", {
     "candidates": List["UnusedExports_candidates_item"],
     "files_read": int,
+    "schema": NotRequired[Literal["unused-exports"]],
     "schema_version": Literal[1],
     "status": Literal["read", "unknown"],
+    "tier": NotRequired[Literal["provisional"]],
     "unknown": List["UnusedExports_unknown_item"],
 })
 
@@ -4503,7 +4795,9 @@ UnusedExports_unknown_item = TypedDict("UnusedExports_unknown_item", {
 
 Window = TypedDict("Window", {
     "queries": List["Window_Query"],
+    "schema": NotRequired[Literal["window"]],
     "schema_version": Literal[1],
+    "tier": NotRequired[Literal["provisional"]],
 })
 
 Window_Plan = TypedDict("Window_Plan", {

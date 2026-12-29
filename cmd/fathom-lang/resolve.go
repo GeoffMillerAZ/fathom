@@ -68,7 +68,7 @@ func cmdResolve(ctx context.Context, args []string, _ io.Reader, out, _ io.Write
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, resolveReport{SchemaVersion: schemaVersion, Resolution: got}); err != nil {
+	if err := writeDocument(out, "resolve", resolveReport{SchemaVersion: schemaVersion, Resolution: got}); err != nil {
 		return err
 	}
 	if got.Status != view.ResolveFound {

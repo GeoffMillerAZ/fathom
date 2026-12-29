@@ -106,6 +106,8 @@ type (
 		Row           RowKind `json:"row"`
 		RowsVersion   int     `json:"rows_version"`
 		SchemaVersion int     `json:"schema_version"`
+		Schema        string  `json:"schema"`
+		Tier          string  `json:"tier"`
 	}
 	fileLine struct {
 		Row RowKind `json:"row"`
@@ -136,7 +138,7 @@ type (
 func (r Row) MarshalJSON() ([]byte, error) {
 	switch r.Kind {
 	case RowHeader:
-		return json.Marshal(headerLine{r.Kind, r.Header.RowsVersion, r.Header.SchemaVersion})
+		return json.Marshal(headerLine{r.Kind, r.Header.RowsVersion, r.Header.SchemaVersion, "deps-rows", "provisional"})
 	case RowFile:
 		return json.Marshal(fileLine{Row: r.Kind, FileRow: r.File})
 	case RowEdge:

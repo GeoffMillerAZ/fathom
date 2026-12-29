@@ -29,6 +29,8 @@
       "description": "The first line: the row shape version and the schema_version of the nested document the rows mirror.",
       "type": "object",
       "properties": {
+        "schema": {"const": "deps-rows"},
+        "tier": {"const": "provisional"},
         "row": {
           "const": "header"
         },

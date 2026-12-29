@@ -190,5 +190,7 @@
         "json_path": "block.attributes.token"
       }
     ]
-  }
+  },
+  "schema": "contract",
+  "tier": "provisional"
 }

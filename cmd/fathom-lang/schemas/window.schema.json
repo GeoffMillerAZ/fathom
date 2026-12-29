@@ -6,6 +6,8 @@
   "description": "The document fathom-lang window prints. Provisional: the shape may change in a minor release.",
   "type": "object",
   "properties": {
+    "schema": {"const": "window"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

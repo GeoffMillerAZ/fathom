@@ -170,7 +170,7 @@ func cmdAffected(ctx context.Context, args []string, _ io.Reader, out, _ io.Writ
 		if *brief {
 			return writeBriefAffected(out, report)
 		}
-		return writeJSON(out, report)
+		return writeDocument(out, "affected", report)
 	}
 	run, err := common.run()
 	if err != nil {
@@ -380,7 +380,7 @@ func affectedKeys(ctx context.Context, root string, opts compose.UnitKeyOptions,
 	if err != nil {
 		return inputUsage(err)
 	}
-	if err := writeJSON(out, affectedKeysReport{
+	if err := writeDocument(out, "affected-keys", affectedKeysReport{
 		SchemaVersion: schemaVersion, GoConfig: opts.GoConfig, Units: answer.Units,
 		UnitsUnknown: answer.UnitsUnknown, FilesRead: answer.FilesRead, Skipped: answer.Skipped,
 	}); err != nil {

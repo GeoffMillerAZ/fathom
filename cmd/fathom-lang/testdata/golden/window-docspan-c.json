@@ -102,5 +102,7 @@
       },
       "error": ""
     }
-  ]
+  ],
+  "schema": "window",
+  "tier": "provisional"
 }

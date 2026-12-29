@@ -6,6 +6,8 @@
   "description": "The answer of affected without the bulk: unmarked widened files are a count and stoppers are grouped by stop code.",
   "type": "object",
   "properties": {
+    "schema": {"const": "affected-brief"},
+    "tier": {"const": "provisional"},
     "schema_version": {
       "const": 1
     },

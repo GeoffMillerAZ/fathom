@@ -139,7 +139,7 @@ func cmdPathFilters(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "pathfilters", report); err != nil {
 		return errors.New("cannot write pathfilters JSON")
 	}
 	for _, result := range report.Results {

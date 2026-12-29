@@ -56,7 +56,7 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 	if report.Provenance, err = newProvenance(ctx, flags, provenanceSource{dir: roots.last()}); err != nil {
 		return err
 	}
-	if err := writeJSON(out, report); err != nil {
+	if err := writeDocument(out, "closure-go-packages", report); err != nil {
 		return err
 	}
 	for _, s := range reach.Stoppers {

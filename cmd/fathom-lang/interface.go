@@ -71,7 +71,7 @@ func cmdInterface(ctx context.Context, args []string, _ io.Reader, out, _ io.Wri
 			return lang.PublicReadError(rootAbs, fmt.Errorf("-base: %w", err))
 		}
 		diff := iac.DiffModuleInterface(was, got)
-		if err := writeJSON(out, interfaceDiffReport{SchemaVersion: schemaVersion, Base: older, Dir: dir, InterfaceDiff: *diff}); err != nil {
+		if err := writeDocument(out, "interface-diff", interfaceDiffReport{SchemaVersion: schemaVersion, Base: older, Dir: dir, InterfaceDiff: *diff}); err != nil {
 			return err
 		}
 		if len(diff.BasePartial)+len(diff.Partial) > 0 {
@@ -79,7 +79,7 @@ func cmdInterface(ctx context.Context, args []string, _ io.Reader, out, _ io.Wri
 		}
 		return nil
 	}
-	if err := writeJSON(out, interfaceReport{SchemaVersion: schemaVersion, Dir: dir, ModuleInterface: *got}); err != nil {
+	if err := writeDocument(out, "interface", interfaceReport{SchemaVersion: schemaVersion, Dir: dir, ModuleInterface: *got}); err != nil {
 		return err
 	}
 	if len(got.Partial) > 0 {

@@ -189,7 +189,7 @@ func cmdWindow(ctx context.Context, args []string, in io.Reader, out io.Writer) 
 	for _, a := range answers {
 		unreadable = unreadable || a.Error != ""
 	}
-	if err := writeJSON(out, struct {
+	if err := writeDocument(out, "window", struct {
 		SchemaVersion int            `json:"schema_version"`
 		Queries       []windowAnswer `json:"queries"`
 	}{view.NewWindowReport(nil).SchemaVersion, answers}); err != nil {
