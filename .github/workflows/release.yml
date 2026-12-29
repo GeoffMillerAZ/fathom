@@ -100,10 +100,25 @@ jobs:
 
       # The same offline check used by the local release proof. With no pinned
       # source cache this fails closed; release must never synthesize licence text.
-      - name: Validate grammar notices before publication
+      - name: Validate grammar notices, archive identities and native binaries
+        id: validate_archives
         env:
           DIST: ${{ steps.dist.outputs.path }}
-        run: bash scripts/grammar-notice.sh check internal/extractor/tsengine/grammars/grammars.lock.json workspace/grammar-sources "$DIST"/fathom_*.tar.gz
+        run: |
+          set -euo pipefail
+          export GOWORK=off GOTOOLCHAIN=local GOPROXY=off
+          mkdir -p workspace/tmp
+          go build -trimpath -buildvcs=true -mod=readonly -o workspace/tmp/notice ./cmd/grammarnotice
+          bash scripts/validate-release-archives.sh make-manifest "$DIST" \
+            workspace/grammar-notice/THIRD-PARTY-NOTICES.txt workspace/tmp/archives.json
+          bash scripts/validate-release-archives.sh --manifest workspace/tmp/archives.json \
+            --lock internal/extractor/tsengine/grammars/grammars.lock.json \
+            --source-cache workspace/grammar-sources --notice-bin workspace/tmp/notice \
+            --out workspace/tmp/validation.json
+          bash scripts/grammar-notice.sh check internal/extractor/tsengine/grammars/grammars.lock.json workspace/grammar-sources "$DIST"/fathom_*.tar.gz
+          receipt=$(shasum -a 256 workspace/tmp/validation.json | cut -d ' ' -f1)
+          bash scripts/validate-release-archives.sh verify-dist "$DIST" workspace/tmp/archives.json workspace/tmp/validation.json "$receipt"
+          echo "digest=$receipt" >> "$GITHUB_OUTPUT"
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -115,8 +130,12 @@ jobs:
       - name: Upload validated archives
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RECEIPT: ${{ steps.validate_archives.outputs.digest }}
           DIST: ${{ steps.dist.outputs.path }}
-        run: gh release upload "$TAG" "$DIST/checksums.txt" "$DIST"/fathom_*.tar.gz --clobber
+        run: |
+          set -euo pipefail
+          bash scripts/validate-release-archives.sh verify-dist "$DIST" workspace/tmp/archives.json workspace/tmp/validation.json "$RECEIPT"
+          gh release upload "$TAG" "$DIST/checksums.txt" "$DIST"/fathom_*.tar.gz --clobber
 
   dry-run:
     name: GoReleaser dry run
@@ -137,6 +156,9 @@ jobs:
           go-version-file: go.mod
           cache: false
 
+      - name: Test the archive controller against local fixtures
+        run: bash scripts/validate-release-archives_test.sh
+
       - name: Fetch the pinned grammar sources
         run: bash scripts/grammar-sources.sh
 
@@ -152,12 +174,18 @@ jobs:
           dist=$(sed -n 's/^dist:[[:space:]]*//p' .goreleaser.yaml)
           archives=("$dist"/fathom_*.tar.gz)
           test "${#archives[@]}" -eq 4
-          bash scripts/grammar-notice.sh check internal/extractor/tsengine/grammars/grammars.lock.json workspace/grammar-sources "${archives[@]}"
           for a in "${archives[@]}"; do
             echo "$(basename "$a") $(wc -c <"$a" | tr -d ' ') $(shasum -a 256 "$a" | cut -c1-64)"
           done
-          own=("$dist/fathom_"*"_$(go env GOOS)_$(go env GOARCH).tar.gz")
-          bin=$(mktemp -d "$RUNNER_TEMP/dry-run.XXXXXX")
-          tar -xzf "${own[0]}" -C "$bin" fathom fathom-lang
-          "$bin/fathom" version
-          "$bin/fathom-lang" version
+          DIST=$dist
+          export GOWORK=off GOTOOLCHAIN=local GOPROXY=off
+          mkdir -p workspace/tmp
+          go build -trimpath -buildvcs=true -mod=readonly -o workspace/tmp/notice ./cmd/grammarnotice
+          bash scripts/validate-release-archives.sh make-manifest "$DIST" \
+            workspace/grammar-notice/THIRD-PARTY-NOTICES.txt workspace/tmp/archives.json
+          bash scripts/validate-release-archives.sh --manifest workspace/tmp/archives.json \
+            --lock internal/extractor/tsengine/grammars/grammars.lock.json \
+            --source-cache workspace/grammar-sources --notice-bin workspace/tmp/notice \
+            --out workspace/tmp/validation.json
+          receipt=$(shasum -a 256 workspace/tmp/validation.json | cut -d ' ' -f1)
+          bash scripts/validate-release-archives.sh verify-dist "$DIST" workspace/tmp/archives.json workspace/tmp/validation.json "$receipt"

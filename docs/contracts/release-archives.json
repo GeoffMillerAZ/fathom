@@ -1,0 +1,13 @@
+{
+  "schema": "fathom.release-archives/v1",
+  "version": "v0.27.0",
+  "commit": "<full final-main sha>",
+  "tree": "<full final-main tree>",
+  "archives": [
+    {"os": "darwin", "arch": "arm64", "path": "<operator local archive>", "sha256": "<64 hex>"},
+    {"os": "darwin", "arch": "amd64", "path": "<operator local archive>", "sha256": "<64 hex>"},
+    {"os": "linux", "arch": "arm64", "path": "<operator local archive>", "sha256": "<64 hex>"},
+    {"os": "linux", "arch": "amd64", "path": "<operator local archive>", "sha256": "<64 hex>"}
+  ],
+  "notice_sha256": "<generated pinned-notice digest>"
+}
