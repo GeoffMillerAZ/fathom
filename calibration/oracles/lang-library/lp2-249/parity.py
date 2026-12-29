@@ -15,7 +15,7 @@ PINS = {
     'client_golang': '8179a560819f2c64ef6ade70e6ae4c73aecaca3c',
     'kube-prometheus': '54a465834112664de359c82a1c5d117a580dc97e',
 }
-VERBS = ('affected callkeys closure commands cycles deps dossier envjoin callfit '
+VERBS = ('affected callkeys closure commands check cycles deps dossier envjoin callfit '
          'unused-exports facts find inventory licences links mentions occurrences pack '
          'paths receipt review roles sbom stoppers tasks treedelta extract rollup bisect pathfilters boundaries needs serve').split()
 
@@ -24,10 +24,11 @@ def emit(**data):
 
 def args_for(verb, root, source):
     r = str(root)
+    base = str(root.parent / 'base')
     if verb in ('callfit', 'receipt', 'review', 'treedelta'):
-        return [r, r]
+        return [base, r]
     if verb == 'bisect':
-        return ['-predicate', 'exported', r, r]
+        return ['-predicate', 'exported', base, r]
     if verb == 'boundaries':
         rules = root.parent / 'rules.json'
         rules.write_text(json.dumps({'schema_version': 1, 'rules': [
@@ -44,7 +45,7 @@ def args_for(verb, root, source):
         'closure': [source], 'deps': ['-tree', '-companion', str(root.parent / 'companion.json')], 'find': ['New'],
         'occurrences': ['New'], 'pack': ['-at', source + ':1'],
         'paths': [source, source], 'stoppers': [source],
-        'extract': ['-walk', source], 'pathfilters': ['-changed', source],
+        'check': [source], 'extract': ['-walk', source], 'pathfilters': ['-changed', source],
     }
     return args + extra.get(verb, [])
 
@@ -80,7 +81,7 @@ def run(binary, verb, args, cache, dest, timeout, tree, phase):
             valid = valid and 'output' in json.loads(dest.read_bytes()).get('result', {})
         if verb == 'deps' and valid:
             info['companion'] = digest(Path(args[args.index('-companion')+1]))
-        if cache and verb in ('find', 'links', 'serve', 'extract', 'review', 'inventory', 'sbom', 'facts'):
+        if cache and verb in ('find', 'links', 'serve', 'extract', 'review', 'inventory', 'sbom', 'facts', 'check', 'dossier'):
             info['entries'] = sum(1 for _ in (cache / 'results').glob('*.json'))
             valid = valid and info['entries'] > 0
         record = dict(tree=tree, verb=verb, phase=phase, exit=status, valid=valid,
@@ -130,6 +131,11 @@ def main():
             source_path = next((p for p in candidates if not p.name.endswith('_test.go')), candidates[0])
             source = source_path.relative_to(root).as_posix()
             original_bytes = source_path.read_bytes()
+            # Comparing a tree with itself gives review no files to read. Keep a
+            # distinct old side fixed through both rounds of cache comparisons.
+            old_root = work / 'base'
+            shutil.copytree(root, old_root, symlinks=True)
+            (old_root / source).write_bytes(original_bytes + b'\nfunc OldCacheProbeLP249() {}\n')
             for verb in opt.verb or VERBS:
                 source_path.write_bytes(original_bytes)
                 cache = work / 'cache'
@@ -158,6 +164,7 @@ def main():
                 shutil.rmtree(cache)
                 shutil.rmtree(fresh)
             shutil.rmtree(root)
+            shutil.rmtree(old_root)
     emit(phase='summary', failures=failures, trees=opt.tree or list(PINS), verbs=opt.verb or VERBS)
     return int(bool(failures))
 

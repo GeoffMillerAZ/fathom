@@ -41,6 +41,7 @@ var errCheckFindings = errors.New("syntax check found a file that is not clean")
 
 func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	cache := treeCacheFlag(fs)
 	root := fs.String("root", ".", "directory the PATH arguments are relative to")
 	strict := fs.Bool("strict", false, "exit 1 for findings in a proven dialect")
 	child := fs.Bool("supervised-child", false, "run as the supervised child (internal)")
@@ -58,6 +59,10 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err != nil {
 		return err
 	}
+	ctx, err = cache(ctx)
+	if err != nil {
+		return err
+	}
 	if *child {
 		return runCheckChild(ctx, rootAbs, memory, in, unredacted(out))
 	}
@@ -66,7 +71,7 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	// keeps the default signal (the supervised-read contract, LX-4c).
 	readCtx, stop := supervisedInterrupt(ctx)
 	files, unreadable, err := superviseAll(readCtx, &supervisor[*checkChildResult]{
-		root: rootAbs, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask(),
+		root: rootAbs, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask(treeResultCache(ctx)),
 	}, fs.Args())
 	stop()
 	if err != nil {
@@ -97,10 +102,14 @@ func cmdCheck(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	return nil
 }
 
-func checkTask() task[*checkChildResult] {
+func checkTask(cache string) task[*checkChildResult] {
 	return task[*checkChildResult]{
 		childArgs: func(root string, _ uint64) []string {
-			return []string{"check", "-supervised-child", "-root", root}
+			args := []string{"check", "-supervised-child", "-root", root}
+			if cache != "" {
+				args = append(args, "-result-cache", cache)
+			}
+			return args
 		},
 		killed: func(path, _ string) entry[*checkChildResult] {
 			return entry[*checkChildResult]{Path: path}
@@ -132,7 +141,7 @@ func runCheckChild(ctx context.Context, root string, memory uint64, in io.Reader
 				recycle := abandoned(f)
 				if err == nil && !recycle {
 					var terr error
-					observation, recycle, terr = checkSecondReading(ctx, r, root, path, src, *f.Result, observation)
+					observation, recycle, terr = checkSecondReading(lang.WithResultCache(ctx, nil), r, root, path, src, *f.Result, observation)
 					if terr != nil {
 						return row, terr
 					}

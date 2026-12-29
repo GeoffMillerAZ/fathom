@@ -273,7 +273,7 @@ func TestCheckRecyclesTheChildWhenTheSecondReadIsAbandoned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sup := &supervisor[*checkChildResult]{root: root, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask()}
+	sup := &supervisor[*checkChildResult]{root: root, deadline: lang.DefaultReadDeadline, memory: memory, task: checkTask("")}
 	defer sup.stop()
 	if f, err := sup.read(t.Context(), "after.go"); err != nil || f.Result == nil || f.Result.Abandoned || sup.pid() == 0 {
 		t.Fatalf("an ordinary read abandoned or ended the child: %+v %v", f, err)

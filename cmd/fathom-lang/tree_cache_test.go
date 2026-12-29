@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
@@ -174,5 +175,34 @@ func TestOtherTreeCacheFlags(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Dossier invokes check with the root and a list of files. Its supervised child
+// must carry the inherited cache, but the independent second read stays fresh.
+func TestCheckInheritsDossierCache(t *testing.T) {
+	cacheTestBuild(t)
+	root, cache := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(root, "a.go"), "package example\nfunc F() {}\n")
+	args := []string{"-root", root, "--", "a.go"}
+	var cold, warm bytes.Buffer
+	if err := cmdCheck(t.Context(), args, nil, &cold); err != nil {
+		t.Fatal(err)
+	}
+	flags := flag.NewFlagSet("dossier", flag.ContinueOnError)
+	open := treeCacheFlag(flags)
+	flags.String("root", ".", "")
+	if err := flags.Parse([]string{"-root", root, "-result-cache", cache}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, err := open(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdCheck(ctx, args, nil, &warm); err != nil || !bytes.Equal(cold.Bytes(), warm.Bytes()) {
+		t.Fatalf("changed check output: %v, %s", err, warm.Bytes())
+	}
+	if entries, _ := filepath.Glob(filepath.Join(cache, "results", "*.json")); len(entries) != 1 {
+		t.Fatalf("check wrote %d file readings, want one", len(entries))
 	}
 }
