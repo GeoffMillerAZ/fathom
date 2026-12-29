@@ -340,6 +340,19 @@ func TestConsolePlanRemaining_ListsEveryRow(t *testing.T) {
 	}
 }
 
+func TestConsolePlanRemaining_UsesTheSameStateLabelsAsTheBoard(t *testing.T) {
+	rows := []console.PlanRowView{
+		{PlanRowFact: console.PlanRowFact{ID: "S-5", Title: "Audit trail"}, State: console.RowInProgress, Href: "/plans/s/p/rows/S-5"},
+		{PlanRowFact: console.PlanRowFact{ID: "S-6", Title: "Settlement report"}, State: console.RowOpWaiting, Href: "/plans/s/p/rows/S-6"},
+	}
+	out := renderPlanRemaining(console.PlanRemaining{State: console.StatePresent, Rows: rows}, "/plans/s/p", nil)
+	for _, row := range rows {
+		if label := stateBadge[row.State].Label; label == "" || !strings.Contains(out, ">"+label+"<") {
+			t.Errorf("the remaining list lost the board's label for %q", row.State)
+		}
+	}
+}
+
 func TestConsolePlanRemaining_FiltersAndKeepsRowLinks(t *testing.T) {
 	rows := []console.PlanRowView{
 		{PlanRowFact: console.PlanRowFact{ID: "R-open", Title: "Open task"}, State: console.RowOpen, Href: "/plans/s/p/rows/R-open"},
