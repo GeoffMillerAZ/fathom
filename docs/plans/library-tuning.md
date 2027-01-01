@@ -6,6 +6,8 @@ Reviewers of the library platform rows file two lists. What makes an answer wron
 
 ## Deferred readings
 
+- LP2-79 needs a hosted Linux run of the language shards with pinned OPA. The installer and required version check in `1d59e52a5` passed locally.
+
 - LP2-56c needs a new run of the pinned public npm and Cargo lists with the per-entry grader from `86f2add08`. The previous counts used the name-level checks. Cargo metadata does not supply integrity marks.
 
 - LP2-66b, LP2-69d and LP2-69f: corpus readings that no build row waits for.
@@ -13,7 +15,7 @@ Reviewers of the library platform rows file two lists. What makes an answer wron
 
 ## Notes by area
 
-The 356 notes the reviewers left up to 2026-12-23, by the row that was under review. They are copied as written. None has been checked again since, so read the code before acting on one.
+Remaining notes from the 356 filed through 2026-12-23, grouped by the row under review. Check each against the current code before acting on it.
 
 Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode` and `TestSeededSecretsAcrossVerbs`.
 
@@ -110,10 +112,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-71: cmd/fathom-lang/supervise.go:106, a relative or unsafe -result-cache directory is only rejected inside the supervised child; validate it in the parent and test that it is reported as a usage error
 - LP2-73: cmd/fathom-lang/gittree.go:61, `walkTree` silently drops submodules and symlinks from the `-walk` sibling list, so an import into one can look absent. Report them as skipped or unknown.
 - LP2-75b: cmd/fathom-lang/agent_config.go, no CLI test shows agent-config exiting non-zero when only an open_files entry reads unknown
-- LP2-79: cmd/fathom-lang/cite.go:122, superviseAll returns a partial list and a nil error when the context is cancelled, so an interrupted cite looks able to print unknowns and exit 0. Check ctx.Err() after the reads (from reading, not run)
-- LP2-79: cmd/fathom-lang/cite_test.go:101, the end-to-end truth oracle covers Go only. Add seeded false claims for Python, TypeScript, Java and Rust, because symbolDialects trusts their spans too.
-- LP2-79: cmd/fathom-lang/cite_test.go:104, the independent oracle covers Go only. Add seeded true and false import claims for Python and TypeScript through the verb
-- LP2-79: cmd/fathom-lang/cite_test.go:318, opa is not on PATH here, so the policy answers were checked only against the digest-bound record and not evaluated. Run the test in CI with the pinned opa
 - LP2-80: cmd/fathom-lang/parserbomb_test.go:157, the deep.tf memory-cap note was only run here on macOS without -race. The gate runs -race and CI runs Linux, where another limit could be reached first.
 - LP2-80: cmd/fathom-lang/parserbomb_test.go:175, the manifest.yaml equality holds even for a reader that ignores every alias, because no fact depends on the storm. A variant with the alias under containers or metadata.name would test the LP2-32 question more directly.
 - LP2-80: cmd/fathom-lang/parserbomb_test.go:183, the check only needs a non-empty result, which the identity facts already give. Assert that the fanout.yaml result holds the containers fact, so that losing it on both sides cannot pass.
@@ -192,8 +190,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### docs/use-cases
 
 - LP2-21: docs/use-cases/library-agent-cookbook.md:98, the list of provisional surfaces does not name `resolve`
-- LP2-79: docs/use-cases/lang-policy/verdict.rego:9, the older `assess` has the same `violations[0]` hole on a set. Fix it with assess_cited.
-- LP2-79: docs/use-cases/library-agent-cookbook.md:231, the list of provisional surfaces does not name `cite`.
 
 ### internal/extractor
 
