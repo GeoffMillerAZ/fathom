@@ -49,3 +49,8 @@ integrity field.
 Four offline tests in `grade_test.py` cover an unrelated unsigned copy, repeated losses, moved copies and a Cargo
 version change. The historical native lists were unavailable for this replay. The counts above describe the
 original run only. A fresh grade on the pinned corpus is still needed for the stricter comparison.
+
+A separate offline smoke test on 2027-01-01 compared `npm query '*' --package-lock-only` (11.19.1) with two
+runs of `treedelta -locks` at `daa8b236f`. For one synthetic npm dependency both reported a transition from
+1.0.0 to 1.1.0, registry to Git and one loss of integrity. The two CLI runs were byte-identical.
+This fixture contributes no commits to the corpus count.

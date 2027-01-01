@@ -6,6 +6,8 @@ Reviewers of the library platform rows file two lists. What makes an answer wron
 
 ## Deferred readings
 
+- LP2-56c needs a new run of the pinned public npm and Cargo lists with the per-entry grader from `86f2add08`. The previous counts used the name-level checks. Cargo metadata does not supply integrity marks.
+
 - LP2-66b, LP2-69d and LP2-69f: corpus readings that no build row waits for.
 - The Python grammar needs a re-pin for Python 3.15 syntax, with the accuracy reading run again.
 
@@ -31,7 +33,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-56a: calibration/oracles/lang-library/lp2-56a/grade.js:77, a link's own name, version and marks are not compared with npm; only its target's presence is checked
 - LP2-56b: calibration/oracles/lang-library/lp2-56b/grade.py: `grade` does not check that record.json covers exactly the pins.json subjects and commits, so a dropped or stale subject goes unnoticed while the totals still pass.
 - LP2-56b: calibration/oracles/lang-library/lp2-56b/grade.py: the `git` total counts git package entries (24, all from lapce), not distinct git sources. Count the distinct source URLs in the pinned locks and hold that to at least 5, or state in the reading which meaning the bar uses.
-- LP2-56c: calibration/oracles/lang-library/lp2-56c/grade.py, source rows are checked by name only and integrity rows only for some unsigned entry of the name on the new side, so compare both per entry
 - LP2-58c: calibration/oracles/lang-library/lp2-58c/record.py:1, the recording took about 76 minutes against the 20 minute measurement limit (the reading says so): tighten the sample rule before anyone records again
 - LP2-59a: calibration/oracles/lang-library/lp2-59a: the row's reading `lp2-59a-config-keys.md` is not in the tree, so the pinned projects, counts and definite share are not recorded.
 - LP2-60a: calibration/oracles/lang-library/lp2-60a/main.go:145, the grader writes the record and exits 0 whether or not the bar is met. Make it fail below 42 complete, below 30 with five dependents, or on any missed or unexplained dependent.
@@ -43,8 +44,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### cmd/fathom-lang
 
 - LBU-6: cmd/fathom-lang/facts_test.go, the CLI test does not cover package.json, Chart.yaml, a workflow directory or a byte-limited declaring file
-- LP2-11: cmd/fathom-lang/deps.go:39, help says a complete file row makes no edge row mean no dependency, but a pack file can be complete:true with partial coverage for syntax-error; tell readers to check the coverage rows too
-- LP2-11: cmd/fathom-lang/testdata/golden/deps-rows.jsonl:1, the coverage rows shown here are all vouched with empty grounds; add a rows golden with partial and unvouched records and their grounds
 - LP2-12: cmd/fathom-lang/resources_coverage.go (resourceErrorGround), the facts errors such as `resource tree read reached its deadline` and `resource input exceeds its read scope or could not be read` fall to unrecognized instead of read-deadline or a limit ground
 - LP2-12: cmd/fathom-lang/resources_coverage_test.go, nothing tests the deadline, busy or limit error grounds, the merging of two records for one path, or a module whose evidence names no file
 - LP2-16: cmd/fathom-lang/roles.go:49, a loadGraph error now fails the whole roles command; consider still printing role rows with entries and fan-in marked unknown
@@ -68,7 +67,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-31: cmd/fathom-lang/secrets_test.go:secretCorpus, the ring 1 dialect list is written by hand and never compared with the internal/langcapgen list its comment cites, so a new dialect does not force a fixture
 - LP2-36: cmd/fathom-lang/serve_test.go:72, byte equality is shown on a small hand-picked argument list. Run all five verbs over the shared corpus the row's proof names.
 - LP2-37: cmd/fathom-lang/extract_archive_test.go:87, no test kills the parent run mid-shard and resumes it with `-out`; resume is proved only from prefixes cut out of a finished stream
-- LP2-38: cmd/fathom-lang/servemcp_test.go:62, the equality test compares only Content[0] and isError, so also assert the typed `verb_failed` content matches serve's `result.error` on a case that produces it
 - LP2-43: cmd/fathom-lang/testdata/keys/match.yaml:1, the fixture is Gatekeeper only, so check that TestKeysCatalog covers the Kyverno-only keys (operations, api_groups, api_versions, resources); I did not get a result for it
 - LP2-44: cmd/fathom-lang/review_graph_test.go:40, only an added arc and a refused new root are covered, so add a case where an unread file yields a `change: unknown` row through the CLI
 - LP2-44: cmd/fathom-lang/review_graph_test.go:55, the schema check only greps for the `graph` $ref, so validate real `-graph` output, both rows and `unknown`, against `Graph`, `GraphNode`, `GraphArc` and `GraphCoverage`
@@ -83,14 +81,11 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-49c: cmd/fathom-lang/closure.go:324, this second `b.Node` caller was not inspected: confirm that whatever it builds keeps `package_urls` and `package_withheld`, especially since the closure-rows schema changed, and assert it in a test
 - LP2-49c: cmd/fathom-lang/cycles.go:29, the row names `cycles` and `paths`, but `NodeOut` appears in no paths or cycles output struct (`cycles` nodes are bare strings), so only `closure` visibly carries the fields: confirm neither verb prints external node objects and say so in the reading and changelog, or add the lists there
 - LP2-50e: cmd/fathom-lang/review_catalog_test.go:TestReviewCatalogGolden, add a nested create-only path under a list (`Tags[*].Key`) and a review without -catalog, both of which the CI-run tests should pin because the conformance test skips without the oracle cache.
-- LP2-51b: cmd/fathom-lang/boundaries_reach.go:18, a graph limit that reads nothing (webpack) gives unverified without saying the limit was hit; name the limit reason or raise the limit for this verb
-- LP2-51b: cmd/fathom-lang/sarif.go:51, a chain whose first step is an implied initializer has Line 0; add a SARIF case for it
 - LP2-52: Review limit: the output was truncated within the three-command budget, so the rest of compat.go, compat_test.go and the cmd/fathom-lang Go diffs went unread. The seeded-break proofs and `-compat` exit behaviour are not verified by this review.
 - LP2-52: cmd/fathom-lang/rows_test.go:713, the CLI test seeds only a removed key; retyped key and removed enum member are proven only in the pkg/lang/export unit test
 - LP2-52: cmd/fathom-lang/schema.go (schemaCompat), tiers are listed only in the `-compat` report; confirm that is what the row's "the catalog carries it" means
 - LP2-54c: cmd/fathom-lang/callkeys_test.go:9: m.ts is added but no js row or site is asserted, so assert at least one TypeScript site through the verb.
 - LP2-55d: cmd/fathom-lang/facts.go:119: no test seen runs `facts` over a Bazel workspace, so the new admission, the unresolved passthrough and the generated-file case are unproven on that path
-- LP2-56c: cmd/fathom-lang/treedelta_locks.go:77, not verified: add a test where one side's lockfile or its directory is skipped as unreadable, to show it never reads as "gone" or "new" with all packages listed
 - LP2-6: cmd/fathom-lang/provenance.go:inputRecorder, no test covers empty files, symlinks or the root `.git` entry in the inputs list.
 - LP2-6: cmd/fathom-lang/provenance.go:readProvenanceTree, the header re-reads the tree after the verb has answered, so a concurrent edit makes the digests name bytes the answer did not use. Take the digests from the verb's own read, or compare the two and return unknown when they differ.
 - LP2-6: cmd/fathom-lang/provenance_test.go, no case covers `closure -root NAME=DIR` tree names and order, or shows that a changed verb flag changes `options_digest` end to end.
@@ -115,8 +110,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-71: cmd/fathom-lang/supervise.go:106, a relative or unsafe -result-cache directory is only rejected inside the supervised child; validate it in the parent and test that it is reported as a usage error
 - LP2-73: cmd/fathom-lang/gittree.go:61, `walkTree` silently drops submodules and symlinks from the `-walk` sibling list, so an import into one can look absent. Report them as skipped or unknown.
 - LP2-75b: cmd/fathom-lang/agent_config.go, no CLI test shows agent-config exiting non-zero when only an open_files entry reads unknown
-- LP2-78: cmd/fathom-lang/serve_overlay.go:220, no test kills a sent-source child over an overlay, so nothing proves `sentTask.shown` reports the path rather than the JSON line with its source bytes
-- LP2-78: cmd/fathom-lang/serve_overlay_test.go:53, no serve-level case stacks an overlay on an overlay and runs the verbs over the result
 - LP2-79: cmd/fathom-lang/cite.go:122, superviseAll returns a partial list and a nil error when the context is cancelled, so an interrupted cite looks able to print unknowns and exit 0. Check ctx.Err() after the reads (from reading, not run)
 - LP2-79: cmd/fathom-lang/cite_test.go:101, the end-to-end truth oracle covers Go only. Add seeded false claims for Python, TypeScript, Java and Rust, because symbolDialects trusts their spans too.
 - LP2-79: cmd/fathom-lang/cite_test.go:104, the independent oracle covers Go only. Add seeded true and false import claims for Python and TypeScript through the verb
@@ -145,7 +138,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-37: docs/mcp-tools.md, not updated for `extract -archive`, although the row pointers list it for a new verb or field
 - LP2-40: docs/mcp-tools.md and the cookbook: the pointers ask for the new `visibility` and `visibility_unknown` fields there, and neither file changed.
 - LP2-46a: docs/mcp-tools.md, the row's pointers list it for a new verb or field and it has no -build-context entry
-- LP2-56c: docs/mcp-tools.md, the row's pointers name it for a new field and the change does not touch it
 - LP2-66a: docs/mcp-tools.md: `needs -target` is not listed there, although the pointers name that file for a new verb or field.
 - LP2-68a: docs/mcp-tools.md, not updated for the `checkov-resource` family or the `unmatched` status, although the row pointers list it
 - LP2-72a: docs/mcp-tools.md: the row's pointers name it for a new field and it has no `-facts` entry
@@ -308,20 +300,17 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### pkg/lang/deps
 
-- LP2-11: pkg/lang/deps/types.go:126, engineGrounds does not survive a JSON or rows round trip, so ProjectFileCoverage or CoverageRows on a decoded FileDeps reads a pack file with a syntax error as vouched; document this or carry the grounds
 - LP2-13: pkg/lang/deps/coverage_mutant_test.go, there are no mutants for Java, Rust, TypeScript, ESM, Dockerfile, HCL or Pulumi inputs.
 - LP2-13: pkg/lang/deps/coverage_mutant_test.go:85 and pkg/lang/iac/coverage_mutant_test.go (nativeResources), a missing native tool skips the whole test, so the pinned reading can pass without being taken.
 - LP2-13: pkg/lang/deps/filecoverage_test.go:65, add one literal expected state and ground per kind, because the `demoted` helper repeats the production switch
 - LP2-46a: pkg/lang/deps/dockerfile_build_context_test.go:40, no case covers a glob or a bind mount with `from` under a non-root context, or a context reached through a symlinked directory
 - LP2-49a: pkg/lang/deps/package_url.go:56, lower-casing the npm name changes legacy mixed-case names such as JSONStream; note this limit in the reading
 - LP2-49a: pkg/lang/deps/package_url_test.go:11, fixture encodings (upper-case npm scope, %21 subpath, upper-case Go path) are not all shown to be in the parser record; add the fixture URLs to record.py so packageurl-python checks them
-- LP2-51b: pkg/lang/deps/boundaries/reachable.go (ecosystemOf), a tree path containing ':' is taken as an external name and is neither walked nor listed as a stopper, which can give a false clean; decide from the edge's resolution or treat a known node or member as a path
 - LP2-56a: pkg/lang/deps/lockfile.go:232, a link whose target is not listed or is itself a link gets name and version unknowns but dev, optional and peer read as false with no unknown state
 - LP2-56a: pkg/lang/deps/lockfile.go:267, any https URL without /-/ and .tgz reads as archive, so a registry with another URL shape is classed wrongly rather than unknown
 - LP2-56a: pkg/lang/deps/lockfile.go:37, an empty packages object omits entries, so the output has neither a list nor a refusal; emit [] for a file that was read
 - LP2-56b: pkg/lang/deps/lockfile_cargo.go: `cargoCrateName` is ASCII only, so a non-ASCII crate name that Cargo accepts reads as `not-a-package-name`. Add a case or note the limit.
 - LP2-56b: pkg/lang/deps/lockfile_cargo_test.go: TestCargoLockAgreesWithCargoMetadata reads only the 5-package fixture, so nothing in `go test` holds the corpus bar or ties `cargoReading = "measured"` to record.json. Add a test that checks the record's totals meet the bar.
-- LP2-56c: pkg/lang/deps/lockdelta.go:112, an entry whose version is unreadable on one side only makes its other side read as removed or added, so list that name as uncompared instead of giving it a row
 - LP2-60c: pkg/lang/deps/godot.go:175, uid claims held only inside binary .res and .scn files are not read, so a moved binary resource with a surviving file at the written path yields a definite edge that Godot would not follow. Say so in the reading and help, or read the uid entry as unknown when the tree cannot account for it.
 - LP2-60c: pkg/lang/deps/godot.go:66, an absolute written path (/home/... or C:/...) is echoed as the unknown's Raw. Blank Raw for absolute paths and add a case.
 - LP2-60c: pkg/lang/deps/godot_engine_test.go:112, absent native dependencies are only counted against the file's unknowns. Match each absent target to an unknown's line so an unrelated parse error cannot excuse it.
@@ -352,23 +341,10 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-67b: pkg/lang/iac/interface_diff.go: `nullable-changed` and `ephemeral-changed` are also emitted when the flag is unknown on both sides and nothing may have changed. A distinct `not-compared` change name would say that more accurately.
 - LP2-67b: pkg/lang/iac/interface_diff_test.go: without FATHOM_LP2_67B_CORPUS the certifying test grades only the hand-written pairs and still passes, so the row's release-pair bar (150/40/40/10, at most 0.40 unknown) is not enforced by default. Commit the pinned pairs' digests or positions, or run the corpus in a named calibration step.
 
-### pkg/lang/pathrules
-
-- LP2-57a: pkg/lang/pathrules/owners.go:present, a symlinked `.github` or `docs` directory is followed when looking for CODEOWNERS, unlike a symlinked file, so report it as not read or add a case that fixes the behaviour.
-- LP2-57a: pkg/lang/pathrules/owners_test.go:~140, the path, override, no-rule and unknown totals and `disagreements: 0` are trusted from record.json and only a rerun of the oracle proves them, so the reading should say this.
-- LP2-57a: pkg/lang/pathrules/owners_test.go:~210, the replay compares only the winning line, so also check that owned versus rule-without-owner agrees with each rule's `owned` flag.
-- LP2-57b: pkg/lang/pathrules/ignored.go:answer, when a parent directory cannot be listed its `entries` map is empty, so the symlink and file checks are skipped and a deeper `.gitignore` behind a link could be read and give a definite answer. Return unknown below an unlisted directory.
-- LP2-57b: pkg/lang/pathrules/ignored_git_test.go:checkIgnore, git inherits `os.Environ()`, so a `GIT_DIR` or `GIT_WORK_TREE` set by a hook would point `init` and `check-ignore` at the real repository. Strip `GIT_*` before setting the two config variables.
-
 ### pkg/lang/supervise
 
-- LP2-36: pkg/lang/supervise/serve.go:135, a request line over 1 MiB ends the session with no JSON-RPC error response. Answer -32600 before closing.
 - LP2-37: pkg/lang/supervise/shard.go:692, resume keeps any parseable row with the expected root and path and then digests it into the footer, so a row edited or damaged in the partial file is certified; document this or digest each row
 - LP2-37: pkg/lang/supervise/shard.go:858, ValidateArchive is called only by tests, so a CLI user has no way to check that a stream is complete
-- LP2-38: pkg/lang/supervise/servemcp.go:129, four of the six listed tools always return `tool_not_served`, so consider running `deps`, `boundaries` and `extract` as served methods, or saying so in their MCP descriptions
-- LP2-38: pkg/lang/supervise/servemcp.go:92, `initialize` with `params` omitted is refused as `malformed`, so treat absent params as the default protocol version
-- LP2-78: pkg/lang/supervise/overlay.go:91, a path in both `files` (unchanged bytes) and `delete` returns early and is deleted instead of refused as named-twice; check the overlap before writing sections
-- LP2-78: pkg/lang/supervise/serve.go (`overlays[digest] = next`), the session keeps every overlay with no count or byte cap; bound it and refuse with a typed reason
 
 ### pkg/lang/view
 
