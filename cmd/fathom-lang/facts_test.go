@@ -304,9 +304,36 @@ func TestFactsDeclaredVersions(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("declared versions %q, want %q", got, want)
 	}
-	// The embedded tables answer: C# 12 has a proven range and Go has none.
-	if support["a.csproj"] != "proven" || support["go.mod"] != "version-unmeasured" {
+	// Check individual ranges even when the overall table remains unmeasured.
+	if support["a.csproj"] != "proven" || support["go.mod"] != "proven" || support[".python-version"] != "proven" {
 		t.Fatalf("support %q", support)
+	}
+}
+
+// LH-2: newer and untested declarations must not inherit a
+// neighboring range's grade.
+func TestFactsPilotBoundaries(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "go.mod", "module x\n\ngo 1.25\n")
+	write(t, root, ".python-version", "3.15\n")
+	write(t, root, "compose.yaml", "version: \"3.0\"\nservices: {}\n")
+	wire, stderr, code := runCmd(t, "facts", "-root", root)
+	if code != 0 {
+		t.Fatalf("facts exit %d: %s", code, stderr)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(wire), &report); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, v := range report.DeclaredVersions {
+		if v.Constraint != "" {
+			got[v.Path] = v.Support
+		}
+	}
+	want := map[string]string{"go.mod": "version-unmeasured", ".python-version": "version-unmeasured", "compose.yaml": "version-unmeasured"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("support %v, want %v", got, want)
 	}
 }
 

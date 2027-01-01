@@ -52,11 +52,11 @@ func TestDeclaredVersionCarriesSupport(t *testing.T) {
 		want string
 	}{
 		{goMod("1.22"), in}, {goMod("1.22.7"), in}, {goMod("1.23"), out}, {goMod("1.20"), out},
-		{python("3.9"), in}, {python("3.8"), out}, {python(">=3.9"), in}, {python(">= 3.13"), in},
-		{python(">=3.8"), out}, {python(">=3.14"), out}, {python("^3.9"), in}, {python(">=3.9,<4"), unknown},
-		{script("5.4.0"), in}, {script("5.5"), out}, {script("^5"), in}, {script("~5.4.0"), unknown},
+		{python("3.9"), in}, {python("3.8"), out}, {python(">=3.9"), out}, {python(">= 3.13"), out},
+		{python(">=3.8"), out}, {python(">=3.14"), out}, {python("^3.9"), unknown}, {python(">=3.9,<4"), unknown},
+		{script("5.4.0"), in}, {script("5.5"), out}, {script("^5"), unknown}, {script("~5.4.0"), unknown},
 		{pom("17"), in}, {pom("16"), out}, {pom("21"), in}, {pom("22"), out}, {pom("1.8"), out},
-		{tf("~> 1.5"), in}, {tf("1.9"), in}, {tf("1.10"), out}, {tf("1.4"), out},
+		{tf("~> 1.5"), unknown}, {tf("1.9"), in}, {tf("1.10"), out}, {tf("1.4"), out},
 		{docker("1.6"), in}, {docker("1.7"), out}, {docker("1"), in},
 		{compose("3.9"), in}, {compose("2.4"), out}, {compose("3"), in}, {compose("2.7"), out},
 		{csharp("LangVersion", "9.0"), in}, {csharp("LangVersion", "10"), out}, {csharp("LangVersion", "latest"), unknown},
@@ -84,5 +84,44 @@ func TestDeclaredVersionCarriesSupport(t *testing.T) {
 	// Tables that could not be loaded are unknown, never no-table.
 	if got := readDeclaredVersions([]VersionFile{goMod("1.22")}, nil)[0].Support; got != unknown {
 		t.Errorf("no tables: support %q", got)
+	}
+}
+
+// A finite run of green fixtures cannot establish support past its last release.
+func TestPilotConstraintsStayWithinEvidence(t *testing.T) {
+	for v, want := range map[string]string{">=3.8": "version-unmeasured", ">=3.14": "version-unmeasured", "^3.14": "unknown", "~>3.14": "unknown", "3.15": "version-unmeasured"} {
+		rows := ReadDeclaredVersions([]VersionFile{{Path: "pyproject.toml", Src: []byte("[project]\nrequires-python = \"" + v + "\"\n")}})
+		if len(rows) != 1 || rows[0].Constraint != v || rows[0].Support != want {
+			t.Errorf("%q: %+v", v, rows)
+		}
+	}
+	for _, v := range []string{"3.12", "[3.12]", "true"} {
+		rows := ReadDeclaredVersions([]VersionFile{{Path: "pyproject.toml", Src: []byte("[project]\nrequires-python = " + v + "\n")}})
+		if len(rows) != 1 || rows[0].Reason != "unread-form" || rows[0].Constraint != "" || rows[0].Support != "" {
+			t.Errorf("non-string %q: %+v", v, rows)
+		}
+	}
+}
+
+func TestPilotTOMLKeysPreserveSegments(t *testing.T) {
+	for _, src := range []string{
+		`"project.requires-python" = "3.12"`,
+		"[tool]\n\"poetry.dependencies.python\" = \"3.12\"",
+		"[\"tool.poetry.dependencies\"]\npython = \"3.12\"",
+		"[[project]]\nrequires-python = \"3.12\"",
+		"[[tool]]\n[tool.poetry.dependencies]\npython = \"3.12\"",
+		"[[tool.poetry]]\n[tool.poetry.dependencies]\npython = \"3.12\"",
+	} {
+		for _, row := range ReadDeclaredVersions([]VersionFile{{Path: "pyproject.toml", Src: []byte(src)}}) {
+			if row.Support != "" || row.Constraint != "" {
+				t.Errorf("unrelated key %q emitted %+v", src, row)
+			}
+		}
+	}
+	for _, src := range []string{`project.requires-python = "3.12"`, `"project"."requires-python" = "3.12"`, `tool.poetry.dependencies.python = "3.12"`} {
+		rows := ReadDeclaredVersions([]VersionFile{{Path: "pyproject.toml", Src: []byte(src)}})
+		if len(rows) != 1 || rows[0].Constraint != "3.12" || rows[0].Support != "proven" {
+			t.Errorf("real declaration %q: %+v", src, rows)
+		}
 	}
 }

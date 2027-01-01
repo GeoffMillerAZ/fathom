@@ -1,0 +1,214 @@
+{
+  "python": "3.14.7",
+  "compose": "5.1.4",
+  "fixtures": [
+    {
+      "dialect": "go",
+      "construct": "go_statement",
+      "release": "1.0",
+      "to": "1.8",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "5b8d05fa96cad9c5b12e624f7523607ab56de25ef332cf9347b0660def2cef39"
+    },
+    {
+      "dialect": "go",
+      "construct": "type_alias",
+      "release": "1.9",
+      "to": "1.12",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "b7b9a76e3fe0396bd4c77ca972188f5b0207562352ab32af4be6bd5f44800164"
+    },
+    {
+      "dialect": "go",
+      "construct": "binary_literal",
+      "release": "1.13",
+      "to": "1.17",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "f934dd5da41de334c478a9f5cdc55a534fbfedbf33e5b8ac03231ab9d5b43292"
+    },
+    {
+      "dialect": "go",
+      "construct": "type_parameters",
+      "release": "1.18",
+      "to": "1.21",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "e13d0ed18dc04aabc6fb3f3d97d55019f5ab4d7d141b6163c5feea2bdd36db67"
+    },
+    {
+      "dialect": "go",
+      "construct": "range_over_int",
+      "release": "1.22",
+      "to": "1.22",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "13b44c97cd8a50180f3fc41b07116d5105d9d16191a5bac4582e7e141c9ac341"
+    },
+    {
+      "dialect": "go",
+      "construct": "range_over_func",
+      "release": "1.23",
+      "to": "1.23",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "4ddaf4f634f7c644430a9cfeccea2d2167d7e26dea9b62c68edec6778f6c2a32"
+    },
+    {
+      "dialect": "go",
+      "construct": "generic_type_alias",
+      "release": "1.24",
+      "to": "1.25",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "a1fa36d874f4ecc7ab8b224fcdd10fc9be24e9765da2d387c8b7080c1820093d"
+    },
+    {
+      "dialect": "go",
+      "construct": "new_expression",
+      "release": "1.26",
+      "to": "1.26",
+      "oracle": "go/types with Config.GoVersion",
+      "sha256": "cd57274839b0d8751574af094b875db4a56f0c899336419ea7bcc5e60c615aa7"
+    },
+    {
+      "dialect": "python",
+      "construct": "keyword_only_parameters",
+      "release": "3.0",
+      "to": "3.4",
+      "oracle": "cpython ast",
+      "sha256": "2f8e86a98d5459dc8e43e842e9879179fa4a2ad5aa533357109d9fcf7bdbbc1a",
+      "current": true
+    },
+    {
+      "dialect": "python",
+      "construct": "async_await",
+      "release": "3.5",
+      "to": "3.5",
+      "oracle": "cpython ast",
+      "sha256": "fc9f6bff7fc0a7753b7f83658c2a19f305fb35466cb01d3a3af2c161c204a7ed",
+      "current": true
+    },
+    {
+      "dialect": "python",
+      "construct": "formatted_string",
+      "release": "3.6",
+      "to": "3.7",
+      "oracle": "cpython ast",
+      "sha256": "4f59cd7296ead766cd3cdf86049ab2457811847f883f7c3550394e6900d5a3b2",
+      "current": true
+    },
+    {
+      "dialect": "python",
+      "construct": "variable_annotation",
+      "release": "3.6",
+      "to": "3.7",
+      "oracle": "cpython ast",
+      "sha256": "66484393dfa8ab61bd48322d2d517f6f44efd7f8f6d1a4466ec9c23a4f43da53",
+      "current": true
+    },
+    {
+      "dialect": "python",
+      "construct": "assignment_expression",
+      "release": "3.8",
+      "to": "3.9",
+      "oracle": "cpython ast",
+      "sha256": "c36dd10498f364032298075bce37d29f77b0b9b3fb93250b215229275f6c2084",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "positional_only_parameters",
+      "release": "3.8",
+      "to": "3.9",
+      "oracle": "cpython ast",
+      "sha256": "2f7fb5bcfb6c1669d8e14331d784aa7313c8a5716c43e17edfa9126518a9bfe4",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "match_statement",
+      "release": "3.10",
+      "to": "3.10",
+      "oracle": "cpython ast",
+      "sha256": "3aba34098ed78993bc90ddc1e09120177d57271c1f38df72a87a0a0199eb49b6",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "except_star",
+      "release": "3.11",
+      "to": "3.11",
+      "oracle": "cpython ast",
+      "sha256": "a8d672826b577ecc3df758f69c429252f4435866a629a3bb9304a4beed00f1aa",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "type_statement",
+      "release": "3.12",
+      "to": "3.13",
+      "oracle": "cpython ast",
+      "sha256": "7f86501734ab3e994886f764c15e952fd9f1813810605d633912ca77a77467d2",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "type_parameters",
+      "release": "3.12",
+      "to": "3.13",
+      "oracle": "cpython ast",
+      "sha256": "f656ae38429ee58a098d61de4079e08d3a443762172cd2551ece12f1345e17b5",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "python",
+      "construct": "template_string",
+      "release": "3.14",
+      "to": "3.14",
+      "oracle": "cpython ast",
+      "sha256": "168e8ede7e4db616bdae1750f244ea818ca668c9199e8da4744bc470b131f7aa",
+      "current": true,
+      "accepts": true,
+      "earlier_accepts": false
+    },
+    {
+      "dialect": "docker-compose",
+      "construct": "top_level_service",
+      "release": "1",
+      "to": "1",
+      "oracle": "docker-compose config (Compose v1)",
+      "sha256": "453e30b7ddc8c6b5803ad9ad7c024c4675d1d3319708a72383da1c5934f85f53",
+      "current": false
+    },
+    {
+      "dialect": "docker-compose",
+      "construct": "services_key",
+      "release": "2.0",
+      "to": "2.4",
+      "oracle": "docker compose config",
+      "sha256": "ff51d4180174739c1e799661594d3b6844763b99f14971011bcf3fd5d07d25ba",
+      "current": true
+    },
+    {
+      "dialect": "docker-compose",
+      "construct": "deploy_key",
+      "release": "3.0",
+      "to": "3.9",
+      "oracle": "docker compose config",
+      "sha256": "938113cfa802a46552600bd7f54d92584a47a67b5a0a53e495194d6406fbeb6c",
+      "current": true
+    }
+  ],
+  "controls": {
+    "pattern.py": "132cbed860c88128a2132eea42d56fef959d5f443ae8f7dbca55474d56d9e69b",
+    "compose.yaml": "d4d1436de9d2bd35eb17a68d09f384a007eeb4270e463362b448651614b7911c"
+  }
+}

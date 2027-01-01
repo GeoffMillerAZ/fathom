@@ -233,9 +233,9 @@ var languageKeys = []string{"go", "requires-python", "classifier", "python-versi
 	"required_version", "syntax", "version", "LangVersion"}
 
 // cohortSupport says whether the cohort table of the row's first dialect
-// proves the written version. An operator makes it a lower bound, proven only
-// when every range from there up is proven. A value with fewer parts than the
-// table names every release under it. Nil tables were not read.
+// proves the written version. A lower bound can establish a miss, never
+// support past the last measured release. A value with fewer parts than the
+// table names every enrolled release under it. Nil tables were not read.
 func cohortSupport(tables map[string][]lang.Cohort, row DeclaredVersion) string {
 	const unknown, unmeasured = "unknown", "version-unmeasured"
 	if tables == nil {
@@ -278,9 +278,18 @@ func cohortSupport(tables map[string][]lang.Cohort, row DeclaredVersion) string 
 			return unmeasured
 		}
 		found = true
+		if m[1] != "" {
+			break // Only the lower bound is known.
+		}
 	}
-	if !found {
+	if !found || m[1] == ">=" {
+		// Even an entirely green finite table cannot prove an open upper tail.
 		return unmeasured
+	}
+	if m[1] != "" {
+		// The upper bound of ^ and ~> depends on the packaging language.
+		// This reader does not solve those constraints.
+		return unknown
 	}
 	return "proven"
 }
@@ -408,9 +417,17 @@ func (r *versionRead) pyproject() {
 	p.Reset(r.file.Src)
 	const poetry = "tool.poetry.dependencies"
 	table := ""
+	// A header can reopen a child of an earlier array element. Only
+	// ancestors of a supported path matter, so this set stays bounded.
+	arrayTables := map[string]bool{}
 	keyOf := func(n *unstable.Node) string {
 		parts := []string{}
 		for it := n.Key(); it.Next(); {
+			// None of the recognized paths has a literal dot within a
+			// component. A quoted "project.requires-python" is one key.
+			if bytes.ContainsRune(it.Node().Data, '.') {
+				return ""
+			}
 			parts = append(parts, string(it.Node().Data))
 		}
 		return strings.Join(parts, ".")
@@ -425,6 +442,19 @@ func (r *versionRead) pyproject() {
 			if table == poetry+".python." {
 				r.gap(poetry+".python", "unread-form", 0, 0)
 			}
+			if e.Kind == unstable.ArrayTable {
+				switch table {
+				case "project.", "tool.", "tool.poetry.", poetry + ".":
+					arrayTables[table] = true
+				}
+				table = "."
+			}
+			for prefix := range arrayTables {
+				if strings.HasPrefix(table, prefix) {
+					table = "." // Outside the supported singleton tables.
+					break
+				}
+			}
 			continue
 		}
 		if e.Kind != unstable.KeyValue {
@@ -433,6 +463,10 @@ func (r *versionRead) pyproject() {
 		value := e.Value()
 		switch table + keyOf(e) {
 		case "project.requires-python":
+			if value.Kind != unstable.String {
+				r.gap("requires-python", "unread-form", 0, 0)
+				continue
+			}
 			start, end := span(value)
 			r.add("requires-python", string(value.Data), versionLiteral, start, end)
 		case poetry + ".python":
