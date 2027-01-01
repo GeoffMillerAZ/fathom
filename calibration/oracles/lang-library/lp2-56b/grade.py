@@ -27,6 +27,23 @@ def lock_digest(d):
         return hashlib.sha256(f.read()).hexdigest()
 
 
+def lock_coverage(d):
+    """Count versions and distinct Git URLs in the pinned bytes, without exporting URLs."""
+    with open(os.path.join(d, "Cargo.lock"), "rb") as f:
+        packages = tomllib.load(f)["package"]
+    versions = collections.defaultdict(set)
+    urls = set()
+    for package in packages:
+        versions[package["name"]].add(package["version"])
+        source = package.get("source", "")
+        if source.startswith("git+"):
+            url = source[4:].partition("#")[0].partition("?")[0]
+            if url:
+                urls.add(hashlib.sha256(url.encode()).hexdigest())
+    return {"multi_version_names": sum(len(v) > 1 for v in versions.values()),
+            "git_source_sha256": sorted(urls)}
+
+
 def digest(packages):
     """The digest of a set of (name, version, source class), whatever its order."""
     text = "".join("%s %s %s\n" % p for p in sorted(packages))
@@ -61,6 +78,7 @@ def record(corpus, cargo):
             "members": len(m["workspace_members"]),
             "native": len(packages),
             "set_sha256": digest(packages),
+            **lock_coverage(d),
         })
     with open(RECORD, "w") as f:
         json.dump(out, f, indent=1)
@@ -69,13 +87,23 @@ def record(corpus, cargo):
 
 def grade(corpus, binary):
     rec = json.load(open(RECORD))
-    totals, failures = collections.Counter(), []
+    pinned = {p["name"]: p["commit"] for p in PINS}
+    projects = rec["projects"]
+    if (len(pinned) != len(PINS) or len(projects) != len(PINS)
+            or {p["name"]: p["commit"] for p in projects} != pinned):
+        sys.exit("record does not cover exactly the pinned projects and commits")
+    totals, failures, urls = collections.Counter(), [], set()
     print("cargo", rec["cargo"])
     print("| Project | Commit | Listed | Native | Unused | Two versions | Members | Git | Sets differ |")
     print("|---|---|---|---|---|---|---|---|---|")
     for p in rec["projects"]:
         lock = os.path.join(folder(corpus, p), "Cargo.lock")
-        assert lock_digest(folder(corpus, p)) == p["cargo_lock_sha256"], p["name"]
+        if lock_digest(folder(corpus, p)) != p["cargo_lock_sha256"]:
+            sys.exit(p["name"] + ": wrong Cargo.lock digest")
+        coverage = lock_coverage(folder(corpus, p))
+        if any(p.get(k) != v for k, v in coverage.items()):
+            failures.append(p["name"] + ": recorded coverage differs from the pinned lockfile")
+        urls.update(coverage["git_source_sha256"])
         first = run(binary, "lockfile", lock)
         if run(binary, "lockfile", lock) != first:
             failures.append(p["name"] + ": not byte-stable")
@@ -100,10 +128,15 @@ def grade(corpus, binary):
             "twice": sum(len(v) > 1 for v in versions.values()), "members": p["members"],
             "git": sum(n for k, n in mine.items() if k[2] == "git"), "differs": int(not same),
         }
+        if row["twice"] != coverage["multi_version_names"]:
+            failures.append(p["name"] + ": multiple-version name count differs")
         totals.update(row)
         print("| %s | `%s` |" % (p["name"], p["commit"][:12]), " | ".join(str(v) for v in row.values()), "|")
     print("| total | |", " | ".join(str(totals[k]) for k in row), "|")
-    for need, key, least in (("native", "native", 1000), ("names in two versions", "twice", 20), ("members", "members", 50), ("git sources", "git", 5)):
+    totals["urls"] = len(urls)
+    print("Distinct Git URLs:", len(urls))
+    for need, key, least in (("native", "native", 1000), ("names in two versions", "twice", 20),
+                             ("members", "members", 50), ("distinct Git URLs", "urls", 5)):
         if totals[key] < least:
             failures.append("short: %s %d of %d" % (need, totals[key], least))
     if len(rec["projects"]) < 5:

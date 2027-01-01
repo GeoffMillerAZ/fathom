@@ -7,7 +7,9 @@
    "cargo_lock_sha256": "1a99f2f04d96411238379485e36623a19b0158d9446796e6d85d58746023f441",
    "members": 10,
    "native": 61,
-   "set_sha256": "4948a63d35113b2c1f3dfe0f6bf2cf099992219730be4a8ca5e71f4083f47ebe"
+   "set_sha256": "4948a63d35113b2c1f3dfe0f6bf2cf099992219730be4a8ca5e71f4083f47ebe",
+   "multi_version_names": 0,
+   "git_source_sha256": []
   },
   {
    "name": "clap-rs/clap",
@@ -15,7 +17,9 @@
    "cargo_lock_sha256": "026aff643bd52bbf6c2b7931b258bcd3199af0c7d4dc1d20a5189970ce2bc59c",
    "members": 8,
    "native": 463,
-   "set_sha256": "a28774114c04a6a56da681723aa230481ea1ced637bd745b7b24b0e1e39fe343"
+   "set_sha256": "a28774114c04a6a56da681723aa230481ea1ced637bd745b7b24b0e1e39fe343",
+   "multi_version_names": 35,
+   "git_source_sha256": []
   },
   {
    "name": "nushell/nushell",
@@ -23,7 +27,9 @@
    "cargo_lock_sha256": "7182fcc300671a3dc882d256ef668cba71d7efa4af9ab69f68ae088f6c27ee66",
    "members": 46,
    "native": 1044,
-   "set_sha256": "5b079f0d7a2b217eeeee310d382d042730d3ae46a870439e6685d97c2d3a1cf6"
+   "set_sha256": "5b079f0d7a2b217eeeee310d382d042730d3ae46a870439e6685d97c2d3a1cf6",
+   "multi_version_names": 85,
+   "git_source_sha256": []
   },
   {
    "name": "astral-sh/uv",
@@ -31,7 +37,9 @@
    "cargo_lock_sha256": "d58f771add493c1bc70cd920a32ec6073fa8fe850e9eb84ecf41db2d2876a4d3",
    "members": 91,
    "native": 739,
-   "set_sha256": "f339c1843e6746cf9cc4ccadf54efa72bf093de1fc2ea613980713e58b892586"
+   "set_sha256": "f339c1843e6746cf9cc4ccadf54efa72bf093de1fc2ea613980713e58b892586",
+   "multi_version_names": 36,
+   "git_source_sha256": []
   },
   {
    "name": "zellij-org/zellij",
@@ -39,7 +47,9 @@
    "cargo_lock_sha256": "5b8d4c539ce26e1b88b90bc8818937fbc5eb44b024d20bf795d88b7a00a4f9bb",
    "members": 21,
    "native": 677,
-   "set_sha256": "00a6fba5c533ccce6fc2f790e488c70911afe9840d533ef2ba969ae7945358ac"
+   "set_sha256": "00a6fba5c533ccce6fc2f790e488c70911afe9840d533ef2ba969ae7945358ac",
+   "multi_version_names": 68,
+   "git_source_sha256": []
   },
   {
    "name": "lapce/lapce",
@@ -47,7 +57,23 @@
    "cargo_lock_sha256": "ab95631c8b2267175f604eeac7f854fed6c14d1a214d0713bc28a2a9ce2b5c4b",
    "members": 5,
    "native": 752,
-   "set_sha256": "70f22fa32cf0052c7d8137189f66b822334e7a29d62bce6ef6d27a3db9a16e76"
+   "set_sha256": "70f22fa32cf0052c7d8137189f66b822334e7a29d62bce6ef6d27a3db9a16e76",
+   "multi_version_names": 60,
+   "git_source_sha256": [
+    "0d8284d2376125061bfb6b3ae4c833d9b1e39ae98d7c2bdd822140fa19102a9f",
+    "1a8de5e8a29e9fb0aa5e0a15bc02db147255b9816e5e6293cbaf340415a30436",
+    "1aa08887842a8bd2104de81d96bdcdfb64d3032e1bfddc5328bc2d191af4b10c",
+    "56708d5281756ca79c95180b8e32ed8bd6769ea8b86f4b3b90056da756706c8c",
+    "66af55457c7997139f3719fe7aba8ad6433dbacf109dcdd9a7802260903c204d",
+    "68d84c779262ec4d64cb85ca49bfd4f43e0b4d6dadb245bcd363533f9a4d0024",
+    "767b8c6523980bfd98bce5f63f65f7b7be7201562b4da2d879920e480f92de9e",
+    "97a328be295fd498d6ab18c12b88b30d12e0ef26b090625228b434f004ad1349",
+    "b641a9013a2fbdd9edef26614f4eb1a1ee536c715b80de7fa8fdae73a23c262b",
+    "bdf7eb4aef5284f623091e67d22d3b7e6510a02aade819f202fb49266f004c4f",
+    "be57b007d0fc613f2c69af85d5548bb68f61f23e372c466436b7c97de76c73f2",
+    "c7bccf300347f05d0719ef1bc948054e27f7bb5b6204817330ef7e142e50dc7b",
+    "ce715409023ae2e7885693ef5a5c95a077d0e04f91e2e1c25218e4d72a6b0b41"
+   ]
   }
  ]
 }

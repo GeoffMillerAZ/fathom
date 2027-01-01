@@ -1,6 +1,8 @@
 package deps_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"reflect"
@@ -155,5 +157,77 @@ func TestCargoLockPackageSpellings(t *testing.T) {
 				t.Errorf("%q was not refused: %q %q", name, e.Name, e.NameUnknown)
 			}
 		}
+	}
+}
+
+// The fixture above checks the reader. This independent check guards the
+// population behind the measured mark without running Cargo in the gate.
+func TestCargoLockMeasurementRecord(t *testing.T) {
+	_, got := readFixtureCargoLock(t)
+	if got.Reading != "measured" {
+		t.Fatalf("Cargo reading: %q", got.Reading)
+	}
+	const dir = "../../../calibration/oracles/lang-library/lp2-56b/"
+	read := func(name string, dst any) {
+		t.Helper()
+		data, err := os.ReadFile(dir + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(data, dst); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var pins struct {
+		Subjects []struct{ Name, Commit string }
+	}
+	var record struct {
+		Projects []struct {
+			Name, Commit    string
+			Native, Members int
+			Twice           int      `json:"multi_version_names"`
+			GitSources      []string `json:"git_source_sha256"`
+			LockDigest      string   `json:"cargo_lock_sha256"`
+			SetDigest       string   `json:"set_sha256"`
+		}
+	}
+	read("pins.json", &pins)
+	read("record.json", &record)
+	pending := map[string]string{}
+	for _, p := range pins.Subjects {
+		if p.Name == "" || p.Commit == "" || pending[p.Name] != "" {
+			t.Fatalf("invalid or duplicate pin %q", p.Name)
+		}
+		pending[p.Name] = p.Commit
+	}
+	var native, members, twice int
+	urls := map[string]bool{}
+	checkDigest := func(s string) {
+		t.Helper()
+		if b, err := hex.DecodeString(s); err != nil || len(b) != sha256.Size || hex.EncodeToString(b) != s {
+			t.Fatalf("invalid digest %q", s)
+		}
+	}
+	for _, p := range record.Projects {
+		if pin, ok := pending[p.Name]; !ok || pin != p.Commit {
+			t.Fatalf("duplicate, extra or stale recorded project %q at %s", p.Name, p.Commit)
+		}
+		delete(pending, p.Name)
+		checkDigest(p.LockDigest)
+		checkDigest(p.SetDigest)
+		if p.Members < 1 || p.Native < p.Members || p.Twice < 0 || p.Twice > p.Native/2 || len(p.GitSources) > p.Native {
+			t.Fatalf("impossible package counts in %s", p.Name)
+		}
+		for _, source := range p.GitSources {
+			checkDigest(source)
+			urls[source] = true
+		}
+		native += p.Native
+		members += p.Members
+		twice += p.Twice
+	}
+	if len(pending) != 0 || len(record.Projects) < 5 || native < 1000 || twice < 20 || members < 50 || len(urls) < 5 {
+		t.Errorf("LP2-56b: missing pins %v, workspaces %d, native %d, multi-version names %d, members %d, distinct Git URLs %d",
+			pending, len(record.Projects), native, twice, members, len(urls))
 	}
 }
