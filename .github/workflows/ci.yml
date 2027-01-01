@@ -141,6 +141,8 @@ jobs:
           go-version-file: go.mod
 
       - name: Install the pinned gate tools
+        env:
+          GATE_PART: ${{ matrix.part }}
         run: |
           set -eu
           while IFS='=' read -r key value; do
@@ -159,6 +161,16 @@ jobs:
           printf '%s  %s\n' "$RIPGREP_LINUX_X64_SHA256" "$ripgrep_archive" | sha256sum -c -
           tar -xzf "$ripgrep_archive" -C "$gate_bin" --strip-components=1 "$ripgrep_dir/rg"
           "$gate_bin/rg" --version
+          case "$GATE_PART" in
+            lang-shards:*)
+              opa_dir="$(mktemp -d "$RUNNER_TEMP/opa.XXXXXXXX")"
+              curl -fLsS --retry 3 -o "$opa_dir/opa" \
+                "https://github.com/open-policy-agent/opa/releases/download/v$OPA_VERSION/opa_linux_amd64_static"
+              printf '%s  %s\n' "$OPA_LINUX_X64_SHA256" "$opa_dir/opa" | sha256sum -c -
+              chmod +x "$opa_dir/opa"
+              echo "$opa_dir" >> "$GITHUB_PATH"
+              ;;
+          esac
           echo "$gate_bin" >> "$GITHUB_PATH"
 
       - name: Put a fathom binary on PATH
@@ -170,6 +182,7 @@ jobs:
 
       - name: task test, one part
         env:
+          FATHOM_REQUIRE_PINNED_OPA: "1"
           TMPDIR: ${{ runner.temp }}
           GOFLAGS: -timeout=30m
           FATHOM_TEST_SHARDS_TIMEOUT: 30m0s

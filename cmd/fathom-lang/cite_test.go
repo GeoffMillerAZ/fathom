@@ -256,8 +256,8 @@ const policyEngine = "opa 1.21.2"
 
 // The policy itself. Only the clean tree has an empty deny set. The answers are those of the recorded run in
 // calibration/oracles/lang-library/lp2-79/opa-run.json, and the record holds only while the helper, the policy, the
-// trees and what facts reads from them keep their digests. Where opa is installed each answer is also evaluated. After an intended change, put the pinned
-// opa on PATH and run this test with -args -update-golden to record a new run.
+// trees and what facts reads from them keep their digests. Where opa is installed each answer is also evaluated. Linux CI
+// requires the pinned engine, as does recording a new run with -args -update-golden.
 func TestFactsPolicyPassesCleanTree(t *testing.T) {
 	digest := func(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 	record := filepath.Join("..", "..", "calibration", "oracles", "lang-library", "lp2-79", "opa-run.json")
@@ -331,6 +331,15 @@ func TestFactsPolicyPassesCleanTree(t *testing.T) {
 	}
 
 	opa, missing := exec.LookPath("opa")
+	if *updateGolden || os.Getenv("FATHOM_REQUIRE_PINNED_OPA") == "1" {
+		if missing != nil {
+			t.Fatalf("policy evaluation requires %s on PATH: %v", policyEngine, missing)
+		}
+		version, err := exec.Command(opa, "version").Output()
+		if err != nil || !slices.Contains(strings.Split(string(version), "\n"), "Version: "+strings.TrimPrefix(policyEngine, "opa ")) {
+			t.Fatalf("policy evaluation requires %s, got %q (%v)", policyEngine, version, err)
+		}
+	}
 	if missing == nil {
 		for _, q := range run.Queries {
 			cmd := exec.Command(opa, "eval", "--format", "raw", "--stdin-input", "--data", helper, "--data", policy, q.Query)
@@ -352,13 +361,6 @@ func TestFactsPolicyPassesCleanTree(t *testing.T) {
 		t.Fatal(err)
 	}
 	if *updateGolden && !t.Failed() {
-		if missing != nil {
-			t.Fatal("a run is recorded only where opa is installed")
-		}
-		version, err := exec.Command(opa, "version").Output()
-		if err != nil || !strings.Contains(string(version), "Version: "+strings.TrimPrefix(policyEngine, "opa ")+"\n") {
-			t.Fatalf("a run is recorded with %s only", policyEngine)
-		}
 		if err := os.WriteFile(record, got.Bytes(), 0o644); err != nil {
 			t.Fatal(err)
 		}
