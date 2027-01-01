@@ -65,6 +65,23 @@ def entry_pairs(ecosystem, before, after, lost, gained):
         yield from pair(end, left[start], right[end])
 
 
+def cargo_commit_changes(old, new):
+    """Same package version, different Git revision. Match unchanged copies first."""
+    def revisions(entries):
+        grouped = collections.defaultdict(collections.Counter)
+        for _, name, version, source, _ in entries:
+            if source and source.startswith("git+"):
+                grouped[name, version][source.partition("#")[2]] += 1
+        return grouped
+
+    before, after = revisions(old), revisions(new)
+    for name, version in sorted(before.keys() & after.keys()):
+        a, b = before[name, version], after[name, version]
+        count = min(sum(a.values()), sum(b.values())) - sum((a & b).values())
+        if count:
+            yield name, version, count
+
+
 def difference(ecosystem, old, new):
     """Return native package rows, moves, distinct source transitions and counts of lost marks."""
     a, b = packages(ecosystem, old), packages(ecosystem, new)
@@ -87,6 +104,7 @@ def difference(ecosystem, old, new):
             if first[1] and not second[1]:
                 unsigned[name, version] += 1
     return {"added": added, "removed": removed, "changed": changed, "moved": moved,
+            "commits": list(cargo_commit_changes(old, new)) if ecosystem == "cargo" else [],
             "reclassed": sorted(reclassed), "unsigned": sorted((n, v, k) for (n, v), k in unsigned.items())}
 
 
@@ -100,6 +118,32 @@ def rows(file):
     }
 
 
+def corpus_shortfalls(ledger):
+    """A selected commit without native truth cannot earn a commit or package toward the bar."""
+    expected = {p["name"]: p["ecosystem"] for p in PINS["projects"]}
+    selected = collections.defaultdict(set)
+    graded = collections.Counter()
+    projects = collections.defaultdict(set)
+    changes = collections.Counter()
+    short = set()
+    for name, commit, added, removed, changed, _, ok in ledger:
+        eco = expected[name]
+        if commit in selected[name]:
+            short.add(eco)
+        selected[name].add(commit)
+        if ok:
+            projects[eco].add(name)
+            graded[eco] += 1
+            changes[eco] += added + removed + changed
+    for name, eco in expected.items():
+        if len(selected[name]) != PINS["commits"]:
+            short.add(eco)
+    for eco, minimum in (("npm", 500), ("cargo", 300)):
+        if graded[eco] < 100 or changes[eco] < minimum or len(projects[eco]) < 3:
+            short.add(eco)
+    return sorted(short)
+
+
 def grade(corpus, binary, record=None):
     totals = collections.defaultdict(collections.Counter)
     failures, ledger = [], []
@@ -110,19 +154,24 @@ def grade(corpus, binary, record=None):
             where = "%s %s" % (p["name"], c["commit"][:12])
             roots = [os.path.join(corpus, "sides", slug, c[k]) for k in ("parent", "commit")]
             args = [binary, "treedelta", "-locks"] + roots
-            first = subprocess.run(args, capture_output=True).stdout
-            if subprocess.run(args, capture_output=True).stdout != first:
+            first = subprocess.run(args, capture_output=True, check=True).stdout
+            if subprocess.run(args, capture_output=True, check=True).stdout != first:
                 failures.append(where + ": not byte-stable")
             locks = json.loads(first)["locks"]
             if locks["unread"]:
                 failures.append(where + ": unread " + json.dumps(locks["unread"][:3]))
             files = {f["path"]: f for f in locks["files"]}
+            if len(files) != len(locks["files"]):
+                failures.append(where + ": repeated lockfile")
             totals[eco]["commits"] += 1
             count = collections.Counter()
-            differs, graded, any_row = False, True, False
+            differs, graded, any_row, native_detail = False, True, False, False
             for path in sorted(set(c["old"]) | set(c["new"])):
                 sides = [os.path.join(r, path) for r in roots]
                 data = [open(s, "rb").read() if os.path.exists(s) else None for s in sides]
+                if any((data[i] is not None) != (path in c[k]) for i, k in enumerate(("old", "new"))):
+                    failures.append("%s: %s: native listing and lockfile sides disagree" % (where, path))
+                    continue
                 if data[0] == data[1]:
                     if path in files:
                         failures.append("%s: %s: equal bytes are listed" % (where, path))
@@ -136,7 +185,9 @@ def grade(corpus, binary, record=None):
                 if "unknown" in mine:
                     # A refused lockfile is unknown by the row, so it is counted and not graded.
                     graded = False
-                    if any(mine.get(k) for k in ("added", "removed", "changed")):
+                    if "moved" in mine or any(mine.get(k) for k in (
+                            "added", "removed", "changed", "source_changed", "integrity_removed",
+                            "commit_changed", "host_changed", "location_changed", "integrity_changed", "uncompared")):
                         failures.append("%s: %s: refused and has rows" % (where, path))
                     totals[eco]["refused " + mine["unknown"]] += 1
                     continue
@@ -148,6 +199,9 @@ def grade(corpus, binary, record=None):
                 # An entry left out is said, and a native change in one would read as missing below.
                 totals[eco]["uncompared entries"] += len(mine.get("uncompared", []))
                 want = difference(eco, native[0]["packages"], native[1]["packages"])
+                # Same versions can change source class, integrity or Git revision.
+                if want["reclassed"] or want["unsigned"] or want["commits"]:
+                    native_detail = True
                 got = rows(mine)
                 for kind in ("added", "removed", "changed"):
                     extra = [r for r in got[kind] if r not in want[kind]]
@@ -167,20 +221,33 @@ def grade(corpus, binary, record=None):
                     if unsigned != want["unsigned"]:
                         failures.append("%s: %s: integrity losses differ from native entries" % (where, path))
                 else:
+                    revisions = sorted((r["name"], r["version"], r.get("copies", 1))
+                                       for r in mine.get("commit_changed", []))
+                    if revisions != want["commits"]:
+                        failures.append("%s: %s: Git revision changes differ from cargo metadata" % (where, path))
+                    count["revision rows"] += len(revisions)
                     count["integrity rows, no native"] += len(mine["integrity_removed"])
                 count["moved"] += want["moved"]
                 count["source rows"] += len(mine["source_changed"])
                 if eco == "npm":
                     count["integrity rows"] += len(mine["integrity_removed"])
-                if any(mine[k] for k in ("added", "removed", "changed", "source_changed", "integrity_removed")):
+                if any(mine.get(k) for k in ("added", "removed", "changed", "source_changed", "integrity_removed",
+                                              "commit_changed", "host_changed", "location_changed", "integrity_changed")):
                     any_row = True
             for path in files:
                 failures.append("%s: %s: listed and not a lockfile of either side" % (where, path))
             packages_changed = count["added"] + count["removed"] + count["changed"]
-            if differs and graded and packages_changed == 0:
+            if not differs:
+                failures.append(where + ": no changed lockfile bytes")
+            if differs and graded and packages_changed == 0 and not native_detail:
                 totals[eco]["bytes and no package"] += 1
-                if not any_row:
+                if any_row:
+                    failures.append(where + ": rows on a commit with no package change")
+                else:
                     totals[eco]["of those no row"] += 1
+            if graded:
+                totals[eco]["graded commits"] += 1
+                totals[eco]["graded changed packages"] += packages_changed
             totals[eco]["changed packages"] += packages_changed
             totals[eco].update(count)
             # project, commit, added, removed, changed, moved, graded. pins.json gives the parent of each.
@@ -188,8 +255,7 @@ def grade(corpus, binary, record=None):
                            count["moved"], int(graded)])
     for eco in sorted(totals):
         print(eco, json.dumps(dict(sorted(totals[eco].items()))))
-    floors = {"npm": 500, "cargo": 300}
-    short = [e for e, n in floors.items() if totals[e]["commits"] < 100 or totals[e]["changed packages"] < n]
+    short = corpus_shortfalls(ledger)
     equal = sum(t["bytes and no package"] for t in totals.values())
     print("failures", len(failures), "short", short, "bytes-and-no-package commits", equal)
     for f in failures[:40]:

@@ -1,3 +1,3 @@
 ### Fixed
 
-- Lockfile deltas leave entries with unreadable versions uncompared and report skipped lockfiles or directories as unknown, instead of inventing package or file changes.
+- Lockfile deltas keep unreadable versions out of version comparisons and report skipped files or directories as unknown. When a lockfile appears or disappears, a named package without a written version is listed as added or removed with its version marked unknown.

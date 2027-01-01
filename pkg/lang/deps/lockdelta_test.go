@@ -179,3 +179,34 @@ func TestDiffLockfilesFormat(t *testing.T) {
 		}
 	}
 }
+
+// An unwritten version cannot prove a version change. A file that appears
+// or disappears does establish which named packages it added or removed.
+func TestDiffLockfilesUnversionedPackageInNewOrGoneFile(t *testing.T) {
+	for _, tc := range []struct {
+		path, text string
+	}{
+		{"package-lock.json", `{"lockfileVersion":3,"packages":{"":{"name":"dashboard"}}}`},
+		{"Cargo.lock", "version = 4\n[[package]]\nname = 'dashboard'\n"},
+	} {
+		src := []byte(tc.text)
+		newFile := DiffLockfiles(tc.path, nil, src)
+		gone := DiffLockfiles(tc.path, src, nil)
+		want := LockPackage{Name: "dashboard", VersionUnknown: "not-written"}
+		for _, rows := range [][]LockPackage{newFile.Added, gone.Removed} {
+			if len(rows) != 1 || rows[0] != want {
+				t.Errorf("%s: got %+v, want %+v", tc.path, rows, want)
+			}
+		}
+		for _, d := range []LockfileDelta{newFile, gone} {
+			if len(d.Changed) != 0 || len(d.Uncompared) != 0 || d.Unknown != "" {
+				t.Errorf("unexpected uncertainty or version change: %+v", d)
+			}
+		}
+	}
+	// A written but invalid version is still a refusal, even on a new file.
+	d := DiffLockfiles("package-lock.json", nil, npmLock(npmEntry("node_modules/a", "bad", "")))
+	if len(d.Uncompared) != 1 || d.Uncompared[0].Reason != "not-a-version" || len(d.Added) != 1 || d.Added[0].Name != "root" {
+		t.Errorf("bad version: %+v", d)
+	}
+}

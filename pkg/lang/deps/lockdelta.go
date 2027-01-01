@@ -125,13 +125,18 @@ func (s lockSide) add(name, version string, c lockCopy) {
 }
 
 // readLockSide reads one side. A nil src is an absent file, which holds nothing.
-func readLockSide(format, side string, src []byte) (packages lockSide, uncompared []LockUncompared, unread []lockUnread, refused string) {
+func readLockSide(format, side string, src []byte, otherFileAbsent bool) (packages lockSide, uncompared []LockUncompared, unread []lockUnread, refused string) {
 	packages = lockSide{}
 	if src == nil {
 		return packages, nil, nil, ""
 	}
-	// An unread name or version is left out and said.
 	skip := func(line int, at, packageName, name, version string) bool {
+		// An absent file proves a named entry appeared or disappeared even
+		// when no version was written. lockPackage keeps the missing mark.
+		// With two files that same gap cannot establish a version change.
+		if otherFileAbsent && packageName != "" && name == "" && version == "not-written" {
+			return false
+		}
 		for _, reason := range []string{name, version} {
 			if reason != "" {
 				uncompared = append(uncompared, LockUncompared{Side: side, Line: line, Reason: reason})
@@ -175,8 +180,8 @@ func DiffLockfiles(name string, oldSrc, newSrc []byte) LockfileDelta {
 	case newSrc == nil && oldSrc != nil:
 		out.File = "gone"
 	}
-	old, oldLeft, oldUnread, oldRefused := readLockSide(out.Format, lockOld, oldSrc)
-	cur, newLeft, newUnread, newRefused := readLockSide(out.Format, lockNew, newSrc)
+	old, oldLeft, oldUnread, oldRefused := readLockSide(out.Format, lockOld, oldSrc, newSrc == nil)
+	cur, newLeft, newUnread, newRefused := readLockSide(out.Format, lockNew, newSrc, oldSrc == nil)
 	switch {
 	case oldRefused != "" && newRefused != "":
 		out.Unknown, out.UnknownSide = oldRefused, lockBoth
