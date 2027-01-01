@@ -132,6 +132,17 @@ func TestDiffLockfiles(t *testing.T) {
 	}
 }
 
+func TestDiffLockfilesMissingVersionDoesNotInventChange(t *testing.T) {
+	known := npmLock(npmEntry("node_modules/a", "1.0.0", ""))
+	missing := npmLock(`"node_modules/a":{}`)
+	for _, sides := range [][2][]byte{{known, missing}, {missing, known}} {
+		got := DiffLockfiles("package-lock.json", sides[0], sides[1])
+		if len(got.Added)+len(got.Removed)+len(got.Changed) != 0 || len(got.Uncompared) != 1 {
+			t.Errorf("missing version invented a change: %+v", got)
+		}
+	}
+}
+
 func TestDiffLockfilesCargo(t *testing.T) {
 	lock := func(packages ...string) []byte {
 		return []byte("version = 4\n\n[[package]]\nname = \"root\"\nversion = \"0.1.0\"\n" + strings.Join(packages, ""))

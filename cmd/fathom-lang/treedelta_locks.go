@@ -87,6 +87,16 @@ func diffTreeLocks(oldPath, newPath string, delta view.DeltaResult) *lockSection
 		var src [2][]byte
 		var reasons [2]string
 		for i, root := range roots {
+			side := [2]view.DeltaRoot{delta.Old, delta.New}[i]
+			for _, skip := range side.Skipped {
+				if path == skip.Path || (skip.Subtree && strings.HasPrefix(path, skip.Path+"/")) {
+					reasons[i] = skip.Reason
+					break
+				}
+			}
+			if reasons[i] != "" {
+				continue
+			}
 			if present[path][i] {
 				src[i], reasons[i] = readLockFile(root, path)
 			}

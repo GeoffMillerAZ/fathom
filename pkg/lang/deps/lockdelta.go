@@ -130,10 +130,10 @@ func readLockSide(format, side string, src []byte) (packages lockSide, uncompare
 	if src == nil {
 		return packages, nil, nil, ""
 	}
-	// An entry with no version is compared as such. Any other unread name or version is left out and said.
+	// An unread name or version is left out and said.
 	skip := func(line int, at, packageName, name, version string) bool {
 		for _, reason := range []string{name, version} {
-			if reason != "" && reason != "not-written" {
+			if reason != "" {
 				uncompared = append(uncompared, LockUncompared{Side: side, Line: line, Reason: reason})
 				unread = append(unread, lockUnread{at, packageName})
 				return true

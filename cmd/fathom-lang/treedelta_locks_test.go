@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 func TestTreeDeltaLocks(t *testing.T) {
@@ -56,5 +58,32 @@ func TestTreeDeltaLocks(t *testing.T) {
 	refused, _ := runTreeDelta(t, oldRoot, newRoot+"-absent", "-locks")
 	if refused.Locks == nil || len(refused.Locks.Files) != 0 || len(refused.Locks.Unread) != 1 || refused.Locks.Unread[0].Path != "." {
 		t.Errorf("refused root: %+v", refused.Locks)
+	}
+}
+
+func TestTreeDeltaLocksSkippedSideIsUnknown(t *testing.T) {
+	oldRoot := deltaTree(t, map[string]string{"sub/package-lock.json": `file:{"lockfileVersion":3,"packages":{"node_modules/a":{"version":"1.0.0"}}}`})
+	newRoot := deltaTree(t, nil)
+	for _, skip := range []view.TreeSkip{{Path: "sub", Reason: "unreadable", Subtree: true}, {Path: "sub/package-lock.json", Reason: "unreadable"}} {
+		for _, oldSkipped := range []bool{false, true} {
+			delta := view.DeltaResult{Entries: []view.DeltaEntry{{Path: "sub/package-lock.json", Old: &view.FileIdentity{}}}}
+			old, cur := oldRoot, newRoot
+			if oldSkipped {
+				old, cur = newRoot, oldRoot
+				delta.Entries[0].Old = nil
+				delta.Entries[0].New = &view.FileIdentity{}
+				delta.Old.Skipped = []view.TreeSkip{skip}
+			} else {
+				delta.New.Skipped = []view.TreeSkip{skip}
+			}
+			got := diffTreeLocks(old, cur, delta)
+			side := "new"
+			if oldSkipped {
+				side = "old"
+			}
+			if len(got.Files) != 1 || got.Files[0].Unknown != "unreadable" || got.Files[0].UnknownSide != side || got.Files[0].File != "" || len(got.Files[0].Added)+len(got.Files[0].Removed) != 0 {
+				t.Errorf("skip %+v old=%v: %+v", skip, oldSkipped, got)
+			}
+		}
 	}
 }
