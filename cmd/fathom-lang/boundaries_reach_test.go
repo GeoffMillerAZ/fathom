@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,5 +52,34 @@ func TestBoundariesReachable(t *testing.T) {
 	out, errw, _ = runBoundariesTest(t, append(args, "--sarif"))
 	if !strings.Contains(out, "lib/a.js:2 -") || errw == "" {
 		t.Fatalf("sarif: %s", out)
+	}
+}
+
+func TestBoundariesNamesReachabilityLimits(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "ui/a.js", "export const a = 1\n")
+	write(t, root, "ui/b.js", "export const b = 2\n")
+	rules := filepath.Join(t.TempDir(), "rules.json")
+	if err := os.WriteFile(rules, []byte(`{"schema_version":2,"rules":[{"id":"no-db","from":["ui/**"],"deny_reachable":["db/**"],"reason":"Layers."}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, reason := range []string{"inventory-limit", "file-limit", "byte-limit"} {
+		t.Run(reason, func(t *testing.T) {
+			limits := defaultTreeLimits()
+			switch reason {
+			case "inventory-limit":
+				limits.entries = 1
+			case "file-limit":
+				limits.files = 1
+			case "byte-limit":
+				limits.bytes = 1
+			}
+			ctx := context.WithValue(t.Context(), treeLimitsKey{}, limits)
+			var out, errw strings.Builder
+			err := cmdBoundaries(ctx, []string{"-root", root, "-rules", rules}, &out, &errw)
+			if err != nil || !strings.Contains(out.String(), `"unverified"`) || strings.Count(errw.String(), reason) != 1 {
+				t.Errorf("expected one %s diagnostic, got %v, %q, %q", reason, err, errw.String(), out.String())
+			}
+		})
 	}
 }

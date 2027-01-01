@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
@@ -12,7 +13,7 @@ import (
 
 // evaluateReachableRules reads the whole tree, because a chain may pass
 // through files no rule governs. It returns the deny_reachable results.
-func evaluateReachableRules(ctx context.Context, rules boundaries.Rules, root, trust string, paths []string) ([]boundaries.Result, error) {
+func evaluateReachableRules(ctx context.Context, rules boundaries.Rules, root, trust string, paths []string, errw io.Writer) ([]boundaries.Result, error) {
 	loaded, err := loadGraph(ctx, graphRun{
 		root: root, trust: trust, maxMemory: defaultMaxMemory, expandGoPackages: true,
 		kinds: compose.Kinds{Deps: true, DepsKinds: []string{string(deps.KindImport)}},
@@ -32,13 +33,24 @@ func evaluateReachableRules(ctx context.Context, rules boundaries.Rules, root, t
 			tree.Files = append(tree.Files, deps.FileDeps{Path: name})
 		}
 	}
+	limits := make(map[string]bool)
 	for _, skip := range loaded.tree.Skipped {
+		limits[skip.Reason] = true
 		switch {
 		case skip.Reason == "vcs-metadata":
 		case skip.Subtree:
 			tree.Files = append(tree.Files, deps.FileDeps{})
 		default:
 			tree.Files = append(tree.Files, deps.FileDeps{Path: skip.Path})
+		}
+	}
+	// Report each limit once, even when the inventory was cut short
+	// before it named a single governed file.
+	for _, bound := range treeBounds {
+		if limits[bound.reason] {
+			if _, err := fmt.Fprintf(errw, "boundaries: incomplete import graph (%s)\n", bound.reason); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if len(paths) != 0 {

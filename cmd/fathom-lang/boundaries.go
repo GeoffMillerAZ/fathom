@@ -110,7 +110,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	}
 	results := boundaries.EvaluateBoundaries(rules, boundaryEvidence(files))
 	if rules.Reachable() {
-		reached, err := evaluateReachableRules(ctx, rules, *root, *trust, flags.Args())
+		reached, err := evaluateReachableRules(ctx, rules, *root, *trust, flags.Args(), errw)
 		if err != nil {
 			return err
 		}

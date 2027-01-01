@@ -227,3 +227,19 @@ func TestReviewSARIFHazardAndTestUnknowns(t *testing.T) {
 		t.Errorf("results = %v", lines)
 	}
 }
+
+func TestBoundariesSARIFImpliedInitializer(t *testing.T) {
+	root := sarifTree(t, map[string]string{
+		"ui/main.py": "pass\n", "ui/__init__.py": "import forbidden\n", "forbidden.py": "pass\n",
+		"rules.json": `{"schema_version":2,"rules":[{"id":"init","from":["ui/main.py"],"deny_reachable":["forbidden.py"],"reason":"No import through package initialization."}]}`,
+	})
+	out, stderr, code := runCmd(t, "boundaries", "-sarif", "-root", root, "-rules", filepath.Join(root, "rules.json"))
+	if code != 1 || !strings.Contains(stderr, "init: violated") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	got := checkSARIF(t, out)
+	if !slices.Contains(got, "init  error ui/main.py") || strings.Contains(out, `"startLine"`) ||
+		!strings.Contains(out, "ui/__init__.py") {
+		t.Errorf("implied line should locate the file without inventing a region: %s", out)
+	}
+}

@@ -178,3 +178,21 @@ func TestEvaluateReachableUnpinned(t *testing.T) {
 		t.Errorf("caller's records changed: %+v", files[0])
 	}
 }
+
+func TestEvaluateReachableColonIsNotExternalEvidence(t *testing.T) {
+	rules := reachRules(t, reachDB)
+	source := reachFile("ui/a.ts", true, "npm:local")
+	for _, res := range []deps.Resolution{deps.ResolvedFile, deps.ResolvedDirectory, deps.ResolvedExternal} {
+		source.Edges[0].Resolution = res
+		tree := ImportTree{Files: []deps.FileDeps{source}}
+		got := EvaluateReachable(rules, tree)[0]
+		if res == deps.ResolvedExternal {
+			if got.Verdict != VerdictClean {
+				t.Errorf("valid external target: %+v", got)
+			}
+		} else if got.Verdict != VerdictUnverified || !reflect.DeepEqual(got.Undecided, []string{source.Path}) ||
+			len(got.Unverified) != 1 || got.Unverified[0].Path != source.Path {
+			t.Errorf("unsafe %s target should stop at source: %+v", res, got)
+		}
+	}
+}
