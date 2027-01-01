@@ -212,3 +212,15 @@ func TestServeMCPClosure(t *testing.T) {
 		}
 	}
 }
+
+func TestServeMCPInitializeWithoutParams(t *testing.T) {
+	got := mcpSession(t, mcpOptions([]byte(`{"tools":[]}`)),
+		`{"jsonrpc":"2.0","id":1,"method":"initialize"}`,
+		`{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"initialize","params":42}`)
+	if len(got) != 3 || got[0].Result == nil || got[1].Result == nil ||
+		got[0].Result.ProtocolVersion == "" || got[0].Result.ProtocolVersion != got[1].Result.ProtocolVersion ||
+		got[2].Error == nil || got[2].Error.Data.Reason != "malformed" {
+		t.Fatalf("initialize with omitted, empty and invalid params: %+v", got)
+	}
+}

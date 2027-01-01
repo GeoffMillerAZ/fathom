@@ -14,6 +14,7 @@ import (
 type serveLine struct {
 	Result *struct {
 		Exit    int             `json:"exit"`
+		Error   string          `json:"error"`
 		Output  string          `json:"output"`
 		Tree    string          `json:"tree"`
 		Tools   json.RawMessage `json:"tools"`

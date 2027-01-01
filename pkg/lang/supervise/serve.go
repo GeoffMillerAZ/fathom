@@ -116,12 +116,23 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
 // serveLines answers each request line of in with handle until in ends.
 func serveLines(ctx context.Context, in io.Reader, out io.Writer, handle func(serveRequest) (any, *serveError)) error {
 	lines := bufio.NewScanner(in)
-	lines.Buffer(make([]byte, 0, 64<<10), maxRequestBytes)
+	lines.Buffer(make([]byte, 0, 64<<10), maxRequestBytes+2) // allow a trailing CRLF
 	enc := json.NewEncoder(out)
 	enc.SetEscapeHTML(false) // the tool table is returned as written
+	tooLong := func() error {
+		// We have no complete request from which to recover an ID. Do not
+		// dispatch the remaining bytes as the start of a new request.
+		if err := enc.Encode(serveResponse{JSONRPC: "2.0", Error: &serveError{Code: -32600, Message: "invalid request"}}); err != nil {
+			return err
+		}
+		return bufio.ErrTooLong
+	}
 	for lines.Scan() {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if len(lines.Bytes()) > maxRequestBytes {
+			return tooLong()
 		}
 		line := bytes.TrimSpace(lines.Bytes())
 		if len(line) == 0 {
@@ -143,6 +154,9 @@ func serveLines(ctx context.Context, in io.Reader, out io.Writer, handle func(se
 		if err := enc.Encode(res); err != nil {
 			return err
 		}
+	}
+	if errors.Is(lines.Err(), bufio.ErrTooLong) {
+		return tooLong()
 	}
 	return lines.Err()
 }

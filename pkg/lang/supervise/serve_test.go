@@ -107,3 +107,24 @@ func TestOverlaySessionCountsPatchedBytesOnce(t *testing.T) {
 		t.Fatal("an existing digest was replaced or charged twice")
 	}
 }
+
+func TestServeLineLimit(t *testing.T) {
+	const request = `{"jsonrpc":"2.0","method":"ping","id":1}`
+	for _, extra := range []int{0, 1, 4096} {
+		line := request + strings.Repeat(" ", maxRequestBytes-len(request)+extra)
+		var out strings.Builder
+		err := serveLines(t.Context(), strings.NewReader(line+"\r\n"+request+"\n"), &out, func(serveRequest) (any, *serveError) {
+			return "pong", nil
+		})
+		if extra == 0 {
+			if err != nil || strings.Count(out.String(), "pong") != 2 {
+				t.Fatalf("valid request at limit: %q, %v", out.String(), err)
+			}
+			continue
+		}
+		const want = `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"invalid request"}}`
+		if err == nil || out.String() != want+"\n" {
+			t.Errorf("limit + %d: %q, %v", extra, out.String(), err)
+		}
+	}
+}

@@ -24,6 +24,7 @@ func TestServeMCPAnswersEqualServe(t *testing.T) {
 		{"outline_file", "outline", map[string]any{"path": "data.bogus"}, []string{"--", "data.bogus"}},
 		{"enclosing_symbol", "at", map[string]any{"locations": []string{"main.go:6", "pkg/a.go:4", "app.py:3", "broken.go:3", "missing.go:1"}},
 			[]string{"--", "main.go:6", "pkg/a.go:4", "app.py:3", "broken.go:3", "missing.go:1"}},
+		{"boundary_check", "boundaries", map[string]any{"rules": "missing.json", "paths": []string{"app.py"}}, []string{"--rules", "missing.json", "--", "app.py"}},
 		{"outline_file", "outline", map[string]any{"path": "../x.go"}, []string{"--", "../x.go"}},
 	} {
 		req, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -66,6 +67,10 @@ func TestServeMCPAnswersEqualServe(t *testing.T) {
 			t.Errorf("%v: no result: %s", c.args, raw)
 		case got.Result.Content[0].Text != want.Result.Output || got.Result.IsError != (want.Result.Exit != 0):
 			t.Errorf("%v: %s, want %s", c.args, raw, wantRaw)
+		}
+		if c.tool == "boundary_check" && (want.Result == nil || want.Result.Error != verbFailed || got.Result == nil ||
+			len(got.Result.Content) != 2 || got.Result.Content[1].Text != want.Result.Error) {
+			t.Errorf("missing rules should yield the same typed failure: %s, want %s", raw, wantRaw)
 		}
 		if again := mcp(); again != raw {
 			t.Errorf("%v: rerun differs", c.args)

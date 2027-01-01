@@ -92,7 +92,7 @@ func ServeMCP(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions) 
 			var params struct {
 				ProtocolVersion string `json:"protocolVersion"`
 			}
-			if json.Unmarshal(req.Params, &params) != nil {
+			if len(req.Params) != 0 && json.Unmarshal(req.Params, &params) != nil {
 				return nil, invalidParams("malformed")
 			}
 			version := mcpVersions[0]
