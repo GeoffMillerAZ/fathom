@@ -17,8 +17,9 @@ import (
 
 var (
 	recipeBlock  = regexp.MustCompile("(?s)```sql recipe=(sql-graph-[a-z-]+)\n(.*?)```")
-	recipeAbsent = regexp.MustCompile(`(?i)\bNOT\b|\bEXCEPT\b|\bIS\s+NULL\b|'no'`)
-	recipeJoin   = regexp.MustCompile(`(?i)\bJOIN\s+graph_coverage\b`)
+	recipeAbsent = regexp.MustCompile(`(?i)\bNOT\b|\bEXCEPT\b|\bIS\s+NULL\b|'(?:no|unreached|not reached)'|\bcount\s*\(\s*\*\s*\)\s*=\s*0\b`)
+	recipeJoin   = regexp.MustCompile(`(?i)\bJOIN\s+graph_coverage\s+(?:AS\s+)?(\w+)\b`)
+	recipeGuard  = regexp.MustCompile(`(?i)\bWHEN\s+(\w+)\.state\s*=\s*'vouched'\s+THEN\s+'(?:no|unreached|not reached)'\s+ELSE\s+'unknown'\s+END\b`)
 )
 
 func graphRecipes(t *testing.T) map[string]string {
@@ -39,14 +40,18 @@ func graphRecipes(t *testing.T) map[string]string {
 
 // uncoveredNegative says a graph recipe can claim absence without reading the coverage rows.
 func uncoveredNegative(query string) bool {
-	return recipeAbsent.MatchString(query) && !(recipeJoin.MatchString(query) && strings.Contains(query, ".state"))
+	if !recipeAbsent.MatchString(query) {
+		return false
+	}
+	join, guard := recipeJoin.FindStringSubmatch(query), recipeGuard.FindStringSubmatch(query)
+	return join == nil || guard == nil || !strings.EqualFold(join[1], guard[1])
 }
 
 func TestRecipeNegativeJoinsCoverage(t *testing.T) {
 	negatives := 0
 	for name, q := range graphRecipes(t) {
 		if uncoveredNegative(q) {
-			t.Errorf("%s can claim absence and does not join graph_coverage", name)
+			t.Errorf("%s can claim absence and does not guard the answer with graph_coverage", name)
 		}
 		if recipeAbsent.MatchString(q) {
 			negatives++
@@ -58,10 +63,13 @@ func TestRecipeNegativeJoinsCoverage(t *testing.T) {
 	for _, seeded := range []string{
 		"SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM graph_node WHERE id = 'a') THEN 'not reached' END;",
 		"SELECT id FROM graph_arc EXCEPT SELECT id FROM graph_node;",
+		"SELECT CASE WHEN n.state = 'vouched' THEN 'no' ELSE 'unknown' END FROM graph_node n JOIN graph_coverage c ON c.family = 'closure';",
+		"SELECT CASE WHEN count(*) = 0 THEN 'unreached' ELSE 'reached' END FROM graph_node;",
+		"SELECT c.state, CASE WHEN n.id IS NULL THEN 'no' END FROM graph_node n JOIN graph_coverage c ON c.family = 'closure';",
 		"SELECT n.id FROM q LEFT JOIN graph_node n ON n.id = q.id WHERE n.id IS NULL;",
 	} {
 		if !uncoveredNegative(seeded) {
-			t.Errorf("the check passes a negative recipe with no coverage join: %s", seeded)
+			t.Errorf("the check passes a negative recipe without a coverage guard: %s", seeded)
 		}
 	}
 }
@@ -99,11 +107,11 @@ func duckGraph(t *testing.T, export, query string) []string {
 		script.WriteString("INSERT INTO graph_rows VALUES (" + sqlString(line) + ");\n")
 	}
 	script.WriteString(graphRecipes(t)["sql-graph-setup"] + query)
-	cmd := exec.Command("duckdb", "-csv", "-noheader", "-separator", "|")
+	cmd := exec.Command("duckdb", "-init", os.DevNull, "-csv", "-noheader", "-separator", "|")
 	cmd.Stdin = strings.NewReader(script.String())
-	b, err := cmd.Output()
+	b, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("duckdb: %v", err)
+		t.Fatalf("duckdb: %v: %s", err, b)
 	}
 	return strings.Fields(string(b))
 }
@@ -114,10 +122,23 @@ func TestRecipeGraphEqualsClosureDuckDB(t *testing.T) {
 	if _, err := exec.LookPath("duckdb"); err != nil {
 		t.Skip("duckdb is not installed")
 	}
+	const pin = "v1.4.4 (Andium) 6ddac802ff"
+	version, err := exec.Command("duckdb", "--version").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(version)); got != pin {
+		// Keep exercising other installed versions without counting them as proof.
+		t.Run("unpinned", func(t *testing.T) { graphRecipesEqualClosure(t, duckGraph) })
+		t.Skipf("LP2-24 needs %s, found %s", pin, got)
+	}
+	t.Logf("DuckDB %s", pin)
 	graphRecipesEqualClosure(t, duckGraph)
 }
 
 func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
+	t.Run("skipped", func(t *testing.T) { recipeSkippedFile(t, engine) })
+	t.Run("side-branch", func(t *testing.T) { recipePathExcludesSideBranch(t, engine) })
 	recipes := graphRecipes(t)
 	answers := map[string]int{}
 	paths := 0
@@ -213,7 +234,57 @@ func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
 			}
 		}
 	}
+	t.Logf("negative answers %v, %d paths", answers, paths)
 	if answers["unknown"] == 0 || answers["not reached"] == 0 || paths == 0 {
 		t.Errorf("the corpus must hold both negative answers and a path: %v, %d paths", answers, paths)
+	}
+}
+
+func recipeSkippedFile(t *testing.T, engine graphEngine) {
+	root := pathsTree(t, map[string]string{"a.ts": "export {};\n"})
+	if err := os.Symlink("a.ts", filepath.Join(root, "skip.ts")); err != nil {
+		t.Skipf("cannot create symlink: %v", err)
+	}
+	for _, reverse := range []bool{false, true} {
+		args := []string{"closure", "-rows", "-root", root, "-deps-kinds", "import"}
+		if reverse {
+			args = append(args, "-reverse", "a.ts")
+		} else {
+			args = append(args, "skip.ts")
+		}
+		rows, stderr, code := runGraph(t, args...)
+		if code != 1 || rows == "" {
+			t.Fatalf("reverse=%t: exit %d: %s", reverse, code, stderr)
+		}
+		if err := validateRows(validator(t, "closure-rows"), rows); err != nil {
+			t.Fatal(err)
+		}
+		stops := engine(t, rows, "SELECT doc->>'$.id' FROM graph_rows WHERE (doc->>'$.row')='stopper' AND (doc->>'$.code')='not-read'")
+		if !slices.Contains(stops, "f:skip.ts") {
+			t.Errorf("reverse=%t: skipped file lost from stops: %s", reverse, rows)
+		}
+		if got := engine(t, rows, "SELECT state FROM graph_coverage"); !slices.Equal(got, []string{"unvouched"}) {
+			t.Errorf("reverse=%t: coverage %v", reverse, got)
+		}
+		if got := engine(t, rows, graphRecipes(t)["sql-graph-not-reached"]); !slices.Equal(got, []string{"unknown"}) {
+			t.Errorf("reverse=%t: negative answer %v", reverse, got)
+		}
+	}
+}
+
+func recipePathExcludesSideBranch(t *testing.T, engine graphEngine) {
+	root := pathsTree(t, map[string]string{
+		"web/index.ts": "import './mid'; import './side';\n",
+		"web/mid.ts":   "import './lib';\n",
+		"web/side.ts":  "export {};\n",
+		"web/lib.ts":   "export {};\n",
+	})
+	rows, stderr, code := runGraph(t, "closure", "-root", root, "-rows", "web/index.ts")
+	if code != 0 || !strings.Contains(rows, "f:web/side.ts") {
+		t.Fatalf("side branch missing, exit %d: %s, %s", code, stderr, rows)
+	}
+	got := engine(t, rows, graphRecipes(t)["sql-graph-path"])
+	if want := []string{"0|f:web/index.ts", "1|f:web/mid.ts", "2|f:web/lib.ts"}; !slices.Equal(got, want) {
+		t.Errorf("steps %q, want %q", got, want)
 	}
 }

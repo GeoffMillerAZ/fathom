@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
@@ -26,27 +27,52 @@ func TestGraphPackageURLsOfTwoPins(t *testing.T) {
 		write(dir+"/x.js", "require('dep')\n")
 	}
 	write("a/package.json", `{"dependencies":{"dep":"1.0.0"}}`)
-	node := func() compose.NodeOut {
+	check := func(wantURLs, wantWithheld []string) {
 		t.Helper()
-		out, errw, code := runGraph(t, "closure", "-root", root, "-trust-unmeasured", "javascript", "a/x.js", "b/x.js")
-		var report closureReport
-		if err := json.Unmarshal([]byte(out), &report); err != nil {
-			t.Fatalf("exit %d: %v: %s", code, err, errw)
+		for _, mode := range []string{"", "-brief", "-rows"} {
+			args := []string{"closure", "-root", root, "-trust-unmeasured", "javascript"}
+			if mode != "" {
+				args = append(args, mode)
+			}
+			out, errw, code := runGraph(t, append(args, "a/x.js", "b/x.js")...)
+			var report closureReport
+			if mode == "-rows" {
+				if err := validateRows(validator(t, "closure-rows"), out); err != nil {
+					t.Fatal(err)
+				}
+				for line := range strings.Lines(out) {
+					var row struct {
+						Row string `json:"row"`
+						compose.NodeOut
+					}
+					if err := json.Unmarshal([]byte(line), &row); err != nil {
+						t.Fatal(err)
+					}
+					if row.Row == "node" {
+						report.Nodes = append(report.Nodes, row.NodeOut)
+					}
+				}
+			} else if err := json.Unmarshal([]byte(out), &report); err != nil {
+				t.Fatalf("%s exit %d: %v: %s", mode, code, err, errw)
+			}
+			n := 0
+			for _, node := range report.Nodes {
+				if node.ID != "x:npm:dep" {
+					continue
+				}
+				n++
+				if !slices.Equal(node.PackageURLs, wantURLs) || !slices.Equal(node.PackageWithheld, wantWithheld) ||
+					(wantWithheld == nil && node.PackageWithheld != nil) {
+					t.Errorf("%s: URLs %q, withheld %q, want %q and %q", mode, node.PackageURLs, node.PackageWithheld, wantURLs, wantWithheld)
+				}
+			}
+			if n != 1 {
+				t.Errorf("%s: got %d x:npm:dep nodes, want one (exit %d: %s)", mode, n, code, errw)
+			}
 		}
-		i := slices.IndexFunc(report.Nodes, func(n compose.NodeOut) bool { return n.ID == "x:npm:dep" })
-		if i < 0 {
-			t.Fatalf("no external node: %s", out)
-		}
-		return report.Nodes[i]
 	}
 	write("b/package.json", `{"dependencies":{"dep":"2.0.0"}}`)
-	two := node()
-	if want := []string{"pkg:npm/dep@1.0.0", "pkg:npm/dep@2.0.0"}; !slices.Equal(two.PackageURLs, want) || two.PackageWithheld != nil {
-		t.Errorf("two pins: %q, withheld %q", two.PackageURLs, two.PackageWithheld)
-	}
+	check([]string{"pkg:npm/dep@1.0.0", "pkg:npm/dep@2.0.0"}, nil)
 	write("b/package.json", `{"dependencies":{}}`)
-	one := node()
-	if !slices.Equal(one.PackageURLs, []string{"pkg:npm/dep@1.0.0"}) || !slices.Equal(one.PackageWithheld, []string{"unpinned"}) {
-		t.Errorf("one pin: %q, withheld %q", one.PackageURLs, one.PackageWithheld)
-	}
+	check([]string{"pkg:npm/dep@1.0.0"}, []string{"unpinned"})
 }
