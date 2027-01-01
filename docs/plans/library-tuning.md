@@ -225,8 +225,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-30: pkg/depgraph/compose/diff_test.go:159, no case has a root skip at "." in DiffGraphs, so the last step of pathGaps is untested for library callers
 - LP2-46c: pkg/depgraph/compose/buildarcs_test.go: `exact` counts every build with equal inputs, not only producers that have a consumer pair in the LP2-46b record; count those for the 20 floor
 - LP2-46c: pkg/depgraph/compose/buildarcs_test.go: for a withheld producer, assert that `closure -reverse` from a missing native file answers complete=false
-- LP2-49c: pkg/depgraph/compose/packageurl_test.go:20, the native comparison builds edges with `ReadPackageURL` instead of running the readers, and only the small JavaScript seeded test runs the real CLI path: add a seeded Go two-pin case through `closure`
-- LP2-49c: pkg/depgraph/compose/stitch.go:123, no test covers the multi-root copy of `packages`, so dropping that loop would pass: add a two-root case with an external node
 - LP2-49d: pkg/depgraph/compose/stitch.go MatchRootPackages: with any unread manifest, every unmatched cargo import reads ecosystem-unmeasured, which hides that a manifest was unread
 - LP2-49d: pkg/depgraph/compose/stitch.go publishes: `**` inside a pattern (not only as a trailing `/**`) and pnpm-workspace.yaml members read identity-not-member, which costs recall
 - LP2-60a: pkg/depgraph/compose/go_reverse.go:195, a symlinked folder that no file imports is only listed in `skipped` and complete stays true, although Go files behind a link that leaves the tree could import the seed package. Stop on it or state the limit in the usage text.

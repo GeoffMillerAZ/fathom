@@ -76,3 +76,67 @@ func TestGraphPackageURLsOfTwoPins(t *testing.T) {
 	write("b/package.json", `{"dependencies":{}}`)
 	check([]string{"pkg:npm/dep@1.0.0"}, []string{"unpinned"})
 }
+
+func TestGraphPackageURLsGoModules(t *testing.T) {
+	const id = "x:go:example.com/dep+example.com/dep/api"
+	const src = "package app\nimport _ \"example.com/dep/api\"\n"
+	root := pathsTree(t, map[string]string{
+		"a/go.sum": "example.com/dep v1.9.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+		"b/go.sum": "example.com/dep v1.1.0 h1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+		"a/go.mod": "module example.com/a\n\ngo 1.22\n\nrequire example.com/dep v1.9.0\n",
+		"b/go.mod": "module example.com/b\n\ngo 1.22\n\nrequire example.com/dep v1.1.0\n",
+		"a/app.go": src, "b/app.go": src,
+	})
+	out, stderr, code := runGraph(t, "closure", "-root", root, "-deps-kinds", "import", "a/app.go", "b/app.go")
+	var report closureReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil || code != 0 {
+		t.Fatalf("exit %d: %s %v", code, stderr, err)
+	}
+	want := []string{"pkg:golang/example.com/dep@v1.1.0#api", "pkg:golang/example.com/dep@v1.9.0#api"}
+	var matches int
+	for _, node := range report.Nodes {
+		if node.ID == id {
+			matches++
+			if !slices.Equal(node.PackageURLs, want) || node.PackageWithheld != nil {
+				t.Errorf("%s: %+v, want %q", id, node, want)
+			}
+		}
+	}
+	if matches != 1 {
+		t.Fatalf("want one %s, got %+v", id, report.Nodes)
+	}
+}
+
+func TestGraphPackageURLsNamedRoots(t *testing.T) {
+	const src = "require('dep')\n"
+	left := pathsTree(t, map[string]string{
+		"index.js":     src,
+		"package.json": `{"name":"left","dependencies":{"dep":"1.2.3"}}`,
+	})
+	right := pathsTree(t, map[string]string{
+		"index.js":     src,
+		"package.json": `{"name":"right","dependencies":{}}`,
+	})
+	out, stderr, code := runGraph(t, "closure", "-root", "left="+left, "-root", "right="+right, "left:index.js", "right:index.js")
+	var report closureReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil || code != 0 {
+		t.Fatalf("exit %d: %s %v", code, stderr, err)
+	}
+	var ids []string
+	for _, node := range report.Nodes {
+		if node.Kind != "external" {
+			continue
+		}
+		ids = append(ids, node.ID)
+		if node.Root == "left" {
+			if !slices.Equal(node.PackageURLs, []string{"pkg:npm/dep@1.2.3"}) || node.PackageWithheld != nil {
+				t.Errorf("left pin: %+v", node)
+			}
+		} else if node.Root != "right" || node.PackageURLs != nil || !slices.Equal(node.PackageWithheld, []string{"unpinned"}) {
+			t.Errorf("right refusal: %+v", node)
+		}
+	}
+	if !slices.Equal(ids, []string{"left:x:npm:dep", "right:x:npm:dep"}) {
+		t.Fatalf("unexpected external nodes: %+v", report.Nodes)
+	}
+}

@@ -7,6 +7,8 @@ import (
 	"maps"
 	"net/url"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -54,8 +56,9 @@ func TestAttachPackageURLs(t *testing.T) {
 // The graded record of LP2-49b holds, for each reader target and version, the
 // name and version the ecosystem tool gave.
 type nativeRead struct {
-	Subject, To, Version string
-	Native               []string
+	Subject, File, To, Version, URL string
+	Line                            int
+	Native                          []string
 }
 
 // urlPair is the name and version of a package URL, as the native tool writes them.
@@ -70,8 +73,83 @@ func urlPair(t *testing.T, u string) string {
 	return pair
 }
 
+const packageOracle = "../../../calibration/oracles/lang-library/lp2-49b"
+
 func TestGraphPackageURLsAgreeWithNativeRecord(t *testing.T) {
-	packed, err := os.Open("../../../calibration/oracles/lang-library/lp2-49b/record.json.gz")
+	gradeGraphPackageURLs(t, nil)
+}
+
+// FATHOM_DEP_PACKAGE_CHECKOUTS contains clean, pinned LP2-49b checkouts
+// named by subject. The replay reads source but runs no subject code.
+func TestGraphPackageURLsFromReaders(t *testing.T) {
+	root := os.Getenv("FATHOM_DEP_PACKAGE_CHECKOUTS")
+	if root == "" {
+		t.Skip("set FATHOM_DEP_PACKAGE_CHECKOUTS to the LP2-49b checkouts")
+	}
+	data, err := os.ReadFile(filepath.Join(packageOracle, "subjects.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type pin struct{ Subject, Revision string }
+	var pins []pin
+	if err := json.Unmarshal(data, &pins); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradeGraphPackageURLs(t, func(subject string, reads []nativeRead) []deps.FileDeps {
+		dir := filepath.Join(root, subject)
+		i := slices.IndexFunc(pins, func(p pin) bool { return p.Subject == subject })
+		if i < 0 {
+			t.Fatalf("missing pin for %s", subject)
+		}
+		head, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
+		if err != nil || strings.TrimSpace(string(head)) != pins[i].Revision {
+			t.Fatalf("%s: wrong revision %q: %v", subject, head, err)
+		}
+		dirty, err := exec.Command("git", "-C", dir, "status", "--porcelain", "--ignored").Output()
+		if err != nil || len(dirty) != 0 {
+			t.Fatalf("%s: checkout not clean: %v", subject, err)
+		}
+		view, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer view.Close()
+		names := map[string]bool{}
+		for _, r := range reads {
+			names[r.File] = true
+		}
+		var inputs []deps.Input
+		for _, name := range slices.Sorted(maps.Keys(names)) {
+			inputs = append(inputs, deps.Input{Path: name})
+		}
+		files, err := reader.ReadFiles(t.Context(), view.FS(), inputs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byFile := map[string][]deps.Edge{}
+		for _, f := range files {
+			byFile[f.Path] = f.Edges
+		}
+		for _, r := range reads {
+			if !slices.ContainsFunc(byFile[r.File], func(e deps.Edge) bool {
+				return e.From == r.File && e.Line == r.Line && e.To == r.To && e.Version == r.Version &&
+					e.Resolution == deps.ResolvedExternal && e.PackageURL == r.URL && e.PackageWithheld == ""
+			}) {
+				t.Errorf("%s %s:%d: reader did not emit %s at %s", subject, r.File, r.Line, r.To, r.URL)
+			}
+		}
+		t.Logf("%s: %d reads in %d files", subject, len(reads), len(files))
+		return files
+	})
+}
+
+func gradeGraphPackageURLs(t *testing.T, replay func(string, []nativeRead) []deps.FileDeps) {
+	t.Helper()
+	packed, err := os.Open(filepath.Join(packageOracle, "record.json.gz"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,17 +179,33 @@ func TestGraphPackageURLsAgreeWithNativeRecord(t *testing.T) {
 		graded := map[string]bool{}
 		for _, subject := range slices.Sorted(maps.Keys(subjects)) {
 			targets := subjects[subject]
-			// Each read is its own file, so one node gathers from many files.
-			var files []deps.FileDeps
+			var reads []nativeRead
 			var ids []string
 			for _, to := range slices.Sorted(maps.Keys(targets)) {
 				ids = append(ids, "x:"+to)
-				for _, r := range targets[to] {
-					files = append(files, deps.FileDeps{Path: fmt.Sprintf("f%d", len(files)), Edges: []deps.Edge{externalEdge(to, r.Version)}})
+				reads = append(reads, targets[to]...)
+			}
+			var files []deps.FileDeps
+			if replay != nil {
+				files = replay(subject, reads)
+			} else {
+				// Offline, keep each recorded read in a separate file.
+				for _, r := range reads {
+					files = append(files, deps.FileDeps{Path: fmt.Sprintf("f%d", len(files)), Edges: []deps.Edge{externalEdge(r.To, r.Version)}})
 				}
 			}
 			for i, n := range packageNodes(t, files, ids...) {
 				reads := targets[strings.TrimPrefix(ids[i], "x:")]
+				// Check the full recorded URL including its subpath, even where
+				// the native answer covers only the package and version.
+				urls := make([]string, 0, len(reads))
+				for _, r := range reads {
+					urls = append(urls, r.URL)
+				}
+				slices.Sort(urls)
+				if want := slices.Compact(urls); !slices.Equal(n.PackageURLs, want) {
+					t.Errorf("%s %s: full URLs %q, want %q", subject, n.ID, n.PackageURLs, want)
+				}
 				// A target the native tool did not read at every site is not compared.
 				if slices.ContainsFunc(reads, func(r nativeRead) bool { return len(r.Native) == 0 }) {
 					excluded++
