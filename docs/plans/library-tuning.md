@@ -287,8 +287,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-13: pkg/lang/deps/coverage_mutant_test.go:85 and pkg/lang/iac/coverage_mutant_test.go (nativeResources), a missing native tool skips the whole test, so the pinned reading can pass without being taken.
 - LP2-13: pkg/lang/deps/filecoverage_test.go:65, add one literal expected state and ground per kind, because the `demoted` helper repeats the production switch
 - LP2-46a: pkg/lang/deps/dockerfile_build_context_test.go:40, no case covers a glob or a bind mount with `from` under a non-root context, or a context reached through a symlinked directory
-- LP2-49a: pkg/lang/deps/package_url.go:56, lower-casing the npm name changes legacy mixed-case names such as JSONStream; note this limit in the reading
-- LP2-49a: pkg/lang/deps/package_url_test.go:11, fixture encodings (upper-case npm scope, %21 subpath, upper-case Go path) are not all shown to be in the parser record; add the fixture URLs to record.py so packageurl-python checks them
 - LP2-56a: pkg/lang/deps/lockfile.go:232, a link whose target is not listed or is itself a link gets name and version unknowns but dev, optional and peer read as false with no unknown state
 - LP2-56a: pkg/lang/deps/lockfile.go:267, any https URL without /-/ and .tgz reads as archive, so a registry with another URL shape is classed wrongly rather than unknown
 - LP2-56a: pkg/lang/deps/lockfile.go:37, an empty packages object omits entries, so the output has neither a list nor a refusal; emit [] for a file that was read
@@ -382,7 +380,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### schema/dependency-edges
 
-- LP2-49a: schema/dependency-edges/schema.cue:265, an external edge with neither package_url nor package_withheld still validates, so the schema does not hold the exactly-one rule
 
 ### other
 

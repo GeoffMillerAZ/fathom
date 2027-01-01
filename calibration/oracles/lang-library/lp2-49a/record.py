@@ -3,6 +3,7 @@
 
 Run with packageurl-python 0.17.6. --checkouts holds one Git checkout per
 subject in subjects.json, named for the subject, at its revision.
+Pass --fixtures-only to refresh just the separate URL encoding cases.
 """
 
 import argparse
@@ -31,13 +32,37 @@ def edges(binary, root):
             yield from file["edges"]
 
 
+def record_fixtures(here):
+    # TestReadPackageURL checks that this set matches the reader's fixture output.
+    urls = [
+        "pkg:npm/jsonstream@1.3.5",
+        "pkg:npm/%40Scope/name@1.0.0",
+        "pkg:npm/%40scope/name@1.0.0-rc.1%2Bbuild#lib/x.js",
+        "pkg:npm/lodash@4.17.21#fp/map%21",
+        "pkg:golang/github.com/a/b/v2@v2.1.0",
+        "pkg:golang/github.com/a/b@v2.0.0%2Bincompatible#pkg/sub",
+        "pkg:golang/github.com/BurntSushi/toml@v1.0.0",
+    ]
+    printed = {url: PackageURL.from_string(url).to_string() for url in sorted(urls)}
+    record = {"parser": "packageurl-python 0.17.6", "urls": printed}
+    (here / "fixtures.json").write_text(json.dumps(record, indent=2) + "\n")
+    print("fixtures", len(printed), "changed", sum(k != v for k, v in printed.items()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fathom-lang", required=True)
-    parser.add_argument("--checkouts", required=True, type=Path)
+    parser.add_argument("--fixtures-only", action="store_true")
+    parser.add_argument("--fathom-lang")
+    parser.add_argument("--checkouts", type=Path)
     args = parser.parse_args()
-    assert importlib.metadata.version("packageurl-python") == "0.17.6"
+    if importlib.metadata.version("packageurl-python") != "0.17.6":
+        parser.error("packageurl-python 0.17.6 is required")
+    if not args.fixtures_only and not (args.fathom_lang and args.checkouts):
+        parser.error("supply --fathom-lang and --checkouts, or use --fixtures-only")
     here = Path(__file__).parent
+    record_fixtures(here)
+    if args.fixtures_only:
+        return
     urls, withheld = {}, Counter()
     for subject in json.loads((here / "subjects.json").read_bytes()):
         root = args.checkouts / subject["subject"]

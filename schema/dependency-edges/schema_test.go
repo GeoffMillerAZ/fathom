@@ -34,6 +34,7 @@ func TestDependencyEdgeSchema(t *testing.T) {
 	for _, line := range strings.Split(invalid, "\n") {
 		for _, example := range []struct{ prefix, definition string }{
 			{"// case: ", "#Batch"},
+			{"// edge: ", "#Edge"},
 			{"// export: ", "#DeclaredExport"},
 		} {
 			bad, ok := strings.CutPrefix(line, example.prefix)

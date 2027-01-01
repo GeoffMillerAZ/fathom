@@ -1,4 +1,4 @@
-package goarchive
+package goarchive_test
 
 import (
 	"os"
@@ -9,6 +9,9 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	"golang.org/x/mod/module"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/goarchive"
 )
 
 func TestGoArchiveWireMatchesAdmission(t *testing.T) {
@@ -21,13 +24,18 @@ func TestGoArchiveWireMatchesAdmission(t *testing.T) {
 	check := func(path, version string) {
 		t.Helper()
 		target := "go:" + path
-		value := ctx.Encode(map[string]any{
+		edge := map[string]any{
 			"from": "app.go", "raw": "", "line": 1,
 			"to": target, "version": version, "kind": "import",
 			"resolution": "external", "provenance": "builtin",
-		})
-		err := schema.Unify(value).Validate(cue.Concrete(true))
-		if got, want := err == nil, AdmitsTarget(target, version); got != want {
+		}
+		if url, reason := deps.ReadPackageURL(target, version); url != "" {
+			edge["package_url"] = url
+		} else {
+			edge["package_withheld"] = reason
+		}
+		err := schema.Unify(ctx.Encode(edge)).Validate(cue.Concrete(true))
+		if got, want := err == nil, goarchive.AdmitsTarget(target, version); got != want {
 			t.Errorf("wire admission for %q at %q = %v, want %v (CUE: %v)", target, version, got, want, err)
 		}
 	}
@@ -75,7 +83,7 @@ func TestGoArchivePathProjectionMatchesPortableChecks(t *testing.T) {
 				for _, path := range []string{strings.ToLower(form) + ".test/m", "lib.test/" + form, "lib.test/" + form + "/p"} {
 					parts := strings.Split(path, "/")
 					want := module.CheckImportPath(path) == nil && !slices.Contains(parts[:len(parts)-1], "vendor")
-					if got := AdmitsImport(path); got != want {
+					if got := goarchive.AdmitsImport(path); got != want {
 						t.Errorf("archive path admission for %q = %v, want %v", path, got, want)
 					}
 				}

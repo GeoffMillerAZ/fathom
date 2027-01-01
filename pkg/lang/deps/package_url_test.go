@@ -8,7 +8,22 @@ import (
 )
 
 func TestReadPackageURL(t *testing.T) {
+	data, err := os.ReadFile("../../../calibration/oracles/lang-library/lp2-49a/fixtures.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var record struct {
+		Parser string
+		URLs   map[string]string
+	}
+	if err := json.Unmarshal(data, &record); err != nil {
+		t.Fatal(err)
+	}
+	if record.Parser != "packageurl-python 0.17.6" {
+		t.Fatalf("fixture parser = %q", record.Parser)
+	}
 	for _, tc := range []struct{ to, version, url, withheld string }{
+		{"npm:JSONStream", "1.3.5", "pkg:npm/jsonstream@1.3.5", ""},
 		{"npm:@Scope/Name", "1.0.0", "pkg:npm/%40Scope/name@1.0.0", ""},
 		{"npm:@scope/name/lib/x.js", "1.0.0-rc.1+build", "pkg:npm/%40scope/name@1.0.0-rc.1%2Bbuild#lib/x.js", ""},
 		{"npm:lodash/fp/map!", "4.17.21", "pkg:npm/lodash@4.17.21#fp/map%21", ""},
@@ -29,9 +44,19 @@ func TestReadPackageURL(t *testing.T) {
 		{"npm:a/../b", "1.0.0", "", "target-shape"},
 	} {
 		url, withheld := ReadPackageURL(tc.to, tc.version)
+		if url != "" {
+			if printed := record.URLs[url]; printed != url {
+				t.Errorf("reference parser printed %q for %q", printed, url)
+			}
+			delete(record.URLs, url)
+		}
 		if url != tc.url || withheld != tc.withheld {
 			t.Errorf("ReadPackageURL(%q, %q) = %q, %q want %q, %q", tc.to, tc.version, url, withheld, tc.url, tc.withheld)
 		}
+	}
+
+	if len(record.URLs) > 0 {
+		t.Errorf("unused parser fixtures: %v", record.URLs)
 	}
 
 	out := newResult("a.js", "javascript")

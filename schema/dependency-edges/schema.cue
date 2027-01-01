@@ -294,6 +294,9 @@ _goArchiveGopkgMajor:   "[.]v(0|[1-9][0-9]*(-unstable)?)$"
 	}
 	if resolution == "external" {
 		to: #External
+		if package_url == _|_ {
+			package_withheld!: _
+		}
 		if version != "" && to =~ "^go:" {
 			_goArchive: #GoArchive & {target: T, version: V}
 		}

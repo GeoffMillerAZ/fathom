@@ -11,7 +11,7 @@ sample: #Batch & {
 			complete: false
 			edges: [
 				{from: "main.go", kind: "config-ref", raw: "go.mod", to: "go.mod", resolution: "file", version: "", line: 0, provenance: "builtin"},
-				{from: "main.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "external", version: "", line: 2, provenance: "builtin"},
+				{from: "main.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "external", package_withheld: "unpinned", version: "", line: 2, provenance: "builtin"},
 			]
 			unknowns: [
 				{from: "main.go", code: "unmeasured-reader", raw: "", line: 0, decidable_by: []},
@@ -62,7 +62,7 @@ sample: #Batch & {
 			measured: false
 			trusted:  true
 			complete: true
-			edges: [{from: "pinned.go", kind: "import", raw: "example.org/lib", to: "go:example.org/lib", resolution: "external", version: "v1.0.0", line: 2, provenance: "builtin"}]
+			edges: [{from: "pinned.go", kind: "import", raw: "example.org/lib", to: "go:example.org/lib", resolution: "external", package_withheld: "target-shape", version: "v1.0.0", line: 2, provenance: "builtin"}]
 			unknowns: []
 		},
 		{
@@ -113,7 +113,7 @@ sample: #Batch & {
 			supplied_resolver: true
 			edges: [
 				{from: "resolver.go", kind: "import", raw: "fmt", to: "go:fmt", resolution: "runtime", version: "", line: 2, provenance: "extension"},
-				{from: "resolver.go", kind: "import", raw: "example.org/lib/pkg", to: "go:example.org/lib+example.org/lib/pkg", resolution: "external", version: "v1.0.0", line: 3, provenance: "extension"},
+				{from: "resolver.go", kind: "import", raw: "example.org/lib/pkg", to: "go:example.org/lib+example.org/lib/pkg", resolution: "external", package_url: "pkg:golang/example.org/lib@v1.0.0#pkg", version: "v1.0.0", line: 3, provenance: "extension"},
 			]
 			unknowns: []
 		},
