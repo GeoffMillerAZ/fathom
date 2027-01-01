@@ -1,0 +1,4 @@
+{"row":"header","rows_version":2,"schema_version":1,"schema":"deps-rows","tier":"provisional"}
+{"row":"coverage","path":"fixture","i":0,"scope":"file","family":"import","state":"vouched","grounds":[]}
+{"row":"coverage","path":"fixture","i":1,"scope":"file","family":"import","state":"partial","grounds":["syntax-error"]}
+{"row":"coverage","path":"fixture","i":2,"scope":"file","family":"import","state":"unvouched","grounds":["oversize"]}

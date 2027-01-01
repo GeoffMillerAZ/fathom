@@ -47,7 +47,8 @@ Lines in place of the document, from the same reads, with the same flags and
 exit codes: a header row, then per file a file row (every field of the
 nested file except its two arrays) followed by its edge rows, its unknown rows and its coverage
 rows, each with path and i. A file that is not complete has an edge list that is a floor, so
-no edge row is not "no dependency" unless its file row says complete.
+no edge row is not "no dependency" unless its file row says complete and the
+coverage row for that edge kind is vouched.
 -rows has no meaning with -export, which prints no rows: that is exit 2.
 -tree reads the plain repository dependency tree once. It refuses PATH,
 -dialect and -export. Its companion records the caller-spelled root, caller

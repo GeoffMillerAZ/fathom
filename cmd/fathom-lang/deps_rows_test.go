@@ -15,6 +15,7 @@ import (
 	"github.com/geoffmilleraz/fathom/internal/langrowtest"
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 var depsRoot = filepath.Join("testdata", "deps")
@@ -199,7 +200,7 @@ func TestDepsRowsExitCodesAndMisuse(t *testing.T) {
 	}
 	// The usage says why the combination is refused, and marks the surface provisional.
 	help, _, _ := runCmd(t, "deps", "-h")
-	for _, want := range []string{"-rows", "-export", "provisional"} {
+	for _, want := range []string{"-rows", "-export", "provisional", "coverage row for that edge kind is vouched"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("deps -h lacks %q:\n%s", want, help)
 		}
@@ -593,4 +594,26 @@ func TestDepsCoverageRowsSchema(t *testing.T) {
 	if code != 0 || seen != 12 {
 		t.Errorf("exit %d with %d coverage rows, want 12", code, seen)
 	}
+}
+
+// LP2-11: the row wire shows all three states and their grounds.
+func TestDepsCoverageRowsMixedGolden(t *testing.T) {
+	rows := []deps.Row{deps.Header(schemaVersion)}
+	for i, record := range []coverage.Record{
+		{Scope: coverage.ScopeFile, Family: coverage.Family(deps.KindImport), State: coverage.Vouched, Grounds: []coverage.Code{}},
+		{Scope: coverage.ScopeFile, Family: coverage.Family(deps.KindImport), State: coverage.Partial, Grounds: []coverage.Code{coverage.CodeSyntaxError}},
+		{Scope: coverage.ScopeFile, Family: coverage.Family(deps.KindImport), State: coverage.Unvouched, Grounds: []coverage.Code{coverage.CodeOversize}},
+	} {
+		rows = append(rows, deps.Row{Kind: deps.RowCoverage, Path: "fixture", I: i, Coverage: record})
+	}
+	var out bytes.Buffer
+	if err := view.WriteLines(&out, rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range depsRowLines(out.String())[1:] {
+		if err := validator(t, "deps-rows")([]byte(line)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkGolden(t, "deps-coverage-mixed.jsonl", out.Bytes())
 }

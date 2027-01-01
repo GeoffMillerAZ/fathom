@@ -49,7 +49,7 @@ func WithPack(reader *lang.Reader, dialect string, kinds map[string]Kind) Option
 
 func readPackDependencies(ctx context.Context, repo repositoryFS, src []byte, pack dependencyPack, resolver Resolver, out *result) {
 	got, err := pack.reader.Extract(ctx, lang.File{Path: out.Path, Src: src})
-	out.engineGrounds = engineGrounds(got, err)
+	recordPackEngine(out, got, err)
 	switch {
 	case err != nil || got.Skipped == lang.SkipBinary:
 		out.addUnknown(Unknown{Code: UnknownParseError})
@@ -114,4 +114,13 @@ func (f *result) addPackTarget(repo repositoryFS, ref lang.Reference, raw string
 		resolution = ResolvedDirectory
 	}
 	f.addEdge(Edge{Kind: kind, Raw: raw, To: ref.To, Resolution: resolution, Line: ref.Line, Provenance: ProvenancePack})
+}
+
+// recordPackEngine retains the engine's detail for coverage and its failure
+// as an unknown in the file wire representation.
+func recordPackEngine(out *result, got lang.Result, err error) {
+	out.engineGrounds = engineGrounds(got, err)
+	if err == nil && got.Skipped == "" && !got.Incomplete && got.SyntaxErrorCount > 0 {
+		out.addUnknown(Unknown{Code: UnknownParseError})
+	}
 }

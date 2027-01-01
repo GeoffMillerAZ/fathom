@@ -22,7 +22,9 @@ var unvouchedKinds = map[Kind]coverage.Code{
 // order, with the kind as its family. Only import can read vouched: build-input, config-ref, embed and include also
 // have the ground unmeasured-reader, and exec has unsupported-construct. A kind the file does not prove complete has
 // the codes of the file's unknowns as grounds, with the skip,
-// stop, incomplete and syntax error results of a pack reader's engine, and CodeIncomplete when an incomplete file names no unknown. Provisional.
+// stop, incomplete and syntax error results of a pack reader's engine, and CodeIncomplete when an incomplete file names no unknown.
+// Engine grounds are not serialized in FileDeps. Preserve the explicit coverage records when transporting them;
+// projecting a decoded FileDeps may lose those grounds. Provisional.
 func ProjectFileCoverage(f FileDeps) []coverage.Record {
 	grounds := append([]coverage.Code{}, f.engineGrounds...)
 	for _, u := range f.Unknowns {
@@ -47,8 +49,7 @@ func ProjectFileCoverage(f FileDeps) []coverage.Record {
 	return records
 }
 
-// engineGrounds gives the codes of what an engine read left out. A syntax error adds no unknown of its own, so
-// without its code a file could read vouched.
+// engineGrounds gives the codes of what an engine read left out.
 func engineGrounds(got lang.Result, err error) []coverage.Code {
 	var grounds []coverage.Code
 	if err != nil {

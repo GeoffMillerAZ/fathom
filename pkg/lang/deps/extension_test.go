@@ -3,6 +3,7 @@ package deps_test
 import (
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"io/fs"
@@ -220,4 +221,72 @@ func TestProjectFileCoveragePackRead(t *testing.T) {
 			t.Errorf("%s: %q %q, want partial with syntax-error", r.Family, r.State, r.Grounds)
 		}
 	}
+}
+
+// A trusted pack syntax error must remain partial after the file's wire forms.
+func TestPackSyntaxErrorFileRoundTrip(t *testing.T) {
+	engine, err := lang.New(lang.WithDialects(packFS()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = engine.Close() })
+	reader, err := deps.New(deps.WithPack(engine, "task-spec", map[string]deps.Kind{"loads": deps.KindImport}), deps.TrustUnmeasured("task-spec"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := reader.ReadFile(t.Context(), fstest.MapFS{}, deps.Input{Path: "app.task.json", Dialect: "task-spec"}, []byte(`{"name": "a" "other": 1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded deps.FileDeps
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	check := func(label string, f deps.FileDeps) {
+		t.Helper()
+		for _, r := range deps.ProjectFileCoverage(f) {
+			if r.Family == coverage.Family(deps.KindImport) && r.State != coverage.Partial {
+				t.Errorf("%s import = %s %v, want partial", label, r.State, r.Grounds)
+			}
+		}
+	}
+	check("json", decoded)
+	// The detailed engine grounds travel in the explicit coverage records,
+	// not in FileDeps. Preserve them as records rather than re-projecting.
+	original := deps.ProjectFileCoverage(file)
+	recordWire, err := json.Marshal(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var preserved []coverage.Record
+	if err := json.Unmarshal(recordWire, &preserved); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(preserved, original) {
+		t.Fatalf("coverage records changed: %+v", preserved)
+	}
+	var rebuilt deps.FileDeps
+	for _, row := range deps.Rows(file) {
+		data, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch row.Kind {
+		case deps.RowFile:
+			if err := json.Unmarshal(data, &rebuilt); err != nil {
+				t.Fatal(err)
+			}
+		case deps.RowUnknown:
+			var u deps.Unknown
+			if err := json.Unmarshal(data, &u); err != nil {
+				t.Fatal(err)
+			}
+			rebuilt.Unknowns = append(rebuilt.Unknowns, u)
+		}
+	}
+	check("rows", rebuilt)
 }

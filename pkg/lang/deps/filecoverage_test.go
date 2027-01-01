@@ -1,6 +1,7 @@
 package deps
 
 import (
+	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -157,6 +158,27 @@ func TestProjectFileCoverageEngine(t *testing.T) {
 			if r.State != state || !slices.Equal(r.Grounds, ground) {
 				t.Errorf("%+v %s: %q %q, want %q %q", c.got, r.Family, r.State, r.Grounds, state, ground)
 			}
+		}
+	}
+}
+
+// Syntax errors can be reported without Incomplete. Their parse-error unknown
+// survives a FileDeps wire round trip even though detailed engine grounds do not.
+func TestPackSyntaxErrorWithoutIncomplete(t *testing.T) {
+	f := newResult("file.task.json", "task-spec")
+	recordPackEngine(&f, lang.Result{SyntaxErrorCount: 1}, nil)
+	f.Complete = len(f.Unknowns) == 0
+	b, err := json.Marshal(f.FileDeps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded FileDeps
+	if err := json.Unmarshal(b, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range ProjectFileCoverage(decoded) {
+		if r.Family == coverage.Family(KindImport) && (r.State != coverage.Partial || !slices.Contains(r.Grounds, coverage.CodeParseError)) {
+			t.Fatalf("decoded import = %+v", r)
 		}
 	}
 }
