@@ -129,3 +129,31 @@ func TestReadCargoLockRefuses(t *testing.T) {
 		t.Errorf("no version: %+v", got)
 	}
 }
+
+// Cargo 1.100.1 accepted or refused each spelling in an offline, dependency-free
+// package. The lockfile reader must keep the exact spelling, including combining marks.
+func TestCargoLockPackageSpellings(t *testing.T) {
+	for _, tc := range []struct {
+		valid bool
+		names []string
+	}{
+		{true, []string{"café", "e\u0301", "_λ", "日本語-lib", "Διαδρομή", "a२", "ǅeský", "über",
+			"Δ\u200d", "Ⅲ", "__", "_", "a-", "r\u0301", "a·b", "คำ"}},
+		{false, []string{"δ‐name", "naïve.pkg", "a/b", "🙂", "²", "3d", "0", "-a", "q:",
+			"Δ\u202e", "\u0301a", "a b", "a©", "example.io"}},
+	} {
+		for _, name := range tc.names {
+			lock := deps.ReadCargoLockfile([]byte("version = 4\n[[package]]\nname = '" + name + "'\nversion = '1.0.0'\n"))
+			if lock.Refused != "" || len(lock.Entries) != 1 {
+				t.Fatalf("%q: %+v", name, lock)
+			}
+			e := lock.Entries[0]
+			if tc.valid && (e.Name != name || e.NameUnknown != "") {
+				t.Errorf("%q was not preserved: %q %q", name, e.Name, e.NameUnknown)
+			}
+			if !tc.valid && (e.Name != "" || e.NameUnknown != "not-a-package-name") {
+				t.Errorf("%q was not refused: %q %q", name, e.Name, e.NameUnknown)
+			}
+		}
+	}
+}

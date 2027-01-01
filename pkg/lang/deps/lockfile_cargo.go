@@ -3,9 +3,9 @@ package deps
 import (
 	"bytes"
 	"cmp"
-	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/pelletier/go-toml/v2"
@@ -56,7 +56,38 @@ type CargoLockEntry struct {
 // disagreement there makes it unmeasured again.
 const cargoReading = "measured"
 
-var cargoCrateName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+// Cargo accepts an underscore or XID_Start followed by XID_Continue or hyphens.
+// Keep the spelling written in the lock, even when another name normalizes to it.
+func cargoCrateName(name string) bool {
+	for i, r := range name {
+		if !cargoNameRune(r, i == 0) {
+			return false
+		}
+	}
+	return name != ""
+}
+
+func cargoNameRune(r rune, first bool) bool {
+	if r < utf8.RuneSelf {
+		return r == '_' || 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' ||
+			!first && (r == '-' || '0' <= r && r <= '9')
+	}
+	// Unicode 17 DerivedCoreProperties.txt. Go supplies the ID categories.
+	// The XID sets exclude characters whose compatibility decomposition
+	// cannot occur in that position. TestCargoUnicodeClasses checks every rune.
+	switch {
+	case r == 0x037A, r == 0x309B, r == 0x309C, 0xFC5E <= r && r <= 0xFC63,
+		r == 0xFDFA, r == 0xFDFB, 0xFE70 <= r && r <= 0xFE7E && r%2 == 0:
+		return false
+	case r == 0x0E33, r == 0x0EB3, r == 0xFF9E, r == 0xFF9F:
+		return !first
+	}
+	if unicode.In(r, unicode.Pattern_Syntax, unicode.Pattern_White_Space) {
+		return false
+	}
+	return unicode.IsLetter(r) || unicode.In(r, unicode.Nl, unicode.Other_ID_Start) ||
+		!first && unicode.In(r, unicode.Mn, unicode.Mc, unicode.Nd, unicode.Pc, unicode.Other_ID_Continue)
+}
 
 // ReadCargoLockfile lists every package and unused patch of a Cargo.lock of version 3 or 4, sorted by name, version
 // and position. It runs no resolver and returns no URL and no checksum.
@@ -170,7 +201,7 @@ func cargoEntry(f map[string]string) CargoLockEntry {
 	switch name := f["name"]; {
 	case name == "":
 		e.NameUnknown = "not-written"
-	case !cargoCrateName.MatchString(name):
+	case !cargoCrateName(name):
 		e.NameUnknown = "not-a-package-name"
 	default:
 		e.Name = name
