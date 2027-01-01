@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -502,5 +504,73 @@ func TestCiteClaimSetRefusals(t *testing.T) {
 		if out, _, code := runCmd(t, args...); code != 2 || out != "" {
 			t.Errorf("%q: exit %d, %q", args[2:], code, out)
 		}
+	}
+}
+
+func TestCiteInterruptedReadsDoNotPublishClaims(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "main.py", "def work(): pass\n")
+	for _, args := range [][]string{
+		{"-defines", "main.py#main.work"},
+		{"-encloses", "main.py#main.work:1"},
+		{"-imports", "main.py=util.py"},
+		{"-occurs", "main.py:1=work"},
+		{"-defines", "gone.py#gone.work"},
+	} {
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		var out, stderr bytes.Buffer
+		err := cmdCite(ctx, append([]string{"-root", root}, args...), nil, &out, &stderr)
+		if !errors.Is(err, context.Canceled) || out.Len() != 0 {
+			t.Errorf("%v: canceled request returned %v and published %d bytes", args, err, out.Len())
+		}
+	}
+}
+
+// Seed the answers from the declarations and direct imports written below.
+// No reader output supplies the truth table. In particular a different line
+// in the same file is not part of work, even when a larger symbol owns it.
+func TestCiteSeededLanguageClaims(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "helper.py", "value = 1\n")
+	write(t, root, "helper.ts", "export const value = 1;\n")
+	args := []string{"-root", root}
+	want := map[claim.Claim]claim.Answer{}
+	for _, tc := range []struct {
+		path, key, text string
+		body, outside   int
+		helper          string
+	}{
+		{"sample.py", "sample.work", "import helper\n\ndef work():\n    return helper.value\n\nunrelated = 2\n", 4, 6, "helper.py"},
+		{"sample.ts", "sample.work", "import { value } from \"./helper\";\n\nexport function work() {\n    return value;\n}\n\nexport const unrelated = 2;\n", 4, 7, "helper.ts"},
+		{"Sample.java", "Sample.Sample.work", "class Sample {\n    int work() {\n        return 1;\n    }\n    int unrelated = 2;\n}\n", 3, 5, ""},
+		{"sample.rs", "sample.work", "pub fn work() -> i32 {\n    1\n}\n\nconst UNRELATED: i32 = 2;\n", 2, 5, ""},
+	} {
+		write(t, root, tc.path, tc.text)
+		address := tc.path + "#" + tc.key
+		args = append(args, "-defines", address, "-defines", address+"Gone",
+			"-encloses", fmt.Sprintf("%s:%d", address, tc.body),
+			"-encloses", fmt.Sprintf("%s:%d", address, tc.outside))
+		want[claim.Claim{Kind: claim.Defines, Subject: address}] = claim.Yes
+		want[claim.Claim{Kind: claim.Defines, Subject: address + "Gone"}] = claim.Unknown
+		want[claim.Claim{Kind: claim.Encloses, Subject: address, Line: tc.body}] = claim.Yes
+		want[claim.Claim{Kind: claim.Encloses, Subject: address, Line: tc.outside}] = claim.Unknown
+		if tc.helper != "" {
+			// Both targets exist. Only one is imported.
+			other := "unrelated" + filepath.Ext(tc.path)
+			write(t, root, other, "")
+			args = append(args, "-imports", tc.path+"="+tc.helper, "-imports", tc.path+"="+other)
+			want[claim.Claim{Kind: claim.Imports, Subject: tc.path, Target: tc.helper}] = claim.Yes
+			want[claim.Claim{Kind: claim.Imports, Subject: tc.path, Target: other}] = claim.No
+		}
+	}
+	for _, c := range runCite(t, args...) {
+		if answer, ok := want[c.Claim]; !ok || answer != c.Answer || (c.Answer == claim.No && c.Coverage.State != coverage.Vouched) {
+			t.Errorf("%+v: got %s under %s, want %s", c.Claim, c.Answer, c.Coverage.State, answer)
+		}
+		delete(want, c.Claim)
+	}
+	if len(want) != 0 {
+		t.Errorf("unanswered claims: %v", want)
 	}
 }

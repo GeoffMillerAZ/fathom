@@ -164,9 +164,13 @@ func readCited(ctx context.Context, root string, claims []claim.Claim) ([]claim.
 		for _, path := range slices.Sorted(maps.Keys(imports)) {
 			inputs = append(inputs, deps.Input{Path: path})
 		}
-		ctx, cancel := context.WithTimeout(ctx, linksDeadline)
-		defer cancel()
-		read, _ := readFactsDependencies(ctx, reader, repo.FS(), inputs)
+		depCtx, cancel := context.WithTimeout(ctx, linksDeadline)
+		read, _ := readFactsDependencies(depCtx, reader, repo.FS(), inputs)
+		err = depCtx.Err()
+		cancel()
+		if err != nil {
+			return nil, err
+		}
 		for _, fd := range read {
 			f := files[fd.Path]
 			f.Path = fd.Path
@@ -184,10 +188,11 @@ func readCited(ctx context.Context, root string, claims []claim.Claim) ([]claim.
 			f.Path, f.Lexical = path, readLexical(ctx, repo, rootAbs, path, names[path])
 			files[path] = f
 		}
-		// A read that was interrupted must not pass for a file that could not be read.
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
+	}
+	// Supervised reads can return a prefix without an error on cancellation.
+	// Do not turn the missing suffix into ordinary unknown claims.
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	return slices.Collect(maps.Values(files)), nil
 }
