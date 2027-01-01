@@ -33,10 +33,42 @@ def packages(ecosystem, listing):
     return out
 
 
+def entry_pairs(ecosystem, before, after, lost, gained):
+    """Pair stable install paths first, then the remaining multiset of source and integrity classes."""
+    def locations(side):
+        return {path: (version, source, signed) for version, copies in side.items()
+                for path, source, signed in copies}
+
+    kept = set()
+    if ecosystem == "npm":
+        old, new = locations(before), locations(after)
+        kept = old.keys() & new.keys()
+        for path in kept:
+            yield new[path][0], old[path][1:], new[path][1:]
+
+    def unmatched(side, version):
+        return collections.Counter((source, signed) for path, source, signed in side.get(version, [])
+                                   if path not in kept)
+
+    def pair(version, a, b):
+        # Equal classes and marks cancel. Pair remaining copies in class order.
+        left, right = sorted((a - b).elements()), sorted((b - a).elements())
+        for first, second in zip(left, right):
+            yield version, first, second
+        return collections.Counter(left[len(right):]), collections.Counter(right[len(left):])
+
+    left, right = {}, {}
+    for v in before.keys() | after.keys():
+        left[v], right[v] = yield from pair(v, unmatched(before, v), unmatched(after, v))
+    if len(lost) == len(gained) == 1:
+        start, end = next(iter(lost)), next(iter(gained))
+        yield from pair(end, left[start], right[end])
+
+
 def difference(ecosystem, old, new):
-    """The native rows: added, removed, changed, moved, the names whose sources gained a class and the lost marks."""
+    """Return native package rows, moves, distinct source transitions and counts of lost marks."""
     a, b = packages(ecosystem, old), packages(ecosystem, new)
-    added, removed, changed, reclassed, unsigned, moved = [], [], [], set(), set(), 0
+    added, removed, changed, reclassed, unsigned, moved = [], [], [], set(), collections.Counter(), 0
     for name in sorted(set(a) | set(b)):
         was = collections.Counter({v: len(c) for v, c in a.get(name, {}).items()})
         now = collections.Counter({v: len(c) for v, c in b.get(name, {}).items()})
@@ -46,24 +78,16 @@ def difference(ecosystem, old, new):
         else:
             removed += [[name, v, n] for v, n in sorted(lost.items())]
             added += [[name, v, n] for v, n in sorted(gained.items())]
-        old_copies = [c for cs in a.get(name, {}).values() for c in cs]
-        new_copies = [c for cs in b.get(name, {}).values() for c in cs]
         if ecosystem == "npm":
             for v in set(was) & set(now):
                 moved += min(was[v], now[v]) - len({c[0] for c in a[name][v]} & {c[0] for c in b[name][v]})
-            # An entry is a name at an install path.
-            at = {c[0]: c for c in old_copies}
-            if any(c[0] in at and at[c[0]][1] != c[1] for c in new_copies):
-                reclassed.add(name)
-            if any(c[0] in at and at[c[0]][2] and not c[2] for c in new_copies):
-                unsigned.add(name)
-        else:
-            # Cargo has no install path: a version on both sides whose sources gained a class.
-            for v in set(was) & set(now):
-                if {c[1] for c in b[name][v]} - {c[1] for c in a[name][v]}:
-                    reclassed.add(name)
+        for version, first, second in entry_pairs(ecosystem, a.get(name, {}), b.get(name, {}), lost, gained):
+            if first[0] != second[0]:
+                reclassed.add((name, version, first[0], second[0]))
+            if first[1] and not second[1]:
+                unsigned[name, version] += 1
     return {"added": added, "removed": removed, "changed": changed, "moved": moved,
-            "reclassed": sorted(reclassed), "unsigned": sorted(unsigned)}
+            "reclassed": sorted(reclassed), "unsigned": sorted((n, v, k) for (n, v), k in unsigned.items())}
 
 
 def rows(file):
@@ -133,22 +157,15 @@ def grade(corpus, binary, record=None):
                     count[kind] += len(want[kind])
                 if mine["moved"] != want["moved"]:
                     failures.append("%s: %s: moved %d native %d" % (where, path, mine["moved"], want["moved"]))
-                sources = {r["name"] for r in mine["source_changed"]}
-                if set(want["reclassed"]) - sources:
-                    failures.append("%s: %s: source change missing %s" % (where, path, sorted(set(want["reclassed"]) - sources)[:4]))
-                for r in mine["source_changed"]:
-                    after = {source_class(eco, x[0], x[3]) for x in native[1]["packages"] if x[1] == r.get("name", "")}
-                    before = {source_class(eco, x[0], x[3]) for x in native[0]["packages"] if x[1] == r.get("name", "")}
-                    if r["from"] not in before or r["to"] not in after:
-                        failures.append("%s: %s: source row not native %s" % (where, path, r))
+                sources = sorted((r.get("name", ""), r.get("version", ""), r["from"], r["to"])
+                                 for r in mine["source_changed"])
+                if sources != want["reclassed"]:
+                    failures.append("%s: %s: source transitions differ from native entries" % (where, path))
                 if eco == "npm":
-                    unsigned = {r.get("name", "") for r in mine["integrity_removed"]}
-                    if set(want["unsigned"]) - unsigned:
-                        failures.append("%s: %s: integrity row missing %s" % (where, path, sorted(set(want["unsigned"]) - unsigned)[:4]))
-                    for name in unsigned:
-                        bare = lambda side: sum(1 for x in native[side]["packages"] if x[1] == name and not x[4])
-                        if bare(1) == 0:
-                            failures.append("%s: %s: integrity row not native %s" % (where, path, name))
+                    unsigned = sorted((r.get("name", ""), r.get("version", ""), r.get("copies", 1))
+                                      for r in mine["integrity_removed"])
+                    if unsigned != want["unsigned"]:
+                        failures.append("%s: %s: integrity losses differ from native entries" % (where, path))
                 else:
                     count["integrity rows, no native"] += len(mine["integrity_removed"])
                 count["moved"] += want["moved"]

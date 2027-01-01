@@ -37,3 +37,15 @@ change bytes and no package, and none of them has a row of any kind. No failure.
 - No commit removes an integrity field, and cargo metadata has no integrity to compare. That row is held by the
   fixtures only.
 - The native lists were recorded with network access for cargo. The grade step is offline and needs that corpus.
+
+## Grader revision on 2027-01-01
+
+The original table predates the stricter comparison. The grader now matches npm entries by install path and
+pairs remaining copies by version, then across a single version change. It checks the exact set of source
+transitions by name and resulting version, and the number of npm integrity losses per name and resulting version.
+Identical source transitions for the same package and version share one output row. Cargo metadata provides no
+integrity field.
+
+Four offline tests in `grade_test.py` cover an unrelated unsigned copy, repeated losses, moved copies and a Cargo
+version change. The historical native lists were unavailable for this replay. The counts above describe the
+original run only. A fresh grade on the pinned corpus is still needed for the stricter comparison.
