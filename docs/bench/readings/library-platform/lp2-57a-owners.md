@@ -22,10 +22,14 @@ project is read. A rerun gave the same `record.json`.
 
 Disagreements: 0. Unknown share: 0.0015. All 265 are `directory-under-wildcard`. The reference refused no line.
 
-`TestOwnersAgreeWithReferenceMatcher` runs offline. It checks the recorded totals against the bar. It also rebuilds
-a part of each rule file from a sample of its rule lines, without owners: up to 40 with a wildcard and 40 without,
-evenly spaced. It compares the winning line on one made-up path per sampled rule with the reference's recorded line. Each probe
-that is expected to read unknown is pinned with its reason, and every other probe must be definite. It does not reread the tracked files. The record holds their digest.
+The offline test `TestOwnersAgreeWithReferenceMatcher` checks the recorded totals against the bar and sums each
+project's path, override, no-rule, unknown and disagreement counts. Only a new run of the grader against the pinned
+projects can establish the full counts, including the 5,008 rules and zero disagreements.
+
+The 2027-01-01 replay reconstructed 375 sampled rules across six projects with a placeholder for each owner.
+Of 375 probe paths, 342 agreed on both the winning line and whether the rule had an owner or there was no rule.
+The other 33 returned the pinned unknown reason. Separate fixtures check that a linked rule directory cannot
+supply owners, hide an unreadable higher priority location or override an earlier choice.
 
 ## Where the reference and this matcher differ
 

@@ -113,11 +113,21 @@ func TestMatchOwnersFileChoiceAndGaps(t *testing.T) {
 	}
 }
 
+// ownerTotals excludes the full rule count. The record keeps only sampled rules per project.
+type ownerTotals struct {
+	Paths        int `json:"paths"`
+	Overridden   int `json:"overridden"`
+	NoRule       int `json:"no_rule"`
+	Unknown      int `json:"unknown"`
+	Disagreement int `json:"disagreements"`
+}
+
 // ownersRecord is what calibration/oracles/lang-library/lp2-57a writes: rule
 // lines without owners, the reference matcher's line for probe paths made from
 // those rules, and counts and digests for the tracked files of each project.
 type ownersRecord struct {
 	Subjects []struct {
+		ownerTotals
 		Repository string `json:"repository"`
 		Rules      []struct {
 			Line    int    `json:"line"`
@@ -131,12 +141,8 @@ type ownersRecord struct {
 			Unknown string `json:"unknown"`
 		} `json:"probes"`
 	} `json:"subjects"`
-	Rules        int `json:"rules"`
-	Paths        int `json:"paths"`
-	Overridden   int `json:"overridden"`
-	NoRule       int `json:"no_rule"`
-	Unknown      int `json:"unknown"`
-	Disagreement int `json:"disagreements"`
+	Rules int `json:"rules"`
+	ownerTotals
 }
 
 func TestOwnersAgreeWithReferenceMatcher(t *testing.T) {
@@ -153,14 +159,23 @@ func TestOwnersAgreeWithReferenceMatcher(t *testing.T) {
 		t.Errorf("the record misses the bar: %d subjects, %d rules, %d paths, %d overridden, %d without rule, %d unknown, %d disagree",
 			len(record.Subjects), record.Rules, record.Paths, record.Overridden, record.NoRule, record.Unknown, record.Disagreement)
 	}
+	var sum ownerTotals
 	for _, s := range record.Subjects {
+		sum.Paths += s.Paths
+		sum.Overridden += s.Overridden
+		sum.NoRule += s.NoRule
+		sum.Unknown += s.Unknown
+		sum.Disagreement += s.Disagreement
 		var lines []string
+		status := map[int]string{0: pathrules.StatusNoRule}
 		for _, r := range s.Rules {
 			for len(lines) < r.Line-1 {
 				lines = append(lines, "")
 			}
 			line := r.Pattern
+			status[r.Line] = pathrules.StatusWithoutOwner
 			if r.Owned {
+				status[r.Line] = pathrules.StatusOwned
 				line += " @o"
 			}
 			lines = append(lines, line)
@@ -181,16 +196,45 @@ func TestOwnersAgreeWithReferenceMatcher(t *testing.T) {
 			if a.Reason != unsure[a.Path] {
 				t.Errorf("%s: %s: unknown reason %q, pinned %q", s.Repository, a.Path, a.Reason, unsure[a.Path])
 			}
-			if a.Status == "unknown" {
+			if unsure[a.Path] != "" {
+				if a.Status != pathrules.StatusUnknown {
+					t.Errorf("%s: %s: got %s, expected unknown", s.Repository, a.Path, a.Status)
+				}
 				continue
 			}
 			definite++
-			if a.Line != want[a.Path] {
-				t.Errorf("%s: %s: line %d, reference %d", s.Repository, a.Path, a.Line, want[a.Path])
+			if line := want[a.Path]; a.Line != line || a.Status != status[line] {
+				t.Errorf("%s: %s: got %s at %d, reference %s at %d", s.Repository, a.Path, a.Status, a.Line, status[line], line)
 			}
 		}
 		if definite == 0 {
 			t.Errorf("%s: no definite probe", s.Repository)
 		}
+	}
+	if sum != record.ownerTotals {
+		t.Errorf("sum of project counts %+v differs from totals %+v", sum, record.ownerTotals)
+	}
+}
+
+func TestMatchOwnersLinkedParent(t *testing.T) {
+	for _, dir := range []string{".github", "docs"} {
+		t.Run(dir, func(t *testing.T) {
+			tree := ownersTree(map[string]string{"target/CODEOWNERS": "* @linked\n"})
+			tree[dir] = &fstest.MapFile{Mode: os.ModeSymlink, Data: []byte("target")}
+			if dir == ".github" {
+				tree["CODEOWNERS"] = &fstest.MapFile{Data: []byte("* @fallback\n")}
+			}
+			report := pathrules.MatchOwners(tree, "a.go")
+			if report.File != dir+"/CODEOWNERS" || report.Reason != "unreadable" ||
+				len(report.Paths) != 1 || brief(report.Paths[0]) != "unknown unreadable" {
+				t.Errorf("linked rule directory: %+v", report)
+			}
+			if dir == "docs" {
+				tree["CODEOWNERS"] = &fstest.MapFile{Data: []byte("* @root\n")}
+				if got := pathrules.MatchOwners(tree, "a.go"); got.File != "CODEOWNERS" || brief(got.Paths[0]) != "owned 01 handle@root" || len(got.Ignored) != 0 {
+					t.Errorf("lower priority link: %+v", got)
+				}
+			}
+		})
 	}
 }

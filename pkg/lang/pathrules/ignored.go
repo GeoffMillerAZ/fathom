@@ -3,7 +3,6 @@ package pathrules
 import (
 	"bytes"
 	"cmp"
-	"errors"
 	"io"
 	"io/fs"
 	"path"
@@ -117,11 +116,9 @@ func (m *ignoreTree) dir(name string) *ignoreDir {
 	m.dirs[name] = d
 	entries, err := fs.ReadDir(m.tree, cmp.Or(name, "."))
 	if err != nil {
-		if !errors.Is(err, fs.ErrNotExist) {
-			d.err = err
-			d.reason = "unreadable"
-			d.gaps = []IgnoreGap{{File: path.Join(name, ".gitignore"), Reason: d.reason}}
-		}
+		d.err = err
+		d.reason = "unreadable"
+		d.gaps = []IgnoreGap{{File: path.Join(name, ".gitignore"), Reason: d.reason}}
 		return d
 	}
 	for _, e := range entries {
@@ -313,6 +310,12 @@ func (m *ignoreTree) answer(name string) IgnoreAnswer {
 		}
 		if above.Status != StatusNotIgnored {
 			return above
+		}
+		// A path absent from a successful listing inherits the rules above
+		// it. Never look it up by name. A listed directory that disappears
+		// during the walk is unreadable, even if ReadDir says not found.
+		if !found && m.dirs[child] == nil {
+			m.dirs[child] = &ignoreDir{}
 		}
 		// Another repository starts here, and what it ignores is its own.
 		if _, nested := m.dir(child).entries[".git"]; nested {

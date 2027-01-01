@@ -20,6 +20,11 @@ No sample: every tracked name is a path, except a name that differs from another
 
 `TestIgnoredAgreesWithGitCheckIgnore` makes 10,000 pairs from a fixed seed and runs git on them each time. There are 2,000 each with a negation, a class, `**`, a trailing slash and an escape. No definite answer differs. 11 are unknown (0.0011), all from `**` right after a literal.
 
+On 2027-01-01 the generated pairs reproduced the same 11 unknowns and zero disagreements on Git 2.54.0 after
+isolating the Git environment. A separate test set `GIT_DIR` and `GIT_WORK_TREE` to another temporary directory
+and verified it remained uninitialized. Unit tests also covered a parent that disappears or refuses a listing.
+The pinned projects were not rerun.
+
 ## What the measurement changed
 
 The first run disagreed on 8 pairs. git 2.54 does not let `**` cross directories in `a**/x` or `!/a**`. The matcher first did, because it read the glob from the end of the literal prefix. Where the two readings differ the answer is now unknown.

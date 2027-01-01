@@ -295,7 +295,12 @@ func checkIgnore(t *testing.T, root string, paths []string) []string {
 	git := func(stdin string, args ...string) []byte {
 		cmd := exec.Command("git", append([]string{"-C", root, "-c", "core.excludesFile=" + empty,
 			"-c", "core.ignorecase=false", "-c", "core.precomposeunicode=false"}, args...)...)
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+		for _, kv := range os.Environ() {
+			if !strings.HasPrefix(kv, "GIT_") {
+				cmd.Env = append(cmd.Env, kv)
+			}
+		}
+		cmd.Env = append(cmd.Env, "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
 		cmd.Stdin = strings.NewReader(stdin)
 		out, err := cmd.Output()
 		var exit *exec.ExitError
@@ -415,5 +420,50 @@ func corpusRecordMeetsBar(t *testing.T) {
 	if len(record.Subjects) < 5 || record.Paths < 50000 || record.Deciding < 200 || record.Nested < 20 ||
 		record.Unknown*100 > record.Paths || record.Disagreements != 0 {
 		t.Errorf("the record misses the bar: %+v", record)
+	}
+}
+
+type unlistedParent struct {
+	fstest.MapFS
+	err   error
+	below bool
+}
+
+func (d *unlistedParent) ReadDir(name string) ([]fs.DirEntry, error) {
+	if name == "parent" {
+		return nil, d.err
+	}
+	if strings.HasPrefix(name, "parent/") {
+		d.below = true
+	}
+	return d.MapFS.ReadDir(name)
+}
+
+func TestMatchIgnoredUnlistedParent(t *testing.T) {
+	for _, err := range []error{fs.ErrPermission, fs.ErrNotExist} {
+		tree := &unlistedParent{MapFS: fstest.MapFS{
+			"parent/link":       {Mode: fs.ModeSymlink, Data: []byte("../target")},
+			"target/.gitignore": {Data: []byte("*.log\n")},
+		}, err: err}
+		got := pathrules.MatchIgnored(tree, "parent/link/run.log")
+		if len(got.Paths) != 1 || got.Paths[0].Status != pathrules.StatusUnknown || got.Paths[0].Reason != "unreadable" || tree.below {
+			t.Errorf("ReadDir error %v: %+v, read below=%t", err, got, tree.below)
+		}
+	}
+}
+
+func TestCheckIgnoreIsolatesHookEnvironment(t *testing.T) {
+	root, foreign := t.TempDir(), t.TempDir()
+	t.Setenv("GIT_DIR", filepath.Join(foreign, ".git"))
+	t.Setenv("GIT_WORK_TREE", foreign)
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.log\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := checkIgnore(t, root, []string{"a.log"})
+	if !reflect.DeepEqual(got, []string{"ignored .gitignore:1"}) {
+		t.Errorf("git used the wrong worktree: %v", got)
+	}
+	if _, err := os.Stat(filepath.Join(foreign, ".git")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("git wrote outside the fixture: %v", err)
 	}
 }

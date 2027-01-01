@@ -1,7 +1,6 @@
 package pathrules
 
 import (
-	"errors"
 	"io"
 	"io/fs"
 	"path"
@@ -67,8 +66,13 @@ var (
 func MatchOwners(tree fs.FS, paths ...string) OwnersReport {
 	report := OwnersReport{Ignored: []string{}, Unsupported: []Skipped{}, Paths: []Answer{}}
 	var content []byte
+	root, rootErr := fs.ReadDir(tree, ".")
 	for _, location := range ownerLocations {
-		found, err := present(tree, location)
+		var found bool
+		err := rootErr
+		if err == nil {
+			found, err = present(tree, root, location)
+		}
 		switch {
 		case err != nil && report.File == "":
 			report.File, report.Reason = location, "unreadable"
@@ -105,18 +109,26 @@ func MatchOwners(tree fs.FS, paths ...string) OwnersReport {
 }
 
 // present reports whether location is in tree under exactly that name.
-func present(tree fs.FS, location string) (bool, error) {
-	dir := path.Dir(location)
-	info, err := fs.Stat(tree, dir)
-	if errors.Is(err, fs.ErrNotExist) || err == nil && !info.IsDir() {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	entries, err := fs.ReadDir(tree, dir)
-	if err != nil {
-		return false, err
+func present(tree fs.FS, root []fs.DirEntry, location string) (bool, error) {
+	entries := root
+	// Each candidate is either at the root or one directory below it.
+	// Stat on the directory would follow a link before we could reject it.
+	if dir := path.Dir(location); dir != "." {
+		i := slices.IndexFunc(root, func(e fs.DirEntry) bool { return e.Name() == dir })
+		if i < 0 {
+			return false, nil
+		}
+		if root[i].Type()&fs.ModeSymlink != 0 {
+			return false, fs.ErrInvalid
+		}
+		if !root[i].IsDir() {
+			return false, nil
+		}
+		var err error
+		entries, err = fs.ReadDir(tree, dir)
+		if err != nil {
+			return false, err
+		}
 	}
 	return slices.ContainsFunc(entries, func(e fs.DirEntry) bool {
 		return e.Name() == path.Base(location) && !e.IsDir()
