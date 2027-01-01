@@ -6,51 +6,77 @@ Bar: at least 100 commits per ecosystem from at least three projects, 500 change
 packages and 10 commits that change bytes and no package. Every row is native, no native change is missing, and the
 equal commits have no rows.
 
-Selection, written in `pins.json` before the run: per project the newest 40 first-parent commits at or before the
+Selection for the original run and the 2027-01-01 replay, written in `pins.json` before the run: per project the newest 40 first-parent commits at or before the
 pinned head that change a lockfile, each compared with its first parent. No commit was dropped, added or made.
 
 Grade: `calibration/oracles/lang-library/lp2-56c/`. `record.py` runs `npm query '*' --package-lock-only` (npm 11.19.0)
 and `cargo metadata --locked --all-features` (cargo 1.100.1) on both sides. `grade.py` takes the difference of the two
 lists, runs `treedelta -locks` twice on the same lockfiles and writes `record.json`.
+The replay with the changes in `52fcabd6d` regenerated the native listings. All 280 commit and parent pairs
+matched the pinned first-parent selection. The output ledger matched the checked-in
+`record.json` byte for byte. The earlier report stated 114 fully graded Cargo commits.
+The ledger and the replay both show 113.
 
-| Project | Commits | Graded | Added | Removed | Changed | Moved | Graded with no package |
-|---|---|---|---|---|---|---|---|
-| npm/cli | 40 | 40 | 31 | 147 | 134 | 20 | 0 |
-| microsoft/playwright | 40 | 40 | 10 | 68 | 129 | 0 | 2 |
-| open-telemetry/opentelemetry-js | 40 | 40 | 170 | 228 | 788 | 111 | 2 |
-| puppeteer/puppeteer | 40 | 40 | 48 | 1448 | 492 | 68 | 2 |
-| BurntSushi/ripgrep | 40 | 39 | 11 | 8 | 111 | 0 | 1 |
-| nushell/nushell | 40 | 37 | 33 | 36 | 144 | 0 | 14 |
-| astral-sh/uv | 40 | 37 | 0 | 7 | 318 | 0 | 10 |
+## Replay counts
 
-npm: 160 commits and 3,693 changed packages. Cargo: 120 commits, 114 graded, and 668 changed packages. 31 commits
-change bytes and no package, and none of them has a row of any kind. No failure.
+Added, removed and changed include every lockfile with native truth. The package floor
+uses only fully graded commits. A commit with even one missing native list cannot earn
+a commit, a package or an equal case toward the bar.
+
+| Project | Commits | Graded | Added | Removed | Changed | Moved | Changes on fully graded commits | Equal commits |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| npm/cli | 40 | 40 | 31 | 147 | 134 | 20 | 312 | 0 |
+| microsoft/playwright | 40 | 40 | 10 | 68 | 129 | 0 | 207 | 2 |
+| open-telemetry/opentelemetry-js | 40 | 40 | 170 | 228 | 788 | 111 | 1186 | 2 |
+| puppeteer/puppeteer | 40 | 40 | 48 | 1448 | 492 | 68 | 1988 | 2 |
+| BurntSushi/ripgrep | 40 | 39 | 11 | 8 | 111 | 0 | 130 | 1 |
+| nushell/nushell | 40 | 37 | 33 | 36 | 144 | 0 | 213 | 6 |
+| astral-sh/uv | 40 | 37 | 0 | 7 | 318 | 0 | 52 | 10 |
+
+npm reached 160 fully graded commits and 3,693 changed packages. Cargo reached 113 fully
+graded commits and 395 changes. Including graded files in partially graded commits
+brings Cargo to 668 changes. All 23 equal commits changed lockfile bytes and had no
+change rows. The two runs of each command were byte-identical. No disagreement remained.
+
+## What the replay checked
+
+- The comparison matches npm entries by install path, then remaining copies by version,
+  then across a single version change. It checks the exact set of source transitions by
+  name and resulting version and counts integrity losses per npm package and version.
+  There were 311 npm source changes and one Cargo source change.
+- Eight Nushell commits kept the same package names and versions but changed the Git
+  revision of `reedline`. All eight `commit_changed` rows matched Cargo's source IDs.
+  The earlier count of 31 equal commits included these eight changes.
+- Playwright removed a lockfile containing a named root with no written version at
+  `a8c1a59f0afe`. The reader now reports its removal with `version_unknown: not-written`.
+  Two present lockfiles still cannot establish a version change from an unwritten version.
+- The offline grader rejects duplicate or short selections and requires at least three
+  projects with graded commits per ecosystem. Its eight tests cover the population
+  floors, repeated copies, moves, integrity losses, source classes and Git revisions.
 
 ## Limits of the comparison
 
-- Six Cargo commits are not graded because cargo gave no list for one of their lockfiles: it would not use the
-  lockfile under `--locked`, or it could not read the manifest. No lockfile was refused by the reader.
-- 100 npm entries of puppeteer are left out as `not-a-version` and said so in `uncompared`. No native change was
-  missing with them left out.
-- A source row is checked for its two classes being native for the name, not for the entry. Of the 312 rows, 311 go
-  from unknown to registry (287 puppeteer, 24 npm/cli) and one from git to registry (nushell).
-- No commit removes an integrity field, and cargo metadata has no integrity to compare. That row is held by the
-  fixtures only.
-- The native lists were recorded with network access for cargo. The grade step is offline and needs that corpus.
+Seven Cargo commits had at least one lockfile without a native listing. Cargo refused a
+locked update for one ripgrep commit and three Nushell commits. It could not parse the
+nested `uv-trampoline` manifest for three uv commits. No lockfile was refused by the reader.
+The reader disclosed 160 npm entries as `uncompared`. The comparison found no omitted
+native change. The selected npm histories contained no loss of integrity. Cargo metadata
+provides no integrity field. Integrity losses remain fixture-tested.
 
-## Grader revision on 2027-01-01
+## Reproduction
 
-The original table predates the stricter comparison. The grader now matches npm entries by install path and
-pairs remaining copies by version, then across a single version change. It checks the exact set of source
-transitions by name and resulting version, and the number of npm integrity losses per name and resulting version.
-Identical source transitions for the same package and version share one output row. Cargo metadata provides no
-integrity field.
+Use the pinned tool versions above with an isolated `CARGO_HOME`. `fetch` and the Cargo
+recording need network access. Grading uses only the recorded native lists and local files.
+The SHA-256 of the selection is
+`fc665033e299f4429f58498f3a2d6ddef33fef72d59c42d25e13f9b52ecbff88`
+over the lines `PROJECT COMMIT PARENT` with full hashes, single spaces and LF in pin
+and selection order.
 
-Four offline tests in `grade_test.py` cover an unrelated unsigned copy, repeated losses, moved copies and a Cargo
-version change. The historical native lists were unavailable for this replay. The counts above describe the
-original run only. A fresh grade on the pinned corpus is still needed for the stricter comparison.
-
-A separate offline smoke test on 2027-01-01 compared `npm query '*' --package-lock-only` (11.19.1) with two
-runs of `treedelta -locks` at `daa8b236f`. For one synthetic npm dependency both reported a transition from
-1.0.0 to 1.1.0, registry to Git and one loss of integrity. The two CLI runs were byte-identical.
-This fixture contributes no commits to the corpus count.
+```sh
+oracle=calibration/oracles/lang-library/lp2-56c
+python3.13 -I -B -S "$oracle/record.py" fetch "$CORPUS"
+python3.13 -I -B -S "$oracle/record.py" record "$CORPUS" "$CARGO"
+python3.13 -I -B -S "$oracle/grade_test.py"
+python3.13 -I -B -S "$oracle/grade.py" "$CORPUS" "$BINARY" "$CORPUS/replay.json"
+cmp "$oracle/record.json" "$CORPUS/replay.json"
+```

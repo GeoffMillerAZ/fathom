@@ -8,9 +8,7 @@ Reviewers of the library platform rows file two lists. What makes an answer wron
 
 - LP2-79 needs a hosted Linux run of the language shards with pinned OPA. The installer and required version check in `1d59e52a5` passed locally.
 
-- LP2-56c needs a new run of the pinned public npm and Cargo lists with the per-entry grader from `86f2add08`. The previous counts used the name-level checks. Cargo metadata does not supply integrity marks.
 
-- LP2-66b, LP2-69d and LP2-69f: corpus readings that no build row waits for.
 - The Python grammar needs a re-pin for Python 3.15 syntax, with the accuracy reading run again.
 
 ## Notes by area
@@ -33,8 +31,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-54a: calibration/oracles/lang-library/lp2-54a/oracle.go judges only the host build, leaving 113 engine sites without a native verdict (87 of them in cli). Load more GOOS values and build tags and merge the native sites.
 - LP2-55a: calibration/oracles/lang-library/lp2-55a/main.go (compare), one folded scalar drops line checks for the whole file; drop them only for the sites whose native line is lost
 - LP2-56a: calibration/oracles/lang-library/lp2-56a/grade.js:77, a link's own name, version and marks are not compared with npm; only its target's presence is checked
-- LP2-56b: calibration/oracles/lang-library/lp2-56b/grade.py: `grade` does not check that record.json covers exactly the pins.json subjects and commits, so a dropped or stale subject goes unnoticed while the totals still pass.
-- LP2-56b: calibration/oracles/lang-library/lp2-56b/grade.py: the `git` total counts git package entries (24, all from lapce), not distinct git sources. Count the distinct source URLs in the pinned locks and hold that to at least 5, or state in the reading which meaning the bar uses.
 - LP2-58c: calibration/oracles/lang-library/lp2-58c/record.py:1, the recording took about 76 minutes against the 20 minute measurement limit (the reading says so): tighten the sample rule before anyone records again
 - LP2-59a: calibration/oracles/lang-library/lp2-59a: the row's reading `lp2-59a-config-keys.md` is not in the tree, so the pinned projects, counts and definite share are not recorded.
 - LP2-60a: calibration/oracles/lang-library/lp2-60a/main.go:145, the grader writes the record and exits 0 whether or not the bar is met. Make it fail below 42 complete, below 30 with five dependents, or on any missed or unexplained dependent.
@@ -305,8 +301,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-56a: pkg/lang/deps/lockfile.go:232, a link whose target is not listed or is itself a link gets name and version unknowns but dev, optional and peer read as false with no unknown state
 - LP2-56a: pkg/lang/deps/lockfile.go:267, any https URL without /-/ and .tgz reads as archive, so a registry with another URL shape is classed wrongly rather than unknown
 - LP2-56a: pkg/lang/deps/lockfile.go:37, an empty packages object omits entries, so the output has neither a list nor a refusal; emit [] for a file that was read
-- LP2-56b: pkg/lang/deps/lockfile_cargo.go: `cargoCrateName` is ASCII only, so a non-ASCII crate name that Cargo accepts reads as `not-a-package-name`. Add a case or note the limit.
-- LP2-56b: pkg/lang/deps/lockfile_cargo_test.go: TestCargoLockAgreesWithCargoMetadata reads only the 5-package fixture, so nothing in `go test` holds the corpus bar or ties `cargoReading = "measured"` to record.json. Add a test that checks the record's totals meet the bar.
 - LP2-60c: pkg/lang/deps/godot.go:175, uid claims held only inside binary .res and .scn files are not read, so a moved binary resource with a surviving file at the written path yields a definite edge that Godot would not follow. Say so in the reading and help, or read the uid entry as unknown when the tree cannot account for it.
 - LP2-60c: pkg/lang/deps/godot.go:66, an absolute written path (/home/... or C:/...) is echoed as the unknown's Raw. Blank Raw for absolute paths and add a case.
 - LP2-60c: pkg/lang/deps/godot_engine_test.go:112, absent native dependencies are only counted against the file's unknowns. Match each absent target to an unknown's line so an unrelated parse error cannot excuse it.
