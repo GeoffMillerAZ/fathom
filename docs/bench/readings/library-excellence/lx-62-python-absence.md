@@ -1,6 +1,7 @@
-LX-62 verdict: MISS. B4 measured 4 of its minimum 8 all_suffixes() lists (darwin not measured); B2 and B3 pass; E7 is a CEILING at 55 of 550 (floor 110); B1, the holdout half of B6 and B7 are owed.
+LX-62 remains open. B2, B3 and B4 pass, with all eight Linux and Darwin suffix lists measured.
+B1, the holdout half of B6 and B7 still need independent grading. E7 remains below its build threshold.
 
-Count first: C2 decides 2,317 of 3,081 `missing-config` records (floor 617, met); C3 decides 55 of 550 from-list records (floor 110, missed). Built E1 to E6 only.
+In the original census C2 decides 2,317 of 3,081 `missing-config` records (floor 617, met); C3 decides 55 of 550 from-list records (floor 110, missed). Built E1 to E6 only.
 
 ## Count (C2, C3, C4, R3, R9, R10)
 
@@ -130,8 +131,8 @@ view once with the existing bounds: 4,096 entries per directory, 131,072 in all.
 - E1 also never proves `__main__` or `__mp_main__`: they name the script the interpreter runs, which
   may be a tree file (Round 2).
 - E2: a directory, or an entry whose last suffix (ASCII-folded) is in L, blocks its folded stem.
-  L = `.py`, `.pyc`, `.so` (the last suffix of every measured linux `all_suffixes()` entry; the darwin
-  lists are taken from CPython's source without a run) plus `.pyd`, `.pyw` (Windows, from source) and
+  L = `.py`, `.pyc`, `.so` (the last suffix of every measured Linux and Darwin
+  `all_suffixes()` entry) plus `.pyd`, `.pyw` (Windows, from source) and
   `.fwork`. An `.egg` directory is walked like any directory.
 - E2c, E3, E4: any non-ASCII stem, symlink, `.git` entry below the root, `.pth` entry, archive file
   whose last suffix is `.zip`, `.egg`, `.whl`, `.pyz` or `.pyzw` (whatever its stem: zipimport serves
@@ -152,9 +153,9 @@ noise (12.3 s before, 11.8 s after, all three subjects).
 | Bar | Minimum | Measured | Result |
 |---|---|---|---|
 | B1 holdout | 2 subjects, 300 records each | not run | OWED |
-| B2 blockers | 3 fixtures per form | 84 fixtures over 28 forms (directory, 12 suffix forms including `.pyw`, symlink, Git link, `.pth`, `.zip`, `.egg`, `.whl`, `.pyz` and `.pyzw` archives whose stem differs from the name, root `__init__`, case variant, non-ASCII stem, unreadable directory, unreadable entry, skipped path, read limit), 84 blocked | PASS |
-| B3 property | 10,000 views, 1,000 claims | 10,000 views (seed PCG 62/396, depth up to 4, case variants, real archives holding a name their stem does not carry), 2,941 claim `Outside(N)`, 0 contradicted by `PathFinder.find_spec(N, [entry])` over every view directory and archive file, on linux 3.11.18, 3.12.13, 3.13.18 and 3.14.6 | PASS (linux) |
-| B4 suffix superset | 8 lists (2 platforms x 4 versions) | linux 3.11.18, 3.12.13, 3.13.18, 3.14.6: 4 lists, 100% in L. darwin: not measured | MISS (4 of 8) |
+| B2 blockers | 3 fixtures per form | 90 fixtures over 30 forms (directory, 12 suffix forms including `.pyw`, symlink, Git link, `.pth`, `.zip`, `.egg`, `.whl`, `.pyz` and `.pyzw` archives whose stem differs from the name, root `__init__`, case variant, non-ASCII stem, unreadable directory, unreadable entry, skipped path, read limit, archive link, root initializer link), 90 blocked | PASS |
+| B3 property | 10,000 views, 1,000 claims | 10,000 views (seed PCG 62/396, depth up to 4, case variants, real archives holding a name their stem does not carry), 2,941 claim `Outside(N)`, 0 contradicted by `PathFinder.find_spec(N, [entry])` over every view directory and archive file, on linux 3.11.18, 3.12.13, 3.13.18 and 3.14.6 (original Linux run). The Darwin replay below found 3,076 claims and zero contradictions per interpreter | PASS |
+| B4 suffix superset | 8 lists (2 platforms x 4 versions) | Linux and Darwin each covered 3.11.18, 3.12.13, 3.13.18 and 3.14.6. Every suffix ends in a member of L | PASS (8 of 8) |
 | B5 stdlib S | L1 only | not in this lane | n/a |
 | B6 E7 | 100 holdout sites; 3 fixtures per refusal | E7 not built. Fixture half: 25 refusal fixtures (namespace, `__path__` token, case variant, incomplete directory, multiple roots, 3 each; child of each of 10 forms) keep their gap, including `__path__.append("vendor")` with `vendor/name.py`. Holdout half not run | fixture half PASS (vacuous while E7 is unbuilt); holdout OWED |
 | B7 closure | 30 holdout closures | not run | OWED |
@@ -164,7 +165,7 @@ A mutation that stops directories blocking their stem made B3 report 359 contrad
 generator report 21 contradicted claims on 3.13.18 (archives found by zipimport). The property grades
 the reader.
 
-Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
+The original Linux run used these local builds. The 3.13.17 pin remains separate.
 
 | Version | Source | sha256 |
 |---|---|---|
@@ -172,6 +173,35 @@ Interpreters (local builds, not the 3.13.17 pin; sha256 of the executable):
 | 3.12.13 | python-build-standalone via uv, scratch | `7d43f6e86a6c6dd12005ec77eb2055f1be3f1bb3adedf8afe0a87973fa7371ce` |
 | 3.13.18 | distribution package | `dc9c6efba6e3583b8a2570140928b5278d8d39858dfcfe3792ca39daba7e045f` |
 | 3.14.6 | python-build-standalone via uv, scratch | `f14781fc2d1dc0906fde82448c806981a6d978aa71591ed70fca0880225b174c` |
+
+## Darwin arm64 replay on 2027-01-01
+
+The replay used [python-build-standalone releases](https://github.com/astral-sh/python-build-standalone/releases)
+with asset names `cpython-<version>+<build>-aarch64-apple-darwin-install_only.tar.gz`.
+
+| Version | Build | Archive SHA-256 | Executable SHA-256 |
+|---|---|---|---|
+| 3.11.18 | 20261215 | `d9fcb9ccd4e3bc66bc775bdf595789bc5bd1a12716d2742a0f071e7f8502446f` | `4b7131b7f8f122b7a046573216a986caccc0062510bcc64852a51a04d00cc936` |
+| 3.12.13 | 20260804 | `30f8ac8fc03967ff58d4a32e4882b1f3732e703db404bc1d9c52e22faa7a5dd3` | `e1d1f0806c2e8c6eb736fe79cdff4f78879785543fd155667b7f68ccd513365d` |
+| 3.13.18 | 20261215 | `181427362c2020b901e316118aecf7f1c8960a5cba34981c597e2dde35b01793` | `694226b79b8875ec1be0a4ad184a959865bfea6cb74cf6b46c3fac4ffc7fe3dc` |
+| 3.14.6 | 20260804 | `a39d12dc9b2ce468e368f8a868e4eec0f8723e37935c1fadad7c4b8e07d3f74a` | `b80a370afd7cd96523dadd59703279303566dd4e8f7c5d5f8a617b7f540fa54d` |
+
+Each interpreter returned five suffixes. Each graded 10,000 generated views at seed PCG 62/396.
+Of those views, 3,076 claimed absence with zero contradictions and 5,560 made no claim despite
+having no native spec. The offline test requires all eight measured lists. The native test
+also compares each matching interpreter's ordered list with its recorded list.
+
+The same three public pins still contain 1,314 tracked Python files. On the reader at `0a2693317`,
+548 records read `missing-config` and 2,319 read `outside-tree`. C2 independently accounts for
+2,317 of 2,867 records (floor 574). LP2-90 accounts for the other two outside-tree records.
+For `fastapi/encoders.py:16` and `fastapi/types.py:1`, all four interpreters found the standard
+`types` module with the project root first on the isolated search path. With only the sibling
+directory, `PathFinder` found `fastapi/types.py`. The census still counts both as blocked for C2.
+
+C3 decides 74 of 551 records (171 sites, floor 111 records). Tree-complete closures in the
+census model read 110 at baseline, 148 with C2, 110 with C3 and 148 with both. C4 estimates
+60 standard names among 118 distinct decided names on CPython 3.13.18. R3 and R9 each found
+zero cases. These results describe the development subjects only.
 
 ## Trust boundary
 
@@ -212,9 +242,9 @@ because generated archives now refuse their views. The first line is unchanged.
 ## Owed and not done
 
 - B1, B6 holdout half, B7: need two holdout subjects pinned before grading (D5).
-- B4 darwin: four lists on a darwin host. Windows is not pinned; `.pyw` and `.pyd` are in L from source. Formal `pins.json` entries with source digests for
+- Windows is not pinned. `.pyw` and `.pyd` are in L from source. Formal `pins.json` entries with source digests for
   3.11, 3.12 and 3.14 are not written; this reading records the executables used.
-- E7: ceiling at 55 of 550 records (95 sites). 581 sites are declared-site attribution gaps and 106
+- E7 remains below the floor in both readings. 581 sites are declared-site attribution gaps and 106
   have two roots (`src` layouts); those, not E7, hold the from-list population.
 - L1 (stdlib `runtime`) and L2: not in this lane. C4 estimate above.
 - `hasImportCandidate` stays; its retirement needs the property test the note names.
@@ -223,8 +253,8 @@ because generated archives now refuse their views. The first line is unchanged.
 
     FATHOM_DEP_PYTHON_ABSENCE=<scratch>/subjects \
     FATHOM_DEP_PYTHON_ABSENCE_PYTHON=<cpython 3.13 interpreter> \
-      go test ./pkg/lang/deps -run TestPythonAbsenceCensus -v -count=1
+      go test -race ./pkg/lang/deps -run TestPythonAbsenceCensus -v -count=1
     FATHOM_DEP_PYTHON_ABSENCE_ORACLES=<py3.11>:<py3.12>:<py3.13>:<py3.14> \
-      go test ./pkg/lang/deps -run 'TestPythonAbsence' -v -count=1
+      go test -race ./pkg/lang/deps -run 'TestPythonAbsence' -v -count=1
 
 Subjects are cloned at their pins into a scratch directory outside the repository tree.

@@ -28,12 +28,16 @@ import (
 // directories, and all_suffixes() reads the interpreter's own tables.
 
 // pythonAbsenceMeasuredSuffixes are the all_suffixes() lists this lane ran
-// (B4). Darwin was not measured; see the LX-62 reading.
+// on Linux x86-64 and Darwin arm64. See the LX-62 reading for build identities.
 var pythonAbsenceMeasuredSuffixes = map[string][]string{
-	"linux 3.11.18": {".py", ".pyc", ".cpython-311-x86_64-linux-gnu.so", ".abi3.so", ".so"},
-	"linux 3.12.13": {".py", ".pyc", ".cpython-312-x86_64-linux-gnu.so", ".abi3.so", ".so"},
-	"linux 3.13.18": {".py", ".pyc", ".cpython-313-x86_64-linux-gnu.so", ".abi3.so", ".so"},
-	"linux 3.14.6":  {".py", ".pyc", ".cpython-314-x86_64-linux-gnu.so", ".abi3.so", ".so"},
+	"linux 3.11.18":  {".py", ".pyc", ".cpython-311-x86_64-linux-gnu.so", ".abi3.so", ".so"},
+	"linux 3.12.13":  {".py", ".pyc", ".cpython-312-x86_64-linux-gnu.so", ".abi3.so", ".so"},
+	"linux 3.13.18":  {".py", ".pyc", ".cpython-313-x86_64-linux-gnu.so", ".abi3.so", ".so"},
+	"linux 3.14.6":   {".py", ".pyc", ".cpython-314-x86_64-linux-gnu.so", ".abi3.so", ".so"},
+	"darwin 3.11.18": {".py", ".pyc", ".cpython-311-darwin.so", ".abi3.so", ".so"},
+	"darwin 3.12.13": {".py", ".pyc", ".cpython-312-darwin.so", ".abi3.so", ".so"},
+	"darwin 3.13.18": {".py", ".pyc", ".cpython-313-darwin.so", ".abi3.so", ".so"},
+	"darwin 3.14.6":  {".py", ".pyc", ".cpython-314-darwin.so", ".abi3.so", ".so"},
 }
 
 func pythonAbsenceSuffixMissing(list []string) []string {
@@ -48,6 +52,16 @@ func pythonAbsenceSuffixMissing(list []string) []string {
 
 // B4: L holds the last suffix of every measured all_suffixes() entry.
 func TestPythonAbsenceSuffixSuperset(t *testing.T) {
+	// B4 calls for both platforms at each version. A subset alone passes
+	// the suffix membership check even when a platform is missing.
+	for _, platform := range []string{"linux", "darwin"} {
+		for _, version := range []string{"3.11.18", "3.12.13", "3.13.18", "3.14.6"} {
+			name := platform + " " + version
+			if len(pythonAbsenceMeasuredSuffixes[name]) == 0 {
+				t.Errorf("B4: missing all_suffixes() for %s", name)
+			}
+		}
+	}
 	for name, list := range pythonAbsenceMeasuredSuffixes {
 		if missing := pythonAbsenceSuffixMissing(list); len(missing) != 0 {
 			t.Errorf("%s: L lacks %v", name, missing)

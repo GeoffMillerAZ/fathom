@@ -1,6 +1,7 @@
 package deps
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/geoffmilleraz/fathom/internal/extractor"
 )
@@ -30,7 +32,7 @@ import (
 // nothing natively.
 
 // censusAbsenceSuffixes is L as last suffixes: every all_suffixes() entry of
-// the measured linux interpreters ends in .py, .pyc or .so, plus .pyd, .pyw
+// the measured Linux and Darwin interpreters ends in .py, .pyc or .so, plus .pyd, .pyw
 // and .fwork. censusAbsenceArchives are the archive files that refuse every
 // name whatever their stem (Round 2).
 var censusAbsenceSuffixes = map[string]bool{".py": true, ".pyc": true, ".so": true,
@@ -276,6 +278,49 @@ type censusPin struct {
 	}
 }
 
+// LP2-90 can also emit outside-tree. Classify only a regular package
+// with one exact sibling, no competing roots and no sign of a script.
+// This is still a blocked name for the independent LX-62 count.
+func (v censusAbsenceView) standardSibling(view fs.FS, file string, src []byte, name string) bool {
+	dir := path.Dir(file)
+	if dir == "." || !pythonStandardModule(name) || len(v.pkgDir["."]["src"]) != 0 ||
+		path.Base(file) == "__main__.py" || bytes.HasPrefix(src, []byte("#!")) || bytes.Contains(src, []byte("__main__")) {
+		return false
+	}
+	if !slices.Equal(v.blockers(name), []string{"suffix.py"}) ||
+		!slices.Equal(v.stems[strings.ToLower(name)]["suffix.py"], []string{path.Join(dir, name+".py")}) {
+		return false
+	}
+	init, err := fs.Stat(view, path.Join(dir, "__init__.py"))
+	return err == nil && init.Mode().IsRegular()
+}
+
+func TestPythonAbsenceCensusSibling(t *testing.T) {
+	for _, tc := range []struct {
+		name, module, src, extra string
+		want                     bool
+	}{
+		{"package", "types", "import types", "", true},
+		{"third party", "mylib", "import mylib", "", false},
+		{"script", "types", "#!/usr/bin/python\nimport types", "", false},
+		{"main guard", "types", "import types\nif __name__ == '__main__': pass", "", false},
+		{"other root", "types", "import types", "types.py", false},
+		{"src", "types", "import types", "src/app.py", false},
+		{"global blocker", "types", "import types", "install.pth", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			view := fstest.MapFS{"pkg/__init__.py": {}, "pkg/" + tc.module + ".py": {}}
+			if tc.extra != "" {
+				view[tc.extra] = &fstest.MapFile{}
+			}
+			v := censusAbsenceWalk(t, view)
+			if got := v.standardSibling(view, "pkg/app.py", []byte(tc.src), tc.module); got != tc.want {
+				t.Errorf("standardSibling = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestPythonAbsenceCensus(t *testing.T) {
 	root := os.Getenv("FATHOM_DEP_PYTHON_ABSENCE")
 	if root == "" {
@@ -367,7 +412,11 @@ func TestPythonAbsenceCensus(t *testing.T) {
 					}
 					n, ok := censusAbsenceE1(u.Raw)
 					if u.Code == UnknownOutsideTree && (!ok || len(absence.blockers(n)) != 0) {
-						t.Errorf("%s: %s:%d reads outside-tree but the reference predicate blocks %q", subject.Name, f.Path, u.Line, u.Raw)
+						if ok && absence.standardSibling(view, f.Path, src, n) {
+							t.Logf("%s: %s:%d LP2-90 standard sibling %q remains blocked for C2", subject.Name, f.Path, u.Line, n)
+						} else {
+							t.Errorf("%s: %s:%d reads outside-tree but the reference predicate blocks %q", subject.Name, f.Path, u.Line, u.Raw)
+						}
 					}
 					if !ok {
 						st.c2Left++

@@ -8,11 +8,10 @@ import (
 )
 
 // pythonAbsenceSuffixes is L by last suffix. Measured: every entry of
-// importlib.machinery.all_suffixes() on linux CPython 3.11, 3.12, 3.13 and
-// 3.14 ends in .py, .pyc or .so (LX-62 reading, B4). Taken from CPython's
-// source without a run: the darwin lists (.py, .pyc, .so) and the Windows
-// additions .pyw and .pyd. LX-62 adds .fwork. Matching is by the entry's
-// last suffix under ASCII case folding.
+// importlib.machinery.all_suffixes() on Linux and Darwin CPython 3.11 to
+// 3.14 ends in .py, .pyc or .so (LX-62 reading, B4). The Windows additions
+// .pyw and .pyd come from source. LX-62 adds .fwork. Matching is by the
+// entry's last suffix under ASCII case folding.
 var pythonAbsenceSuffixes = map[string]bool{
 	".py": true, ".pyc": true, ".so": true,
 	".pyd": true, ".pyw": true, ".fwork": true,
