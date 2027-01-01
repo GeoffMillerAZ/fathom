@@ -49,3 +49,17 @@ func TestApplyOverlayRefusesSymlinkWrite(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestApplyOverlayRefusesOverlappingChanges(t *testing.T) {
+	for _, data := range []string{"old", "new", ""} {
+		base := fstest.MapFS{"file": {Data: []byte("old")}}
+		tree, err := supervise.ApplyOverlay(base, supervise.OverlayChanges{
+			Files:  map[string][]byte{"file": []byte(data)},
+			Delete: []string{"file"},
+		})
+		var refusal *view.PatchRefusal
+		if tree != nil || !errors.As(err, &refusal) || refusal.Reason != view.PatchNamedTwice {
+			t.Errorf("write %q and delete: got tree=%t err=%v", data, tree != nil, err)
+		}
+	}
+}

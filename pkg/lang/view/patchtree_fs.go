@@ -20,6 +20,16 @@ type patchFS struct {
 	dirs  map[string]bool
 }
 
+// PatchBytes counts the resulting file contents retained by this patch
+// alone. A small hunk can retain a much larger file. The base is shared.
+func (p *patchFS) PatchBytes() int {
+	total := 0
+	for _, f := range p.files {
+		total += len(f.data)
+	}
+	return total
+}
+
 type patchFile struct {
 	data []byte
 	mode string

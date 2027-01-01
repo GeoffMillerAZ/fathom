@@ -109,7 +109,7 @@ func ServeStdio(ctx context.Context, in io.Reader, out io.Writer, o ServeOptions
 	if err != nil {
 		return err
 	}
-	overlays := map[string]fs.FS{}
+	overlays := &overlaySet{trees: map[string]fs.FS{}}
 	return serveLines(ctx, in, out, func(req serveRequest) (any, *serveError) { return o.answer(ctx, base, overlays, req) })
 }
 
@@ -147,7 +147,7 @@ func serveLines(ctx context.Context, in io.Reader, out io.Writer, handle func(se
 	return lines.Err()
 }
 
-func (o ServeOptions) answer(ctx context.Context, base string, overlays map[string]fs.FS, req serveRequest) (any, *serveError) {
+func (o ServeOptions) answer(ctx context.Context, base string, overlays *overlaySet, req serveRequest) (any, *serveError) {
 	if req.Method == describeMethod {
 		methods := append(slices.Collect(maps.Keys(o.Methods)), describeMethod)
 		if overlays != nil {
@@ -178,7 +178,10 @@ func (o ServeOptions) answer(ctx context.Context, base string, overlays map[stri
 	if overlaying && params.Args != nil || !overlaying && changes {
 		return nil, invalidParams("malformed")
 	}
-	tree := overlays[params.Tree]
+	var tree fs.FS
+	if overlays != nil {
+		tree = overlays.trees[params.Tree]
+	}
 	if params.Tree != base && tree == nil {
 		return nil, refused("unknown_tree")
 	}
@@ -204,8 +207,8 @@ func (o ServeOptions) answer(ctx context.Context, base string, overlays map[stri
 		if err != nil {
 			return nil, overlayError(err)
 		}
-		if digest != base {
-			overlays[digest] = next
+		if digest != base && !overlays.keep(digest, next) {
+			return nil, refused("overlay-limit")
 		}
 		return serveOverlay{digest}, nil
 	}

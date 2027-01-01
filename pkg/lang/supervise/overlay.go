@@ -18,6 +18,37 @@ import (
 // overlayMethod is the built-in method that makes an overlay.
 const overlayMethod = "overlay"
 
+// Bound both the number of retained layers and their changed file contents.
+// A session can retain up to one full patch's worth of bytes across all layers.
+const (
+	maxOverlays     = 64
+	maxOverlayBytes = 256 << 20
+)
+
+type overlaySet struct {
+	trees map[string]fs.FS
+	bytes int
+}
+
+// keep never evicts a named tree. Replacing an existing digest with a new
+// layer would let repeated edits grow the chain without adding a digest.
+func (set *overlaySet) keep(digest string, tree fs.FS) bool {
+	if set.trees[digest] != nil {
+		return true
+	}
+	patch, ok := tree.(interface{ PatchBytes() int })
+	if !ok || len(set.trees) >= maxOverlays {
+		return false
+	}
+	size := patch.PatchBytes()
+	if size > maxOverlayBytes-set.bytes {
+		return false
+	}
+	set.trees[digest] = tree
+	set.bytes += size
+	return true
+}
+
 // OverlayChanges is what an overlay does to its base: either whole files and deletions, or one unified diff.
 type OverlayChanges struct {
 	Files  map[string][]byte `json:"files"`
@@ -34,6 +65,13 @@ func ApplyOverlay(base fs.FS, c OverlayChanges) (fs.FS, error) {
 			return nil, &view.PatchRefusal{Reason: view.PatchMalformed}
 		}
 		return view.PatchTree(base, []byte(c.Diff))
+	}
+	// An unchanged write has no diff section, so PatchTree alone cannot
+	// catch every path named both for writing and for deletion.
+	for _, name := range c.Delete {
+		if _, written := c.Files[name]; written {
+			return nil, &view.PatchRefusal{Reason: view.PatchNamedTwice}
+		}
 	}
 	var diff bytes.Buffer
 	for _, name := range slices.Sorted(maps.Keys(c.Files)) {

@@ -2,6 +2,7 @@ package supervise
 
 import (
 	"context"
+	"io/fs"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -77,5 +78,32 @@ func TestServeStdioRefusesAChangedTree(t *testing.T) {
 	refused := `{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"request refused","data":{"reason":"tree_changed"}}}` + "\n"
 	if out.String() != refused+refused || ran != 1 {
 		t.Fatalf("ran %d, got %s", ran, out.String())
+	}
+}
+
+func TestOverlaySessionCountsPatchedBytesOnce(t *testing.T) {
+	// The diff is tiny compared with the retained result.
+	rest := strings.Repeat("unchanged\n", 4096)
+	base := fstest.MapFS{"a": {Data: []byte("old\n" + rest)}}
+	c := OverlayChanges{Diff: "--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n"}
+	tree, err := ApplyOverlay(base, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := len("new\n") + len(rest)
+	set := overlaySet{trees: map[string]fs.FS{}, bytes: maxOverlayBytes - size + 1}
+	if set.keep("a", tree) || len(set.trees) != 0 {
+		t.Fatal("admitted a patch larger than the remaining byte allowance")
+	}
+	set.bytes--
+	if !set.keep("a", tree) || set.bytes != maxOverlayBytes {
+		t.Fatal("failed at exact limit")
+	}
+	duplicate, err := ApplyOverlay(base, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !set.keep("a", duplicate) || set.trees["a"] != tree || set.bytes != maxOverlayBytes {
+		t.Fatal("an existing digest was replaced or charged twice")
 	}
 }
