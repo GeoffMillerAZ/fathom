@@ -116,7 +116,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### docs/bench
 
-- LP2-13: docs/bench/readings/library-platform/lp2-13-coverage.md, all four Terraform JSON mutants read partial with `syntax-error` on input that looks valid, and the cause should be examined.
 - LP2-13: docs/bench/readings/library-platform/lp2-13-coverage.md:19, the 13 non-empty `import` comparisons include mutants that removed another kind's arc (only about 9 vouched mutants remove an import), so publish that split or add import-removal mutants
 - LP2-13: docs/bench/readings/library-platform/lp2-13-coverage.md:32, the coverage record `closure` computes for itself was not read, so check that it cannot vouch for the families demoted or unmeasured here
 - LP2-19: docs/bench/readings/library-platform/lp2-19-address.md:26, no corpus mutation inserts a duplicate, so the 0.28% is the share of ordinal-bearing addresses, not a measured renumbering rate. Add the same-file duplicate mutation and publish its count.
@@ -286,8 +285,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### pkg/lang/iac
 
 - LP2-12: pkg/lang/iac/coverage_test.go:20, the closure test parses only types.go, so an UnknownCode declared in another file would escape it
-- LP2-13: pkg/lang/iac/coverage_mutant_test.go, Kubernetes objects are compared by identity only, so a lost attribute under a vouched record would not be caught.
-- LP2-13: pkg/lang/iac/coverage_mutant_test.go:135, Kubernetes attributes are skipped while the `resources` record can still read vouched, so compare them or add more property-removal mutants for the formats that are compared
 - LP2-35: pkg/lang/iac/catalog_diff.go:135, no test reaches the `Unread` path: add a type whose schema is refused and assert its side and code, with no attribute rows.
 - LP2-35: pkg/lang/iac/catalog_diff.go:220, `required_unknown` has no test: add an attribute that states none of required, optional or computed.
 - LP2-35: pkg/lang/iac/catalog_diff_test.go:104, the corpus test orders each pair's versions as strings, so 9.x against 10.x would run reversed.

@@ -31,6 +31,28 @@ var mutantInputs = []mutantInput{
 		},
 	},
 	{
+		path: "pod.yaml", head: "apiVersion: v1\nkind: Pod\nmetadata: {name: worker}\nspec:\n",
+		parts: []string{"  hostNetwork: true\n", "  hostPID: false\n", "  serviceAccountName: runner\n"},
+	},
+	{
+		path: "list.yaml", head: `apiVersion: v1
+kind: List
+items:
+- apiVersion: v1
+  kind: Pod
+  metadata: {name: worker}
+  spec:
+    containers:
+    - name: first
+      securityContext:
+        runAsNonRoot: true
+    - name: second
+      securityContext:
+        runAsNonRoot: false
+`,
+		parts: []string{"        privileged: false\n", "        readOnlyRootFilesystem: true\n", "        runAsUser: 1000\n"},
+	},
+	{
 		path: "stack.yaml", head: "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n",
 		parts: []string{
 			"  A:\n    Type: AWS::S3::Bucket\n",
@@ -56,16 +78,35 @@ var mutantInputs = []mutantInput{
 	},
 }
 
-// resourceLister lists resources and their top level properties with Ruby's YAML and JSON parsers, never with
-// this module. A Kubernetes object lists no property: the reader's attribute paths are not its fields.
+// resourceLister uses Ruby's YAML and JSON parsers. For the plain Kubernetes
+// fixtures, count each written leaf path, including repeats under [*]. The
+// fixtures avoid references and images, which also have derived attributes.
 const resourceLister = `
 require "yaml"; require "json"
+def leaves(value, path, out)
+  case value
+  when Hash
+    value.each { |k,v| leaves(v, path.empty? ? k : "#{path}.#{k}", out) }
+  when Array
+    value.each { |v| leaves(v, "#{path}[*]", out) }
+  else
+    out << path
+  end
+end
+
 path = ARGV[0]
 out = []
 docs = path.end_with?(".json") ? [JSON.parse(File.read(path))] : YAML.load_stream(File.read(path))
 docs.compact.each do |d|
   if d["apiVersion"]
-    out << "#{d["apiVersion"]}/#{d["kind"]} #{d["metadata"]["name"]}"
+    objects = d["kind"] == "List" ? d.fetch("items") : [d]
+    objects.each do |obj|
+      id = "#{obj.fetch("apiVersion")}/#{obj.fetch("kind")} #{obj.fetch("metadata").fetch("name")}"
+      out << id
+      attrs = []
+      leaves(obj, "", attrs)
+      attrs.each { |attr| out << "#{id} #{attr}" }
+    end
   elsif path.end_with?(".tf.json")
     d.fetch("resource", {}).each do |type, names|
       names.each { |name, body| out << "#{type} #{name}"; body.each_key { |k| out << "#{type} #{name} #{k}" } }
@@ -107,17 +148,23 @@ func readResources(set *iac.ResourceSet) []string {
 	for _, r := range set.Resources {
 		id := r.Type + " " + r.Name
 		list = append(list, id)
-		if strings.Contains(r.Type, "/") {
+		if r.Tool == iac.ToolKubernetes {
+			for _, a := range r.Attrs {
+				list = append(list, id+" "+a.Path)
+			}
 			continue
 		}
+		var properties []string
 		for _, a := range r.Attrs {
 			head, _, _ := strings.Cut(a.Path, ".")
 			head, _, _ = strings.Cut(head, "[")
-			list = append(list, id+" "+head)
+			properties = append(properties, id+" "+head)
 		}
+		slices.Sort(properties)
+		list = append(list, slices.Compact(properties)...)
 	}
 	slices.Sort(list)
-	return slices.Compact(list)
+	return list
 }
 
 // Each mutant removes one resource or one property. A vouched record must list exactly what the native parser
@@ -137,26 +184,36 @@ func TestCoverageDeletionMutants(t *testing.T) {
 				t.Fatalf("%s: cut %d: %v", in.path, i, err)
 			}
 			mutants++
-			for _, record := range iac.ProjectResourceCoverage(set) {
-				records++
-				if record.State != coverage.Vouched {
-					t.Logf("%s: cut %d: %s %q", in.path, i, record.State, record.Grounds)
-					continue
+			projected := iac.ProjectResourceCoverage(set)
+			if len(projected) != 1 || projected[0].Path != in.path {
+				t.Fatalf("%s: cut %d: want one record for this file, got %v", in.path, i, projected)
+			}
+			record := projected[0]
+			records++
+			if strings.HasSuffix(in.path, ".tf.json") {
+				grounds := []coverage.Code{coverage.CodeUnreadInput, coverage.CodeUnsupportedForm}
+				if set.SyntaxErrors != 0 || record.State != coverage.Partial || !slices.Equal(record.Grounds, grounds) {
+					t.Errorf("%s: cut %d: valid Terraform JSON: %d syntax errors, %s %q", in.path, i, set.SyntaxErrors, record.State, record.Grounds)
 				}
-				vouched++
-				if len(want) > 0 {
-					compared++
-				}
-				if have := readResources(set); !slices.Equal(have, want) {
-					falseVouched++
-					t.Errorf("%s: cut %d: false vouched, read %q, native %q", in.path, i, have, want)
-				}
+				continue
+			}
+			if record.State != coverage.Vouched {
+				t.Errorf("%s: cut %d: %s %q", in.path, i, record.State, record.Grounds)
+				continue
+			}
+			vouched++
+			if len(want) > 0 {
+				compared++
+			}
+			if have := readResources(set); !slices.Equal(have, want) {
+				falseVouched++
+				t.Errorf("%s: cut %d: false vouched, read %q, native %q", in.path, i, have, want)
 			}
 		}
 	}
 	got := fmt.Sprintf("mutants %d, resources records %d vouched %d compared %d false %d",
 		mutants, records, vouched, compared, falseVouched)
-	if want := "mutants 15, resources records 15 vouched 11 compared 11 false 0"; got != want {
+	if want := "mutants 21, resources records 21 vouched 17 compared 17 false 0"; got != want {
 		t.Errorf("reading changed: %s", got)
 	}
 }

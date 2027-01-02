@@ -2,7 +2,35 @@ LP2-13 verdict: PASS
 
 # LP2-13: coverage on seeded deletion mutants
 
-The verdict describes reading 2. Reading 1 failed and stands below as filed.
+The verdict covers the resource replay below and the dependency families in reading 2.
+Reading 1 failed and stands below as filed.
+
+## Resource replay, 2027-01-01
+
+On macOS with Go 1.27.3 and Ruby 2.6.10, the following command ran with no skips.
+
+```sh
+go test -race -count=1 -v ./pkg/lang/iac -run '^TestCoverageDeletionMutants$'
+```
+
+| Inputs | Deletions | Vouched | Non-empty comparisons | False vouched |
+|---|---:|---:|---:|---:|
+| Kubernetes documents, Pod fields and List item fields | 9 | 9 | 9 | 0 |
+| CloudFormation YAML and JSON | 8 | 8 | 8 | 0 |
+| Terraform JSON | 4 | 0 | 0 | 0 |
+| All resources | 21 | 17 (81%) | 17 | 0 |
+
+Ruby lists each plain Kubernetes scalar path under its object, preserving repeated
+list occurrences and omitting values. Six new cuts remove one field each. As a
+sensitivity check, removing the first of two `spec.containers[*].securityContext.runAsNonRoot`
+attributes from the reader result after projection failed all three List cuts.
+The fixtures exclude derived image and reference fields. This measures path counts,
+not values, classes or source positions.
+
+The Terraform JSON files parse in Ruby. Earlier the extractor counted an unsupported
+file as a syntax error. Commit `094d4bc5b` corrected that count. All four now report
+zero syntax errors and partial coverage with grounds `unread-input` and
+`unsupported-form`. They contribute no evidence about resource extraction.
 
 ## Reading 2
 
