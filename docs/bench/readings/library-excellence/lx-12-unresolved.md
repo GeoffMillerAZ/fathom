@@ -1,6 +1,72 @@
 # LX-12 Unbound references
 
-LX-12 verdict: MISS
+LX-12 verdict: CEILING
+
+All 17 ring 1 dialects explain why a recorded call or tool reference
+lacks a file key. Of 46,927 such occurrences in the three pinned
+comparisons, 46,925 have a source position. Two recovered C++ calls
+have a reason without a defensible line.
+
+## Disposition by dialect (2027-01-02)
+
+The file question is whether a recorded operand has a unique symbol
+key in this result. A reader can also withhold an operand and give an
+explicit reason. A project lookup, a language binding and a deployed
+target are separate questions. The file controls below prove the
+reported subset. The [capability matrix](../../../../pkg/lang/capabilities.json)
+keeps all 17 cells partial. It cannot count references a reader failed
+to extract from source.
+
+The [listed controls](../../../../calibration/oracles/lang-library/lx12/cases.json)
+specify 26 deliberately missing or dynamic occurrences. Run
+[test_census.py](../../../../calibration/oracles/lang-library/lx12/test_census.py)
+with the CLI at `a4d7dac56`. It checks all 43 reference occurrences
+and withheld operands including positive controls, repeated calls and
+different projections of the same site. It ignores the tree verdict
+when grading the file. All 26 controls agreed. It rejected deletion,
+duplication, relocation and a missing reason or join for each record
+(172/172 mutations). The previous CLI at `cfab3f7ef` failed the Dockerfile
+control. The descriptive census below remains available on both CLIs.
+
+The middle column counts recorded occurrences without a file key that
+have **both** a line and a reason, divided by all occurrences without
+a key. It includes strategy lookups, external base images and repeated
+positions. A call without any position counts once in the denominator.
+The tool sample includes the incomplete files identified below.
+The separate `unresolved` array has its own controls and denominators.
+Neither the number of distinct names nor the number of native findings
+can be inferred from the occurrence share.
+
+| Dialect | Located with reason / without key | Disposition and deciding evidence |
+| --- | ---: | --- |
+| Go | 5802/5802 | Proven for recorded file misses. An imported call needs package selection for the active build. |
+| Java | 6433/6433 | Proven for recorded file misses. A bare method can have a class-qualified declaration. Types and overload selection determine its binding. |
+| C | 3202/3202 | Proven for recorded file misses. Includes and macros depend on the translation unit and compiler flags. |
+| C++ | 6978/6980 | Ceiling on position. Two parser recoveries have no trustworthy callee span. A valid member capture or a compiler spelling location would decide them. |
+| C# | 2789/2789 | Proven for recorded file misses. A qualified method may have a bare caller. The compilation and receiver type determine the method. |
+| Python | 2909/2909 | Proven for recorded file misses. Duplicate definitions share a spelling. The executed scope can rebind a name. |
+| JavaScript | 1447/1447 | Proven for recorded file misses. Module selection and runtime property values can change the target. |
+| TypeScript | 3695/3695 | Proven for recorded file misses. Imported aliases and overloads need the selected compiler project. |
+| Rust | 8867/8867 | Proven for recorded file misses. Crate features and macro expansion decide the active definitions. |
+| Dockerfile | 195/195 | Proven for recorded file misses. A variable in COPY can withhold the target. The build supplies its value. |
+| Docker Compose | 350/350 | Proven for recorded file misses. A second service can share a key spelling. The project service lookup tests the authored name. |
+| GitHub Actions | 249/249 | Proven for recorded file misses. A missing job is a file miss. Action paths and remote actions have separate lookups. |
+| Helm | 911/911 | Proven for recorded file misses. Included template availability depends on chart loading and rendering. See [LX-24](lx-24-helm.md). |
+| Kubernetes | 10/10 | Proven for recorded file misses. A service account lookup needs the effective namespace and resource set. See [LX-21](lx-21-kubernetes.md). |
+| Kustomize | 208/208 | Proven for recorded file misses. A resource path needs the selected repository tree. A local spelling match cannot establish file existence. |
+| Terraform | 2059/2059 | Proven for recorded file misses. References can name a variable declared in another module file. |
+| CloudFormation | 821/821 | Proven for recorded file misses. Two symbol positions can share a key. Source logical IDs and transformed resources require separate checks. |
+
+The C++ [recovery controls](lx-10-refline.md) cover the missing member
+and the callee crossing a declaration. Replaying the two fmt files
+returned `no-file-match` with zero as the line on both. The public
+[TestLX12FileGroundWithoutLine](../../../../pkg/lang/lx12_calls_test.go)
+and the two SQL loaders preserve that absence. Guessing the containing
+declaration line would convert an unknown into a false position.
+
+The public reader, `extract`, archive, reference and site rows,
+generated wrappers and SQL joins carry the result. A missing key adds
+no duplicate call to `unresolved`.
 
 ## Ring 1 census (2027-01-01)
 

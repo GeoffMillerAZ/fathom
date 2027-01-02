@@ -16,7 +16,7 @@ import tempfile
 CODE = {"java", "csharp", "c", "cpp", "go", "python", "javascript", "typescript", "rust"}
 
 
-def census(binary):
+def observe(binary):
     cases = json.loads(Path(__file__).with_name("cases.json").read_text())
     rings = json.loads(subprocess.check_output([binary, "capabilities"]))["rings"]
     if set(cases) != set(next(r["dialects"] for r in rings if r["number"] == 1)):
@@ -42,6 +42,11 @@ def census(binary):
         path, _, expected = cases[dialect]
         if row["error"] or result["skipped"] or result["incomplete"] or row["path"] != path:
             raise ValueError(f"wrong dispatch or incomplete read for {row['path']}")
+        yield dialect, expected, result, [e for e in tree["links"] if e["from"]["path"] == path]
+
+
+def census(binary):
+    for dialect, expected, result, links in observe(binary):
         references = result["references"]
         unbound = result["unresolved"]
         record = {
@@ -49,7 +54,7 @@ def census(binary):
             "expected_lines": expected,
             "unresolved": [[u["edge"], u["line"], u["reason"]] for u in unbound],
             "tree": [[e["edge"], e["line"], e["status"], e["reason"]]
-                     for e in tree["links"] if e["from"]["path"] == path],
+                     for e in links],
         }
         if dialect in CODE:
             known, = [r for r in references if r["to"].lower() in ("known", "u.known")]
