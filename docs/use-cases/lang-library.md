@@ -974,8 +974,10 @@ information stays unspecified.
 Check `compositions[].aggregate` and `fathom:coverage-stop` before using the
 bill to infer absence. An incomplete bill can still contain observed inputs.
 The complete scope covers admitted inventory dialects with measured input
-coverage. Coverage metadata names skips and withheld sites. A hard tree-read
-stop writes the partial bill and exits 1.
+coverage. For Helm the evidence covers declared charts in `Chart.yaml`.
+Values and templates retain an `input-capability-unproven` stop even when
+the reader observes a literal image. Coverage metadata also names skips
+and withheld sites. A hard tree-read stop writes the partial bill and exits 1.
 
 The export covers written images, GitHub Actions, Terraform locators and
 Helm chart names. Package graphs, image contents and registry resolution are

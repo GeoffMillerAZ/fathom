@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path"
 	"slices"
 	"strings"
 
@@ -220,7 +221,14 @@ func sbomInput(inventory []view.InventoryEntry, files []view.FileResult, skipped
 		default:
 			switch file.Result.Dialect {
 			case "dockerfile", "docker-compose", "kubernetes", "github-actions", "terraform", "helm":
-				if states[file.Result.Dialect] != "proven" {
+				covered := states[file.Result.Dialect] == "proven"
+				if file.Result.Dialect == "helm" {
+					// LX-24 measured dependency declarations in Chart.yaml.
+					// A template or values file shares the dialect only.
+					covered = covered && path.Base(file.Path) == "Chart.yaml" &&
+						slices.ContainsFunc(file.Result.Symbols, func(s lang.Symbol) bool { return s.Kind == "HelmChart" })
+				}
+				if !covered {
 					stops[export.CoverageStop{Path: file.Path, Reason: "input-capability-unproven"}] = true
 				}
 			default:

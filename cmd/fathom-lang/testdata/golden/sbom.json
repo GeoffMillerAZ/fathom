@@ -11,10 +11,6 @@
       },
       {
         "name": "fathom:coverage-stop",
-        "value": "{\"path\":\"Chart.yaml\",\"reason\":\"input-capability-unproven\"}"
-      },
-      {
-        "name": "fathom:coverage-stop",
         "value": "{\"path\":\"Dockerfile\",\"reason\":\"input-capability-unproven\"}"
       },
       {

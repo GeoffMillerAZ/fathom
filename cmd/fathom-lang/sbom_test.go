@@ -171,7 +171,8 @@ func TestSBOMEmptyTreeIsComplete(t *testing.T) {
 }
 
 func TestSBOMCompositionRequiresCompleteInputEvidence(t *testing.T) {
-	states := map[string]string{"dockerfile": "proven", "docker-compose": "partial"}
+	states := map[string]string{"dockerfile": "proven", "docker-compose": "partial", "helm": "proven"}
+	chart := lang.Result{Dialect: "helm", Symbols: []lang.Symbol{{Kind: "HelmChart"}}}
 	cases := []struct {
 		name string
 		file view.FileResult
@@ -189,6 +190,11 @@ func TestSBOMCompositionRequiresCompleteInputEvidence(t *testing.T) {
 		{name: "limit", skip: "inventory-limit", want: "inventory-limit"},
 		{name: "unknown", file: view.FileResult{Path: "build.unknown"}, want: "outside-inventory-dialects"},
 		{name: "partial", file: view.FileResult{Path: "compose.yml", Result: lang.Result{Dialect: "docker-compose"}}, want: "input-capability-unproven"},
+		{name: "chart", file: view.FileResult{Path: "service/Chart.yaml", Result: chart}},
+		{name: "chart-no-declaration", file: view.FileResult{Path: "Chart.yaml", Result: lang.Result{Dialect: "helm"}}, want: "input-capability-unproven"},
+		{name: "helm-values", file: view.FileResult{Path: "values.yaml", Result: lang.Result{Dialect: "helm"}}, want: "input-capability-unproven"},
+		{name: "helm-template", file: view.FileResult{Path: "templates/worker.yaml", Result: lang.Result{Dialect: "helm"}}, want: "input-capability-unproven"},
+		{name: "legacy-chart", file: view.FileResult{Path: "requirements.yaml", Result: chart}, want: "input-capability-unproven"},
 		{name: "metadata", file: view.FileResult{Path: ".git", Err: "vcs-metadata"}},
 	}
 	for _, tc := range cases {

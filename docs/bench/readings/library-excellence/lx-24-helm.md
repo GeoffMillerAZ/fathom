@@ -64,6 +64,22 @@ four bundled dependencies and one local path. This pin set has no remote
 dependency without a constraint. The result says nothing about repository
 availability, resolved releases, lockfiles or rendered images.
 
+### CycloneDX coverage
+
+On the same 177 files the standalone `sbom` command retained all 36
+distinct components and a complete composition. The comparison with
+`323e85907` accounted for the changed build identity and checked each
+binary digest. All other fields agreed. The 203 declaration occurrences
+above can share a component.
+
+A mixed chart with a literal image retained one component. Before the
+fix, the proven chart metadata grade made the whole composition appear
+complete. After the fix, the values file and the template each carry
+`input-capability-unproven`, and the composition is incomplete.
+[The composition test](../../../../cmd/fathom-lang/sbom_test.go) also
+requires a chart declaration in `Chart.yaml` and withholds credit on
+`requirements.yaml`.
+
 ### Written template names
 
 With the pinned tree's sibling list, `fathom-lang extract` went from zero
