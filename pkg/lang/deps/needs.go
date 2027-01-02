@@ -268,6 +268,9 @@ type needsGoComment struct {
 // needsGoFile is what the union read of one Go file observed.
 type needsGoFile struct {
 	Conditional bool
+	// A target conflict prevents package expansion but leaves Admitted
+	// intact for the toolchain's header-only inventory.
+	targetConflict bool
 	// Skip is the reader's reason a file was not read ("" when it was).
 	Skip string
 	// Package is the package clause, "" when none parses.

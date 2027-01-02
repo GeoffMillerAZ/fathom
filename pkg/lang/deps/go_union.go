@@ -215,6 +215,7 @@ func (u *goUnion) File(name string) needsGoFile {
 	f.Admitted, f.Ignore = goUnionAdmits(src)
 	f.Conditional = goConditionalName(base)
 	directives, constraintComment := goFileComments(name, src)
+	f.targetConflict = f.Admitted && constraintComment && !goSomeBuild(base, src)
 	if constraintComment && !f.Conditional {
 		full, _ := parser.ParseFile(token.NewFileSet(), name, src, parser.ParseComments|parser.SkipObjectResolution)
 		f.Conditional = full != nil && hasBuildConstraint(full)

@@ -49,17 +49,24 @@ func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS,
 			continue
 		}
 		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
-		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "main" &&
-			listing.Package != "documentation" && (tagged != nil || len(listing.Conditional) == 0) && len(listing.Excluded) == 0 {
-			members[dir] = listing.Members
-			if tagged != nil {
-				for _, name := range listing.Conditional {
-					tagged[name] = true
-				}
-			}
+		if ctx.Err() == nil && listing.Package != "main" {
+			recordGoMembers(dir, listing, members, tagged)
 		}
 	}
 	return members
+}
+
+// Imported and explicitly named packages share the same membership rule.
+// Only an any-build graph has a map for recording conditional member arcs.
+func recordGoMembers(dir string, listing deps.GoDirectoryMembership, members map[string][]string, tagged map[string]bool) {
+	if !listing.Listed || listing.Package == "" || listing.Package == "documentation" || len(listing.Excluded) > 0 ||
+		(tagged == nil && len(listing.Conditional) > 0) {
+		return
+	}
+	members[dir] = listing.Members
+	for _, name := range listing.Conditional {
+		tagged[name] = true
+	}
 }
 
 // The closest ancestor go.mod witnessed by the built-in reader governs this

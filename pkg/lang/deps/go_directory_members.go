@@ -13,7 +13,8 @@ import (
 // Conditional lists the members guarded by a constraint, target name or cgo.
 // Excluded lists candidates the header rule does not admit. Package is empty
 // unless every admitted member's clause and imports parse, all share one
-// clause, and every candidate could be read. Listed attests the directory read.
+// clause, no admitted file has conflicting target constraints, and every
+// candidate could be read. Listed attests the directory read.
 //
 // With a WithGoBuildConfig view, Members lists the files selected by that
 // build. Package also requires known membership and compatible cgo exclusions.
@@ -71,7 +72,7 @@ func GoDirectoryMembers(ctx context.Context, view fs.FS, dir string) GoDirectory
 		if membership.Package == "" {
 			membership.Package = f.Package
 		}
-		valid = valid && f.Header && f.Package == membership.Package
+		valid = valid && f.Header && !f.targetConflict && f.Package == membership.Package
 	}
 	if !valid {
 		membership.Package = ""

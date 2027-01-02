@@ -42,3 +42,34 @@ func TestClosureAnyBuild(t *testing.T) {
 		t.Errorf("-go-config with -any-build = %d %s", code, stderr)
 	}
 }
+
+// A suffix can contradict an otherwise admissible build header. The
+// any-build directory must then retain its stop instead of inventing a path.
+func TestClosureAnyBuildConflictingTargets(t *testing.T) {
+	root := writeTree(t, map[string]string{
+		"go.mod":         "module example.org/m\ngo 1.26\n",
+		"app.go":         "package app\nimport _ \"example.org/m/lib\"\n",
+		"lib/base.go":    "package lib\n",
+		"lib/a_linux.go": "//go:build windows\n\npackage lib\n",
+	})
+	stdout, stderr, code := runGraph(t, "closure", "-root", root, "-trust-unmeasured", "go", "-deps-kinds", "import", "-any-build", "app.go")
+	var report closureReport
+	if code != 0 || stderr != "" || json.Unmarshal([]byte(stdout), &report) != nil {
+		t.Fatalf("closure -any-build = %d %s %s", code, stderr, stdout)
+	}
+	for _, a := range report.Arcs {
+		if a.To == "f:lib/a_linux.go" {
+			t.Errorf("impossible arc: %+v", a)
+		}
+	}
+	for _, s := range report.Stoppers {
+		if s.ID == "d:lib/" && s.Class == "may" && !report.Complete {
+			for _, stop := range s.Stops {
+				if stop.Code == "directory-dependency" {
+					return
+				}
+			}
+		}
+	}
+	t.Fatalf("missing directory stop: %+v", report.Stoppers)
+}

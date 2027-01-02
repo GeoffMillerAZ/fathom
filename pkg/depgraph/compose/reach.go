@@ -206,9 +206,8 @@ func expandPackageTargets(ctx context.Context, fsys fs.FS, tree Tree, kinds Kind
 			continue
 		}
 		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
-		if ctx.Err() == nil && listing.Listed && listing.Package != "" && listing.Package != "documentation" &&
-			len(listing.Conditional) == 0 && len(listing.Excluded) == 0 {
-			tree.GoPackageMembers[dir] = listing.Members
+		if ctx.Err() == nil {
+			recordGoMembers(dir, listing, tree.GoPackageMembers, tree.goTaggedMembers)
 		}
 	}
 }

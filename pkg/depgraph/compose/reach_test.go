@@ -281,3 +281,53 @@ func TestReachWitnessKeepsRefusedPackage(t *testing.T) {
 		t.Errorf("%+v %v, want unknown", got, err)
 	}
 }
+
+func TestReachWitnessAnyBuildPackageTargets(t *testing.T) {
+	repo, err := os.OpenRoot(writeTree(t, map[string]string{
+		"go.mod":              "module example.org/m\ngo 1.26\n",
+		"app/base.go":         "package main\nimport _ \"example.org/m/lib\"\nfunc main() {}\n",
+		"app/a_linux.go":      "package main\n",
+		"lib/base.go":         "package lib\n",
+		"lib/a_linux.go":      "package lib\n",
+		"solo/a_windows.go":   "package solo\n",
+		"mixed/base.go":       "package mixed\n",
+		"mixed/a_linux.go":    "package other\n",
+		"excluded/base.go":    "package excluded\n",
+		"excluded/a_linux.go": "//go:build windows\n\npackage excluded\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	reader, err := deps.New(deps.WithAnyGoBuild(), deps.TrustUnmeasured("go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, b, err := Load(t.Context(), repo, LoadOptions{
+		ReadOptions:      ReadOptions{Kinds: importOnly, Limits: defaultLimits(), Reader: reader},
+		ExpandGoPackages: true, AnyGoBuild: true, GoPackages: []string{"app", "lib", "solo", "mixed", "excluded"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		dir, file string
+		tagged    bool
+	}{
+		{"lib", "base.go", false}, {"lib", "a_linux.go", true},
+		{"app", "base.go", false}, {"app", "a_linux.go", true},
+		{"solo", "a_windows.go", true},
+	} {
+		from, to := "d:"+c.dir+"/", "f:"+c.dir+"/"+c.file
+		got, err := FindReachWitness(b, from, to)
+		if err != nil || got.Answer != ReachYes || len(got.Witness) != 1 || got.Witness[0].Detail != "package-member" || got.Witness[0].BuildTagged != c.tagged {
+			t.Errorf("%s to %s: got %s %v %v, want a member arc with build_tagged=%t", from, to, got.Answer, got.Witness, err, c.tagged)
+		}
+	}
+	for _, dir := range []string{"mixed", "excluded"} {
+		got, err := FindReachWitness(b, "d:"+dir+"/", "f:"+dir+"/base.go")
+		if err != nil || got.Answer != ReachUnknown {
+			t.Errorf("%s: got %s %v, want unknown", dir, got.Answer, err)
+		}
+	}
+}
