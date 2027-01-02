@@ -122,7 +122,7 @@ func TestRecipeGraphEqualsClosureDuckDB(t *testing.T) {
 	if _, err := exec.LookPath("duckdb"); err != nil {
 		t.Skip("duckdb is not installed")
 	}
-	const pin = "v1.4.4 (Andium) 6ddac802ff"
+	const pin = kitDuckDBPin
 	version, err := exec.Command("duckdb", "--version").Output()
 	if err != nil {
 		t.Fatal(err)

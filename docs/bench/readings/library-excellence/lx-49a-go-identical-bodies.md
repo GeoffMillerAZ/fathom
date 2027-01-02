@@ -69,8 +69,7 @@ Zero mismatches. The gate fixture checks the 49/50 boundary, distinct
 positions with a repeated key, repeated and conflicting row IDs,
 legacy counts, non-Go inputs, and incomplete reads.
 
-The DuckDB replay is unpinned. Full LX-49 needs a DuckDB CLI version
-and artifact SHA-256 pin and a recorded
-replay of the required queries against their matching views or fixed
-labels, including Q14. That row also retains its original dependency
-count and open proof prerequisites.
+The original reading covered SQLite. The [LX-49 engine replay](lx-49-sql-kit.md#engine-replay-2027-01-01)
+pins the DuckDB CLI and checks Q14 against Go groupings on the CLI and
+Prometheus development pins. Its scope is smaller than this scanner
+comparison. The remaining queries and prerequisite readings stay in LX-49.

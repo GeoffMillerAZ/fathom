@@ -269,13 +269,13 @@ A file read error produces a `file` row with `error` and `has_result: false`. `n
 
 `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints a SQL load script and views for a rows v2 export. The default engine is SQLite and the default input name is `rows.jsonl`. Run the script in your SQL engine. Check `rows_identity_duplicates` for repeated row positions before relying on the query views, and check each answer's `lower_bound` for incomplete evidence.
 
-The SQLite view `q14_identical_go_bodies` returns each Go symbol in groups
+In SQLite and DuckDB, `q14_identical_go_bodies` returns each Go symbol in groups
 of at least two bodies with identical LX-54a normalized tokens and at least
 50 tokens per body. Each row has the symbol's `path`, `i` and `key`, the
 body fingerprint, `body_token_count`, `member_count` and `lower_bound`.
 Group by the body fingerprint and count. Use fresh `extract -rows` output
-for Q14. A legacy body hash without a count is withheld, and the remaining
-answers read `lower_bound`. The view withholds results when row identities
+for Q14. If a body hash lacks a positive integer token count, the
+view omits it and marks the remaining answers with `lower_bound = 1`. The view withholds results when row identities
 conflict. Decide from the source whether the repeated body is worth
 changing.
 

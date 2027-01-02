@@ -1,6 +1,9 @@
 LX-49 verdict: MISS
 
-MISS: B3 has no DuckDB run and no SQLite run for Q12 and Q13 with 5 expected rows, B4 is BLOCKED on LX-40, and B6 covers rules a and f only. T109-R1 clears the pooled C6 floor for Q1 to Q7; they remain unbuilt pending the architect's ruling on their design addendum. The plan row stays open on LX-40 and LX-54; LX-44 and HLP-15 are checked. No holdout was run; one is owed.
+MISS. Q1 to Q7 still need the T109-R6 design ruling and the graph comparisons.
+The no-test query and lower-bound proofs also remain open. The Q8 to Q14
+measurements below cover only the named exports and fixed labels. LX-40
+and LX-54 remain open. No new holdout was run.
 
 # LX-49 relationship rows and the SQL kit
 
@@ -70,7 +73,7 @@ particular 19 paths and their individual causes cannot be attributed.
   apply only to Q1 to Q7 and are specified in that addendum.
 - C7 and C8 (fileclass, fingerprints) are outside this C1-C6 count and remain separate measurements.
 
-## 2. What was built (exact core, Q8 to Q13)
+## 2. What was built (Q8 to Q14)
 
 - E1, E2: `lang.Result.Joins` (not in the JSON document) holds, per reference, unresolved reference and fact, the
   position in the sorted symbols it joins to, -1 for none. fill records each element's origin (the node for a call,
@@ -91,9 +94,13 @@ particular 19 paths and their individual causes cannot be attributed.
   absent from the export is outside every scope: the kit cannot see it without E9's skip rows.
 - E7: Q8's column is `match`, the target text as the dialect writes it.
 
-Not built: E9 skip rows (needed to report reverse-closure stoppers); E6 rules b to e and Q1 to Q7, which
-await the architect's ruling on the T109 design addendum; Q14 (fingerprints, LX-54 remains open; its
-fingerprint fact is owed); and the no-test query (LX-44).
+- Q14 groups token-identical Go bodies with at least 50 normalized tokens.
+  [LX-49a](lx-49a-go-identical-bodies.md) records the independent scanner check.
+
+The separate dependency rows v2 producer carries tree skips under T110-R6
+and T112-R6. The SQL kit still lacks the dependency queries that consume
+them. Q1 to Q7 and E6 rules b to e await the T109 design ruling. LX-44
+provides file classification, with the no-test query still outstanding.
 
 ## 3. Bars
 
@@ -101,8 +108,8 @@ fingerprint fact is owed); and the no-test query (LX-44).
 |---|---|---|
 | B1 join rule | 10,000 trees, at least 1,000 per category | PASS: 10,000 generated Go trees, 90,050 references (20,484 bound); repeated keys 8,049 trees, cross-file calls 4,613, ambiguous names 5,034, skipped or unread files 6,595; 0 mismatches (`TestRowsJoinRuleGenerated`). Expected values come from the exported rows: `to_i` by the E2 rule, `from_i` as the same-key symbol whose span holds the reference's line (generated functions never nest). Go only. |
 | B2 query labels | 5 positives, 5 negatives, 3 lower-bound cases per query | PARTIAL: `TestSQLKitQueriesLabelled`, `TestSQLKitLowerBounds`, `TestSQLKitZeroIsNull`. The first run disagreed on one label, a label error (Go writes a callee with no definition in the calling file bare, `helper`, not `a.helper`); after the correction, 0 disagreements. Q8: 6 positives, 5 empty negatives, 1 lower-bound case. Q9 and Q10: 7 labelled symbols each, Q9 with 2 lower-bound cases. Q11: 7 spans, 1 lower-bound case. Q12: no positive (Go has no unresolved references), 1 lower-bound check. Q13: 2 positives, 2 negatives. Under the per-query minimum for Q8, Q11, Q12 and Q13. |
-| B3 engine runs | 2 runs per shipped query, expected answer at least 5 rows | MISS: SQLite, opt-in `TestSQLKitCorpusSQLite` on spf13/cobra v1.9.1 (36 files): Q8 176 rows, Q9 775, Q10 775, Q11 775, each equal to the Go answer. Q12 and Q13 have empty expected answers on the pinned Go, Python and TypeScript sets (no unresolved references, every file read), so they have no qualifying run. DuckDB: not run. Installing the pinned CLI in this session was refused, so no DuckDB claim is made. |
-| B4 closure and cycles | equal the LX-40 views | BLOCKED: LX-40 is not on main, and Q1 to Q7 are not built. |
+| B3 engine runs | 2 runs per shipped query, expected answer at least 5 rows | See the engine replay below. Historical SQLite Cobra counts were 176, 775, 775 and 775 for Q8 to Q11. |
+| B4 closure and cycles | equal the LX-40 views | MISS. The LP2-24 graph recipes have a separate replay. The kit has no Q1 to Q7 views to compare. |
 | B5 same-key symbols | 5 fixtures across dialects | PASS: `TestJoinsSameKeySymbols`, 5 fixtures: two Go `init` pairs, Python `@overload` and one-line redefinitions, TypeScript overload declarations. Each pair is distinct positions, no `to_i` binds either, each call from a same-key caller joins its own caller. |
 | B6 lower bounds | 50 generated cases per rule a to f | MISS: rules a and f only, from fixtures (`TestSQLKitLowerBounds`), not 50 generated cases each; rules b to e serve Q1 to Q7 and are not built. |
 | B7 count proxies | C1 and C2 equal the built values on the full pinned sets | PASS: over the same 13,501 files, read again through the supervised `extract -rows`, built `to_i` counts equal C1 (Go 5,246, Python 3,876, TypeScript 7,374) and built `from_i` counts equal C2 (95,091, 140,855, 217,370). On every reference `to_i` is null exactly when `to_key` is empty, `to_i` names a symbol whose key is `to_key`, and `from_i` names a symbol whose key is `from`: 0 mismatches in 453,316 references. |
@@ -115,8 +122,44 @@ references took 97 s on SQLite. Speed is not a claim of this row.
 - D1: post-sort reader positions, null on ambiguity (E2).
 - D2: Q1 to Q7 load the deps document, amending the plan row's HLP-15 need. T109-R1 meets the pooled floor;
   the queries remain unbuilt pending the architect's ruling on the T109 design addendum.
-- D3: rows version 2 with `to_i`, `from_i`, `entity_i` and one `site` row per site. `skip` rows are not built (E9).
-- D4: DuckDB is an opt-in run with a committed reading; no run exists yet, so no DuckDB claim.
+- D3: rows version 2 with `to_i`, `from_i`, `entity_i` and one `site` row per site. Tree skip rows belong to the separate dependency export.
+- D4: DuckDB runs use an external pinned CLI. See the replay below.
 - D5: a new `rows` verb that prints DDL and loads and reads no files. LU-D7 names `rows -ddl`; the proposed amendment
   is in the pull request body, not in a decision record.
-- Rulings: every kit join is on positions; key multiplicity never enters a join. The fingerprint query is owed.
+- Rulings: every kit join is on positions; key multiplicity never enters a join. Q14 uses positions even when keys repeat.
+
+## Engine replay, 2027-01-01
+
+The tests ran on Darwin arm64 with Go 1.27.3, SQLite 3.53.2
+(`modernc.org/sqlite` v1.52.0) and an external
+[DuckDB CLI v1.4.4](https://github.com/duckdb/duckdb/releases/tag/v1.4.4)
+(`Andium`, `6ddac802ff`). SHA-256 for `duckdb_cli-osx-arm64.gz` was
+`9a877f59c7de79a883c1b0718613ee3e46b8ba950ebff711f03bf7325af16599`.
+The decompressed executable had SHA-256
+`434ce396d5bf992a30f3f90d74d684ba47180ee7498802f56ebddb30c9725320`.
+The CLI runs the printed load and views in a fresh database. SQLite
+uses the same views over lines inserted through the pinned driver.
+
+`TestSQLKitCorpusDuckDB` ran twice on the Cobra development pin with
+`FATHOM_LX49_ROWS` set to the full 36-file Go export. Both runs matched
+the Go computation for Q8 (176 rows) and Q9, Q10 and Q11 (775 each).
+
+`TestSQLKitUnresolvedAndStatus` used supervised extraction on labelled
+MSBuild projects and a malformed Bazel file, plus a binary and a missing
+file. Both engines twice returned all five expected Q12 reasons, including
+two wildcard occurrences, and all seven expected Q13 file statuses.
+Five clean files stayed out. These are fixed source labels.
+
+`TestSQLKitQ14Corpus` reads a complete Go export from
+`FATHOM_LX49_GO_ROWS`. The inputs were supervised `extract -rows` on every
+tracked Go file at two [development pins](lx-54-fingerprints.md#count-before-build).
+The CLI project had 737 files, 11 groups and 24 members. Prometheus
+had 618 files, 37 groups and 113 members. The matching Go grouping
+uses the emitted fingerprints and token counts. Each repository is
+grouped separately. On both engines, both runs matched all seven output columns for all 137 members.
+It does not repeat the independent LX-49a scanner study.
+
+`TestSQLKitQ14IdenticalGoBodies` checks the 49 and 50 token boundary,
+repeated keys, verbatim reloads, conflicting positions, non-Go files,
+incomplete reads and missing, invalid or overflowing counts on both engines.
+A missing or differently versioned DuckDB CLI skips that half of the tests.

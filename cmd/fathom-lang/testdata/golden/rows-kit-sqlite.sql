@@ -143,20 +143,21 @@ WHERE f.reader_failed = 1 OR f.skipped <> '' OR f.has_result = 0
 CREATE VIEW q14_identical_go_bodies AS
 WITH go_files AS MATERIALIZED (SELECT path FROM rows_file WHERE dialect = 'go'),
 bodies AS (
-  SELECT f.path, json_extract(r.line, '$.i') AS i, json_extract(r.line, '$.key') AS "key",
-    json_extract(r.line, '$.body_fingerprint') AS body_fingerprint,
-    json_extract(r.line, '$.body_token_count') AS body_token_count
+  SELECT f.path, json_extract(line, '$.i') AS i, json_extract(line, '$.key') AS "key",
+    json_extract(line, '$.body_fingerprint') AS body_fingerprint,
+    CASE WHEN typeof(json_extract(line, '$.body_token_count')) = 'integer'
+      AND json_type(line, '$.body_token_count') = 'integer'
+      THEN json_extract(line, '$.body_token_count') END AS body_token_count
   FROM (SELECT DISTINCT line FROM rows_raw) r
-  JOIN go_files f ON f.path = json_extract(r.line, '$.path')
-  WHERE json_extract(r.line, '$.row') = 'symbol'
-    AND json_extract(r.line, '$.body_fingerprint') <> ''
+  JOIN go_files f ON f.path = json_extract(line, '$.path')
+  WHERE json_extract(line, '$.row') = 'symbol' AND json_extract(line, '$.body_fingerprint') <> ''
 ), grouped AS (
   SELECT *, count(*) OVER (PARTITION BY body_fingerprint, body_token_count) AS member_count
-  FROM bodies WHERE typeof(body_token_count) = 'integer' AND body_token_count >= 50
+  FROM bodies WHERE body_token_count >= 50
 )
 SELECT path, i, "key", body_fingerprint, body_token_count, member_count,
   CASE WHEN (SELECT lower_bound FROM rows_scope) = 1
-    OR EXISTS (SELECT 1 FROM bodies WHERE typeof(body_token_count) <> 'integer' OR body_token_count <= 0)
+    OR EXISTS (SELECT 1 FROM bodies WHERE body_token_count IS NULL OR body_token_count <= 0)
   THEN 1 ELSE 0 END AS lower_bound
 FROM grouped
 WHERE member_count >= 2 AND NOT EXISTS (SELECT 1 FROM rows_identity_duplicates);

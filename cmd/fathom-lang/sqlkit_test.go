@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -264,10 +265,17 @@ func TestSQLKitZeroIsNull(t *testing.T) {
 // B3, SQLite half, opt-in: FATHOM_LX49_ROWS names an extract -rows file from a pinned corpus subject. Each query
 // view's answer equals the same answer computed in Go from the rows, and holds at least 5 rows, so an empty answer
 // cannot pass. The DuckDB half is a separate opt-in run.
-func TestSQLKitCorpusSQLite(t *testing.T) {
+func TestSQLKitCorpusSQLite(t *testing.T) { checkSQLKitCorpus(t, "sqlite") }
+func TestSQLKitCorpusDuckDB(t *testing.T) { checkSQLKitCorpus(t, "duckdb") }
+
+func checkSQLKitCorpus(t *testing.T, engine string) {
+	t.Helper()
 	path := os.Getenv("FATHOM_LX49_ROWS")
 	if path == "" {
 		t.Skip("opt-in: set FATHOM_LX49_ROWS to an extract -rows file of a pinned corpus subject")
+	}
+	if engine == "duckdb" {
+		requireKitDuckDB(t)
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -281,7 +289,7 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 		}
 		lines = append(lines, l)
 	}
-	db := openKit(t, strings.Join(lines, "\n"))
+	query := loadKitQuery(t, engine, strings.Join(lines, "\n"))
 	type sym struct {
 		path          string
 		i             int
@@ -297,7 +305,6 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 	refs := map[[2]interface{}]*ref{}
 	var refList []*ref
 	stopped := map[string]bool{}
-	reasons := map[string]int{}
 	anyStopped := false
 	for _, l := range lines {
 		var m map[string]json.RawMessage
@@ -329,8 +336,6 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 			refList = append(refList, r)
 		case "site":
 			refs[[2]interface{}{p, *num("reference_i")}].sites++
-		case "unresolved":
-			reasons[str("reason")]++
 		}
 	}
 	lb := func(b bool) int {
@@ -380,32 +385,22 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 			want11 = append(want11, fmt.Sprintf("%s|%d|%d|%d", s.path, s.i, s.endLine-s.line+1, lb(anyStopped || unknownSpan)))
 		}
 	}
-	_ = reasons
-	sortStrings := func(xs []string) []string {
-		for i := range xs {
-			for j := i + 1; j < len(xs); j++ {
-				if xs[j] < xs[i] {
-					xs[i], xs[j] = xs[j], xs[i]
-				}
-			}
-		}
-		return xs
-	}
 	cmp := func(name string, got, want []string) {
 		t.Helper()
-		got, want = sortStrings(got), sortStrings(want)
+		slices.Sort(got)
+		slices.Sort(want)
 		if len(want) < 5 {
 			t.Errorf("%s: expected answer has %d rows, want at least 5", name, len(want))
 		}
 		if !reflect.DeepEqual(got, want) {
-			t.Errorf("%s: SQLite answer differs from the Go answer (%d vs %d rows)", name, len(got), len(want))
+			t.Errorf("%s: %s answer differs from the Go answer (%d vs %d rows)", name, engine, len(got), len(want))
 			return
 		}
-		t.Logf("B3 sqlite %s: %d rows equal", name, len(got))
+		t.Logf("B3 %s %s: %d rows equal", engine, name, len(got))
 	}
-	cmp("Q9", queryRows(t, db, `SELECT path || '|' || i || '|' || "references" || '|' || sites || '|' || lower_bound FROM q9_same_file_fan_in`), want9)
-	cmp("Q10", queryRows(t, db, `SELECT path || '|' || i || '|' || bound || '|' || unbound || '|' || lower_bound FROM q10_same_file_fan_out`), want10)
-	cmp("Q11", queryRows(t, db, `SELECT path || '|' || i || '|' || span || '|' || lower_bound FROM q11_symbol_span`), want11)
+	cmp("Q9", query(`SELECT path || '|' || i || '|' || "references" || '|' || sites || '|' || lower_bound FROM q9_same_file_fan_in`), want9)
+	cmp("Q10", query(`SELECT path || '|' || i || '|' || bound || '|' || unbound || '|' || lower_bound FROM q10_same_file_fan_out`), want10)
+	cmp("Q11", query(`SELECT path || '|' || i || '|' || span || '|' || lower_bound FROM q11_symbol_span`), want11)
 	// Q8 on the most referenced target text.
 	count := map[string]int{}
 	for _, r := range refList {
@@ -423,7 +418,7 @@ func TestSQLKitCorpusSQLite(t *testing.T) {
 			want8 = append(want8, fmt.Sprintf("%s|%d", r.path, lb(anyStopped)))
 		}
 	}
-	cmp("Q8", queryRows(t, db, `SELECT path || '|' || lower_bound FROM q8_name_match WHERE "match" = ?`, top), want8)
+	cmp("Q8", query(`SELECT path || '|' || lower_bound FROM q8_name_match WHERE "match" = `+sqlString(top)), want8)
 }
 
 // Round 2, item 1: an unknown span (a line and end line of 0, loaded as NULL) makes every Q11 answer a lower bound.
