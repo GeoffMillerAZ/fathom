@@ -255,7 +255,7 @@ comparison log retains its per-site mismatch coordinates.
 
 | Dialect | Standalone fixture route | Public reference lines |
 |---|---|---:|
-| Dockerfile | LX-20 document route, multistage Dockerfile | 4 semantic references with a line and 3 legacy tag calls with no line |
+| Dockerfile | LX-20 document route, multistage Dockerfile | 7 / 7 after the LX-12 image-name replay |
 | Docker Compose | Document, extends and include | 7 / 7 |
 | Kustomize | Document, full kustomization | 23 / 23 |
 | Terraform | Document, basic module | 5 / 5 |
@@ -269,9 +269,11 @@ against the fixture and checks that the product reports no occurrence
 sidecar. It also compares the product and standalone router nodes for
 Compose, Kustomize, Terraform, CloudFormation, GitHub Actions, Kubernetes
 and Helm. Dockerfile uses the LX-20 document route and its separate
-product storage parity proof. Its four semantic references have source
-lines and the three legacy tag calls retain zero. The Dockerfile cell
-keeps the LX-20 partial measurement. LX-21 and LX-24 retain their F5
+product storage parity proof. The original reading located four
+semantic references and left three tag calls at zero. The
+[LX-12 replay](lx-12-unresolved.md#dockerfile-image-name-lines-2027-01-02)
+located the three image names too. The Dockerfile cell keeps the LX-20
+partial measurement. LX-21 and LX-24 retain their F5
 reference-line debt ownership.
 
 C#, Go, Java, JavaScript and TypeScript meet both agreement bars and

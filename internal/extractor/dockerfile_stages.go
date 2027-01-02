@@ -26,7 +26,7 @@ func dockerStageEnd(instructions []DockerInstruction, from int) int {
 // splits or loses stages that the instruction scanner reads whole, so the scanner decides how many there are. A
 // stage takes its alias, or the image it names where no other stage or declaration has that name, and stage[N]
 // otherwise. A scan that fails leaves the symbols as the grammar read them.
-func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode) []core.SymbolNode {
+func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode, positions map[int]CallLines) []core.SymbolNode {
 	instructions, whole := dockerfileInstructions(src)
 	var froms []DockerInstruction
 	var ends []int
@@ -71,6 +71,9 @@ func nameDockerStages(service, path string, src []byte, nodes []core.SymbolNode)
 			return n.Kind == core.KindDockerStage && n.Line >= in.Line && n.Line <= in.EndLine
 		}); i >= 0 {
 			node = nodes[i]
+			// The grammar anchors a stage at its alias or image. Move the
+			// lookup key to FROM but keep each operand on its captured line.
+			positions[in.Line] = positions[node.Line]
 		}
 		fields := strings.Fields(in.Args)
 		name := fields[len(fields)-1]

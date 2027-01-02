@@ -75,7 +75,7 @@ func TestLX10Ring1ToolReferenceCensus(t *testing.T) {
 		siblings               []string
 		lines                  []int
 	}{
-		{"dockerfile", "multistage.dockerfile", "Dockerfile", nil, []int{0, 4, 0, 14, 17, 0, 11}},
+		{"dockerfile", "multistage.dockerfile", "Dockerfile", nil, []int{4, 4, 14, 14, 17, 11, 11}},
 		{"docker-compose", "extends-include.yaml", "compose.yaml", nil, []int{6, 7, 2, 3, 10, 15, 13}},
 		{"kubernetes", "refs.yaml", "k/refs.yaml", nil, []int{22, 27, 12, 15, 9, 17, 32, 35, 45, 48, 42}},
 		{"helm", "stack/templates/deployment.yaml", "stack/templates/deployment.yaml", []string{"stack/Chart.yaml"}, []int{4, 6, 13, 16}},
@@ -133,7 +133,7 @@ func TestLX10Ring1ToolReferenceCensus(t *testing.T) {
 				if ref.Line != tc.lines[i] || ref.Line > 1+strings.Count(string(src), "\n") {
 					t.Errorf("reference line = %d, want %d for %+v", ref.Line, tc.lines[i], ref)
 				}
-				if ref.Line == 0 && (tc.dialect != "dockerfile" || ref.Edge != "call") {
+				if ref.Line == 0 {
 					t.Errorf("document reference without a physical line: %+v", ref)
 				}
 				if len(ref.Lines) != 0 {

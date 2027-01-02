@@ -41,16 +41,32 @@ func (x *DockerfileExtractor) DispatchLabel() string {
 
 // ExtractDoorDoc adds the semantic pass without changing the product's document route.
 func (x *DockerfileExtractor) ExtractDoorDoc(service, name string, src []byte) (DocResult, error) {
-	nodes, out, incomplete, err := x.ExtractDoor(service, name, src, DoorWant{Syntax: true})
+	nodes, out, incomplete, err := x.ExtractDoor(service, name, src, DoorWant{Syntax: true, CallLines: true})
 	doc := DocResult{Nodes: nodes, Incomplete: incomplete, Syntax: out.Syntax}
 	if err != nil {
 		return doc, err
 	}
+	// Keep the tag captures with their grammar stage while the scanner
+	// rebuilds declarations, reorders nodes and renames colliding stages.
+	positions := make(map[int]CallLines)
+	for i, lines := range out.CallLines {
+		if nodes[i].Kind == core.KindDockerStage {
+			line := nodes[i].Line
+			if _, seen := positions[line]; seen {
+				lines = nil // ambiguous owner
+			}
+			positions[line] = lines
+		}
+	}
 	nodes, named := nameDockerVariables(service, name, src, nodes)
-	doc.Nodes = nameDockerStages(service, name, src, nodes)
+	doc.Nodes = nameDockerStages(service, name, src, nodes, positions)
 	for _, node := range doc.Nodes {
 		for _, to := range node.Calls {
-			doc.Refs = append(doc.Refs, DocLocalRef{From: node.Name, To: to, Edge: "call"})
+			ref := DocLocalRef{From: node.Name, To: to, Edge: "call"}
+			if sites := positions[node.Line][to]; node.Kind == core.KindDockerStage && len(sites) == 1 {
+				ref.Line = sites[0]
+			}
+			doc.Refs = append(doc.Refs, ref)
 		}
 	}
 	readDockerfileFacts(service, name, src, &doc)

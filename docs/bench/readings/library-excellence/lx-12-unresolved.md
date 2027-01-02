@@ -308,3 +308,37 @@ nested JSON across 384 selections grew from 5,027,055 to 5,208,263 bytes
 (+3.60 percent). The stripped CLI grew from 54,261,538 to 54,278,130
 bytes (+16,592) including the capability matrix. The dependency lists
 remained identical at 81 packages for the reader and 260 for the CLI.
+
+## Dockerfile image name lines (2027-01-02)
+
+The document reader had dropped the image-name captures on its tag
+calls. The scanner can move a stage from its alias to the beginning of
+a continued FROM. Keep the original operand line through that move.
+`TestLX12DockerTagLocations` checks continuations before and after the
+image, repeated bases and declaration reordering. The multistage LX-10
+fixture now locates all seven references, up from four.
+
+On the three [DEP-M3 pins](../../../../calibration/oracles/deps-docker/pins.json),
+the [lexical replay](../../../../calibration/oracles/deps-docker/lx20/tag_sites.py)
+checked the image name on each captured line against the written single-line
+FROM token. Run `tag_sites.py SUBJECTS BASELINE CANDIDATE` with the three
+checkouts under SUBJECTS and the baseline CLI from `f26851a25`. The replay
+requires identical extracted output after restoring those lines to zero.
+
+| Subject | Selected | Read as Dockerfile | FROM lines | Located tags | With key | Without key |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| docker-cli | 14 | 4 | 46 | 45 | 14 | 31 |
+| docker-compose | 30 | 30 | 60 | 60 | 31 | 29 |
+| docker-python | 42 | 42 | 42 | 42 | 0 | 42 |
+| All | 86 | 76 | 148 | 147 | 45 | 102 |
+
+One `FROM scratch` has no tag call. Ten files took other routes. The
+BuildKit semantic comparison in [LX-20](lx-20-dockerfile.md) separately
+admits 75 files and excludes tag calls. A captured name on its source
+line establishes neither the image identity nor an actual build.
+
+The separate LP2-163 BuildKit range replay checked all 405 file hashes.
+Four native refusals and 29 incomplete reads left 372 graded files.
+All 932 stage ranges and 618 ARG ranges matched. The product stored-link
+parity test passed. With Go 1.27.3, CGO disabled, `-trimpath` and
+`-ldflags="-s -w"`, the stripped CLI grew from 54,278,130 to 54,278,258 bytes.

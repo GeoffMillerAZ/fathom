@@ -8,7 +8,30 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 from hashlib import sha1, sha256
 
+from tag_sites import check as check_tag_sites
 from compare_exact import Row, grade, native_rows, read_product, product_rows
+
+
+class TagSiteTests(unittest.TestCase):
+    def test_tags_match_authored_positions_and_preserve_the_rest(self):
+        source = b"FROM alpine:3 AS build\nFROM scratch\n"
+        ref = {"edge": "call", "from": "build", "to": "alpine", "line": 0, "to_key": ""}
+
+        def file(*refs):
+            return {"error": "", "result": {"dialect": "dockerfile", "skipped": "",
+                                              "references": list(refs)}}
+
+        before = file(ref)
+        tag = {**ref, "line": 1}
+        counts = check_tag_sites(source, before, file(tag))
+        self.assertEqual(counts, Counter(files=1, read=1, located=1, untagged_scratch=1))
+        for changed in (file(), file({**tag, "line": 2}), file({**tag, "to_key": "build"})):
+            with self.assertRaises(ValueError):
+                check_tag_sites(source, before, changed)
+        with self.assertRaises(ValueError):
+            check_tag_sites(source.replace(b"scratch", b"busybox"), before, file(tag))
+        with self.assertRaises(ValueError):
+            check_tag_sites(source, file(ref, ref), file(tag, tag))
 
 
 class ExactGradingTests(unittest.TestCase):
