@@ -28,3 +28,25 @@ func TestMissingLinksGate(t *testing.T) {
 		}
 	}
 }
+
+// Distinct missing names can share a module, source block and line.
+// Their output order must not depend on the order of a map traversal.
+func TestMissingLinksOrderByTargetName(t *testing.T) {
+	missing := func(key string) Link {
+		return Link{
+			Family: "terraform", Edge: "references", Strategy: "module-name",
+			From: LinkEnd{Path: "main.tf", Key: "main.module.app"}, Line: 31,
+			Status: "missing", Reason: reasonNoName, Target: &LinkEnd{Path: ".", Key: key},
+		}
+	}
+	a, b := missing("var.region"), missing("var.subnet")
+	for _, order := range [][]Link{{a, b}, {b, a}} {
+		got := finishLinks(order, nil)
+		if len(got) != 2 {
+			t.Fatalf("got %d links, want 2", len(got))
+		}
+		if got[0].Target.Key != "var.region" || got[1].Target.Key != "var.subnet" {
+			t.Errorf("missing target order = %v, %v", got[0].Target, got[1].Target)
+		}
+	}
+}

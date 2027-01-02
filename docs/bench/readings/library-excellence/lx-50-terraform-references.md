@@ -77,11 +77,30 @@ literal source syntax class, not whether a module path is safe or loadable.
 
 ## Admission decision
 
-Hold the same-module joiner. The broad development share is below 20 percent.
-Restricting the denominator to the 26,249 unique cross-file matches gives
-29.2 percent, but then the reader itself decides which sites enter the count.
-An independent offline OpenTofu observation of the eligible cross-file
-population and exclusions is still needed. Neither ratio admits graph edges.
+The original census stopped at 19.7 percent. Restricting the denominator
+to the 26,249 unique cross-file matches gives 29.2 percent, but then the
+reader itself decides which sites enter the count. Neither ratio admits
+graph edges. Under [ADR-121 and the shared bars](../../../design/library-use-cases.md#5-rows-all-selected-unless-marked-census)
+a low share can ship as partial once precision is established.
+[LP2-173](../library-platform/lp2-173-terraform-name-links.md) already
+provides same-module name links. Its rename experiment does not establish
+graph admission under T20.
+
+## Ordering check
+
+Two missing names on line 31 of
+`cloud-foundation-fabric/tests/fixtures/net-lb-app-int-cross-region.tf`
+could exchange positions. The two records shared the same source block,
+line, status and target directory. The sort omitted the target key.
+`TestMissingLinksOrderByTargetName` checks both orders, including the
+case where `var.subnet` comes before `var.region`.
+
+On the seven pinned trees, run `fathom-lang links -family terraform
+-jobs N -root DIR` at N equal to 1 and 4. Compare stdout byte for byte
+and require the same exit status. All seven pairs agreed, with 37,462
+links in each run across the trees. Cloud Foundation Fabric, Lambda,
+RDS and Kubernetes Engine returned 1 in both runs. No incomplete answer
+earns a completeness or precision claim from this check.
 
 ## Replay
 
