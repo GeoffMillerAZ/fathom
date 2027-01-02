@@ -377,9 +377,9 @@ func TestDialectsPrintsCohorts(t *testing.T) {
 	}
 	seen := 0
 	for _, d := range got.Dialects {
-		// LP2-196 and LH-5 cover every enrolled range of these three dialects.
+		// LP2-196 and LH-5 cover every enrolled range of these four dialects.
 		want := lang.CohortUnmeasured
-		if d.ID == "java" || d.ID == "csharp" || d.ID == "typescript" {
+		if d.ID == "java" || d.ID == "csharp" || d.ID == "typescript" || d.ID == "go" {
 			want = lang.CohortProven
 		}
 		if d.CohortState != want {

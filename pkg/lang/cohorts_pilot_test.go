@@ -174,10 +174,11 @@ func TestPilotCohortEvidence(t *testing.T) {
 					checkPilotRead(t, r, id, file, src, want)
 					proven = proven && boundary
 				}
+				proven, reading := earlierBoundary(t, r, c, proven)
 				if proven != (c.State == lang.CohortProven) {
 					t.Errorf("state %s, boundary proof %t", c.State, proven)
 				}
-				if proven && c.Reading != "docs/bench/readings/language-bringup/lh-2.md" {
+				if proven && c.Reading != reading {
 					t.Errorf("wrong reading %q", c.Reading)
 				}
 			})

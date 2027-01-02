@@ -314,7 +314,7 @@ func TestFactsDeclaredVersions(t *testing.T) {
 // neighboring range's grade.
 func TestFactsPilotBoundaries(t *testing.T) {
 	root := t.TempDir()
-	write(t, root, "go.mod", "module x\n\ngo 1.25\n")
+	write(t, root, "go.mod", "module x\n\ngo 1.27\n")
 	write(t, root, ".python-version", "3.15\n")
 	write(t, root, "compose.yaml", "version: \"3.0\"\nservices: {}\n")
 	wire, stderr, code := runCmd(t, "facts", "-root", root)
@@ -532,5 +532,43 @@ func TestFactsTypeScriptDoesNotBorrowPackageFields(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("lost the real compiler target")
+	}
+}
+
+// The Python grammar trials disagree for formatted strings. Even the
+// adjacent release must not inherit the result for async/await.
+func TestFactsEarlierCohorts(t *testing.T) {
+	for _, tc := range []struct{ goVersion, python, goSupport, pySupport string }{
+		{"1.24", "3.5", "proven", "proven"},
+		{"1.25", "3.4", "proven", "version-unmeasured"},
+		{"1.27", "3.6", "version-unmeasured", "version-unmeasured"},
+		{"1.23", "3.7", "proven", "version-unmeasured"},
+	} {
+		t.Run(tc.goVersion+"-"+tc.python, func(t *testing.T) {
+			root := t.TempDir()
+			write(t, root, "go.mod", "module x\n\ngo "+tc.goVersion+"\n")
+			write(t, root, ".python-version", tc.python+"\n")
+			wire, stderr, code := runCmd(t, "facts", "-root", root)
+			if code != 0 {
+				t.Fatalf("facts exit %d: %s", code, stderr)
+			}
+			var report factsReport
+			if err := json.Unmarshal([]byte(wire), &report); err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for _, v := range report.DeclaredVersions {
+				if v.Constraint != "" {
+					if _, dup := got[v.Path]; dup {
+						t.Fatalf("duplicate declaration for %s", v.Path)
+					}
+					got[v.Path] = v.Constraint + " " + v.Support
+				}
+			}
+			want := map[string]string{"go.mod": tc.goVersion + " " + tc.goSupport, ".python-version": tc.python + " " + tc.pySupport}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("support %v, want %v", got, want)
+			}
+		})
 	}
 }

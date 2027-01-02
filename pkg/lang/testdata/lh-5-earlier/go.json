@@ -1,0 +1,62 @@
+[
+  {
+    "archive": "go1.23.12.darwin-arm64.tar.gz",
+    "cases": [
+      {
+        "diagnostic": "generic_type_alias.go:3:6: generic type alias requires GOEXPERIMENT=aliastypeparams",
+        "file": "generic_type_alias.go",
+        "runtime": "go1.23.12",
+        "sha256": "a1fa36d874f4ecc7ab8b224fcdd10fc9be24e9765da2d387c8b7080c1820093d"
+      },
+      {
+        "diagnostic": "heldout_alias.go:3:6: generic type alias requires GOEXPERIMENT=aliastypeparams",
+        "file": "heldout_alias.go",
+        "runtime": "go1.23.12",
+        "sha256": "c2f1e1ea4317f4508a8804ddc4055a8c0020d8e71885946a23c4876431e3e78c"
+      },
+      {
+        "diagnostic": "",
+        "file": "plain.go",
+        "runtime": "go1.23.12",
+        "sha256": "4f3479e9827271c871bebfcfb35ab6625d1ba1a0c9a06d4cc60f0d08c4436a75"
+      },
+      {
+        "diagnostic": "invalid.go:3:13: cannot use false (untyped bool constant) as int value in variable declaration",
+        "file": "invalid.go",
+        "runtime": "go1.23.12",
+        "sha256": "a013ef3a5f0eb865c10d5c5b6a91df8c71d41a5c7b41ec8f67e8a6dfd89b0238"
+      }
+    ],
+    "sha256": "5bfa117e401ae64e7ffb960243c448b535fe007e682a13ff6c7371f4a6f0ccaa"
+  },
+  {
+    "archive": "go1.24.4.darwin-arm64.tar.gz",
+    "cases": [
+      {
+        "diagnostic": "",
+        "file": "generic_type_alias.go",
+        "runtime": "go1.24.4",
+        "sha256": "a1fa36d874f4ecc7ab8b224fcdd10fc9be24e9765da2d387c8b7080c1820093d"
+      },
+      {
+        "diagnostic": "",
+        "file": "heldout_alias.go",
+        "runtime": "go1.24.4",
+        "sha256": "c2f1e1ea4317f4508a8804ddc4055a8c0020d8e71885946a23c4876431e3e78c"
+      },
+      {
+        "diagnostic": "",
+        "file": "plain.go",
+        "runtime": "go1.24.4",
+        "sha256": "4f3479e9827271c871bebfcfb35ab6625d1ba1a0c9a06d4cc60f0d08c4436a75"
+      },
+      {
+        "diagnostic": "invalid.go:3:13: cannot use false (untyped bool constant) as int value in variable declaration",
+        "file": "invalid.go",
+        "runtime": "go1.24.4",
+        "sha256": "a013ef3a5f0eb865c10d5c5b6a91df8c71d41a5c7b41ec8f67e8a6dfd89b0238"
+      }
+    ],
+    "sha256": "27973684b515eaf461065054e6b572d9390c05e69ba4a423076c160165336470"
+  }
+]

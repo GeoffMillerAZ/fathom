@@ -1,0 +1,211 @@
+{
+  "cases": [
+    {
+      "diagnostic": "Await expressions are only supported in Python 3.5 and greater",
+      "file": "async_await.py",
+      "line": 2,
+      "mode": "3.4",
+      "sha256": "fc9f6bff7fc0a7753b7f83658c2a19f305fb35466cb01d3a3af2c161c204a7ed"
+    },
+    {
+      "file": "async_await.py",
+      "mode": "3.5",
+      "node": "Await",
+      "sha256": "fc9f6bff7fc0a7753b7f83658c2a19f305fb35466cb01d3a3af2c161c204a7ed"
+    },
+    {
+      "file": "async_await.py",
+      "mode": "3.6",
+      "node": "Await",
+      "sha256": "fc9f6bff7fc0a7753b7f83658c2a19f305fb35466cb01d3a3af2c161c204a7ed"
+    },
+    {
+      "file": "async_await.py",
+      "mode": "3.7",
+      "node": "Await",
+      "sha256": "fc9f6bff7fc0a7753b7f83658c2a19f305fb35466cb01d3a3af2c161c204a7ed"
+    },
+    {
+      "diagnostic": "Async for loops are only supported in Python 3.5 and greater",
+      "file": "heldout_iteration.py",
+      "line": 3,
+      "mode": "3.4",
+      "sha256": "73e3ed40434b54b45240e62254b06c79e871c9f66589de22142b887764362ebb"
+    },
+    {
+      "file": "heldout_iteration.py",
+      "mode": "3.5",
+      "node": "AsyncFor",
+      "sha256": "73e3ed40434b54b45240e62254b06c79e871c9f66589de22142b887764362ebb"
+    },
+    {
+      "file": "heldout_iteration.py",
+      "mode": "3.6",
+      "node": "AsyncFor",
+      "sha256": "73e3ed40434b54b45240e62254b06c79e871c9f66589de22142b887764362ebb"
+    },
+    {
+      "file": "heldout_iteration.py",
+      "mode": "3.7",
+      "node": "AsyncFor",
+      "sha256": "73e3ed40434b54b45240e62254b06c79e871c9f66589de22142b887764362ebb"
+    },
+    {
+      "diagnostic": "Format strings are only supported in Python 3.6 and greater",
+      "file": "formatted_string.py",
+      "line": 2,
+      "mode": "3.4",
+      "sha256": "4f59cd7296ead766cd3cdf86049ab2457811847f883f7c3550394e6900d5a3b2"
+    },
+    {
+      "diagnostic": "Format strings are only supported in Python 3.6 and greater",
+      "file": "formatted_string.py",
+      "line": 2,
+      "mode": "3.5",
+      "sha256": "4f59cd7296ead766cd3cdf86049ab2457811847f883f7c3550394e6900d5a3b2"
+    },
+    {
+      "file": "formatted_string.py",
+      "mode": "3.6",
+      "node": "FormattedValue",
+      "sha256": "4f59cd7296ead766cd3cdf86049ab2457811847f883f7c3550394e6900d5a3b2"
+    },
+    {
+      "file": "formatted_string.py",
+      "mode": "3.7",
+      "node": "FormattedValue",
+      "sha256": "4f59cd7296ead766cd3cdf86049ab2457811847f883f7c3550394e6900d5a3b2"
+    },
+    {
+      "diagnostic": "Format strings are only supported in Python 3.6 and greater",
+      "file": "heldout_expression.py",
+      "line": 2,
+      "mode": "3.4",
+      "sha256": "d5899a6bac2b8220c80bb2a278713d6b5bcb683741091e48c592052788bc626c"
+    },
+    {
+      "diagnostic": "Format strings are only supported in Python 3.6 and greater",
+      "file": "heldout_expression.py",
+      "line": 2,
+      "mode": "3.5",
+      "sha256": "d5899a6bac2b8220c80bb2a278713d6b5bcb683741091e48c592052788bc626c"
+    },
+    {
+      "file": "heldout_expression.py",
+      "mode": "3.6",
+      "node": "FormattedValue",
+      "sha256": "d5899a6bac2b8220c80bb2a278713d6b5bcb683741091e48c592052788bc626c"
+    },
+    {
+      "file": "heldout_expression.py",
+      "mode": "3.7",
+      "node": "FormattedValue",
+      "sha256": "d5899a6bac2b8220c80bb2a278713d6b5bcb683741091e48c592052788bc626c"
+    },
+    {
+      "diagnostic": "Variable annotation syntax is only supported in Python 3.6 and greater",
+      "file": "variable_annotation.py",
+      "line": 1,
+      "mode": "3.4",
+      "sha256": "66484393dfa8ab61bd48322d2d517f6f44efd7f8f6d1a4466ec9c23a4f43da53"
+    },
+    {
+      "diagnostic": "Variable annotation syntax is only supported in Python 3.6 and greater",
+      "file": "variable_annotation.py",
+      "line": 1,
+      "mode": "3.5",
+      "sha256": "66484393dfa8ab61bd48322d2d517f6f44efd7f8f6d1a4466ec9c23a4f43da53"
+    },
+    {
+      "file": "variable_annotation.py",
+      "mode": "3.6",
+      "node": "AnnAssign",
+      "sha256": "66484393dfa8ab61bd48322d2d517f6f44efd7f8f6d1a4466ec9c23a4f43da53"
+    },
+    {
+      "file": "variable_annotation.py",
+      "mode": "3.7",
+      "node": "AnnAssign",
+      "sha256": "66484393dfa8ab61bd48322d2d517f6f44efd7f8f6d1a4466ec9c23a4f43da53"
+    },
+    {
+      "diagnostic": "Variable annotation syntax is only supported in Python 3.6 and greater",
+      "file": "heldout_annotation.py",
+      "line": 1,
+      "mode": "3.4",
+      "sha256": "f671eedebd0406e9a824b1c33faa2a8c47d393cec5164fad4d3743f62f855814"
+    },
+    {
+      "diagnostic": "Variable annotation syntax is only supported in Python 3.6 and greater",
+      "file": "heldout_annotation.py",
+      "line": 1,
+      "mode": "3.5",
+      "sha256": "f671eedebd0406e9a824b1c33faa2a8c47d393cec5164fad4d3743f62f855814"
+    },
+    {
+      "file": "heldout_annotation.py",
+      "mode": "3.6",
+      "node": "AnnAssign",
+      "sha256": "f671eedebd0406e9a824b1c33faa2a8c47d393cec5164fad4d3743f62f855814"
+    },
+    {
+      "file": "heldout_annotation.py",
+      "mode": "3.7",
+      "node": "AnnAssign",
+      "sha256": "f671eedebd0406e9a824b1c33faa2a8c47d393cec5164fad4d3743f62f855814"
+    },
+    {
+      "file": "plain.py",
+      "mode": "3.4",
+      "node": "Assign",
+      "sha256": "df31c7f4ef3af48aafd4e8c743ab41d6592018b90fd7913cf82284d50bd18a5b"
+    },
+    {
+      "file": "plain.py",
+      "mode": "3.5",
+      "node": "Assign",
+      "sha256": "df31c7f4ef3af48aafd4e8c743ab41d6592018b90fd7913cf82284d50bd18a5b"
+    },
+    {
+      "file": "plain.py",
+      "mode": "3.6",
+      "node": "Assign",
+      "sha256": "df31c7f4ef3af48aafd4e8c743ab41d6592018b90fd7913cf82284d50bd18a5b"
+    },
+    {
+      "file": "plain.py",
+      "mode": "3.7",
+      "node": "Assign",
+      "sha256": "df31c7f4ef3af48aafd4e8c743ab41d6592018b90fd7913cf82284d50bd18a5b"
+    },
+    {
+      "diagnostic": "invalid syntax",
+      "file": "invalid.py",
+      "line": 1,
+      "mode": "3.4",
+      "sha256": "e0f4c687e4b365787ea200390e5e763ad3ea0e0f173062c0353b65ef5bc40d68"
+    },
+    {
+      "diagnostic": "invalid syntax",
+      "file": "invalid.py",
+      "line": 1,
+      "mode": "3.5",
+      "sha256": "e0f4c687e4b365787ea200390e5e763ad3ea0e0f173062c0353b65ef5bc40d68"
+    },
+    {
+      "diagnostic": "invalid syntax",
+      "file": "invalid.py",
+      "line": 1,
+      "mode": "3.6",
+      "sha256": "e0f4c687e4b365787ea200390e5e763ad3ea0e0f173062c0353b65ef5bc40d68"
+    },
+    {
+      "diagnostic": "invalid syntax",
+      "file": "invalid.py",
+      "line": 1,
+      "mode": "3.7",
+      "sha256": "e0f4c687e4b365787ea200390e5e763ad3ea0e0f173062c0353b65ef5bc40d68"
+    }
+  ],
+  "version": "3.9.6"
+}
