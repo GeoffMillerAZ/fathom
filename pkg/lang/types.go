@@ -339,13 +339,13 @@ type Reference struct {
 	// equals exactly one symbol's Key or Name, and empty otherwise (a target
 	// in another file, an ambiguous name, a cross-file reference).
 	ToKey string `json:"to_key"`
-	// ToKeyReason explains an empty ToKey on ring 1 code calls and on
-	// Compose, GitHub Actions, Helm, Kubernetes, Kustomize and Terraform
+	// ToKeyReason explains an empty ToKey on ring 1 code calls and tool
 	// references. "no-file-match" means no symbol Key or Name in this
 	// result equals To. "ambiguous-file-match" means several positions
 	// match. "strategy-target" means Strategy bypasses the file join.
-	// Empty for a unique match or no assessment. None of these outcomes
-	// establishes whether the target exists in a project.
+	// "external-image" is a Dockerfile base image outside the stage
+	// namespace. Empty for a unique match or no assessment. None of
+	// these outcomes establishes whether the target exists in a project.
 	ToKeyReason string `json:"to_key_reason,omitempty"`
 	// Edge names the relation: "call" for a call by a code reader (Go, the
 	// tree-sitter dialects, templ, Rego, notebooks), "reference" for a plain

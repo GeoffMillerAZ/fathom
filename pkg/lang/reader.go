@@ -807,7 +807,7 @@ func (res *Result) resolveTargets() {
 	switch res.Dialect {
 	case "c", "cpp", "csharp", "go", "java", "javascript", "python", "rust", "typescript":
 		explainCalls = true
-	case "docker-compose", "github-actions", "helm", "kubernetes", "kustomize", "terraform":
+	case "cloudformation", "docker-compose", "dockerfile", "github-actions", "helm", "kubernetes", "kustomize", "terraform":
 		explainTools = true
 	}
 	byKey := map[string][]int{}
@@ -820,7 +820,10 @@ func (res *Result) resolveTargets() {
 		r := &res.References[i]
 		r.ToKey, r.ToKeyReason = "", ""
 		if r.Strategy != "" || r.Edge == "docker.base_image" {
-			if explainTools && r.Strategy != "" {
+			switch {
+			case res.Dialect == "dockerfile" && r.Edge == "docker.base_image":
+				r.ToKeyReason = "external-image"
+			case explainTools && r.Strategy != "":
 				r.ToKeyReason = "strategy-target"
 			}
 			continue // the target does not use the exact file join

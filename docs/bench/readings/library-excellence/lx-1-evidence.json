@@ -3117,7 +3117,7 @@
       ],
       "name": "unresolved",
       "state": "partial",
-      "reason": "All 92 undeclared literal sites in resources and outputs agree. Computed names and bindings after transforms are outside the comparison.",
+      "reason": "All 92 undeclared literal sites agree. File keys distinguish collisions from separate lookups. Computed names and bindings after transforms remain outside the comparison.",
       "scope": "Source declarations for Ref, GetAtt, DependsOn, Condition and If across four pinned CloudFormation subjects.",
       "evidence": [
         {
@@ -3125,11 +3125,15 @@
         },
         {
           "path": "pkg/lang/lx12_cloudformation_test.go",
-          "test": "TestLX12CloudFormationUnbound"
+          "test": "TestLX12CloudFormationScalarClasses"
         },
         {
           "path": "pkg/lang/lx12_cloudformation_test.go",
-          "test": "TestLX12CloudFormationScalarClasses"
+          "test": "TestLX12CloudFormationUnbound"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
         }
       ],
       "reading": "record_agreement_files",
@@ -3141,15 +3145,22 @@
       ],
       "name": "unresolved",
       "state": "partial",
-      "reason": "The disclosed source-local unknown reasons and lines agree in the native projection on compared files. Other matching and build shapes remain outside the scope.",
+      "reason": "The native reading covers source-local unknowns. The file join distinguishes external images from unmatched names. Build arguments and image contents remain unknown.",
       "scope": "Source-local Dockerfile unresolved declarations in the projected-record comparison on 75 of 86 pinned inputs.",
       "evidence": [
         {
           "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
         },
         {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
           "path": "pkg/lang/dockerfile_facts_test.go",
           "test": "TestDockerfileSemanticFacts"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
         }
       ],
       "reading": "record_agreement_files",

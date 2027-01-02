@@ -21,6 +21,12 @@ func TestLX12ToolFileKeys(t *testing.T) {
 		dialect, path, source string
 		want                  []site
 	}{
+		{"dockerfile", "Dockerfile", "FROM alpine:3 AS base\nFROM base AS build\nCOPY --from=base /bin /out\n",
+			[]site{{"call", "alpine", "", missing, 1}, {"docker.base_image", "alpine:3", "", "external-image", 1},
+				{"call", "base", "", "", 2}, {"docker.from_stage", "base", "", "", 2}, {"docker.copy_from", "base", "", "", 3}}},
+		{"cloudformation", "tiny.yaml", "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  Bucket: {Type: 'AWS::S3::Bucket'}\n  Child:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      TemplateURL: './nested.yaml'\nOutputs:\n  Bucket:\n    Value: !Ref Bucket\n  Result:\n    Value: !Ref Child\n",
+			[]site{{"ref", "Bucket", "", "ambiguous-file-match", 10}, {"nested_stack", "nested.yaml", "repo-path", strategy, 7},
+				{"ref", "Child", "", "", 12}}},
 		{"github-actions", ".github/workflows/ci.yml", "on: push\njobs:\n  build:\n    needs: [absent, absent, test]\n    runs-on: ubuntu-latest\n  test:\n    runs-on: ubuntu-latest\n",
 			[]site{{"needs", "absent", "", missing, 4}, {"needs", "absent", "", missing, 4}, {"needs", "test", "", "", 4}}},
 		{"docker-compose", "compose.yaml", "services:\n  app:\n    image: worker:v1\n    depends_on: [absent, db]\n  db: {}\n",
@@ -75,5 +81,15 @@ func TestLX12ToolKeyCollision(t *testing.T) {
 	if len(links) != 1 || links[0].Strategy != "in-file-name" || links[0].Status != "linked" ||
 		links[0].To == nil || links[0].To.Key != "compose.db" || links[0].From.Key != "compose.app" {
 		t.Fatalf("project lookup: %+v", links)
+	}
+}
+
+// A FROM without an alias can have the same spelling as the stage.
+// The image itself is external even then.
+func TestLX12DockerBaseImageSkipsStage(t *testing.T) {
+	got := extract(t, newReader(t), "Dockerfile", "FROM alpine\n")
+	ref := refTo(t, got, "alpine", "docker.base_image")
+	if ref.ToKey != "" || ref.ToKeyReason != "external-image" || ref.Line != 1 || ref.Strategy != "" {
+		t.Fatalf("image joined as a stage: %+v", ref)
 	}
 }

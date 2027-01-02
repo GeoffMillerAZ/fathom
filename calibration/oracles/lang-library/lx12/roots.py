@@ -73,8 +73,9 @@ def select(subjects):
         yield dialect, paths, len(candidates), sha256(b"".join(k + b"\0" for k in chosen)).hexdigest()
 
 
-def extract(binary, root, files):
-    data = subprocess.check_output([binary, "extract", "-in-process", "-walk",
+def extract(binary, root, files, *, walk=True):
+    flags = ["-walk"] if walk else []
+    data = subprocess.check_output([binary, "extract", "-in-process", *flags,
                                     "-root", root, "--", *files], timeout=300)
     records = json.loads(data)["files"]
     if Counter(row["path"] for row in records) != Counter(files):

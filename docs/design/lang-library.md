@@ -106,8 +106,9 @@ Rules:
    that declares none (a CMake link, a Markdown link). `Line` gives
    the first known position or zero. `Lines` retains repeated call sites. For the nine ring 1 code dialects,
    `ToKeyReason` distinguishes zero exact matches from several matching symbol positions on calls (LX-12).
-   Compose, GitHub Actions, Helm, Kubernetes, Kustomize and Terraform also report these reasons on document
-   references. A target routed through `Strategy` bypasses the exact file join and reports `strategy-target`.
+   All eight ring 1 tool readers also report these reasons on document references.
+   A target routed through `Strategy` bypasses the exact file join and reports `strategy-target`.
+   Dockerfile `docker.base_image` reports `external-image` even when its spelling matches a stage.
    File reasons stay on the reference. Tree links report the project outcome separately.
    `Symbol.Key` is
    `Package.Name`, and only a Go call target is already one.

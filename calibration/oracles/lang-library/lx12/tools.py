@@ -15,6 +15,8 @@ FIELD = "to_key_reason"
 
 
 def predict(symbols, ref):
+    if ref.get("edge") == "docker.base_image":
+        return "external-image", None
     if ref["strategy"]:
         return "strategy-target", None
     matches = [i for i, symbol in enumerate(symbols)
@@ -27,7 +29,7 @@ def predict(symbols, ref):
 def assess(before, after, rows, updated):
     """Predict both public projections independently of the candidate."""
     score = Counter()
-    if before["dialect"] not in GROUPS:
+    if before["dialect"] not in GROUPS and before["dialect"] not in ("dockerfile", "cloudformation"):
         if before != after or rows != updated:
             raise ValueError("unrelated result changed")
         return score
@@ -66,9 +68,10 @@ def assess(before, after, rows, updated):
     return score
 
 
-def read(binary, root, files):
-    data, result = extract(binary, root, files)
-    lines = subprocess.check_output([binary, "extract", "-in-process", "-walk", "-rows",
+def read(binary, root, files, *, walk=True):
+    data, result = extract(binary, root, files, walk=walk)
+    flags = ["-walk"] if walk else []
+    lines = subprocess.check_output([binary, "extract", "-in-process", *flags, "-rows",
                                      "-root", root, "--", *files], timeout=300)
     header, *rest = map(json.loads, lines.splitlines())
     rows = defaultdict(list)

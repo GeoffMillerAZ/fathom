@@ -67,20 +67,10 @@ func callGround(t *testing.T, r lang.Reference) (string, bool) {
 }
 
 func TestLX12FileGroundsExcludeOtherDocuments(t *testing.T) {
-	r := newReader(t)
-	for path, source := range map[string]string{
-		"Dockerfile": "FROM alpine AS base\nFROM base\nCOPY --from=base /bin /out\n",
-		"stack.yaml": "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  Bucket: {Type: 'AWS::S3::Bucket'}\n  Another:\n    Type: AWS::S3::Bucket\n    DependsOn: Bucket\n",
-	} {
-		result := extract(t, r, path, source)
-		if len(result.References) == 0 {
-			t.Fatalf("empty control for %s", path)
-		}
-		for _, ref := range result.References {
-			if _, present := callGround(t, ref); present {
-				t.Errorf("%s got a file-call reason: %+v", path, ref)
-			}
-		}
+	result := extract(t, newReader(t), "site.caddyfile", "example.com {\n  import absent\n}\n")
+	ref := refTo(t, result, "absent", "includes")
+	if _, present := callGround(t, ref); present || ref.ToKey != "" || ref.Strategy != "repo-path" {
+		t.Errorf("unexpected assessment for Caddyfile: %+v", ref)
 	}
 }
 

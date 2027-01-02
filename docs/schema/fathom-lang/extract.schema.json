@@ -335,9 +335,9 @@
           "type": "string"
         },
         "to_key_reason": {
-          "description": "Why a recorded call or tool reference lacks to_key. Exact file matching found zero or multiple symbol positions, or the declared strategy bypasses the file join. This does not determine project binding.",
+          "description": "Why a recorded call or tool reference lacks to_key. Exact file matching found zero or multiple symbol positions, or the target bypassed the file join due to a declared strategy or an external Dockerfile base image. This does not determine project binding.",
           "type": "string",
-          "enum": ["no-file-match", "ambiguous-file-match", "strategy-target"]
+          "enum": ["no-file-match", "ambiguous-file-match", "strategy-target", "external-image"]
         },
         "edge": {
           "type": "string"

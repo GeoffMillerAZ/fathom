@@ -29,6 +29,18 @@ class ToolComparison(TestCase):
         self.assertEqual(predict(symbols + symbols, ref), ("ambiguous-file-match", None))
         self.assertEqual(predict([], ref), ("no-file-match", None))
 
+    def test_external_image_with_matching_symbol(self):
+        ref = dict(edge="docker.base_image", strategy="", to="alpine")
+        self.assertEqual(predict([dict(key="Dockerfile.alpine", name="alpine")], ref),
+                         ("external-image", None))
+        self.assertEqual(predict([], ref), ("external-image", None))
+
+    def test_ambiguous_resource_and_output(self):
+        ref = dict(edge="ref", strategy="", to="Bucket")
+        name = dict(name="Bucket", key="tiny.Bucket")
+        self.assertEqual(predict([{**name, "kind": "CFNResource"}, {**name, "kind": "CFNOutput"}], ref),
+                         ("ambiguous-file-match", None))
+
     def test_ground_must_follow_strategy(self):
         self.after["references"][0]["to_key_reason"] = "no-file-match"
         self.updated[0]["to_key_reason"] = "no-file-match"

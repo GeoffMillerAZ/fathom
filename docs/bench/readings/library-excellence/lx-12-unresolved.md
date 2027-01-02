@@ -342,3 +342,43 @@ Four native refusals and 29 incomplete reads left 372 graded files.
 All 932 stage ranges and 618 ARG ranges matched. The product stored-link
 parity test passed. With Go 1.27.3, CGO disabled, `-trimpath` and
 `-ldflags="-s -w"`, the stripped CLI grew from 54,278,130 to 54,278,258 bytes.
+
+## Dockerfile and CloudFormation file keys (2027-01-02)
+
+The [same position and file-key test](../../../../calibration/oracles/lang-library/lx12/tools.py)
+now covers the other two tool readers. A Dockerfile `docker.base_image`
+skips stage matching even if the image and stage names are identical.
+Its reason is `external-image`. A tag call still uses ordinary spelling
+matches. In CloudFormation, a resource and output with the same name can
+share a key and occupy two symbol positions. That case accounts for
+671 of the 763 ambiguous references. Reporting both positions as a
+collision avoids selecting a declaration by order.
+
+| Reader | Selected | Complete | Outside | With references | References | Unique | No match | Multiple | Strategy | External image | Unlocated | Unresolved rows |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| dockerfile | 86 | 76 | 10 | 76 | 320 | 125 | 102 | 0 | 0 | 93 | 0 | 90 |
+| cloudformation | 810 | 810 | 0 | 719 | 8446 | 7625 | 0 | 763 | 58 | 0 | 0 | 110 |
+
+The Dockerfile denominator includes all DEP-M3 inputs. The stack
+denominator includes only the 810 accepted templates from the earlier
+815-file comparison. Five native refusals remain outside it. All 92
+undeclared logical ID positions still match the independent reading.
+All 200 existing unresolved records were preserved. A missing file key
+does not add an unresolved record.
+
+Run [images_stacks.py](../../../../calibration/oracles/lang-library/lx12/images_stacks.py)
+with the DEP-M3 subjects directory, CloudFormation corpus, baseline CLI
+from `cfab3f7ef` and candidate CLI under cfn-lint 1.52.1. The replay
+requires each ordered file, reference and site row to agree after
+accounting for the new reasons. The seven selected trees kept byte-equal
+`links` output, one Dockerfile link and 38 CloudFormation links. These
+trees contain only the selected paths. Their links give no assurance
+about a full build or stack deployment.
+
+The nested Dockerfile results grew from 553,647 to 562,710 bytes and
+CloudFormation from 5,858,827 to 5,902,050. Both SQL loaders preserve
+the external image reason at the source line. The
+[hand-listed cases](../../../../pkg/lang/lx12_tools_test.go) cover
+stage and image name collisions, resource and output names, and a
+separate nested stack lookup. The [mutation controls](../../../../calibration/oracles/lang-library/lx12/test_tools.py)
+check both matching rules and detect a dropped or relocated row.

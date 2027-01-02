@@ -102,11 +102,10 @@ def extract(binary, root, paths):
     return {row["path"]: row["result"] for row in rows}
 
 
-def run(corpus, before, after):
+def subjects(corpus):
     if version("cfn-lint") != "1.52.1":
         raise ValueError("need cfn-lint 1.52.1")
     registry = Path(__file__).resolve().parents[2] / "corpus.d" / "cloudformation.yaml"
-    total = Counter()
     for repo in yaml.safe_load(registry.read_text())["repos"]:
         name = repo["name"].split("/")[-1]
         checkout = corpus / name
@@ -133,6 +132,12 @@ def run(corpus, before, after):
                     counts["transformed-sites"] += sites.total()
             else:
                 counts["non-templates"] += 1
+        yield name, root, templates, counts
+
+
+def run(corpus, before, after):
+    total = Counter()
+    for name, root, templates, counts in subjects(corpus):
         paths = sorted(templates)
         previous, candidate = (extract(binary, root, paths) for binary in (before, after))
         for rel, expected in templates.items():
