@@ -36,6 +36,7 @@ func runLangLoop(args []string, stdout, stderr io.Writer, ops langLoopOps) int {
 	subject := flags.String("subject", "", "one local calibration subject (default: all local shard checkouts)")
 	write := flags.Bool("write", false, "write reading and tracker only after a non-regressing run (WRITE=1 in task)")
 	config := flags.String("oracle-config", "", "local oracle runner JSON, keyed by queue oracle name; no installs")
+	cell := flags.String("cell", "", "verify a fact against its primary level reading (no write or replay)")
 	replay := flags.String("reading", "", "regrade a fixture/latest reading instead of a fresh measurement (offline replay)")
 	if err := flags.Parse(args); err != nil {
 		return 2
@@ -70,6 +71,19 @@ func runLangLoop(args []string, stdout, stderr io.Writer, ops langLoopOps) int {
 		return 1
 	}
 	committed := filepath.Join(*root, "docs/bench/readings/lang", e.ID+".json")
+	var primary string
+	if *cell != "" {
+		if *write || *replay != "" {
+			fmt.Fprintln(stderr, "lang-loop: a cell comparison requires fresh evidence and cannot write")
+			return 2
+		}
+		_, primary, err = cellProof(*root, e.ID, *cell)
+		if err != nil || primary == "" {
+			fmt.Fprintln(stderr, "lang-loop: no eligible primary level reading")
+			return 2
+		}
+		committed = filepath.Join(*root, primary)
+	}
 	before, err := loadReading(committed)
 	hasBefore := err == nil
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -85,6 +99,9 @@ func runLangLoop(args []string, stdout, stderr io.Writer, ops langLoopOps) int {
 	var stages bytes.Buffer
 	if ops.measure == nil {
 		ops.measure = func(e langbench.QueueEntry, subject, work string, w io.Writer) (string, error) {
+			if *cell != "" {
+				return measureLoopAgainst(*root, e, subject, work, *config, w, &before)
+			}
 			return measureLanguageLoop(*root, e, subject, work, *config, w)
 		}
 	}
@@ -138,6 +155,16 @@ func runLangLoop(args []string, stdout, stderr io.Writer, ops langLoopOps) int {
 	if hasBefore {
 		regressed = langbench.ReadingRegression(before, after)
 	}
+	if *cell != "" {
+		miss, unknown := measureCellLoop(*cell, before, after, stages.String(), slices.Contains(e.Oracle, "ctags"))
+		if unknown != "" {
+			fmt.Fprintln(stdout, "cell unavailable:", unknown)
+			return 2
+		}
+		if miss != "" {
+			regressed = append(regressed, miss)
+		}
+	}
 	if len(regressed) > 0 {
 		fmt.Fprintln(stdout, "regression:", strings.Join(regressed, ", "))
 		return 1
@@ -153,6 +180,9 @@ func runLangLoop(args []string, stdout, stderr io.Writer, ops langLoopOps) int {
 		fmt.Fprintln(stdout, "wrote reading and tracker")
 	} else {
 		fmt.Fprintln(stdout, "no write (use WRITE=1 to save reading and tracker)")
+		if *cell != "" {
+			fmt.Fprint(stdout, cellConfirmation(e.ID, *cell, primary))
+		}
 	}
 	return 0
 }
@@ -271,6 +301,10 @@ type loopOracle struct {
 }
 
 func measureLanguageLoop(root string, e langbench.QueueEntry, override, work, configPath string, w io.Writer) (string, error) {
+	return measureLoopAgainst(root, e, override, work, configPath, w, nil)
+}
+
+func measureLoopAgainst(root string, e langbench.QueueEntry, override, work, configPath string, w io.Writer, baseline *langbench.Reading) (string, error) {
 	runners := map[string]loopOracle{}
 	if configPath != "" {
 		b, err := os.ReadFile(configPath)
@@ -333,6 +367,22 @@ func measureLanguageLoop(root string, e langbench.QueueEntry, override, work, co
 	for i, s := range subjects {
 		if st, err := os.Stat(s.path); err != nil || !st.IsDir() {
 			return "", fmt.Errorf("calibration subject %q unavailable locally: %s (no clone or fetch attempted)", s.name, s.path)
+		}
+		var check func([]langbench.OracleRun) bool
+		var pinned string
+		if baseline != nil {
+			for _, prior := range baseline.Subjects {
+				if prior.Name == s.name {
+					pinned = prior.SHA
+					break
+				}
+			}
+			if !cleanCellSubject(s.path, pinned) {
+				return "", fmt.Errorf("subject %q is dirty or not at its cited revision", s.name)
+			}
+			check = func(runs []langbench.OracleRun) bool {
+				return cellOracles(baseline.Oracles, runs, slices.Contains(e.Oracle, "ctags"))
+			}
 		}
 		args := []string{"-dialect", e.ID, "-subject", s.path, "-subject-name", s.name, "-queue", filepath.Join(root, "docs/plans/language-breadth.queue.json"), "-out", out, "-unmatched", filepath.Join(work, fmt.Sprintf("unmatched-%d.json", i))}
 		ctags := ""
@@ -400,8 +450,11 @@ func measureLanguageLoop(root string, e langbench.QueueEntry, override, work, co
 			fmt.Fprintf(w, "oracle: %s / %s\n", s.name, name)
 		}
 		var errb bytes.Buffer
-		if code := cmdLangOracle(args, io.Discard, &errb); code != 0 {
+		if code := runLangOracle(args, io.Discard, &errb, check); code != 0 {
 			return "", fmt.Errorf("measure %s: %s", s.name, strings.TrimSpace(errb.String()))
+		}
+		if baseline != nil && !cleanCellSubject(s.path, pinned) {
+			return "", fmt.Errorf("subject %q changed during measurement", s.name)
 		}
 		fmt.Fprintf(w, "measured: %s\n", s.name)
 	}

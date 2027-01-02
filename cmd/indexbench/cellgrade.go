@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/geoffmilleraz/fathom/internal/langcapgen"
 )
 
 const (
@@ -110,8 +113,8 @@ func GradeCell(root, dialect, fact string, opt CellGradeOptions, run CellRunner)
 		m, u := readGoTest(dir, names, string(out), exit)
 		misses, unknown = append(misses, m...), append(unknown, u...)
 	}
-	if level {
-		argv := []string{"go", "run", "./cmd/indexbench", "lang-loop"}
+	if level != "" {
+		argv := []string{"go", "run", "./cmd/indexbench", "lang-loop", "-cell", fact}
 		if opt.OracleConfig != "" {
 			argv = append(argv, "-oracle-config", opt.OracleConfig)
 		}
@@ -123,6 +126,9 @@ func GradeCell(root, dialect, fact string, opt CellGradeOptions, run CellRunner)
 			unknown = append(unknown, "the oracle comparison did not finish")
 		} else {
 			m, u := readLangLoop(string(out), exit)
+			if len(m) == 0 && len(u) == 0 && !bytes.HasSuffix(out, []byte(cellConfirmation(dialect, fact, level))) {
+				u = append(u, "missing confirmation for the cited measurement")
+			}
 			misses, unknown = append(misses, m...), append(unknown, u...)
 		}
 	}
@@ -130,17 +136,18 @@ func GradeCell(root, dialect, fact string, opt CellGradeOptions, run CellRunner)
 }
 
 // cellProof returns the evidence tests of a cell by package directory, and
-// whether the cell cites a level reading.
-func cellProof(root, dialect, fact string) (map[string][]string, bool, error) {
+// the primary level reading whose oracle comparison must also run.
+func cellProof(root, dialect, fact string) (map[string][]string, string, error) {
 	raw, err := os.ReadFile(filepath.Join(root, cellEvidencePath))
 	if err != nil {
-		return nil, false, errors.New("the evidence file is not readable")
+		return nil, "", errors.New("the evidence file is not readable")
 	}
 	var doc struct {
 		Evidence []struct {
 			Dialects []string `json:"dialects"`
 			Name     string   `json:"name"`
 			State    string   `json:"state"`
+			Reading  string   `json:"reading"`
 			Evidence []struct {
 				Path string `json:"path"`
 				Test string `json:"test"`
@@ -148,16 +155,19 @@ func cellProof(root, dialect, fact string) (map[string][]string, bool, error) {
 		} `json:"evidence"`
 	}
 	if err = json.Unmarshal(raw, &doc); err != nil {
-		return nil, false, errors.New("the evidence file is not valid JSON")
+		return nil, "", errors.New("the evidence file is not valid JSON")
 	}
 	for _, e := range doc.Evidence {
 		if e.Name != fact || !slices.Contains(e.Dialects, dialect) {
 			continue
 		}
-		tests, level := map[string][]string{}, false
-		for _, c := range e.Evidence {
+		tests, level := map[string][]string{}, ""
+		for i, c := range e.Evidence {
 			if strings.HasPrefix(c.Path, "docs/bench/readings/lang/") {
-				level = true
+				if i != 0 || c.Test != "" {
+					return nil, "", errors.New("the level evidence must be the primary reading")
+				}
+				level = c.Path
 			}
 			if c.Test != "" {
 				dir := path.Dir(c.Path)
@@ -165,39 +175,58 @@ func cellProof(root, dialect, fact string) (map[string][]string, bool, error) {
 			}
 		}
 		state := e.State
-		if state == "" && level {
-			state = matrixState(root, dialect, fact)
+		if e.Reading != "" {
+			derived, err := matrixState(root, dialect, fact)
+			if err != nil {
+				return nil, "", err
+			}
+			if state != "" && state != derived {
+				return nil, "", errors.New("the evidence state disagrees with the measured state")
+			}
+			state = derived
 		}
 		if state == "" {
-			return nil, false, errors.New("the cell state is not known")
+			return nil, "", errors.New("the cell state is not known")
 		}
 		if state != "proven" {
-			return nil, false, errors.New("the cell state is " + state)
+			return nil, "", errors.New("the cell state is " + state)
 		}
-		if len(tests) == 0 && !level {
-			return nil, false, errors.New("the evidence entry names no test")
+		if level != "" && !(fact == "read" && e.Reading == "level" || fact == "span" && (e.Reading == "range_counts" || e.Reading == "range_agreement")) {
+			return nil, "", errors.New("the level evidence needs a typed primary reading")
+		}
+		if len(tests) == 0 && (level == "" || fact != "span") {
+			return nil, "", errors.New("the evidence entry names no test")
 		}
 		for _, names := range tests {
 			sort.Strings(names)
 		}
 		return tests, level, nil
 	}
-	return nil, false, errors.New("no evidence entry for this cell")
+	return nil, "", errors.New("no evidence entry for this cell")
 }
 
-// matrixState is the state the matrix derived from the reading of an entry that
-// types none. It is empty when the matrix does not say.
-func matrixState(root, dialect, fact string) string {
-	m, err := LoadCapabilityMatrix(filepath.Join(root, "pkg", "lang", "capabilities.json"))
+// matrixState uses the same readings and freshness check as
+// TestCapabilitiesTableMatchesEvidence. A reading can supply the state
+// even outside the level corpus. It never replaces a missing test.
+func matrixState(root, dialect, fact string) (string, error) {
+	measured, err := langcapgen.Generate(os.DirFS(root))
 	if err != nil {
-		return ""
+		return "", errors.New("the evidence does not generate a capability matrix")
+	}
+	table, err := os.ReadFile(filepath.Join(root, "pkg", "lang", "capabilities.json"))
+	if err != nil || !bytes.Equal(table, measured) {
+		return "", errors.New("the capability matrix is missing or stale")
+	}
+	var m CapabilityMatrix
+	if err := json.Unmarshal(measured, &m); err != nil {
+		return "", errors.New("the measured matrix is not readable")
 	}
 	for _, c := range m.Dialects[dialect] {
 		if c.Name == fact {
-			return c.State
+			return c.State, nil
 		}
 	}
-	return ""
+	return "", errors.New("the measured matrix has no matching cell")
 }
 
 var (
@@ -287,6 +316,8 @@ func readLangLoop(out string, exit int) (misses []cellMiss, unknown []string) {
 	var found []cellMiss
 	for _, l := range strings.Split(out, "\n") {
 		switch {
+		case strings.HasPrefix(l, "cell unavailable: "):
+			unknown = append(unknown, strings.TrimPrefix(l, "cell unavailable: "))
 		case strings.HasPrefix(l, "  skip "):
 			unknown = append(unknown, "oracle missing: lang-loop skipped one")
 		case strings.HasPrefix(l, "  delta level_met "):
@@ -333,6 +364,8 @@ func cellReport(dialect, fact string, tests int, misses []cellMiss, unknown []st
 	case len(unknown) > 0:
 		res.Exit = 2
 		lines = append(lines, "unknown "+cell)
+	case tests == 0:
+		lines = append(lines, "pass "+cell+": 1 oracle comparison")
 	default:
 		lines = append(lines, fmt.Sprintf("pass %s: %d tests", cell, tests))
 	}

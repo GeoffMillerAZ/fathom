@@ -72,6 +72,12 @@ var fileResolveLang = map[string]string{"typescript": "javascript", "javascript"
 // (tier A) are scored per §1.4, and the reading's level is computed, never
 // typed.
 func cmdLangOracle(args []string, stdout, stderr io.Writer) int {
+	return runLangOracle(args, stdout, stderr, nil)
+}
+
+// Cell grading checks each subject here. The merged reading retains only
+// one observation per tool, so it cannot reveal a missing or changed run.
+func runLangOracle(args []string, stdout, stderr io.Writer, check func([]langbench.OracleRun) bool) int {
 	fs := flag.NewFlagSet("lang-oracle", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dialect := fs.String("dialect", "", "dialect id (required)")
@@ -222,6 +228,10 @@ func cmdLangOracle(args []string, stdout, stderr io.Writer) int {
 	r.MeasuredAt = *date
 	r.FathomCommit = *commit
 	r.Extractor = source
+	if check != nil && !check(m.oracles) {
+		fmt.Fprintln(stderr, "lang-oracle: subject oracle unavailable or different from the cited measurement")
+		return 1
+	}
 	r.Oracles = mergeOracles(r.Oracles, m.oracles)
 	for _, n := range extraNotes {
 		m.notes = append(m.notes, name+": "+n)
