@@ -3,6 +3,7 @@ package compose
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"io/fs"
 	"path"
 	"slices"
@@ -152,12 +153,32 @@ func PackageTargets(args []string) []string {
 	return dirs
 }
 
-// SeedTarget is Seed that also takes the node id of a directory, d:DIR/. The
+// SeedTarget is Seed with directory (d:DIR/) and external (x:TARGET) ids. The
 // directory of a Go package stands for the package: an import names it, and its
 // arcs go to its files. Provisional.
 func (b *Graph) SeedTarget(arg string) (string, error) {
-	if n, err := ParseNodeID(arg); err == nil && n.Kind == nodeDir && b.roots == nil {
-		return b.dirRef(n.Path), nil
+	if n, err := ParseNodeID(arg); err == nil && b.roots == nil {
+		switch n.Kind {
+		case nodeDir:
+			return b.dirRef(n.Path), nil
+		case nodeExternal:
+			// An x: prefix is legal in a literal file name too.
+			_, external := b.nodes[arg]
+			literal, err := b.Seed(arg)
+			if err == nil && b.files[b.info[literal].Path] {
+				if external {
+					return "", InputError{fmt.Errorf("%q is ambiguous: it names both a file target and an external node", arg)}
+				}
+				return literal, nil
+			}
+			if external {
+				return arg, nil
+			}
+			if err != nil {
+				return "", err
+			}
+			return "", InputError{fmt.Errorf("external node %q is absent from this graph", arg)}
+		}
 	}
 	return b.Seed(arg)
 }

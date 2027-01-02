@@ -47,3 +47,29 @@ func TestSymbolAddressNodeIDs(t *testing.T) {
 		t.Error("a shared key names no single symbol")
 	}
 }
+
+func TestSymbolAddressEscapedKey(t *testing.T) {
+	const path = "a#b.py"
+	res := lang.Result{Dialect: "python", Symbols: []lang.Symbol{
+		{Key: "a#b%~1", Name: "A", SignatureFingerprint: "sha256:0123456789abcd"},
+		{Key: "a#b%", Name: "B"}, {Key: "a#b%", Name: "C"},
+	}}
+	b := BuildGraph(Tree{Inventory: []string{path}, Results: []view.FileResult{{Path: path, Result: res}}},
+		Kinds{Order: true}, lang.CapabilityMatrix{})
+	for _, addr := range lang.SymbolAddresses(path, res.Symbols) {
+		if id, err := b.Seed("s:" + addr); err != nil || id != "s:"+addr || b.Unread(id) {
+			t.Errorf("Seed(s:%s) = %q, %v", addr, id, err)
+		}
+	}
+	const key = "s:a%23b.py#a%23b%25%7E1"
+	if id, err := b.Seed(key); err != nil || !strings.HasPrefix(id, key+"~") || b.Unread(id) {
+		t.Errorf("Seed(%s) = %q, %v", key, id, err)
+	}
+	if id, err := b.Seed("s:a%23b.py#a%23b%25~3"); err == nil {
+		t.Errorf("unknown suffix selected %q", id)
+	}
+	b.kinds.Order = false
+	if _, err := b.Seed(key); err == nil || !strings.Contains(err.Error(), "order") {
+		t.Errorf("missing order: %v", err)
+	}
+}

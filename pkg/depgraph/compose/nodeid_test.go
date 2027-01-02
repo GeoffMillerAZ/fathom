@@ -9,6 +9,19 @@ import (
 	"testing"
 )
 
+// Keep the list independent of the parser, so a missing parser case fails
+// the round trip instead of silently dropping the example.
+func goldenIDCandidate(s string) bool {
+	kind, _, ok := strings.Cut(s, ":")
+	if ok {
+		switch kind {
+		case "f", "d", "s", "x", "file", "go-module", "go-package", "go-test", "ext":
+			return true
+		}
+	}
+	return false
+}
+
 // goldenNodeIDs collects every string value in the closure goldens that
 // reads as a graph node id. A golden that goes missing or changes shape
 // fails here, so the round trip never passes on an empty set.
@@ -31,7 +44,7 @@ func goldenNodeIDs(t *testing.T) []string {
 				walk(e)
 			}
 		case string:
-			if len(x) > 2 && x[1] == ':' && strings.ContainsRune("fds", rune(x[0])) {
+			if goldenIDCandidate(x) {
 				seen[x] = true
 			}
 		}
@@ -97,6 +110,9 @@ func TestParseNodeIDForms(t *testing.T) {
 		{"ext:left-pad", NodeID{Kind: rollupExternal, Name: "left-pad"}},
 	}
 	for _, c := range cases {
+		if !goldenIDCandidate(c.id) {
+			t.Errorf("closure golden collector skips %q", c.id)
+		}
 		got, err := ParseNodeID(c.id)
 		if err != nil {
 			t.Errorf("ParseNodeID(%q): %v", c.id, err)
@@ -121,5 +137,17 @@ func TestParseNodeIDRejects(t *testing.T) {
 		if n, err := ParseNodeID(id); err == nil {
 			t.Errorf("ParseNodeID(%q) = %+v, want an error", id, n)
 		}
+	}
+}
+
+func TestSeedTargetExternalCollision(t *testing.T) {
+	b := newGraph()
+	b.addFile("x:lib.js")
+	b.declare(b.extRef("lib.js"))
+	if id, err := b.SeedTarget("x:lib.js"); err == nil || !strings.Contains(err.Error(), "ambiguous") {
+		t.Fatalf("collision returned %q, %v", id, err)
+	}
+	if id, err := b.SeedTarget("f:x:lib.js"); err != nil || id != "f:x:lib.js" {
+		t.Fatalf("explicit file returned %q, %v", id, err)
 	}
 }

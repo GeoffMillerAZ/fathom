@@ -778,7 +778,9 @@ func (b *Graph) Seed(arg string) (string, error) {
 		case nodeFile:
 			return b.fileRef(n.Path), nil
 		case nodeSymbol:
-			return b.Seed(arg[len(nodeSymbol)+1:])
+			// The parser has already separated and decoded the path and key.
+			// Parsing the encoded text as a raw path can select another file.
+			return b.seedSymbol(arg, n)
 		}
 	}
 	invalid := InputError{fmt.Errorf("invalid path %q: want a repository-relative slash path, optionally with #KEY", arg)}
@@ -829,10 +831,28 @@ func (b *Graph) Seed(arg string) (string, error) {
 	if key == "" {
 		return b.fileRef(p), nil
 	}
+	return b.seedSymbol(arg, NodeID{Path: p, Key: key})
+}
+
+// A raw PATH#KEY may also spell a disambiguated address. A canonical
+// s:ADDRESS has already distinguished an escaped tilde from a suffix.
+func (b *Graph) seedSymbol(arg string, target NodeID) (string, error) {
 	if !b.kinds.Order {
 		return "", InputError{fmt.Errorf("%q: a symbol seed needs -kinds order, the only kind that has symbol edges", arg)}
 	}
-	n, id := b.symbolKeys[p][key], b.spellings[p][key]
+	p, key := target.Path, target.Key
+	var id string
+	if target.Kind == nodeSymbol {
+		if target.Disambiguator != "" {
+			if _, ok := b.nodes[arg]; !ok {
+				return "", InputError{fmt.Errorf("no symbol at address %q in %s", arg, p)}
+			}
+			return arg, nil
+		}
+	} else {
+		id = b.spellings[p][key]
+	}
+	n := b.symbolKeys[p][key]
 	switch {
 	case n > 0 && id != "":
 		return "", InputError{fmt.Errorf("%q is ambiguous: it is both a key and an address of %s", arg, p)}

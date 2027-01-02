@@ -44,7 +44,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-12: cmd/fathom-lang/resources_coverage_test.go, nothing tests the deadline, busy or limit error grounds, the merging of two records for one path, or a module whose evidence names no file
 - LP2-16: cmd/fathom-lang/roles.go:49, a loadGraph error now fails the whole roles command; consider still printing role rows with entries and fan-in marked unknown
 - LP2-16: cmd/fathom-lang/roles_test.go:18, no cmdRoles test shows entry_points or entry_unknown, including a workflow job through the real graph read (it worked in a manual run)
-- LP2-20: cmd/fathom-lang/graph_nodeid_test.go:7, only `f:` targets are tested, so a broken `s:ADDRESS` branch in Seed would pass; add `s:` cases, including an escaped one
 - LP2-23: cmd/fathom-lang/sarif.go:447, results with no location (empty scope, limit hit, unknown property) will likely make GitHub code scanning reject the whole upload, so anchor them to a repository-relative file and upload a sample
 - LP2-28: cmd/fathom-lang/stoppers_test.go:12, no verb test uses -kinds order or a PATH#KEY target, so grouping symbol stops under their file is only proved on synthetic graphs
 - LP2-30: cmd/fathom-lang/secrets_test.go:333, treedelta -graph adds a pinned known leak: an import specifier is printed as an external node ID, the same position closure already leaks, so fix both together
@@ -203,8 +202,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-16: pkg/depgraph/compose/fanin_test.go:13, the fixture is Go imports only, so symbol-node arcs and link arcs are never compared with the brute force, and the brute force repeats FanIn's own directory rule
 - LP2-19: pkg/depgraph/compose/graph.go:426, no test covers `symbolNodes` picking a twin by line or fanning out with the `ambiguous-symbol` stop. `address_test.go` has twins with no calls.
 - LP2-19: pkg/depgraph/compose/graph.go:445, disambiguators are computed from the symbol list even when the read was capped or partial, so a key with an omitted twin gets a bare address. Check that the node's stop covers this and test it.
-- LP2-20: pkg/depgraph/compose/graph.go:669, `d:` and `x:` ids that paths prints are not accepted back as targets; accept them or refuse them by name
-- LP2-20: pkg/depgraph/compose/nodeid_test.go:41, the golden collector keeps only `f:`, `d:` and `s:` strings, so an `x:` or rollup id added to a closure golden would be skipped silently
 - LP2-27: pkg/depgraph/compose/reach.go:54, from == to returns yes with an empty witness even when the node was never read (paths gone.ts gone.ts, d:gone/ d:gone/), while the doc comment says an unread endpoint is a stopper. Check for an unread endpoint first, or document the exception, and add a case
 - LP2-27: pkg/depgraph/compose/reach_test.go:222, no case answers no for a package target: a go.mod is never vouched for import, so any tree that holds one always reads unknown. Give go.mod an import coverage record or a documented exemption, then test a package no
 - LP2-27: pkg/depgraph/compose/reach_test.go:75, the seeded hidden-arc proof uses only TypeScript files as endpoints. Add seeded Go package trees and a second dialect so package-member arcs meet the same oracle

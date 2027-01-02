@@ -419,7 +419,7 @@ func (b *Graph) Seed(arg string) (string, error)
     Any other unknown key reads as not read.
 
 func (b *Graph) SeedTarget(arg string) (string, error)
-    SeedTarget is Seed that also takes the node id of a directory, d:DIR/.
+    SeedTarget is Seed with directory (d:DIR/) and external (x:TARGET) ids.
     The directory of a Go package stands for the package: an import names it,
     and its arcs go to its files. Provisional.
 
