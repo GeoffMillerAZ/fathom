@@ -1290,6 +1290,11 @@ class, the largest classes, internal-disk free. Targets: `workspace/` ≤ 3 GiB 
 - Gate runs use `nice -n 10` and `go test -p 4`. (First shipped as `taskpolicy -b` on macOS;
   background QoS ran every package ~3x slower — `cmd/fathom` 441 s against 168 s niced —
   and timed the gate out, so it is opt-in via `FATHOM_GATE_NICE=background`.)
+- On a busy host, set `FATHOM_TEST_SERIAL_LANES=1` for a local gate. The four
+  `cmd/fathom` shards finish before the four `cmd/fathom-lang` shards, as usual.
+  The package run starts after both sets finish. A failed set still fails the
+  gate and leaves the other results visible. By default the packages run
+  alongside the CLI tests. Neither schedule limits subcommands inside a test.
 - The post-commit relink runs in the background, niced; the post-commit ingest becomes
   `POST /refresh-request` (202, coalesced), refused at refuse and in safe mode.
 - The post-commit hook's failure message says what happened (`daemon refresh failed: …;

@@ -169,7 +169,8 @@ tasks:
     # never writes the operator's ~/.fathom.
     # HK-19: cmd/fathom and cmd/fathom-lang each run four shards of one
     # race build using their own weights. One lane runs the CLI sets in that
-    # order, alongside the package run (at most eight test processes).
+    # order. By default it overlaps the package run (four more slots).
+    # FATHOM_TEST_SERIAL_LANES=1 runs packages after both CLI sets.
     # internal/fusion/perfgate is NOT in this -race line: it measures wall
     # time against a bound, and under -race that time is the race
     # detector's. It runs in its own `perfgate` step (no -race), a
@@ -228,6 +229,12 @@ tasks:
             ) >"$shardout" 2>&1 & shards=$!
             ;;
         esac
+        # On a busy host, avoid overlapping the two four-process pools.
+        # Finish both CLI sets even on failure, then run every package.
+        if [ "${FATHOM_TEST_SERIAL_LANES:-}" = 1 ] && [ -n "$shards" ] && [ -n "$pkgs" ]; then
+          wait "$shards" || rc=1
+          shards=""
+        fi
         pkgout=$(mktemp workspace/tmp/test-pkgs-out.XXXXXX)
         rcfile=$(mktemp workspace/tmp/test-pkgs-rc.XXXXXX)
         if [ -n "$pkgs" ]; then

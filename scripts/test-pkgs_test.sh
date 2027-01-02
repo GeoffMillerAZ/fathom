@@ -153,6 +153,7 @@ $(diff "${scratch}/all.sorted" "${scratch}/real.union.sorted")"
 # when TEST_PART is set by either route, so no pre-push gate or gate receipt
 # comes from a partial run; (c) the part is recorded, and the gate-time
 # summary says the run was partial and names the part.
+unset TRACE_PACKAGES FAIL_PACKAGES FATHOM_TEST_SERIAL_LANES
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 repo="${scratch}/repo"
 mkdir -p "$repo/scripts/lib" "${scratch}/tools"
@@ -192,6 +193,10 @@ fi
 if [ "$1" = vet ]; then printf '%s\n' "$*" >>"$VET_TRACE"; fi
 for a in "$@"; do [ "$a" != -json ] || json=1; done
 if [ "$1" = test ]; then
+  if [ "${TRACE_PACKAGES:-}" = 1 ]; then
+    printf 'packages %s\n' "$*" >>"$SHARD_TRACE"
+    if [ "${FAIL_PACKAGES:-}" = 1 ]; then exit 1; fi
+  fi
   if [ -n "${json:-}" ]; then
     printf '%s\n' '{"Action":"pass","Package":"example.test/a","Elapsed":0.1}'
   else
@@ -229,6 +234,32 @@ for kind in BUILD SHARD; do
     grep -Fq "$(printf 'ok\texample.test/%s\t' "$other")" "${scratch}/fail-shard.out" ||
       fail "$kind failure of $pkg hid the result of $other"
   done
+done
+# Low concurrency changes only the overlap between the two lanes. Both
+# results must still reach the gate, including when the first lane fails.
+for bad in none cmd/fathom cmd/fathom-lang packages; do
+  : >"$SHARD_TRACE"
+  : >"$SHARD_COUNTS"
+  : >"$VET_TRACE"
+  rc=0
+  fail_packages=0
+  if [ "$bad" = packages ]; then fail_packages=1; fi
+  (cd "$repo" && env -u TEST_PART FATHOM_TEST_SERIAL_LANES=1 TRACE_PACKAGES=1 \
+    FAIL_SHARD="$bad" FAIL_PACKAGES="$fail_packages" task test >"${scratch}/serial.out" 2>&1) || rc=$?
+  if [ "$bad" = none ]; then
+    [ "$rc" = 0 ] || fail "serial lanes failed: $(cat "${scratch}/serial.out")"
+  else
+    [ "$rc" != 0 ] || fail "serial lanes ignored the failure in $bad"
+  fi
+  sed '/^packages /d' "$SHARD_TRACE" >"${scratch}/serial-cli"
+  check_order "${scratch}/serial-cli" ||
+    fail "serial lanes lost or reordered CLI tests: $(cat "$SHARD_TRACE")"
+  [ "$(wc -l <"$SHARD_TRACE" | tr -d ' ')" = 5 ] &&
+    tail -n 1 "$SHARD_TRACE" | grep -Eq '^packages test (-json )?-race -p 4 example\.test/a example\.test/b$' ||
+    fail "package tests must follow both CLI sets exactly once: $(cat "$SHARD_TRACE")"
+  [ "$(cat "$SHARD_COUNTS")" = "$(printf '%s\n' 'cmd/fathom 4' 'cmd/fathom-lang 4')" ] ||
+    fail "serial lanes changed the shard counts"
+  [ "$(grep -c '^vet -tags=' "$VET_TRACE")" = 2 ] || fail "serial lanes lost a tagged vet check"
 done
 : >"$SHARD_TRACE"
 : >"$VET_TRACE"
