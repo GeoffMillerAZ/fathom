@@ -25,6 +25,8 @@ var goAnySettings = []string{
 }
 
 type goListed struct {
+	IgnoredGoFiles                               []string
+	Module                                       *struct{ GoVersion string }
 	Dir, ImportPath                              string
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles []string
 	CFiles, HFiles, SFiles                       []string
@@ -42,7 +44,7 @@ func goAnyList(t *testing.T, root, setting string, tags ...string) goSetting {
 	t.Helper()
 	p := strings.Split(setting, "/")
 	// -find suppresses all three import lists, even when requested in JSON.
-	const fields = "Dir,ImportPath,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,CFiles,HFiles,SFiles,Imports,TestImports,XTestImports,Error"
+	const fields = "Dir,ImportPath,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,CFiles,HFiles,SFiles,Imports,TestImports,XTestImports,Error,Module,IgnoredGoFiles"
 	cmd := exec.CommandContext(t.Context(), "go", "list", "-e", "-json="+fields, "-tags="+strings.Join(tags, ","), "./...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOOS="+p[0], "GOARCH="+p[1], "CGO_ENABLED="+p[2],

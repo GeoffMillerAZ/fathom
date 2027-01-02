@@ -2,8 +2,10 @@ package deps_test
 
 import (
 	"encoding/json"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
+	"go/version"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -44,6 +46,12 @@ func TestGoBuildSizingControl(t *testing.T) {
 		{"windows/amd64/0", "", []string{"a_windows.go", "base.go"}},
 	} {
 		s := goAnyList(t, root, c.setting, c.tag)
+		if len(s.list) != 1 || s.list[0].Module == nil || s.list[0].Module.GoVersion != "1.26" {
+			t.Fatalf("%s: missing module Go line", c.setting)
+		}
+		if slices.Contains(s.list[0].IgnoredGoFiles, "custom.go") != (c.tag == "") {
+			t.Errorf("%s tag=%q: ignored %v", c.setting, c.tag, s.list[0].IgnoredGoFiles)
+		}
 		if got := ordinaryGoFiles(t, s); !slices.Equal(got, c.want) {
 			t.Errorf("%s tags=%q: ordinary files %v, want %v", c.setting, c.tag, got, c.want)
 		}
@@ -389,4 +397,116 @@ func gradeGoDirect(t *testing.T, project, s, arm string, view fs.FS, inputs []de
 	}
 	t.Logf("%s %s %s files=%d decided=%d whole=%d imports=%d usable=%d exact=%d", project, s, arm, len(inputs), decided, whole, len(certified), usable, exact)
 	return certified
+}
+
+func TestGoBuildSizingReleaseControl(t *testing.T) {
+	for _, c := range []struct {
+		line, expr        string
+		included, decided bool
+	}{
+		{"1.21", "go1.21", true, true},
+		{"1.23.0", "!go1.17", false, true},
+		{"1.23.0", "go1.9", true, true},
+		{"1.20", "go1.17", false, false},
+		{"1.23.0", "go1.24", false, false},
+		{"1.23.0", "!go1.24", false, false},
+		{"1.23.0", "go1.17 && !custom", false, false},
+		{"1.23.0", "go1.20.1", false, false},
+		{"1.23.0", "amd64.v1", false, false},
+	} {
+		in, known := goReleaseAtFloor(c.line, c.expr)
+		if in != c.included || known != c.decided {
+			t.Errorf("go %s, %s: (%v,%v), want (%v,%v)", c.line, c.expr, in, known, c.included, c.decided)
+		}
+	}
+}
+
+// The module's minimum toolchain can force an older language release
+// tag true. A later tag is undecided. Limit this measurement to a single
+// modern release literal on an ordinary, unsuffixed source.
+func goReleaseAtFloor(line, expr string) (in, known bool) {
+	minimum := "go" + line
+	tag, negated := strings.CutPrefix(expr, "!")
+	if version.Compare(minimum, "go1.21") < 0 || !strings.HasPrefix(tag, "go1.") || version.Lang(tag) != tag || version.Compare(tag, minimum) > 0 {
+		return false, false
+	}
+	return !negated, true
+}
+
+func TestGoBuildSizingRelease(t *testing.T) {
+	corpus := os.Getenv("FATHOM_GO_CONFIG_CORPUS")
+	if corpus == "" {
+		t.Skip("set FATHOM_GO_CONFIG_CORPUS to the four LP2-122 checkouts")
+	}
+	total := 0
+	for _, project := range goSizingProjects {
+		root := filepath.Join(corpus, project.name)
+		var in, out, undecided int
+		for _, s := range goNamedSettings {
+			list := goAnyList(t, root, s)
+			for _, pkg := range list.list {
+				if pkg.Error != nil || pkg.Module == nil || pkg.Module.GoVersion == "" {
+					t.Fatalf("%s %s: need a listed package with a governing Go line", s, pkg.ImportPath)
+				}
+				for _, base := range slices.Concat(pkg.GoFiles, pkg.IgnoredGoFiles) {
+					if !strings.HasSuffix(base, ".go") || strings.HasSuffix(base, "_test.go") {
+						continue
+					}
+					file := path.Join(pkg.Dir, base)
+					expr := goReleaseHeader(t, root, file)
+					if expr == "" {
+						continue
+					}
+					included, known := goReleaseAtFloor(pkg.Module.GoVersion, expr)
+					if !known {
+						undecided++
+						continue
+					}
+					if included != slices.Contains(pkg.GoFiles, base) {
+						t.Errorf("%s %s: %s disagrees with native selection", project.name, s, file)
+					}
+					if included {
+						in++
+					} else {
+						out++
+					}
+				}
+			}
+		}
+		total += in + out
+		t.Logf("%s release-only in=%d out=%d undecided=%d", project.name, in, out, undecided)
+	}
+	if total == 0 {
+		t.Fatal("no release tags graded")
+	}
+}
+
+func goReleaseHeader(t *testing.T, root, file string) string {
+	t.Helper()
+	src, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, file), nil, parser.ParseComments|parser.ImportsOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, group := range src.Comments {
+		for _, comment := range group.List {
+			if comment.Pos() >= src.Package || !constraint.IsGoBuild(comment.Text) || !strings.Contains(comment.Text, "go1.") {
+				continue
+			}
+			// These eleven sources have no platform suffix or cgo import.
+			// Do not silently grade a new filename against the header alone.
+			switch path.Base(file) {
+			case "main.go", "go_collector_go116.go", "go_collector_latest.go", "go_runtime_metrics.go",
+				"path_value.go", "path_value_fallback.go", "pattern.go", "pattern_fallback.go":
+			default:
+				t.Fatalf("review filename constraints for %s", file)
+			}
+			for _, imp := range src.Imports {
+				if raw, err := strconv.Unquote(imp.Path.Value); err != nil || raw == "C" {
+					t.Fatalf("review import in %s", file)
+				}
+			}
+			return strings.TrimSpace(strings.TrimPrefix(comment.Text, "//go:build"))
+		}
+	}
+	return ""
 }

@@ -121,11 +121,39 @@ files that import the root package, where dotted release tags remain
 undecided. Keep `-go-config` scoped to its existing consumers. This
 reading gives no net gain for a new direct-read CLI option.
 
-## Earlier sizing
+## LX-73m · Release tags under the module's Go line
 
-LX-73m and LX-73r retain [F142 K5](lx-73f-configured-go-closure.md#frozen-development-count).
-It counted 202 file and setting pairs stopped solely by release tags
-and 130 importer and setting pairs stopped solely by the absence of an
-unconditional binder. The two directories found here count packages,
-not importer pairs. Neither result changes release tag truth or the
-binder requirement.
+LX-73m verdict: SIZED
+
+For the ten named settings, take the package's governing Go version from
+`go list`. Read ordinary and ignored non-test sources in listed packages.
+Consider a single modern `go1.N` constraint, optionally negated, on a
+source without cgo or a platform suffix. Where the module requires Go
+1.21 or later, the minimum toolchain decides a release at or below that
+line. A newer release remains undecided because the actual toolchain may
+be newer. Mixed expressions and patch-level or unrelated dotted tags
+stay outside this measurement.
+
+On client_golang, the go 1.23.0 line settled five `go1.17` sources in
+and two `!go1.17` sources out per setting. Native Go agreed on all 50
+included and 20 excluded pairs. The 40 pairs from chi involved a go
+1.20 line and mixed expressions with `tinygo`. All stayed undecided.
+Cobra and gin had no qualifying release expression. A control checks that
+the native list supplies both the module line and ignored sources.
+
+The [earlier F142 K5 reading](lx-73f-configured-go-closure.md#frozen-development-count)
+reported 202 pairs stopped solely by release tags on its own pool. This
+replay measures header decisions only. It cannot establish that lifting
+a particular stop would make an entire package or closure complete.
+Production still leaves dotted tags undecided.
+
+## LX-73r · Packages without an unconditional binder
+
+LX-73r verdict: SIZED
+
+[F142 K5](lx-73f-configured-go-closure.md#frozen-development-count)
+counted 130 importer and setting pairs stopped solely by the absence
+of an unconditional binder. The four-project union above found two
+directories with exclusively conditional members. The counts use
+different units and different inputs. The named configuration still
+requires an unconditional binder.
