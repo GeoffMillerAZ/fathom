@@ -11,13 +11,19 @@ func terraformLinks(files []FileResult, byPath map[string][]FileResult, out []Li
 	return terraformNameLinks(files, byPath, terraformModuleLinks(files, byPath, out))
 }
 
+// Terraform and OpenTofu ignore dot-prefixed basenames when loading a
+// directory. A dot in a parent directory does not hide its configuration.
+func terraformHidden(name string) bool {
+	return strings.HasPrefix(path.Base(name), ".")
+}
+
 // terraformModuleLinks links each module call with a local source to the
 // directory it loads. The target's path is that directory and its key is
 // empty. A directory exists when a .tf file sits directly in it.
 func terraformModuleLinks(files []FileResult, byPath map[string][]FileResult, out []Link) []Link {
 	dirs := terraformDirs(files)
 	for _, file := range files {
-		if file.Result.Dialect != "terraform" || !strings.HasSuffix(file.Path, ".tf") {
+		if file.Result.Dialect != "terraform" || !strings.HasSuffix(file.Path, ".tf") || terraformHidden(file.Path) {
 			continue
 		}
 		dir := path.Dir(file.Path)
@@ -92,6 +98,12 @@ func terraformDirs(files []FileResult) map[string]terraformDir {
 			dir.calls, dir.overridden = map[string]bool{}, map[string]bool{}
 		}
 		dir.tf, dir.other = dir.tf || tf, dir.other || other
+		// The file still witnesses a local directory, even if the loader
+		// ignores all its blocks.
+		if terraformHidden(file.Path) {
+			dirs[name] = dir
+			continue
+		}
 		override := terraformOverride(file.Path)
 		if override && (other || unreadableLinkFile(file)) {
 			dir.unreadOverride = true

@@ -61,6 +61,9 @@ func terraformNameLinks(files []FileResult, byPath map[string][]FileResult, out 
 		}
 		dir := path.Dir(file.Path)
 		m := module(dir)
+		if terraformHidden(file.Path) {
+			continue
+		}
 		// OpenTofu loads a .tofu file in place of the .tf file of its name.
 		shadowed := tf && len(byPath[strings.TrimSuffix(file.Path, ".tf")+".tofu"]) > 0
 		override := terraformOverride(file.Path)

@@ -42,6 +42,11 @@ func TestTerraformModuleLinks(t *testing.T) {
 		to      string
 	}{
 		{"below", map[string]string{"main.tf": call("./mod"), "mod/v.tf": child}, "", "mod"},
+		{"hidden caller ignored", map[string]string{"main.tf": call("./mod"), ".old.tf": call("./other"), "mod/v.tf": child}, "", "mod"},
+		{"hidden override ignored", map[string]string{"main.tf": call("./mod"), ".old_override.tf": call("./other"), "mod/v.tf": child}, "", "mod"},
+		{"hidden json override ignored", map[string]string{"main.tf": call("./mod"), ".old_override.tf.json": "{}", "mod/v.tf": child}, "", "mod"},
+		{"hidden file locates directory", map[string]string{"main.tf": call("./mod"), "mod/.old.tf": child}, "", "mod"},
+		{"dot directory", map[string]string{".root/main.tf": call("./mod"), ".root/mod/v.tf": child}, "", ".root/mod"},
 		{"leaves", map[string]string{"a/b/main.tf": call("../../mod/"), "mod/v.tf": child}, "", "mod"},
 		{"self", map[string]string{"a/main.tf": call("./")}, "", "a"},
 		{"missing", map[string]string{"main.tf": call("./none")}, "target-not-in-tree", ""},
