@@ -122,11 +122,6 @@
     "row": "LX-29"
   },
   {
-    "dialect": "helm",
-    "capability": "unit",
-    "row": "LX-41"
-  },
-  {
     "dialect": "java",
     "capability": "unit",
     "row": "LX-15"

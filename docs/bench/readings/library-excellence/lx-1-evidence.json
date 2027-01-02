@@ -310,6 +310,26 @@
       ]
     },
     {
+      "dialects": [
+        "helm"
+      ],
+      "name": "unit",
+      "state": "proven",
+      "reason": "Membership agrees by location under the nearest Chart.yaml on every accepted pinned chart. A refused chart retains a location unit outside the grade. No file-load or render claim.",
+      "scope": "177 charts accepted by Helm v4.3.0 on six public LP2-165 pins, covering 6690 regular paths.",
+      "reading": "unit_directories",
+      "count_match": "(?m)^\\| Accepted directories whose complete member lists agree \\| (?P<agreed>[0-9]+) \\| (?P<directories>[0-9]+) \\|$",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-41-helm-location.md"
+        },
+        {
+          "path": "pkg/depgraph/compose/rollup_helm_test.go",
+          "test": "TestRollupHelmChartLocations"
+        }
+      ]
+    },
+    {
       "dialects": ["go"],
       "name": "unit",
       "state": "partial",

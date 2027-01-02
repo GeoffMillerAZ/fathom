@@ -3727,8 +3727,24 @@
       },
       {
         "name": "unit",
-        "state": "unmeasured",
-        "reason": "No unit membership is proven against a native listing for this dialect."
+        "state": "proven",
+        "reason": "Membership agrees by location under the nearest Chart.yaml on every accepted pinned chart. A refused chart retains a location unit outside the grade. No file-load or render claim.",
+        "scope": "177 charts accepted by Helm v4.3.0 on six public LP2-165 pins, covering 6690 regular paths.",
+        "coverage": {
+          "measure": "unit_directories",
+          "numerator": 177,
+          "denominator": 177,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-41-helm-location.md"
+          },
+          {
+            "path": "pkg/depgraph/compose/rollup_helm_test.go",
+            "test": "TestRollupHelmChartLocations"
+          }
+        ]
       },
       {
         "name": "unresolved",

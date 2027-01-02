@@ -120,7 +120,8 @@ type RollupReport struct {
 // count of units that stop the answer, counts it.
 // External units and non-Go targets cannot be dependents in the Go graph.
 // A workspace or unassigned script target is always incomplete. IncompleteUnits
-// counts these together, separately from the Go units.
+// counts these together, separately from the Go units. Helm chart answers
+// count only chart units and remain incomplete without load edges.
 type RollupDeps struct {
 	Of              string   `json:"of"`
 	Units           []string `json:"units"`
@@ -168,7 +169,7 @@ type rollupTree struct {
 // Rollup reads every regular .go file under repo, at most maxFiles, and rolls
 // their dependency edges up to unit edges. The member packages of an npm,
 // yarn or pnpm workspace at the root are units too, with declared edges and
-// their dependency drift.
+// their dependency drift. Helm charts record location membership only.
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error) {
 	fsys := checkoutFS{repo}
 	inv, err := listRollupTree(ctx, repo, fsys)
@@ -738,6 +739,7 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 	report.Edges = append(report.Edges, declared...)
 	report.Skipped = append(report.Skipped, skipped...)
 	rollupScriptMembers(t.inv, &report)
+	report.Units = append(report.Units, rollupCharts(t.inv)...)
 	slices.SortFunc(report.Units, func(a, b RollupUnit) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortFunc(report.Edges, func(a, b RollupEdge) int {
 		if n := cmpJoin(a.From, a.To, b.From, b.To); n != 0 {
@@ -791,12 +793,21 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 	if out.Units == nil {
 		out.Units = []string{}
 	}
+	if strings.HasPrefix(id, rollupHelmChart+":") {
+		out.Incomplete = []RollupCause{{Code: rollupChartLoadsUnread}}
+		for _, u := range report.Units {
+			if u.Kind == rollupHelmChart && !u.Complete {
+				out.IncompleteUnits++
+			}
+		}
+		return out
+	}
 	isScript := func(u RollupUnit) bool {
 		return u.Kind == rollupNPMPackage || u.Kind == rollupFile && slices.Contains(u.Incomplete, RollupCause{Code: rollupImportsUnread})
 	}
 	npm := strings.HasPrefix(id, rollupNPMPackage+":") || listed && isScript(report.Units[index[id]])
 	for _, u := range report.Units {
-		if u.Complete || u.Kind == rollupExternal || !npm && u.Reason == rollupNotGoSource {
+		if u.Complete || u.Kind == rollupExternal || u.Kind == rollupHelmChart || !npm && u.Reason == rollupNotGoSource {
 			continue
 		}
 		if isScript(u) == npm {

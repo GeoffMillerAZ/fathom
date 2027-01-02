@@ -39,6 +39,13 @@ is complete only when every Go unit reads complete and no edge is unresolved
 counted), which is wider than the exact reverse rule and sound. Output is
 JSON sorted by id.
 
+Each regular Chart.yaml starts a helm-chart unit keyed by its directory
+(. for the root). It lists regular files under that directory up to a nested
+chart, including ignored files. Go and script membership are independent.
+A chart stays visible even if Helm would refuse it. No chart is loaded or
+rendered. Chart units and their dependents read incomplete
+(chart-loads-not-read). At the tree entry limit only chart markers remain.
+
 The member packages of an npm, yarn or pnpm workspace at the root
 (pnpm-workspace.yaml, else package.json workspaces) are npm-package units
 with one declared edge per member named in another's dependencies of any of
