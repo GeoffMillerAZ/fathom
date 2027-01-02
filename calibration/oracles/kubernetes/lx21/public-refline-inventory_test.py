@@ -20,8 +20,32 @@ class EmbeddedPositionsTest(unittest.TestCase):
                 with self.subTest(edge=edge, line=line, right=right):
                     ref = {"edge": edge, "to": "config/" + name, "strategy": "", "line": line}
                     result = {"references": [ref], "incomplete": False}
-                    counts = inventory.audit_file(result, [right, wrong], Counter())
+                    counts = inventory.audit_file(result, [right, wrong], Counter(), Counter())
                     self.assertEqual(counts["complete-files-with-located-references"], int(line == 1))
+
+
+class DeclaredNameTest(unittest.TestCase):
+    def test_name_owner_line_and_multiplicity_must_agree(self):
+        ref = {"edge": "route-backend", "from": "x.HTTPRoute/shop", "to": "Service/api",
+               "line": 5, "strategy": "entity-name"}
+        expected = Counter({("x.HTTPRoute/shop", "route-backend", 5, "api"): 1})
+        for change in ({}, {"from": "other"}, {"line": 6}, {"to": "Service/www"}, {"edge": "secret_ref"}):
+            result = {"references": [{**ref, **change}], "facts": []}
+            with self.subTest(change=change):
+                self.assertEqual(inventory.declared_names(result) == expected, not change)
+        self.assertNotEqual(inventory.declared_names({"references": [ref, ref], "facts": []}), expected)
+
+    def test_port_and_unreadable_facts_have_no_public_reference(self):
+        def fact(key, value, line):
+            return {"entity": "owner", "key": "k8s.reference." + key, "line": line, "value": value}
+        facts = [fact("spec.ports.0.targetPort.target.port", "web", 3),
+                 fact("local.1.0.unavailable", "unreadable", 7),
+                 fact("local.1.0", "service_account", 7)]
+        names = inventory.declared_names({"references": [], "facts": facts})
+        self.assertEqual(names, Counter({("owner", "target-port", 3, "web"): 1,
+                                         ("owner", "service_account", 7, None): 1}))
+        self.assertNotIn(("owner", "service_account", 7, None), inventory.declared_names(
+            {"references": [], "facts": [{**facts[1], "value": "expression"}, facts[2]]}))
 
 
 class ServiceSelectorPositionsTest(unittest.TestCase):
@@ -38,7 +62,7 @@ class ServiceSelectorPositionsTest(unittest.TestCase):
             ("duplicate", [reference, reference], False),
         ]:
             with self.subTest(name=name):
-                counts = inventory.audit_file({"incomplete": False, "references": refs}, lines, expected)
+                counts = inventory.audit_file({"incomplete": False, "references": refs}, lines, expected, Counter())
                 self.assertEqual(counts["complete-files-with-located-references"], int(matched))
 
 

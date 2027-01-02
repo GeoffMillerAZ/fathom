@@ -25,6 +25,11 @@ def object_targets(site, objects):
     namespace, group, version = owner.get("namespace"), "", ""
     if edge == "autoscaler-target":
         group, version = gv(target["apiVersion"])
+    elif edge == "route-backend":
+        # A cross-namespace reference requires additional permission evidence.
+        if target.get("namespace", namespace) != namespace:
+            return [], "needs-render"
+        kind, version = "Service", "v1"
     elif edge in {"statefulset-service", "ingress-backend"}:
         kind, version = "Service", "v1"
     elif edge == "persistent-volume-claim":
@@ -41,6 +46,8 @@ def object_targets(site, objects):
         version = "v1"
     else:
         return [], "target-not-in-tree"
+    if edge == "service_account" and not name:
+        return [], "unreadable"
     if not namespace and kind != "ClusterRole":
         return [], "needs-render"
     matches = []

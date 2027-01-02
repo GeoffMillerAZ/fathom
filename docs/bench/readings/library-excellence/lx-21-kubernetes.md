@@ -3,7 +3,8 @@ LX-21 verdict: PARTIAL
 The six-project replay below checks 732 workload ranges and 197 container
 ranges. All match libyaml. The current graph has 112 confirmed links, 93
 candidates and 227 unknown rows. All confirmed endpoints matched. The
-declaration comparison has residual differences, so the verdict stays partial.
+source audit now accounts for all 426 declarations. The original graph
+comparison still differs at 135 declarations with no written namespace.
 
 # LX-21 Kubernetes
 
@@ -198,3 +199,40 @@ reused range marks, invented port matches and candidate promotion.
 `TestKubernetesEmbeddedReferenceLines` exercises the public Go reader
 with LF and CRLF. Its companion tests cover base64, repeated names and
 folding. The two matrix cells remain partial.
+
+## Expanded declaration audit (2027-01-01)
+
+The independent decoder now covers the 88 extra sites in the earlier
+replay. All 246 previous non-G3 declarations survived the expansion. The
+G3 records, 733 object projections, eight refusals and six public graph
+responses reproduced byte for byte using the standalone CLI at `364e8eb96`.
+
+| Added sites | Count | Needs render | Target outside tree | Unreadable |
+|---|---:|---:|---:|---:|
+| Gateway Service backends including one mirror | 69 | 63 | 6 | 0 |
+| Ingress TLS Secrets | 8 | 2 | 6 | 0 |
+| Pod volume Secrets | 5 | 5 | 0 | 0 |
+| Deprecated service account fields | 6 | 4 | 0 | 2 |
+
+The two unreadable fields are explicitly empty. Custom backends and
+ServiceImport do not count as core Services. The replay makes no claim
+about cross-namespace permission or the result of applying a manifest.
+
+Run `native-g3.py`, `compare-graph.py` and `public-refline-inventory.py`
+in the replay above. The last step independently compares the owner, edge,
+line and target name or unreadable marker, consuming each occurrence once.
+All 218 named sites matched, including 16 port names and the two unreadable
+markers. All 116 selector maps and key lines matched. Together with the
+92 G3 sites this accounts for 426 declarations. The file reading remains
+514/527, with eight native refusals, four dispatch exclusions and one
+incomplete input.
+
+The original graph rule agreed at 92/92 G3 and 199/334 other declarations.
+The 135 remaining differences were unchanged. At 87 declarations the
+reader emitted 93 candidates after fan-out. These comprise 51 selectors,
+31 service account declarations, one Secret reference and four target
+ports before fan-out. The remaining 48 selectors need placement evidence
+under LP2-235. The original comparison inferred a default namespace and
+expected 47 selectors to resolve and one to have no target. All 135
+sources omit the namespace. The linked share stays 112/432. Candidates
+earn no confirmed credit.

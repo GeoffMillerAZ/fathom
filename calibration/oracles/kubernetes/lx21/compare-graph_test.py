@@ -16,6 +16,81 @@ spec.loader.exec_module(native)
 
 
 class NamedTargetTest(unittest.TestCase):
+    def test_gateway_backends_keep_core_services_and_mirror_positions(self):
+        spec = {"rules": [None, {
+            "backendRefs": [None, {"name": "other", "group": "example.org", "kind": "Service"},
+                            {"name": "shop"}, {"name": "other", "kind": "ServiceImport"},
+                            {"group": "", "kind": "Service", "namespace": "n", "name": "shop"}],
+            "filters": [{}, {"requestMirror": {"backendRef": {"name": "shadow"}}}]}]}
+        route = {"apiVersion": "gateway.networking.k8s.io/v1", "kind": "HTTPRoute", "spec": spec}
+        sites = list(native.legacy_declarations(route))
+        prefix = ["spec", "rules", 1]
+        self.assertCountEqual(sites, [
+            ("route-backend", prefix + ["backendRefs", 2, "name"], {"name": "shop"}),
+            ("route-backend", prefix + ["backendRefs", 4, "name"], {"name": "shop", "namespace": "n"}),
+            ("route-backend", prefix + ["filters", 1, "requestMirror", "backendRef", "name"], {"name": "shadow"})])
+        for kind in ("TCPRoute", "GRPCRoute", "UDPRoute", "TLSRoute"):
+            self.assertTrue(list(native.legacy_declarations({**route, "kind": kind})))
+        for version in ("v1alpha2", "v1alpha3"):
+            older = {**route, "apiVersion": "gateway.networking.k8s.io/" + version}
+            self.assertTrue(list(native.legacy_declarations({**older, "kind": "TLSRoute"})))
+            self.assertFalse(list(native.legacy_declarations(older)))
+        for variant in ({"apiVersion": "other.example/v1"}, {"kind": "UnknownRoute"}):
+            self.assertFalse(list(native.legacy_declarations({**route, **variant})))
+
+    def test_route_target_needs_a_placed_core_service(self):
+        service = {"kind": "Service", "apiVersion": "v1", "name": "shop", "namespace": "n"}
+        objects = [{"owner": service, "file": "shop.yaml"},
+                   {"owner": {**service, "apiVersion": "other.example/v1"}, "file": "shadow.yaml"}]
+        site = {"edge": "route-backend", "owner": {"namespace": "n"}, "target": {"name": "shop"}}
+        self.assertEqual(graph.object_targets(site, objects)[0], [("shop.yaml", "shop.Service/n/shop")])
+        self.assertEqual(graph.object_targets({**site, "owner": {}}, objects), ([], "needs-render"))
+        foreign = {**site, "target": {"name": "shop", "namespace": "other"}}
+        self.assertEqual(graph.object_targets(foreign, objects), ([], "needs-render"))
+
+    def test_ingress_tls_secret_positions(self):
+        obj = {"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "spec": {
+            "tls": [{"hosts": ["example.org"]}, {"secretName": "cert"}]}}
+        self.assertEqual(list(native.legacy_declarations(obj)), [
+            ("secret_ref", ["spec", "tls", 1, "secretName"], {"name": "cert"})])
+        self.assertFalse(list(native.legacy_declarations({**obj, "apiVersion": "other.example/v1"})))
+
+    def test_pod_volume_secrets_and_deprecated_service_account(self):
+        sources = ("cephfs", "iscsi", "rbd", "scaleIO")
+        pod = {"serviceAccount": "sa", "volumes": [{"azureFile": {"secretName": "disk"}}] +
+               [{k: {"secretRef": {"name": k}}} for k in sources]}
+        obj = {"apiVersion": "v1", "kind": "Pod", "spec": pod}
+        self.assertCountEqual(list(native.legacy_declarations(obj)), [
+            ("service_account", ["spec", "serviceAccount"], {"name": "sa"}),
+            ("secret_ref", ["spec", "volumes", 0, "azureFile", "secretName"], {"name": "disk"})] + [
+            ("secret_ref", ["spec", "volumes", i, k, "secretRef", "name"], {"name": k})
+            for i, k in enumerate(sources, 1)])
+        self.assertFalse(list(native.legacy_declarations({**obj, "kind": "ConfigMap"})))
+        self.assertFalse(list(native.legacy_declarations({**obj, "apiVersion": "other.example/v1"})))
+        spec = {"serviceAccount": ""}
+        deployment = {"apiVersion": "apps/v1", "kind": "Deployment", "spec": {"template": {"spec": spec}}}
+        sites = list(native.legacy_declarations(deployment))
+        self.assertEqual(sites, [
+            ("service_account", ["spec", "template", "spec", "serviceAccount"], {"name": ""})])
+        self.assertEqual(graph.object_targets({"owner": {}, "edge": sites[0][0], "target": sites[0][2]}, []),
+                         ([], "unreadable"))
+        spec["serviceAccountName"] = "reader"
+        self.assertEqual(list(native.legacy_declarations(deployment)), [
+            ("service_account", ["spec", "template", "spec", "serviceAccountName"], {"name": "reader"})])
+
+    def test_legacy_daemonset_and_operator_accounts_stay_in_the_denominator(self):
+        pod = {"volumes": [{"secret": {"secretName": "cred"}}]}
+        ds = {"apiVersion": "extensions/v1beta1", "kind": "DaemonSet", "spec": {"template": {"spec": pod}}}
+        self.assertEqual(list(native.legacy_declarations(ds)), [
+            ("secret_ref", ["spec", "template", "spec", "volumes", 0, "secret", "secretName"], {"name": "cred"})])
+        for kind in ("Alertmanager", "Prometheus"):
+            operator = {"apiVersion": "monitoring.coreos.com/v1", "kind": kind,
+                        "spec": {"serviceAccountName": "reader", **pod}}
+            with self.subTest(kind=kind):
+                self.assertEqual(list(native.legacy_declarations(operator)), [
+                    ("service_account", ["spec", "serviceAccountName"], {"name": "reader"})])
+                self.assertFalse(list(native.legacy_declarations({**operator, "apiVersion": "example.org/v1"})))
+
     def test_ingress_only_names_core_service_backends(self):
         backend = {"service": {"name": "shop"}}
         obj = {"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "spec": {

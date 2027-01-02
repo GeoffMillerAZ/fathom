@@ -67,17 +67,57 @@ def declarations(obj):
                 pvc, ("claimName",))
 
 
-def legacy_declarations(obj):
-    def mapping(value):
-        return value if isinstance(value, dict) else {}
+def mapping(value):
+    return value if isinstance(value, dict) else {}
 
-    def mappings(value):
-        return [mapping(entry) for entry in value] if isinstance(value, list) else []
 
-    kind = obj.get("kind")
+def mappings(value):
+    return [mapping(entry) for entry in value] if isinstance(value, list) else []
+
+
+def gateway_backends(spec):
+    def service(path, backend):
+        if (backend.get("kind", "Service") == "Service" and backend.get("group", "") == ""
+                and backend.get("name")):
+            yield "route-backend", path + ["name"], selected_fields(backend, ("name", "namespace"))
+
+    def mirrors(path, owner):
+        for i, entry in enumerate(mappings(owner.get("filters"))):
+            mirror = mapping(entry.get("requestMirror"))
+            yield from service(path + ["filters", i, "requestMirror", "backendRef"], mapping(mirror.get("backendRef")))
+
+    for i, rule in enumerate(mappings(spec.get("rules"))):
+        prefix = ["spec", "rules", i]
+        yield from mirrors(prefix, rule)
+        for j, backend in enumerate(mappings(rule.get("backendRefs"))):
+            path = prefix + ["backendRefs", j]
+            yield from service(path, backend)
+            yield from mirrors(path, backend)
+
+
+def pod_specs(obj):
+    gvk = obj.get("apiVersion"), obj.get("kind")
     spec = mapping(obj.get("spec"))
-    if not isinstance(spec, dict):
-        return
+    if gvk == ("v1", "Pod"):
+        yield ["spec"], spec
+    elif gvk in {("apps/v1", "Deployment"), ("apps/v1", "StatefulSet"), ("apps/v1", "DaemonSet"),
+                 ("apps/v1", "ReplicaSet"), ("batch/v1", "Job"), ("batch/v1", "CronJob"),
+                 ("extensions/v1beta1", "DaemonSet"), ("v1", "ReplicationController")}:
+        prefix = ["spec"]
+        if gvk == ("batch/v1", "CronJob"):
+            prefix += ["jobTemplate", "spec"]
+            spec = mapping(mapping(spec.get("jobTemplate")).get("spec"))
+        yield prefix + ["template", "spec"], mapping(mapping(spec.get("template")).get("spec"))
+
+
+def legacy_declarations(obj):
+    kind, version = obj.get("kind"), obj.get("apiVersion")
+    spec = mapping(obj.get("spec"))
+    if ((version == "gateway.networking.k8s.io/v1"
+         and kind in {"HTTPRoute", "GRPCRoute", "TCPRoute", "UDPRoute", "TLSRoute"})
+            or (kind == "TLSRoute" and version in {"gateway.networking.k8s.io/v1alpha2",
+                                                  "gateway.networking.k8s.io/v1alpha3"})):
+        yield from gateway_backends(spec)
     if kind == "Service" and isinstance(spec.get("selector"), dict):
         yield "selects", ["spec", "selector"], {"matchLabels": spec["selector"]}
     if kind == "Service" and obj.get("apiVersion") == "v1":
@@ -87,6 +127,9 @@ def legacy_declarations(obj):
                 yield "target-port", ["spec", "ports", i, "targetPort"], {
                     "name": name, "matchLabels": mapping(spec.get("selector"))}
     if kind == "Ingress" and obj.get("apiVersion") == "networking.k8s.io/v1":
+        for i, tls in enumerate(mappings(spec.get("tls"))):
+            if name := tls.get("secretName"):
+                yield "secret_ref", ["spec", "tls", i, "secretName"], {"name": name}
         backends = [(["spec", "defaultBackend"], mapping(spec.get("defaultBackend")))]
         for i, rule in enumerate(mappings(spec.get("rules"))):
             for j, path in enumerate(mappings(mapping(rule.get("http")).get("paths"))):
@@ -94,17 +137,25 @@ def legacy_declarations(obj):
         for path, backend in backends:
             if name := mapping(backend.get("service")).get("name"):
                 yield "ingress-backend", path + ["service", "name"], {"name": name}
-    for prefix, pod in (
-        (["spec"], spec), (["spec", "template", "spec"], mapping(mapping(spec.get("template")).get("spec"))),
-    ):
-        if not isinstance(pod, dict):
-            continue
+    # The monitoring resources declare this field on the resource itself.
+    # Their spec is not a PodSpec.
+    if version == "monitoring.coreos.com/v1" and kind in {"Alertmanager", "Prometheus"}:
+        if name := spec.get("serviceAccountName"):
+            yield "service_account", ["spec", "serviceAccountName"], {"name": name}
+    for prefix, pod in pod_specs(obj):
+        # An explicitly empty alias is a written but unreadable reference.
         if name := pod.get("serviceAccountName"):
             yield "service_account", prefix + ["serviceAccountName"], {"name": name}
+        elif "serviceAccount" in pod:
+            yield "service_account", prefix + ["serviceAccount"], {"name": pod["serviceAccount"]}
         for i, volume in enumerate(mappings(pod.get("volumes"))):
-            for source, field, edge in (("configMap", "name", "config_map_ref"), ("secret", "secretName", "secret_ref")):
+            for source, field, edge in (("configMap", "name", "config_map_ref"), ("secret", "secretName", "secret_ref"),
+                                        ("azureFile", "secretName", "secret_ref")):
                 if name := mapping(volume.get(source)).get(field):
                     yield edge, prefix + ["volumes", i, source, field], {"name": name}
+            for source in ("cephfs", "iscsi", "rbd", "scaleIO"):
+                if name := mapping(mapping(volume.get(source)).get("secretRef")).get("name"):
+                    yield "secret_ref", prefix + ["volumes", i, source, "secretRef", "name"], {"name": name}
         for group in ("containers", "initContainers"):
             for index, container in enumerate(mappings(pod.get(group))):
                 for i, entry in enumerate(mappings(container.get("envFrom"))):
@@ -155,14 +206,7 @@ def graph_object(index, file, ordinal, obj):
         labels = (template.get("metadata") or {}).get("labels")
     # Named targetPort truth comes from the API-decoded pod template, independently
     # of the source field paths and the reader's flattened port facts.
-    pod = spec if kind == "Pod" and owner.get("apiVersion") == "v1" else {}
-    if isinstance(template, dict) and (owner.get("apiVersion"), kind) in {
-        ("apps/v1", "Deployment"), ("apps/v1", "StatefulSet"), ("apps/v1", "DaemonSet"),
-        ("apps/v1", "ReplicaSet"), ("batch/v1", "Job"), ("batch/v1", "CronJob"),
-        ("v1", "ReplicationController"),
-    }:
-        pod = template.get("spec") or {}
-    ports = {port["name"] for container in pod.get("containers") or []
+    ports = {port["name"] for _, pod in pod_specs(obj) for container in pod.get("containers") or []
              for port in container.get("ports") or [] if port.get("name")}
     return {
         "subject": index, "file": file.as_posix(), "ordinal": ordinal, "pod_ports": sorted(ports),

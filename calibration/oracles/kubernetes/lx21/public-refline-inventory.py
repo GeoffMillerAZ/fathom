@@ -13,32 +13,57 @@ def written_token(text, value):
     return value and re.search(f"(?<!{atom}){re.escape(value)}(?!{atom})", text)
 
 
-def native_selectors(root, sites, positions):
-    paths = sorted({site["file"] for site in sites})
-    queries = [{"Path": str(root / path), "Fields": ["spec.selector"]} for path in paths]
+def declared_names(result):
+    """A graph unknown does not tell us whether the reader got the name right."""
+    edges = {"route-backend", "ingress-backend", "config_map_ref", "secret_ref", "service_account"}
+    names = Counter((ref["from"], ref["edge"], ref["line"], ref["to"].rsplit("/", 1)[-1])
+                    for ref in result["references"] if ref["edge"] in edges)
+    # Named ports and unavailable sites live only in the fact projection.
+    facts = result.get("facts", [])
+    unreadable = {(f["entity"], f["key"].removesuffix(".unavailable"), f["line"])
+                  for f in facts if f["key"].endswith(".unavailable") and f["value"] == "unreadable"}
+    for fact in facts:
+        owner, key, line = fact["entity"], fact["key"], fact.get("line")
+        if key.startswith("k8s.reference.spec.ports.") and key.endswith(".targetPort.target.port"):
+            names[owner, "target-port", line, fact["value"]] += 1
+        elif key.startswith("k8s.reference.local.") and (owner, key, line) in unreadable:
+            names[owner, fact["value"], line, None] += 1
+    return names
+
+
+def native_references(root, sites, positions):
+    fields = defaultdict(set)
+    for site in sites:
+        fields[site["file"]].add(".".join(map(str, site["field"])))
+    queries = [{"Path": str(root / path), "Fields": sorted(keys)} for path, keys in fields.items()]
     locations = json.loads(subprocess.check_output([positions], input=json.dumps(queries).encode()))
-    by_path = dict(zip(paths, locations, strict=True))
-    expected = defaultdict(Counter)
+    by_path = dict(zip(fields, locations, strict=True))
+    selectors, names = defaultdict(Counter), defaultdict(Counter)
     for site in sites:
         path, owner = site["file"], site["owner"]
+        field = ".".join(map(str, site["field"]))
         namespace = owner.get("namespace", "")
         lines = [
-            item["Fields"]["spec.selector"]
+            item["Fields"][field]
             for item in by_path[path]
             if (item["APIVersion"], item["Kind"], item["Namespace"], item["Name"]) ==
             (owner["apiVersion"], owner["kind"], namespace, owner["name"])
-            and "spec.selector" in item["Fields"]
+            and field in item["Fields"]
         ]
         if len(lines) != 1:
-            raise RuntimeError("missing or ambiguous native Service selector position")
-        entity = "/".join(part for part in (owner["kind"], namespace, owner["name"]) if part)
-        labels = site["target"]["matchLabels"]
-        selector = ",".join(f"{key}={value}" for key, value in sorted(labels.items()))
-        expected[path][(f"{Path(path).stem}.{entity}", lines[0], selector)] += 1
-    return expected
+            raise RuntimeError(f"missing or ambiguous native reference position: {path} {field}")
+        identity = "/".join(part for part in (owner["kind"], namespace, owner["name"]) if part)
+        entity = f"{Path(path).stem}.{identity}"
+        if site["edge"] == "selects":
+            labels = site["target"]["matchLabels"]
+            selector = ",".join(f"{key}={value}" for key, value in sorted(labels.items()))
+            selectors[path][entity, lines[0], selector] += 1
+        else:
+            names[path][entity, site["edge"], lines[0], site["target"]["name"] or None] += 1
+    return selectors, names
 
 
-def audit_file(result, lines, expected_selectors):
+def audit_file(result, lines, expected_selectors, expected_names):
     counts = Counter()
     selectors = Counter()
     has_location_gap = False
@@ -70,6 +95,12 @@ def audit_file(result, lines, expected_selectors):
     counts["service-selectors-exact"] = (expected_selectors & selectors).total()
     counts["service-selectors-missing"] = missing.total()
     counts["service-selectors-extra"] = extra.total()
+    names = declared_names(result)
+    counts["native-named-sites"] = expected_names.total()
+    counts["named-sites-exact"] = (names & expected_names).total()
+    counts["named-sites-missing"] = (expected_names - names).total()
+    counts["named-sites-extra"] = (names - expected_names).total()
+    has_location_gap |= names != expected_names
     if has_location_gap or missing or extra:
         counts["files-with-reference-gaps"] += 1
     if result["incomplete"]:
@@ -97,8 +128,7 @@ def run(base, cli, positions):
                 target.parent.mkdir(exist_ok=True, parents=True)
                 target.write_bytes(raw)
                 files.append(file.as_posix())
-            expected = native_selectors(root, [row for row in legacy if row["edge"] == "selects" and row["subject"] == i],
-                                        positions)
+            selectors, names = native_references(root, [row for row in legacy if row["subject"] == i], positions)
             proc = subprocess.run([cli, "extract", "-in-process", "-root", root, *files],
                                   capture_output=True, check=True, timeout=120)
             rows = json.loads(proc.stdout)["files"]
@@ -114,7 +144,7 @@ def run(base, cli, positions):
                     counts["outside-dispatch"] += 1
                     continue
                 lines = (root / path).read_text(errors="replace").splitlines()
-                counts.update(audit_file(result, lines, expected[path]))
+                counts.update(audit_file(result, lines, selectors[path], names[path]))
         pooled.update(counts)
         print(i, json.dumps(counts, sort_keys=True), flush=True)
     print("pooled", json.dumps(pooled, sort_keys=True), flush=True)
