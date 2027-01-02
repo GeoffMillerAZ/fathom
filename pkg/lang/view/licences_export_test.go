@@ -5,3 +5,7 @@ func ReadLicenceValue(value string) string {
 	expression, _ := readLicenceValue(value)
 	return expression
 }
+
+// ListedLicenceIDs lets the native-field check use the pinned names
+// independently of the manifest reader and its expression parser.
+const ListedLicenceIDs = spdxLicenceIDs

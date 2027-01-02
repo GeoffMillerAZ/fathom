@@ -68,8 +68,9 @@ func declaredLicence(value string) (expression, state string) {
 // cargoLicence also reads the old MIT/Apache-2.0 spelling, which Cargo accepts.
 func cargoLicence(value string) (expression, state string) {
 	if len(value) <= maxLicenceValue && strings.Contains(value, "/") {
+		ids, _ := spdxIDs()
 		for part := range strings.SplitSeq(value, "/") {
-			if canonicalLicence(part) == "" {
+			if ids[strings.ToLower(strings.TrimSpace(part))] == "" {
 				return "", LicenceCustom
 			}
 		}
@@ -116,7 +117,7 @@ func readManifestSource(name string, source []byte) *manifestSource {
 			} else {
 				table = key
 			}
-			for _, field := range []string{"package.license", "package.license-file", "workspace.package.license", "workspace.package.license-file"} {
+			for _, field := range []string{"package.license", "package.license-file", "project.license", "project.license-file", "workspace.package.license", "workspace.package.license-file"} {
 				joined := strings.Join(key, ".")
 				if out.lines[field] == 0 && (joined == field || strings.HasPrefix(joined, field+".")) {
 					out.lines[field] = 1 + bytes.Count(source[:offset], []byte("\n"))
@@ -193,16 +194,30 @@ func readManifestLicences(files []LicenceFile) {
 
 // cargoManifestLicence returns nil for a manifest with no package, such as a virtual workspace root.
 func cargoManifestLicence(dir string, m *manifestSource, cargo map[string]*LicenceFile, pathDependencies []string) *ManifestLicence {
-	pkg, ok := m.cargo["package"].(map[string]any)
+	// Cargo prefers [package] when both tables are present.
+	table := "package"
+	if _, present := m.cargo[table]; !present {
+		table = "project"
+	}
+	pkg, ok := m.cargo[table].(map[string]any)
 	if !ok {
 		return nil
+	}
+	if table == "project" {
+		// Since edition 2024 this alias is rejected. A workspace
+		// edition is not known from this table alone.
+		switch pkg["edition"] {
+		case nil, "2015", "2018", "2021":
+		default:
+			return &ManifestLicence{State: LicenceUnknown, Reason: "unsupported-project-edition"}
+		}
 	}
 	for _, field := range []string{"license", "license-file"} {
 		value, written := pkg[field]
 		if !written {
 			continue
 		}
-		out := &ManifestLicence{State: LicenceCustom, Line: m.lines["package."+field]}
+		out := &ManifestLicence{State: LicenceCustom, Line: m.lines[table+"."+field]}
 		if table, ok := value.(map[string]any); ok && table["workspace"] == true {
 			root, reason := cargoWorkspace(dir, pkg, cargo, pathDependencies)
 			if reason == "" {

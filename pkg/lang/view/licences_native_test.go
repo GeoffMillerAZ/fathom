@@ -42,10 +42,29 @@ type licenceCounts struct {
 	states                              map[string]int // By ecosystem, manifest or lockfile, and state.
 }
 
+func nativeCargoSlash(text string) bool {
+	ids := strings.Fields(view.ListedLicenceIDs)
+	for _, part := range strings.Split(text, "/") {
+		if !slices.ContainsFunc(ids, func(id string) bool { return strings.EqualFold(id, strings.TrimSpace(part)) }) {
+			return false
+		}
+	}
+	return true
+}
+
 // agree says whether an answer is what the native field states: a listed expression equals it, and every other class
 // is one the written field can have.
 func (c *licenceCounts) agree(ecosystem string, native nativeLicence, expression, state string) bool {
 	text, isText := native.License.(string)
+	// Header parsing trims comment closers. A trailing slash in a
+	// manifest is an empty component and must survive this check.
+	if ecosystem == "cargo" && strings.Contains(text, "/") {
+		want := view.LicenceCustom
+		if nativeCargoSlash(text) {
+			want = view.LicenceLegacyForm
+		}
+		return expression == "" && state == want
+	}
 	upper := strings.ToUpper(strings.TrimSpace(text))
 	switch state {
 	case view.LicenceUnknown:
@@ -61,7 +80,7 @@ func (c *licenceCounts) agree(ecosystem string, native nativeLicence, expression
 		return ecosystem == "cargo" && native.License == nil && native.LicenseFile || strings.HasPrefix(upper, "SEE LICENSE IN")
 	case view.LicenceLegacyForm:
 		if ecosystem == "cargo" {
-			return strings.Contains(text, "/")
+			return false
 		}
 		return upper == "UNLICENSED" || !isText && (native.License != nil || native.Licenses)
 	case view.LicenceNoneWritten:
@@ -203,4 +222,19 @@ func TestManifestLicencesAgreeWithNativeTools(t *testing.T) {
 			t.Error("the population is below the bar")
 		}
 	})
+}
+
+func TestNativeCargoLegacyAgreement(t *testing.T) {
+	var c licenceCounts
+	for text, want := range map[string]string{
+		"MIT/Apache-2.0": view.LicenceLegacyForm, "mit / ISC": view.LicenceLegacyForm,
+		"MIT/unknown-name": view.LicenceCustom, "MIT//ISC": view.LicenceCustom,
+		"MIT OR ISC/Apache-2.0": view.LicenceCustom, "MIT/": view.LicenceCustom,
+	} {
+		for _, state := range []string{view.LicenceLegacyForm, view.LicenceCustom, view.LicenceListed} {
+			if c.agree("cargo", nativeLicence{License: text}, "", state) != (want == state) {
+				t.Errorf("%q with %s, want only %s", text, state, want)
+			}
+		}
+	}
 }

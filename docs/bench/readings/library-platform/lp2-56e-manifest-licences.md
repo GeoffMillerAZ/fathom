@@ -49,3 +49,25 @@ No definite answer differs from the native field.
 - The corpus had no custom or by-file npm manifest. Those classes are proven on the fixtures only.
 - A package that a workspace holds only through `[patch]` or a path dependency of a tree outside the root is not tried.
 - The grade used the library with raised tree limits. The CLI keeps the default limits.
+
+## Legacy Cargo controls
+
+A separate local comparison used Cargo 1.98.1 with
+`cargo metadata --offline --no-deps --format-version 1` on eight fixtures.
+Seven accepted manifests or workspaces supplied nine package records. The
+remaining manifest used `[project]` with edition 2024 and Cargo refused it.
+The reader reports `unsupported-project-edition` there. It also withholds a
+decision when the legacy table needs the edition from another manifest.
+
+`TestReadManifestLicences` checks the legacy table, modern table precedence,
+file and absent declarations, source lines, and the workspace licence at
+zero, one and two intermediate directories under `crates/**/unit`.
+The recursive member match already shipped in `bd7595708`. This control
+covers both table names. A workspace root without a package stays outside
+the package records.
+
+Cargo reports a licence string verbatim. Fathom classifies a slash form as
+legacy only when every part names a listed SPDX licence. The independent
+check in `TestNativeCargoLegacyAgreement` rejects unknown and empty parts,
+an embedded expression and an incorrect class on a valid list. These local
+controls do not regrade the pinned corpus above.
