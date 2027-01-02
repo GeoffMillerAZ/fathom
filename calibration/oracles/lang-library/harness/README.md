@@ -20,22 +20,23 @@ python3 -BWerror -m unittest discover -s "$h"
   test_route test_eligibility test_independence test_transport test_ladder)
 ```
 
-The isolated Kit checker is built from the sibling module. The tested
-revision is `2492e98583d9e11a99e842be373430e5273bcffd`. Use an independent,
+The offline checker and its fixture tests live in Agentic Kit under
+`examples/split-work/check`. Build them in the sibling module. The tested
+revision is `dd30a1ebec977b936a82a6ea4b8627fdb820e813`. Use an independent,
 clean checkout of that revision and existing dependencies. The examples run
 the real Kit request adapters against a test executable and an HTTP stub.
 They never dispatch an installed CLI or a remote request.
 
 ```sh
 set -eu
-test "$(git -C ../agentic-kit rev-parse HEAD)" = 2492e98583d9e11a99e842be373430e5273bcffd
+test "$(git -C ../agentic-kit rev-parse HEAD)" = dd30a1ebec977b936a82a6ea4b8627fdb820e813
 test -z "$(git -C ../agentic-kit status --porcelain)"
 tools=$(mktemp -d "$TMPDIR/language-check.XXXXXXXX")
 (
   cd ../agentic-kit
   export GOWORK=off GOPROXY=off
-  go test -race -p 1 -count=1 "$h/kitpaths_test.go"
-  go build -p 1 -o "$tools/checksplit" "$h/checksplit.go"
+  go test -race -p 1 -count=1 ./examples/split-work/check
+  go build -p 1 -buildvcs=true -o "$tools/checksplit" ./examples/split-work/check
 )
 go build -p 1 -buildvcs=true -o "$tools/indexbench" ./cmd/indexbench
 ```
