@@ -38,7 +38,10 @@ document. `fusion.Pipeline.ContentDialect` is the same decision, which the harne
   entity the template declares: `declared_only`): a `Ref` at any depth (a parameter or a
   resource; a pseudo parameter, `AWS::Region`, is not the template's), the resource a
   `Fn::GetAtt` names at any depth, a resource's `DependsOn` (a string or a list), a `Condition`
-  attribute, and the condition a `Fn::If` names first.
+  attribute, and the condition a `Fn::If` names first. For a literal logical ID missing from
+  the required declarations, the [source reading](../../../../docs/bench/readings/library-excellence/lx-12-unresolved.md)
+  records an unresolved site with its owner, line and reason. This does not add a call, expose
+  the operand or predict the result after transforms.
 - **Nested templates** (L3, `fusion.ResolveDocXrefs`, file-tier edges from the resource to the
   child template's entity): an `AWS::CloudFormation::Stack`'s `TemplateURL` and an
   `AWS::Serverless::Application`'s `Location` written as a relative local path (what `aws

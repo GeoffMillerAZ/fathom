@@ -46,11 +46,6 @@
     "row": "LX-41"
   },
   {
-    "dialect": "cloudformation",
-    "capability": "unresolved",
-    "row": "LX-12"
-  },
-  {
     "dialect": "ansible",
     "view": "delta",
     "row": "LX-54"

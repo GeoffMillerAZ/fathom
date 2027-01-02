@@ -1,0 +1,19 @@
+{
+  "c": ["u.c", "int known(void) { return 1; }\nint f(void) {\n return known() + missing() + missing();\n}\n", [3, 3]],
+  "cloudformation": ["stack.yaml", "AWSTemplateFormatVersion: \"2010-09-09\"\nResources:\n  App:\n    Type: AWS::S3::Bucket\n    Properties:\n      BucketName: !Ref Missing\n", [6]],
+  "cpp": ["u.cpp", "int known() { return 1; }\nint f() {\n return known() + missing() + missing();\n}\n", [3, 3]],
+  "csharp": ["U.cs", "class U {\n int Known() { return 1; }\n int F() { return Known() + Missing() + Missing(); }\n}\n", [3, 3]],
+  "docker-compose": ["compose.yaml", "services:\n  app:\n    image: demo:1\n    depends_on:\n      - missing\n", [5]],
+  "dockerfile": ["Dockerfile", "FROM alpine AS base\nFROM base\nCOPY --from=${SOURCE} /in /out\n", [3]],
+  "github-actions": [".github/workflows/u.yaml", "name: probe\non: [push]\njobs:\n  build:\n    needs: missing\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo probe\n", [5]],
+  "go": ["u.go", "package u\nfunc known() int { return 1 }\nfunc f() int {\n return known() + missing() + missing()\n}\n", [4, 4]],
+  "helm": ["chart/templates/u.yaml", "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ include \"missing\" . }}\n", [4]],
+  "java": ["U.java", "class U {\n int known() { return 1; }\n int f() { return known() + missing() + missing(); }\n}\n", [3, 3]],
+  "javascript": ["u.js", "function known() { return 1; }\nfunction f() {\n return known() + missing() + missing();\n}\n", [3, 3]],
+  "kubernetes": ["pod.yaml", "apiVersion: v1\nkind: Pod\nmetadata: {name: worker}\nspec:\n  serviceAccountName: missing\n  containers:\n    - name: app\n      image: demo:1\n", [5]],
+  "kustomize": ["kustomization.yaml", "apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - missing.yaml\n", [4]],
+  "python": ["u.py", "def known(): return 1\ndef f():\n return known() + missing() + missing()\n", [3, 3]],
+  "rust": ["u.rs", "fn known() -> i32 { 1 }\nfn f() -> i32 {\n known() + missing() + missing()\n}\n", [3, 3]],
+  "terraform": ["u.tf", "output \"probe\" {\n  value = var.missing\n}\n", [2]],
+  "typescript": ["u.ts", "function known(): number { return 1; }\nfunction f(): number {\n return known() + missing() + missing();\n}\n", [3, 3]]
+}

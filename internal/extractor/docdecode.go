@@ -255,7 +255,9 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 				vn = &docNode{kind: docNull}
 			}
 			if c.tags == yamlTagsCloudFormation && k.Value == "Fn::GetAtt" && vn.kind == docScalar {
-				vn = cfnGetAttList(vn.scalar, v.Line)
+				list := cfnGetAttList(vn.scalar, v.Line)
+				list.items[0].cfnNonString = vn.cfnNonString
+				vn = list
 			}
 			vn.line = k.Line
 			c.end(vn, v, k.Column)
@@ -275,6 +277,7 @@ func fromYAML(n *yaml.Node, depth int, c *yamlConv) *docNode {
 		} else {
 			d.kind = docScalar
 			d.scalar = n.Value
+			d.cfnNonString = c.tags == yamlTagsCloudFormation && cfnNonString(n)
 		}
 	default:
 		return nil

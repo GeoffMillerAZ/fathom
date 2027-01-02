@@ -1266,8 +1266,28 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "All 92 undeclared literal sites in resources and outputs agree. Computed names and bindings after transforms are outside the comparison. Files without exact agreement (5): 5 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "Source declarations for Ref, GetAtt, DependsOn, Condition and If across four pinned CloudFormation subjects.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 810,
+          "denominator": 815,
+          "share": 0.9938650306748467
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_cloudformation_test.go",
+            "test": "TestLX12CloudFormationScalarClasses"
+          },
+          {
+            "path": "pkg/lang/lx12_cloudformation_test.go",
+            "test": "TestLX12CloudFormationUnbound"
+          }
+        ]
       }
     ],
     "cmake": [

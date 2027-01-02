@@ -2750,6 +2750,30 @@
     },
     {
       "dialects": [
+        "cloudformation"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "All 92 undeclared literal sites in resources and outputs agree. Computed names and bindings after transforms are outside the comparison.",
+      "scope": "Source declarations for Ref, GetAtt, DependsOn, Condition and If across four pinned CloudFormation subjects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_cloudformation_test.go",
+          "test": "TestLX12CloudFormationUnbound"
+        },
+        {
+          "path": "pkg/lang/lx12_cloudformation_test.go",
+          "test": "TestLX12CloudFormationScalarClasses"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^CloudFormation unresolved records agreed on (?P<matched>[0-9]+)/(?P<selected>[0-9]+) files, with (?P<native_rejected>[0-9]+) native rejections and (?P<outside_dispatch>[0-9]+) outside dispatch\\.$"
+    },
+    {
+      "dialects": [
         "dockerfile"
       ],
       "name": "unresolved",

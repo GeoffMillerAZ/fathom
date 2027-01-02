@@ -384,6 +384,7 @@ func ParseDocSpec(b []byte) (DocSpec, error) {
 type DocExtractor struct {
 	unityMetadata bool
 	idlSurface    bool // openapi: the LP2-41 surface facts
+	cfnLocal      bool // LX-12: report undeclared logical IDs in the built-in template dialect
 	spec          DocSpec
 	entities      []compiledEntity
 	refs          []compiledRef
@@ -897,7 +898,15 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 						if len(cr.Pointer) > 0 {
 							v, toKind = localPointerTarget(cr.Pointer, v)
 						}
-						if v == "" || (cr.DeclaredOnly && !declared[toKind][v]) {
+						if v == "" {
+							continue
+						}
+						if cr.DeclaredOnly && !declared[toKind][v] {
+							if x.cfnLocal && missingCFNLogicalID(cr, m.node, v, declared) {
+								res.Unresolved = append(res.Unresolved, DocUnresolved{
+									From: h.name, Edge: cr.Edge, Line: lv.line, Reason: "not-declared-in-source",
+								})
+							}
 							continue
 						}
 						if cr.re != nil && v == h.name && (toKind == h.ent.Kind || toKind == h.ent.SourceKind) {
@@ -1344,7 +1353,8 @@ type docNode struct {
 	line, endLine int
 	// xmlRepeat marks a sequence the XML decoder built from repeated
 	// sibling elements.
-	xmlRepeat bool
+	xmlRepeat    bool
+	cfnNonString bool // non-string YAML scalar, kept for the local logical ID check
 	// tag is the YAML local tag (`!Ref`, `!Sub`) a node was written with
 	// when the spec names no yaml_tags scheme that reads it (the node reads
 	// as its untagged value); refuse_templates reads it (K20).
