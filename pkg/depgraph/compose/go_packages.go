@@ -16,15 +16,11 @@ import (
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
-func goPackageExpansions(ctx context.Context, repo *os.Root, files []deps.FileDeps, kinds Kinds) map[string][]string {
-	return goPackageExpansionsFromView(ctx, repo, repo.FS(), files, kinds, nil)
-}
-
-func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS, files []deps.FileDeps, kinds Kinds, tagged map[string]bool) map[string][]string {
+func (tree *Tree) expandGoImports(ctx context.Context, repo *os.Root, fsys fs.FS, kinds Kinds) {
 	follows := kinds.depsKindFilter()
 	candidates := map[string]bool{}
 	manifests := map[string]bool{}
-	for _, file := range files {
+	for _, file := range tree.Deps {
 		builtin := file.Dialect == "go" && !file.SuppliedResolver
 		var checked, plainModule bool
 		for _, edge := range file.Edges {
@@ -40,7 +36,7 @@ func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS,
 			candidates[edge.To] = allowed && plainModule && (!seen || previous)
 		}
 	}
-	members := map[string][]string{}
+	tree.GoPackageMembers = map[string][]string{}
 	for _, dir := range slices.Sorted(maps.Keys(candidates)) {
 		if ctx.Err() != nil {
 			break
@@ -50,22 +46,27 @@ func goPackageExpansionsFromView(ctx context.Context, repo *os.Root, fsys fs.FS,
 		}
 		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
 		if ctx.Err() == nil && listing.Package != "main" {
-			recordGoMembers(dir, listing, members, tagged)
+			tree.recordGoMembers(dir, listing)
 		}
 	}
-	return members
 }
 
 // Imported and explicitly named packages share the same membership rule.
 // Only an any-build graph has a map for recording conditional member arcs.
-func recordGoMembers(dir string, listing deps.GoDirectoryMembership, members map[string][]string, tagged map[string]bool) {
-	if !listing.Listed || listing.Package == "" || listing.Package == "documentation" || len(listing.Excluded) > 0 ||
-		(tagged == nil && len(listing.Conditional) > 0) {
+func (tree *Tree) recordGoMembers(dir string, listing deps.GoDirectoryMembership) {
+	if !listing.Listed || listing.Package == "" || listing.Package == "documentation" {
 		return
 	}
-	members[dir] = listing.Members
+	if tree.goTaggedMembers == nil && (len(listing.Conditional) > 0 || len(listing.Excluded) > 0) {
+		return
+	}
+	if len(listing.Excluded) > 0 {
+		tree.goPartialMembers[dir] = listing.Members
+	} else {
+		tree.GoPackageMembers[dir] = listing.Members
+	}
 	for _, name := range listing.Conditional {
-		tagged[name] = true
+		tree.goTaggedMembers[name] = true
 	}
 }
 
@@ -103,16 +104,25 @@ func goImporterWithoutLocalReplace(repo *os.Root, file deps.FileDeps, cache map[
 	return plain
 }
 
-func (b *Graph) addGoPackageMembers(directories map[string][]string, tagged map[string]bool) {
-	for dir, members := range directories {
+func (b *Graph) addGoPackageMembers(tree Tree) {
+	add := func(id string, members []string) {
+		for _, member := range members {
+			// A member absent from the read stays an undeclared arc endpoint.
+			to := b.fileRef(member)
+			b.arc(id, to, "deps", 0, "package-member")
+			b.markBuild(depgraph.Arc{From: id, To: to, Kind: "deps"}, tree.goTaggedMembers[member])
+		}
+	}
+	for dir, members := range tree.GoPackageMembers {
 		id := b.dirRef(dir)
 		b.nodes[id] = nil
 		delete(b.reasons, stopKey(id, "directory-dependency", 0))
-		for _, member := range members {
-			// A member absent from the read stays an undeclared arc endpoint.
-			b.arc(id, b.fileRef(member), "deps", 0, "package-member")
-			b.markBuild(depgraph.Arc{From: id, To: b.fileRef(member), Kind: "deps"}, tagged[member])
-		}
+		add(id, members)
+	}
+	for dir, members := range tree.goPartialMembers {
+		id := b.dirNode(dir)
+		b.reasons[stopKey(id, "directory-dependency", 0)] = "the Go package has excluded files: only admitted members have arcs"
+		add(id, members)
 	}
 }
 

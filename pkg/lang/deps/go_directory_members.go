@@ -14,7 +14,8 @@ import (
 // Excluded lists candidates the header rule does not admit. Package is empty
 // unless every admitted member's clause and imports parse, all share one
 // clause, no admitted file has conflicting target constraints, and every
-// candidate could be read. Listed attests the directory read.
+// candidate could be read. An invalid build constraint cannot establish
+// that a candidate is excluded. Listed attests the directory read.
 //
 // With a WithGoBuildConfig view, Members lists the files selected by that
 // build. Package also requires known membership and compatible cgo exclusions.
@@ -62,6 +63,10 @@ func GoDirectoryMembers(ctx context.Context, view fs.FS, dir string) GoDirectory
 			continue
 		}
 		if !f.Admitted {
+			// A rejected constraint can also mean the header failed
+			// to parse. Only a recognized ignore exclusion is safe
+			// beside another member in a union graph.
+			valid = valid && f.Ignore
 			membership.Excluded = append(membership.Excluded, name)
 			continue
 		}

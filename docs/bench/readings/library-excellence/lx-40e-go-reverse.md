@@ -27,7 +27,7 @@ member as seeds, the same fixture certifies the exact joint set. A
 separate embedded asset reaches the app in five hops. Tests also cover
 refused directories, test files, row output and the stoppers command.
 
-## Native reading on 2027-01-01
+## Initial native reading on 2027-01-01
 
 Use the four public [LP2-122 pins](../library-platform/lp2-122-go-any-build.md)
 with Go 1.27.4 on darwin/arm64. Set `FATHOM_GO_CONFIG_CORPUS` to the
@@ -67,3 +67,41 @@ exclusion fix only 570 pairs were found. The two `client_golang`
 directories `prometheus` and `prometheus/collectors` contain excluded
 generators and remain unexpanded. Cobra declares Go 1.15 and has
 requirements that can hide another provider. Keep these refusals.
+
+## Generator replay on 2027-01-01
+
+A package with a generator guarded by `//go:build ignore` can still
+supply ordinary files. Under `-any-build`, a valid listing now contributes
+the admitted member paths and keeps `directory-dependency`. The excluded
+generator supplies no member path. The SDK's `GoPackageMembers` map
+continues to list settled directories only. An invalid build header,
+mixed package, conflicting target or uninspectable member still prevents
+expansion. The unconfigured and single-configuration walks are unchanged.
+
+The second bar required every pair for chi, client_golang and gin, no
+extra dependents or unsupported active steps, no incorrect complete set,
+and intact directory stops. Keep all four projects in the totals.
+The same native command and pins gave the following results.
+
+| Project | Seeds | Exact nonempty sets | Native pairs | Found | Missed | Extra |
+|---|---:|---:|---:|---:|---:|---:|
+| chi | 108 | 21 | 126 | 126 | 0 | 0 |
+| client_golang | 217 | 175 | 2,787 | 2,787 | 0 | 0 |
+| cobra | 54 | 0 | 195 | 0 | 195 | 0 |
+| gin | 150 | 147 | 444 | 444 | 0 | 0 |
+| Total | 529 | 343 | 3,552 | 3,357 | 195 | 0 |
+
+The two directories contained 35 and six admitted members in the union.
+Forward walks reached all 97 active file and setting pairs (32 Linux,
+33 Darwin and 32 Windows). Neither generator became a member. Both
+directories kept their stop in each setting. The 529 reverse walks
+again returned zero complete or tree-complete answers. For example,
+a CLI walk from `prometheus/registry.go` reached 57 nodes and reported
+44 stoppers, including workflow files, documentation and manifests.
+Removing a manifest stop alone would not establish completeness.
+
+In a local darwin/arm64 build with Go 1.27.3, CGO_ENABLED=0, `-trimpath`
+and `-ldflags='-s -w'`, both CLI builds linked the same 260 nonstandard
+packages. The stripped binary changed from 54,228,034 to 54,228,050 bytes.
+This comparison measures the generator change against the initial reverse
+walk. It adds no package.

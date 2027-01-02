@@ -70,8 +70,16 @@ func TestGoPackageExpansionRequiresEveryIncomingEdge(t *testing.T) {
 				}}})
 			}
 			kinds := Kinds{Deps: true, DepsKinds: []string{"embed", "import"}}
-			if got := goPackageExpansions(t.Context(), root, files, kinds); len(got) != 0 {
-				t.Fatalf("unproved importer expanded a directory: %+v", got)
+			for _, anyBuild := range []bool{false, true} {
+				tree := Tree{Deps: files}
+				if anyBuild {
+					tree.goTaggedMembers = map[string]bool{}
+					tree.goPartialMembers = map[string][]string{}
+				}
+				tree.expandGoImports(t.Context(), root, root.FS(), kinds)
+				if len(tree.GoPackageMembers) != 0 || len(tree.goPartialMembers) != 0 {
+					t.Fatalf("unproved importer expanded a directory: %+v %+v", tree.GoPackageMembers, tree.goPartialMembers)
+				}
 			}
 		})
 	}

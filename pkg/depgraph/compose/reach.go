@@ -194,7 +194,7 @@ func (b *Graph) addPackageTargets(tree Tree) {
 }
 
 // expandPackageTargets adds the members of each named Go package that no edge
-// names. The importer rule of goPackageExpansionsFromView decides the others.
+// names. The importer rule of expandGoImports decides the others.
 func expandPackageTargets(ctx context.Context, fsys fs.FS, tree Tree, kinds Kinds) {
 	follows := kinds.depsKindFilter()
 	for _, dir := range tree.packages {
@@ -207,7 +207,7 @@ func expandPackageTargets(ctx context.Context, fsys fs.FS, tree Tree, kinds Kind
 		}
 		listing := deps.GoDirectoryMembers(ctx, fsys, dir)
 		if ctx.Err() == nil {
-			recordGoMembers(dir, listing, tree.GoPackageMembers, tree.goTaggedMembers)
+			tree.recordGoMembers(dir, listing)
 		}
 	}
 }

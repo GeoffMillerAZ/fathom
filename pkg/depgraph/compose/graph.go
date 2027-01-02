@@ -125,6 +125,8 @@ type Tree struct {
 	FilesRead        int
 	// goTaggedMembers is nil without AnyGoBuild.
 	goTaggedMembers map[string]bool
+	// goPartialMembers holds union paths that retain the directory stop.
+	goPartialMembers map[string][]string
 	// implied lists the Compose dependencies no depends_on entry writes.
 	implied map[string][]impliedDep
 	// taskfiles is what OrderClosure needs of each Taskfile.
@@ -723,7 +725,7 @@ func BuildGraph(tree Tree, kinds Kinds, matrix lang.CapabilityMatrix) *Graph {
 	b.addPackageTargets(tree)
 	if kinds.Deps {
 		b.addDeps(tree.Deps)
-		b.addGoPackageMembers(tree.GoPackageMembers, tree.goTaggedMembers)
+		b.addGoPackageMembers(tree)
 	}
 	if kinds.Links {
 		b.addLinks(view.TreeLinksWith(tree.Results, "css-class"))
@@ -1076,8 +1078,9 @@ func Load(ctx context.Context, repo *os.Root, opts LoadOptions) (Tree, *Graph, e
 	if opts.ExpandGoPackages {
 		if opts.AnyGoBuild {
 			tree.goTaggedMembers = map[string]bool{}
+			tree.goPartialMembers = map[string][]string{}
 		}
-		tree.GoPackageMembers = goPackageExpansionsFromView(ctx, repo, fsys, tree.Deps, opts.Kinds, tree.goTaggedMembers)
+		tree.expandGoImports(ctx, repo, fsys, opts.Kinds)
 		expandPackageTargets(ctx, fsys, tree, opts.Kinds)
 	}
 	var matrix lang.CapabilityMatrix

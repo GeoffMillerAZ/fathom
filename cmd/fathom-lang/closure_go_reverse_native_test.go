@@ -228,6 +228,11 @@ func TestReverseGoPackageNativeProjects(t *testing.T) {
 		var seeds, complete, nativeCount, found, extra, nonempty, allFound int
 		for _, setting := range []string{"linux/amd64/0", "darwin/arm64/1", "windows/amd64/0"} {
 			native := nativeGoDependents(t, root, setting)
+			if project == "client_golang" {
+				for _, dir := range []string{"prometheus", "prometheus/collectors"} {
+					native.checkPartialDirectory(t, graph.build, dir, setting)
+				}
+			}
 			for _, seed := range slices.Sorted(maps.Keys(native)) {
 				answer, err := graph.build.OrderClosure([]string{"f:" + seed}, depgraph.WalkOptions{Reverse: true})
 				if err != nil {
@@ -260,6 +265,9 @@ func TestReverseGoPackageNativeProjects(t *testing.T) {
 				}
 			}
 		}
+		if project != "cobra" && (nativeCount != found || nonempty != allFound) {
+			t.Errorf("%s: only %d of %d native pairs", project, found, nativeCount)
+		}
 		total += seeds
 		pairs += nativeCount
 		recovered += found
@@ -267,7 +275,51 @@ func TestReverseGoPackageNativeProjects(t *testing.T) {
 	}
 	// Pin the public reading so a change that returns only unknowns
 	// cannot pass by making every completeness check vacuous.
-	if total != 529 || pairs != 3552 || recovered < 969 {
+	if total != 529 || pairs != 3552 || recovered < 3357 {
 		t.Fatalf("seeds=%d native=%d found=%d", total, pairs, recovered)
 	}
+}
+
+// Check the forward direction independently in the two directories
+// that also contain excluded generators. An active native file must have
+// an arc, a generator must not, and a conditional arc can be inactive.
+func (g goReverseNative) checkPartialDirectory(t *testing.T, b *compose.Graph, dir, setting string) {
+	t.Helper()
+	id := "d:" + dir + "/"
+	r, err := b.OrderClosure([]string{id}, depgraph.WalkOptions{Depth: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Complete || b.TreeComplete(r.Stoppers) || !slices.ContainsFunc(r.Stoppers, func(s depgraph.Stopper) bool {
+		return s.ID == id && slices.ContainsFunc(s.Stops, func(st depgraph.Stop) bool { return st.Code == "directory-dependency" })
+	}) {
+		t.Fatalf("%s: lost directory stop", dir)
+	}
+	members := map[string]bool{}
+	for _, arc := range b.ArcsOut(r.Arcs) {
+		if arc.From != id || arc.Detail != "package-member" {
+			continue
+		}
+		name := strings.TrimPrefix(arc.To, "f:")
+		if _, ok := g[name]; !ok && !arc.BuildTagged {
+			t.Errorf("%s: unconditional member %s absent from native list", setting, name)
+		}
+		if strings.HasPrefix(path.Base(name), "gen_go_collector_") {
+			t.Errorf("generator admitted: %s", name)
+		}
+		members[name] = true
+	}
+	active := 0
+	for name := range g {
+		if path.Dir(name) == dir {
+			active++
+			if !members[name] {
+				t.Errorf("%s: no member arc for %s", setting, name)
+			}
+		}
+	}
+	if active == 0 {
+		t.Fatalf("%s: native directory %s absent", setting, dir)
+	}
+	t.Logf("%s %s active=%d union=%d", dir, setting, active, len(members))
 }

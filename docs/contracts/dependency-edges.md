@@ -372,7 +372,10 @@ optional embed, follows proven Go `package-member` arcs back to importers.
 A changed member reaches the directory at depth one and a file with a
 written import of it at depth two. This adds no sibling or test membership.
 `-any-build` admits the same marked conditional members as the forward union.
-A refused directory keeps its stop. An unknown outside the reached set that
+A valid union listing that also has excluded generators retains its
+directory stop alongside the admitted member paths. The excluded files
+have no membership arc. A refused directory keeps its stop.
+An unknown outside the reached set that
 could name a tree file still matters, even on a manifest. The bounded reverse
 rule also keeps inside stops that could bring another file within the bound.
 A complete answer certifies the reached set for the selected kinds. A partial

@@ -331,3 +331,35 @@ func TestReachWitnessAnyBuildPackageTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestAnyGoBuildNamedPackageWithGenerator(t *testing.T) {
+	repo, err := os.OpenRoot(writeTree(t, map[string]string{
+		"go.mod":             "module example.org/test\ngo 1.26\n",
+		"solo/solo_linux.go": "package solo\n",
+		"solo/gen.go":        "//go:build ignore\n\npackage main\n",
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	reader, err := deps.New(deps.WithAnyGoBuild(), deps.TrustUnmeasured("go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, b, err := Load(t.Context(), repo, LoadOptions{
+		ReadOptions:      ReadOptions{Kinds: importOnly, Limits: defaultLimits(), Reader: reader},
+		ExpandGoPackages: true, AnyGoBuild: true, GoPackages: []string{"solo"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := tree.GoPackageMembers["solo"]; ok {
+		t.Fatal("incomplete directory published as a settled package")
+	}
+	for name, want := range map[string]string{"solo_linux.go": ReachYes, "gen.go": ReachUnknown} {
+		got, err := FindReachWitness(b, "d:solo/", "f:solo/"+name)
+		if err != nil || got.Answer != want || (got.Answer == ReachYes && (len(got.Witness) != 1 || !got.Witness[0].BuildTagged)) {
+			t.Errorf("%s: %v %v, want %s", name, got, err, want)
+		}
+	}
+}

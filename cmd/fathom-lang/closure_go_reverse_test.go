@@ -133,3 +133,55 @@ func TestReverseGoPackageScope(t *testing.T) {
 		t.Fatalf("rows %d %s %s", code, stderr, out)
 	}
 }
+
+// Ignored generators do not erase the member paths the union can prove.
+// They also do not license a complete forward answer or a path to the generator.
+func TestReverseGoPackageWithGenerator(t *testing.T) {
+	files := reverseGoFixture()
+	files["lib/gen.go"] = "//go:build ignore\n\npackage main\nfunc main() {}\n"
+	files["lib/feature_linux.go"] = "package lib\n"
+	root := writeTree(t, files)
+	filter := []string{"-deps-kinds", "import", "-any-build"}
+	plain := reverseGoRead(t, root, "lib/a.go", filter[:2]...)
+	if plain.Complete || len(plain.Arcs) != 0 {
+		t.Fatalf("plain walk expanded a conditional directory: %+v", plain)
+	}
+	for _, seed := range []string{"lib/a.go", "lib/feature_linux.go"} {
+		r := reverseGoRead(t, root, seed, filter...)
+		if reverseGoDepths(r)["f:app.go"] != 4 || r.Complete || r.TreeComplete {
+			t.Errorf("%s: no partial path to app: %+v", seed, r)
+		}
+	}
+	ignored := reverseGoRead(t, root, "lib/gen.go", filter...)
+	if len(ignored.Arcs) > 0 || ignored.Complete || ignored.TreeComplete ||
+		!slices.ContainsFunc(ignored.Stoppers, func(s compose.StopperOut) bool { return s.ID == "d:lib/" && s.Class == "may" }) {
+		t.Fatalf("ignored generator must keep the outside directory stop: %+v", ignored)
+	}
+	out, stderr, code := runGraph(t, "closure", "-root", root, "-trust-unmeasured", "go", "-deps-kinds", "import", "-any-build", "mid/use.go")
+	var r closureReport
+	if code != 0 || stderr != "" || json.Unmarshal([]byte(out), &r) != nil {
+		t.Fatalf("forward union %d %s %s", code, stderr, out)
+	}
+	if r.Complete || r.TreeComplete || len(r.Stoppers) != 1 || r.Stoppers[0].ID != "d:lib/" || len(r.Stoppers[0].Stops) != 1 ||
+		r.Stoppers[0].Stops[0].Code != "directory-dependency" || !strings.Contains(r.Stoppers[0].Stops[0].Reason, "excluded") {
+		t.Errorf("lost partial listing: %+v", r.Stoppers)
+	}
+	members := map[string]bool{}
+	for _, a := range r.Arcs {
+		if a.Detail == "package-member" {
+			members[a.To] = a.BuildTagged
+		}
+	}
+	if !maps.Equal(members, map[string]bool{"f:lib/a.go": false, "f:lib/other.go": false, "f:lib/feature_linux.go": true}) {
+		t.Errorf("member tags: %+v", members)
+	}
+}
+
+func TestReverseGoPackageInvalidHeaderIsNotAnIgnoredGenerator(t *testing.T) {
+	files := reverseGoFixture()
+	files["lib/broken.go"] = "//go:build (\n\npackage main\n"
+	r := reverseGoRead(t, writeTree(t, files), "lib/a.go", "-deps-kinds", "import", "-any-build")
+	if r.Complete || r.TreeComplete || len(r.Arcs) != 0 {
+		t.Fatalf("invalid header proved a path: %+v", r)
+	}
+}
