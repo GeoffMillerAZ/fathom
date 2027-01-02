@@ -598,7 +598,8 @@ func blankComments(src []byte, singleQuoted bool) []byte {
 
 func (r *versionRead) json() {
 	src := r.file.Src
-	if base := path.Base(r.file.Path); base == "tsconfig.json" || base == "global.json" {
+	base := path.Base(r.file.Path)
+	if base == "tsconfig.json" || base == "global.json" {
 		src = blankComments(src, false)
 	}
 	if !json.Valid(src) {
@@ -634,7 +635,7 @@ func (r *versionRead) json() {
 	walk(src, 0, func(section string, value []byte, at int) {
 		walk(value, at, func(key string, value []byte, at int) {
 			switch {
-			case path.Base(r.file.Path) == "composer.json":
+			case base == "composer.json":
 				switch {
 				case section == "require" && key == "php":
 					add("require.php", value, at, composerLiteral)
@@ -645,20 +646,20 @@ func (r *versionRead) json() {
 						}
 					})
 				}
-			case path.Base(r.file.Path) == "global.json":
+			case base == "global.json":
 				if section == "sdk" && key == "version" {
 					add("sdk.version", value, at, versionLiteral)
 				}
-			case section == "engines" && key == "node":
+			case base == "package.json" && section == "engines" && key == "node":
 				add("engines.node", value, at, versionLiteral)
-			case (section == "dependencies" || section == "devDependencies") && key == "typescript":
+			case base == "package.json" && (section == "dependencies" || section == "devDependencies") && key == "typescript":
 				add("typescript", value, at, versionLiteral)
-			case section == "compilerOptions" && key == "target":
+			case base == "tsconfig.json" && section == "compilerOptions" && key == "target":
 				add("target", value, at, targetLiteral)
 			}
 		})
 	})
-	if _, extends := top["extends"]; extends && path.Base(r.file.Path) == "tsconfig.json" && len(r.out) == 0 {
+	if _, extends := top["extends"]; extends && base == "tsconfig.json" && len(r.out) == 0 {
 		r.gap("", "inherited-config", 0, 0)
 	}
 }

@@ -125,3 +125,27 @@ func TestPilotTOMLKeysPreserveSegments(t *testing.T) {
 		}
 	}
 }
+
+func TestScriptVersionsRequireTheirOwnManifest(t *testing.T) {
+	tables := map[string][]lang.Cohort{"typescript": {{From: "4.0", To: "5.9", State: lang.CohortProven}}}
+	for _, tc := range []struct{ path, src, key, want string }{
+		{"tsconfig.json", `{"devDependencies":{"typescript":"5.2.2"}}`, "typescript", ""},
+		{"tsconfig.json", `{"dependencies":{"typescript":"5.2.2"}}`, "typescript", ""},
+		{"tsconfig.json", `{"engines":{"node":"5.2"}}`, "engines.node", ""},
+		{"package.json", `{"compilerOptions":{"target":"ES2022"}}`, "target", ""},
+		{"package.json", `{"engines":{"node":"5.2"}}`, "engines.node", "unknown"},
+		{"tsconfig.json", `{"compilerOptions":{"target":"ES2022"}}`, "target", "unknown"},
+		{"package.json", `{"dependencies":{"typescript":"5.2.2"}}`, "typescript", "proven"},
+		{"package.json", `{"devDependencies":{"typescript":"5.2.2"}}`, "typescript", "proven"},
+	} {
+		got := ""
+		for _, v := range ReadDeclaredVersions([]VersionFile{{Path: tc.path, Src: []byte(tc.src)}}) {
+			if v.Key == tc.key && v.Constraint != "" {
+				got = cohortSupport(tables, v)
+			}
+		}
+		if got != tc.want {
+			t.Errorf("%s %s support=%q want %q", tc.path, tc.src, got, tc.want)
+		}
+	}
+}

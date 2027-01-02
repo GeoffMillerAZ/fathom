@@ -1,0 +1,435 @@
+{
+  "integrity": "e50891fdbb1e8a076a2e86feeb1b28131caf71efb7ae8d1238ec5eb20b99c33a",
+  "judge": "231fd9cd2d5605f50490f3d27258140ca543387dd05915a19fb57dbcd3b3adda",
+  "releases": [
+    {
+      "diagnostics": {
+        "conditional_type": [
+          [
+            1,
+            18,
+            "TS1005"
+          ],
+          [
+            1,
+            33,
+            "TS1005"
+          ],
+          [
+            1,
+            34,
+            "TS1005"
+          ]
+        ],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": []
+      },
+      "fixtures": {
+        "conditional_type": "432908d08efdc9d6f9043c4da66cfbc319753addb0746645ac655ade517581c6",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0"
+      },
+      "version": "2.7.2"
+    },
+    {
+      "diagnostics": {
+        "conditional_type": [],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": []
+      },
+      "fixtures": {
+        "conditional_type": "432908d08efdc9d6f9043c4da66cfbc319753addb0746645ac655ade517581c6",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0"
+      },
+      "version": "2.8.4"
+    },
+    {
+      "diagnostics": {
+        "conditional_type": [],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "nullish_coalescing": [
+          [
+            2,
+            14,
+            "TS1109"
+          ],
+          [
+            2,
+            17,
+            "TS1005"
+          ]
+        ],
+        "optional_chaining": [
+          [
+            2,
+            15,
+            "TS1109"
+          ],
+          [
+            2,
+            17,
+            "TS1005"
+          ]
+        ],
+        "positive": []
+      },
+      "fixtures": {
+        "conditional_type": "432908d08efdc9d6f9043c4da66cfbc319753addb0746645ac655ade517581c6",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "nullish_coalescing": "350c3606ddfa2e26a366adac44869b045482fddfe9ccc5ca393f10288b099b31",
+        "optional_chaining": "f35a3ba152db49b703a355cbc2445df6594bb913b4fee5db927fc85164275647",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0"
+      },
+      "version": "3.6.5"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "nullish_coalescing": [],
+        "optional_chaining": [],
+        "positive": [],
+        "type_only_import": [
+          [
+            1,
+            13,
+            "TS1005"
+          ],
+          [
+            1,
+            24,
+            "TS1005"
+          ]
+        ]
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "nullish_coalescing": "350c3606ddfa2e26a366adac44869b045482fddfe9ccc5ca393f10288b099b31",
+        "optional_chaining": "f35a3ba152db49b703a355cbc2445df6594bb913b4fee5db927fc85164275647",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "type_only_import": "f93d1198a07703d34c6eff3aa2cff246fa3daf28ac24363c2476259bdb184ad4"
+      },
+      "version": "3.7.5"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "type_only_import": []
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "type_only_import": "f93d1198a07703d34c6eff3aa2cff246fa3daf28ac24363c2476259bdb184ad4"
+      },
+      "version": "3.8.3"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "type_only_import": [],
+        "variadic_tuple": [
+          [
+            1,
+            46,
+            "TS2574"
+          ]
+        ]
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "type_only_import": "f93d1198a07703d34c6eff3aa2cff246fa3daf28ac24363c2476259bdb184ad4",
+        "variadic_tuple": "7e0bff61645cac00f2b31fe2296938218c93ed4dafd369a2177f0a2f19ca1942"
+      },
+      "version": "3.9.10"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "template_literal_type": [
+          [
+            1,
+            31,
+            "TS1110"
+          ]
+        ],
+        "variadic_tuple": []
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "template_literal_type": "a94811f64a1034bd103bc56fc4c3b17f23338d187bcc74f2edef04884cb97a95",
+        "variadic_tuple": "7e0bff61645cac00f2b31fe2296938218c93ed4dafd369a2177f0a2f19ca1942"
+      },
+      "version": "4.0.8"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "template_literal_type": []
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "template_literal_type": "a94811f64a1034bd103bc56fc4c3b17f23338d187bcc74f2edef04884cb97a95"
+      },
+      "version": "4.1.6"
+    },
+    {
+      "diagnostics": {
+        "held_out": [
+          [
+            1,
+            42,
+            "TS1005"
+          ],
+          [
+            1,
+            52,
+            "TS1005"
+          ]
+        ],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "satisfies_operator": [
+          [
+            1,
+            20,
+            "TS1005"
+          ],
+          [
+            1,
+            30,
+            "TS1005"
+          ],
+          [
+            1,
+            36,
+            "TS1005"
+          ],
+          [
+            1,
+            43,
+            "TS1005"
+          ],
+          [
+            1,
+            52,
+            "TS1109"
+          ]
+        ],
+        "template_literal_type": []
+      },
+      "fixtures": {
+        "held_out": "f6ffc6672e953f1b0bedc8a709d2d20ef03fc9d09967261f187a57f30a144ebb",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "satisfies_operator": "9666ece7fbceadf3418ed6d491238627b0c963bc9009e0332d2139f075122cef",
+        "template_literal_type": "a94811f64a1034bd103bc56fc4c3b17f23338d187bcc74f2edef04884cb97a95"
+      },
+      "version": "4.8.4"
+    },
+    {
+      "diagnostics": {
+        "const_type_parameter": [
+          [
+            1,
+            12,
+            "TS1139"
+          ],
+          [
+            1,
+            19,
+            "TS1005"
+          ],
+          [
+            1,
+            22,
+            "TS1005"
+          ],
+          [
+            1,
+            24,
+            "TS1434"
+          ],
+          [
+            1,
+            25,
+            "TS1128"
+          ],
+          [
+            1,
+            26,
+            "TS1128"
+          ],
+          [
+            1,
+            28,
+            "TS1434"
+          ]
+        ],
+        "held_out": [],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "satisfies_operator": []
+      },
+      "fixtures": {
+        "const_type_parameter": "473d8a4d52744bf707a976f1b7e9c4429f096c708b31ab99d9c11d5dde759bf9",
+        "held_out": "f6ffc6672e953f1b0bedc8a709d2d20ef03fc9d09967261f187a57f30a144ebb",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "satisfies_operator": "9666ece7fbceadf3418ed6d491238627b0c963bc9009e0332d2139f075122cef"
+      },
+      "version": "4.9.5"
+    },
+    {
+      "diagnostics": {
+        "const_type_parameter": [],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": []
+      },
+      "fixtures": {
+        "const_type_parameter": "473d8a4d52744bf707a976f1b7e9c4429f096c708b31ab99d9c11d5dde759bf9",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0"
+      },
+      "version": "5.0.4"
+    },
+    {
+      "diagnostics": {
+        "const_type_parameter": [],
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "using_declaration": [
+          [
+            3,
+            3,
+            "TS1434"
+          ]
+        ]
+      },
+      "fixtures": {
+        "const_type_parameter": "473d8a4d52744bf707a976f1b7e9c4429f096c708b31ab99d9c11d5dde759bf9",
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "using_declaration": "8807eb4013bdf8ddb58906c1de98077276d2fab8d04ebfe908944e1256ccd389"
+      },
+      "version": "5.1.6"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "using_declaration": []
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "using_declaration": "8807eb4013bdf8ddb58906c1de98077276d2fab8d04ebfe908944e1256ccd389"
+      },
+      "version": "5.2.2"
+    },
+    {
+      "diagnostics": {
+        "negative": [
+          [
+            1,
+            24,
+            "TS1109"
+          ]
+        ],
+        "positive": [],
+        "using_declaration": []
+      },
+      "fixtures": {
+        "negative": "219a50479d6c6596de2fe37ab3a7afaf4e4124cde176403cefd484b62e9bc567",
+        "positive": "c9a10f6111178dfc84c884fe8142a2b4231d2fb6683f82030900c59b38deb3b0",
+        "using_declaration": "8807eb4013bdf8ddb58906c1de98077276d2fab8d04ebfe908944e1256ccd389"
+      },
+      "version": "5.9.3"
+    }
+  ],
+  "selection": "cc47ce7dd4f94602bf41a183735a7bbfbeeef742cd9f40d4fc0d0366a4d114cc"
+}

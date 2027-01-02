@@ -377,9 +377,9 @@ func TestDialectsPrintsCohorts(t *testing.T) {
 	}
 	seen := 0
 	for _, d := range got.Dialects {
-		// Only Java and C# have evidence for every range (LP2-196, LH-2).
+		// LP2-196 and LH-5 cover every enrolled range of these three dialects.
 		want := lang.CohortUnmeasured
-		if d.ID == "java" || d.ID == "csharp" {
+		if d.ID == "java" || d.ID == "csharp" || d.ID == "typescript" {
 			want = lang.CohortProven
 		}
 		if d.CohortState != want {

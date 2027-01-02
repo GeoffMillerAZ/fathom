@@ -479,3 +479,58 @@ func TestFactsDeclaredVersionsOfManagedAndNativeTrees(t *testing.T) {
 		t.Fatalf("declared versions %q, want %q", got, want)
 	}
 }
+
+func TestFactsTypeScriptReleases(t *testing.T) {
+	for _, tc := range []struct{ constraint, support string }{
+		{"2.7.2", "version-unmeasured"}, {"2.8.4", "proven"}, {"4.9.5", "proven"}, {"5.9.3", "proven"},
+		{"6.0.0", "version-unmeasured"}, {">=5.9", "version-unmeasured"}, {"^5.2.2", "unknown"},
+	} {
+		root := t.TempDir()
+		write(t, root, "package.json", `{"devDependencies":{"typescript":"`+tc.constraint+`"},"engines":{"node":"5.2"}}`)
+		wire, stderr, code := runCmd(t, "facts", "-root", root)
+		if code != 0 {
+			t.Fatalf("facts exit %d: %s", code, stderr)
+		}
+		var report factsReport
+		if err := json.Unmarshal([]byte(wire), &report); err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, v := range report.DeclaredVersions {
+			if v.Constraint != "" {
+				if v.Key == "typescript" && !slices.Equal(v.Dialects, []string{"typescript", "javascript"}) {
+					t.Fatalf("expected TypeScript as the first dialect: %+v", v)
+				}
+				got[v.Key] = v.Support
+			}
+		}
+		if !reflect.DeepEqual(got, map[string]string{"typescript": tc.support, "engines.node": "unknown"}) {
+			t.Errorf("%s: got %v, want TypeScript %s and no Node claim", tc.constraint, got, tc.support)
+		}
+	}
+}
+
+func TestFactsTypeScriptDoesNotBorrowPackageFields(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, "tsconfig.json", `{"devDependencies":{"typescript":"5.9.3"},"compilerOptions":{"target":"ES2022"}}`)
+	wire, stderr, code := runCmd(t, "facts", "-root", root)
+	if code != 0 {
+		t.Fatalf("facts exit %d: %s", code, stderr)
+	}
+	var report factsReport
+	if err := json.Unmarshal([]byte(wire), &report); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, v := range report.DeclaredVersions {
+		if v.Key == "typescript" || v.Support == "proven" {
+			t.Errorf("unexpected package support in tsconfig: %+v", v)
+		}
+		if v.Key == "target" && v.Constraint == "ES2022" && v.Support == "unknown" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("lost the real compiler target")
+	}
+}
