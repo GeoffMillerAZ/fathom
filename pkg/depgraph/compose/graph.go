@@ -117,7 +117,7 @@ type Tree struct {
 	configuredGo     *configuredGoFiles
 	packages         []string            // LoadOptions.GoPackages
 	Inventory        []string            // regular files, sorted
-	GoPackageMembers map[string][]string // only for the approved forward Go closure
+	GoPackageMembers map[string][]string // package directory to its proven members
 	Deps             []deps.FileDeps     // when deps is selected
 	Results          []view.FileResult   // when a kind reads sources
 	Builds           []Build             // when build-context is selected
@@ -374,7 +374,7 @@ func (b *Graph) stopUnderSkipped() {
 }
 
 // dirNode declares a directory a dependency edge points at. The unresolved
-// membership carries directory-dependency. Forward Go closure can replace
+// membership carries directory-dependency. Go package expansion can replace
 // that stop with arcs to members after proving the unconditional package.
 func (b *Graph) dirNode(dir string) string {
 	id := b.dirRef(dir)

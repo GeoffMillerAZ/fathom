@@ -53,7 +53,7 @@ func TestStoppersGolden(t *testing.T) {
 // Each verdict is the answer of closure with the same flags, so the counts
 // equal one closure run per target.
 func TestStoppersCountsEqualClosureRuns(t *testing.T) {
-	for _, flags := range [][]string{nil, {"-reverse"}, {"-deps-kinds", "import"}} {
+	for _, flags := range [][]string{nil, {"-reverse"}, {"-deps-kinds", "import"}, {"-reverse", "-deps-kinds", "import"}} {
 		args := append([]string{"-root", graphRoot}, flags...)
 		out, errw, code := runGraph(t, slices.Concat([]string{"stoppers"}, args, stoppersTargets)...)
 		if code != 0 {

@@ -381,8 +381,9 @@ Go file. In reverse only a stop that may name a tree
 file counts, plus every tree file the read skipped. -kinds picks the arc sources: deps (default), links, order,
 and the opt-in experimental build-context and image-name, whose name arcs are marked candidate.
 -deps-kinds picks the deps edge kinds (default import, embed, build-input; config-ref, include and exec are
-opt-in), and every answer states the kinds followed. Forward dependency-only closure with import and optional
+opt-in), and every answer states the kinds followed. Dependency-only closure with import and optional
 embed expands proven unconditional Go directories. Its package-member arcs reach direct non-test Go files.
+In one root -reverse follows those arcs from files to directories and then to importers.
 Other directory dependencies carry directory-dependency. cycles lists every cycle. paths
 prints the shortest path from A to B. Exit 0 when answered, complete or not, 1 when the tree read was incomplete or a
 PATH was never read, 2 on misuse. See fathom-lang closure -h.

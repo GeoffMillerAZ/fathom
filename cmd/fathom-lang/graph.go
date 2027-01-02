@@ -52,10 +52,12 @@ func parseGraphKinds(s string) (compose.Kinds, error) {
 	return k, nil
 }
 
-// goPackageClosure is the forward closure scope whose logical imports may
-// expand to direct regular Go members. The default also follows build inputs.
+// goPackageClosure selects walks where a Go directory has explicit member
+// arcs. Reverse traversal uses the same arcs and the graph's usual inward
+// stops. Preserve the forward scope and leave mixed reverse walks alone.
 func goPackageClosure(kinds compose.Kinds, reverse bool) bool {
-	return !reverse && kinds.Deps && !kinds.Links && !kinds.Order &&
+	return kinds.Deps && !kinds.Links && !kinds.Order &&
+		(!reverse || (!kinds.BuildContext && !kinds.ImageName)) &&
 		(slices.Equal(kinds.DepsKinds, []string{"import"}) || slices.Equal(kinds.DepsKinds, []string{"embed", "import"}))
 }
 

@@ -367,6 +367,18 @@ back into the tree or through a local replace supplying an external module,
 workspaces above the tree root or selected by GOWORK, and the standard library
 when the tree is GOROOT.
 
+For one unnamed root, reverse dependency-only closure over import, with
+optional embed, follows proven Go `package-member` arcs back to importers.
+A changed member reaches the directory at depth one and a file with a
+written import of it at depth two. This adds no sibling or test membership.
+`-any-build` admits the same marked conditional members as the forward union.
+A refused directory keeps its stop. An unknown outside the reached set that
+could name a tree file still matters, even on a manifest. The bounded reverse
+rule also keeps inside stops that could bring another file within the bound.
+A complete answer certifies the reached set for the selected kinds. A partial
+answer gives only known paths. The [reverse reading](../bench/readings/library-excellence/lx-40e-go-reverse.md)
+distinguishes these file paths from package-level impact.
+
 Forward dependency-only closure over import, with optional embed, accepts an
 explicit `-go-config GOOS/GOARCH/cgo0|cgo1` from a closed list. A complete
 answer exactly names the tree files reached through the followed arcs by

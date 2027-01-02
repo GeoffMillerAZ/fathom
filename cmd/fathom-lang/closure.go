@@ -57,11 +57,13 @@ Forward, "complete" is judged over the files those kinds reach. Reverse, any
 tree file outside the set with an inward stop (an unknown that may name a tree
 file, or outside-tree) still stops the answer. When complete_kinds covers
 every followed dependency kind, the file's unknowns add no stoppers.
-Forward closure with -kinds deps and -deps-kinds import or import,embed
-expands proven unconditional Go package directories. Each package-member
-arc names a direct non-test Go file. Conditional and refused directories
-carry directory-dependency. Every other walk leaves directory imports at
-the directory node, which can hide arcs to its files. This scope assumes
+With -kinds deps and -deps-kinds import or import,embed, closure expands
+proven Go package directories. Each package-member arc names a direct
+non-test Go file. In one root, -reverse follows the same arcs back to
+importers. A file reaches its package in one hop and the importer in two.
+Incomplete reads elsewhere can still hide importers. Conditional and refused
+directories carry directory-dependency unless the build mode settles them.
+Every other walk leaves directory imports at the directory node. This scope assumes
 build flags preserve the files and module graph, including no -overlay or
 -modfile, and the toolchain uses recognized Go target names.
 -any-build (provisional) reads every Go build at once: a file with a build
@@ -261,7 +263,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		return usageError{err}
 	}
 	run.anyBuild = *anyBuild
-	run.expandGoPackages = goPackageClosure(run.kinds, *reverse)
+	run.expandGoPackages = goPackageClosure(run.kinds, *reverse) && (!*reverse || named == nil)
 	flags.Visit(func(f *flag.Flag) {
 		if f.Name == "go-config" {
 			config := deps.GoBuildConfig(*goConfig)
@@ -271,7 +273,7 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if run.goConfig != nil && run.anyBuild {
 		return usageError{errors.New("-go-config names one build and -any-build reads every build: give one")}
 	}
-	if run.goConfig != nil && !run.expandGoPackages {
+	if run.goConfig != nil && (*reverse || !run.expandGoPackages) {
 		return usageError{errors.New("-go-config requires forward closure with -kinds deps and -deps-kinds import or import,embed")}
 	}
 	if run.goConfig != nil && named != nil {
