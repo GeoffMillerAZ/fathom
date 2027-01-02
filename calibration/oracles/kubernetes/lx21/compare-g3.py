@@ -105,11 +105,74 @@ def range_counts(symbols, native):
     return counts
 
 
+IDENTITY_FIELDS = {"group": "apiVersion", "version": "apiVersion", "kind": "kind",
+                   "name": "metadata.name", "namespace": "metadata.namespace"}
+
+
+def identity_counts(path, result, owners, nodes, refused):
+    """Require one workload and its own identity facts, including each YAML line."""
+    counts = Counter({"identity-native": len(owners)})
+    if not result or result["dialect"] != "kubernetes" or result.get("skipped"):
+        counts["identity-outside-dispatch"] = len(owners)
+        return counts
+    symbols = [s for s in result["symbols"] if s["kind"] == "K8sWorkload"]
+    if refused:
+        counts["identity-native-refused"] = len(symbols)
+        return counts
+    by_owner = defaultdict(list)
+    for node in nodes:
+        by_owner[projection(node_owner(node))].append(node)
+    facts = defaultdict(list)
+    for fact in result["facts"]:
+        field = fact["key"].removeprefix("k8s.object.")
+        if fact["key"].startswith("k8s.object.") and field in IDENTITY_FIELDS:
+            facts[fact["entity"]].append((field, fact["value"], fact["line"]))
+    actual = Counter((s["key"], s["name"], s["line"], tuple(sorted(facts.pop(s["key"], [])))) for s in symbols)
+    counts["identity-orphan-fields"] = sum(map(len, facts.values()))
+    expected = Counter()
+    notes = Counter(result.get("notes") or [])
+    for owner in owners:
+        candidates = by_owner[projection(owner)]
+        if not candidates:
+            counts["identity-missing"] += 1
+            continue
+        node = candidates.pop(0)
+        line = node["Line"]
+        disclosure = f"incomplete: templated document at line {line}"
+        if "{{" in owner["name"] and result.get("incomplete") and notes[disclosure]:
+            notes[disclosure] -= 1
+            counts["identity-disclosed"] += 1
+            continue
+        group, _, version = owner["apiVersion"].rpartition("/")
+        values = {"group": group, "version": version, "kind": owner["kind"], "name": owner["name"]}
+        if "namespace" in owner:
+            values["namespace"] = owner["namespace"]
+        fields = tuple(sorted((key, value, node["Fields"][IDENTITY_FIELDS[key]]) for key, value in values.items()))
+        name = symbol_name(owner)
+        expected[f"{Path(path).stem}.{name}", name, line, fields] += 1
+    counts["identity-exact"] = (expected & actual).total()
+    counts["identity-missing"] += (expected - actual).total()
+    counts["identity-extra"] = (actual - expected).total()
+    return counts
+
+
+def check_identities(counts, size):
+    accounted = sum(counts["identity-" + key] for key in ("exact", "disclosed", "outside-dispatch", "missing"))
+    if counts["identity-native"] != size or accounted != size:
+        raise RuntimeError("native workload inventory is incomplete or counted more than once")
+
+
 def run(base, cli, positions_bin, ranges_oracle=None):
     spec = importlib.util.spec_from_file_location("native_g3", Path(__file__).with_name("native-g3.py"))
     native = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(native)
     expected = expected_by_subject(base / "native-g3-records.jsonl")
+    identities = defaultdict(list)
+    graph = base / "native-tree-objects.json"
+    if graph.exists():
+        for row in json.loads(graph.read_bytes()):
+            identities[row["subject"], row["file"]].append(row["owner"])
+        refusals = {(r["subject"], r["file"]) for r in json.loads((base / "native-refusals.json").read_bytes())}
     pooled = Counter()
     residue = []
     pins = json.loads((base / "pins-with-scopes.json").read_text())
@@ -138,6 +201,9 @@ def run(base, cli, positions_bin, ranges_oracle=None):
             fields = defaultdict(set)
             for file, owner, field, target in expected[index]:
                 fields[file].add(field)
+            if identities:
+                for file in paths:
+                    fields[file].update(IDENTITY_FIELDS.values())
             queries = [{"Path": str(root / file), "Fields": sorted(fields[file])} for file in paths]
             positions = json.loads(subprocess.check_output([positions_bin], input=json.dumps(queries).encode()))
         node_positions = dict(zip(paths, positions, strict=True))
@@ -146,6 +212,10 @@ def run(base, cli, positions_bin, ranges_oracle=None):
         counts = Counter(selected=len(paths))
         for file in product["files"]:
             result = file["result"]
+            if identities:
+                key = index, file["path"]
+                counts.update(identity_counts(file["path"], result, identities.get(key, []),
+                                              node_positions[file["path"]], key in refusals))
             if not result or result.get("dialect") != "kubernetes" or result.get("skipped"):
                 counts["outside-kubernetes-dispatch"] += 1
                 continue
@@ -183,6 +253,8 @@ def run(base, cli, positions_bin, ranges_oracle=None):
         residue.append({"subject": index, "missing": list(miss.items()), "extra": list(extras.items())})
         pooled.update(counts)
         print(index, json.dumps(counts, sort_keys=True), flush=True)
+    if identities:
+        check_identities(pooled, sum(map(len, identities.values())))
     (base / "native-g3-public-residue.json").write_text(json.dumps(residue, indent=2) + "\n")
     print("pooled", json.dumps(pooled, sort_keys=True), flush=True)
 
