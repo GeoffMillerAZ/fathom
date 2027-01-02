@@ -180,13 +180,24 @@ func TestTruncateStdioIfNeeded_ConcurrentWriterNeverProducesSparseHole(t *testin
 	const linesPerWriter = 50
 	var wg sync.WaitGroup
 	stop := make(chan struct{})
+	// A closed stop channel could win before the rotator ran once, leaving
+	// the 200 seed bytes attached to the first log record. Keep the last
+	// write from each writer pending until rotation has run during the burst.
+	firstWrite := make(chan struct{})
+	firstRotation := make(chan struct{})
 
 	for i := 0; i < writers; i++ {
 		wg.Add(1)
 		go func(id int) {
 			defer wg.Done()
 			for j := 0; j < linesPerWriter; j++ {
+				if j == linesPerWriter-1 {
+					<-firstRotation
+				}
 				log.Info(fmt.Sprintf("writer %d line %d", id, j))
+				if id == 0 && j == 0 {
+					close(firstWrite)
+				}
 			}
 		}(i)
 	}
@@ -198,6 +209,9 @@ func TestTruncateStdioIfNeeded_ConcurrentWriterNeverProducesSparseHole(t *testin
 	rotateWG.Add(1)
 	go func() {
 		defer rotateWG.Done()
+		<-firstWrite
+		truncateStdioIfNeeded(f, path, 100, log)
+		close(firstRotation)
 		for {
 			select {
 			case <-stop:
@@ -212,9 +226,15 @@ func TestTruncateStdioIfNeeded_ConcurrentWriterNeverProducesSparseHole(t *testin
 	close(stop)
 	rotateWG.Wait()
 
+	if info, err := os.Stat(path + ".1"); err != nil || info.Size() < 100 {
+		t.Fatalf("no over-threshold generation was rotated: info=%v err=%v", info, err)
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("reading %s: %v", path, err)
+	}
+	if len(data) == 0 || data[len(data)-1] != '\n' {
+		t.Fatal("expected a nonempty log ending with a complete record")
 	}
 	if idx := strings.IndexByte(string(data), 0); idx >= 0 {
 		t.Fatalf("found a NUL byte at offset %d — a concurrent write raced Truncate+Seek and left a sparse hole", idx)
