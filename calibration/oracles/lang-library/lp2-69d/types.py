@@ -14,6 +14,7 @@ TABLE = {
     "align.json": "align", "annotate.jsonl": "annotate", "at.json": "at", "bisect-exported.jsonl": "bisect",
     "bisect.jsonl": "bisect", "catalog-diff.json": "catalog-diff", "check.json": "check", "cite.json": "cite",
     "claim-set-answer.json": "claim-set", "deps-go-kind-complete.json": "deps", "deps-rows.jsonl": "deps-rows",
+    "deps-coverage-mixed.jsonl": "deps-rows",
     "deps-tree-companion.json": "deps-tree", "deps.json": "deps", "dialects.json": "dialects",
     "extract.json": "extract", "find.jsonl": "find", "graph-affected.json": "affected",
     "graph-closure-depskinds-import.json": "closure", "graph-closure-depth.json": "closure",

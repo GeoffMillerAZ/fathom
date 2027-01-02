@@ -4383,6 +4383,7 @@ Rollup = TypedDict("Rollup", {
     "internal": List[Dict[str, object]],
     "schema": NotRequired[Literal["rollup"]],
     "schema_version": Literal[1],
+    "script_edges": NotRequired[Literal[True]],
     "skipped": List[Dict[str, object]],
     "tier": NotRequired[Literal["provisional"]],
     "units": List[Dict[str, object]],

@@ -64,6 +64,13 @@
    "tsc_accepts": true
   },
   {
+   "documents": 4,
+   "golden": "deps-coverage-mixed.jsonl",
+   "mypy_accepts": true,
+   "schema": "deps-rows",
+   "tsc_accepts": true
+  },
+  {
    "documents": 1,
    "golden": "deps-go-kind-complete.json",
    "mypy_accepts": true,
@@ -584,6 +591,33 @@
    "tsc_rejects": true
   },
   {
+   "golden": "deps-coverage-mixed.jsonl",
+   "kind": "wrong-type",
+   "mypy_rejects": true,
+   "position": "grounds",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-coverage-mixed.jsonl",
+   "kind": "missing-required",
+   "mypy_rejects": true,
+   "position": "family",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
+   "golden": "deps-coverage-mixed.jsonl",
+   "kind": "unknown-enum",
+   "mypy_rejects": true,
+   "position": "family",
+   "schema": "deps-rows",
+   "schema_has_enum": true,
+   "tsc_rejects": true
+  },
+  {
    "golden": "deps-go-kind-complete.json",
    "kind": "wrong-type",
    "mypy_rejects": true,
@@ -607,33 +641,6 @@
    "mypy_rejects": true,
    "position": "files/0/complete_kinds/0",
    "schema": "deps",
-   "schema_has_enum": true,
-   "tsc_rejects": true
-  },
-  {
-   "golden": "deps-rows.jsonl",
-   "kind": "wrong-type",
-   "mypy_rejects": true,
-   "position": "from",
-   "schema": "deps-rows",
-   "schema_has_enum": true,
-   "tsc_rejects": true
-  },
-  {
-   "golden": "deps-rows.jsonl",
-   "kind": "missing-required",
-   "mypy_rejects": true,
-   "position": "from",
-   "schema": "deps-rows",
-   "schema_has_enum": true,
-   "tsc_rejects": true
-  },
-  {
-   "golden": "deps-rows.jsonl",
-   "kind": "unknown-enum",
-   "mypy_rejects": true,
-   "position": "kind",
-   "schema": "deps-rows",
    "schema_has_enum": true,
    "tsc_rejects": true
   },

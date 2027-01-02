@@ -36,8 +36,19 @@ TypeScript 5.9.3 and mypy 2.5.0, both `--strict`.
 
 | Measure | tsc | mypy |
 |---|---|---|
-| Golden files accepted, of 48 over 27 schemas | 48 | 48 |
+| Golden files accepted, of 49 over 27 schemas | 49 | 49 |
 | Seeded wrong documents rejected, of 78 over 26 schemas | 78 | 78 |
+
+The type checks were repeated on macOS arm64 on 2027-01-02. The 49 files
+contain 101 documents. The new file, `deps-coverage-mixed.jsonl`, has a
+header and three coverage rows. It sorts before `deps-rows.jsonl`, so
+the three wrong documents for this schema now exercise `grounds` and
+`family` on a coverage row. Both files are checked for acceptance.
+
+A separate check assigned the default and `-script-edges` rollup reports
+to `Rollup` in both languages. Both tools accepted the omitted field and
+the literal `true`. Both rejected `false` and the string `"true"`. These
+cases are outside the golden totals. The install readings above are unchanged.
 
 The wrong documents are 26 with a wrong type, 26 with a missing required field, 25 with an unknown enum member and 1 with
 a second wrong type, for the one schema with no enum. The script picks the positions in document order with sorted keys.

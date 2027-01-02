@@ -4380,6 +4380,7 @@ export interface Rollup {
   "internal": { [key: string]: unknown }[];
   "schema"?: "rollup";
   "schema_version": 1;
+  "script_edges"?: true;
   "skipped": { [key: string]: unknown }[];
   "tier"?: "provisional";
   "units": { [key: string]: unknown }[];
