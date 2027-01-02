@@ -2924,7 +2924,7 @@
         }
       ],
       "reading": "record_agreement_files",
-      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,816 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     },
     {
       "dialects": [
@@ -2944,7 +2944,7 @@
         }
       ],
       "reading": "record_agreement_files",
-      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,816 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     },
     {
       "dialects": [
@@ -2952,7 +2952,7 @@
       ],
       "name": "refline",
       "state": "partial",
-      "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges.",
+      "reason": "The semantic lines agree with the native projection. A separate source check locates all 147 emitted image-name tags on the pinned sample.",
       "scope": "Source-local Dockerfile references and their lines in the projected-record comparison on 75 of 86 pinned inputs.",
       "evidence": [
         {
@@ -2961,10 +2961,17 @@
         {
           "path": "pkg/lang/dockerfile_facts_test.go",
           "test": "TestDockerfileSemanticFacts"
+        },
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_docker_test.go",
+          "test": "TestLX12DockerTagLocations"
         }
       ],
       "reading": "record_agreement_files",
-      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,816 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     },
     {
       "dialects": [
@@ -3146,7 +3153,7 @@
         }
       ],
       "reading": "record_agreement_files",
-      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,690 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
+      "count_match": "(?m)^\\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| 1,816 \\| 0 \\| 0 \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$"
     },
     {
       "dialects": [

@@ -2441,7 +2441,7 @@
       {
         "name": "refline",
         "state": "partial",
-        "reason": "The new semantic reference lines agree in the native projection on the compared files. The tags reader still carries its legacy call edges. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
+        "reason": "The semantic lines agree with the native projection. A separate source check locates all 147 emitted image-name tags on the pinned sample. Files without exact agreement (11): 2 native parser rejections, 9 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Source-local Dockerfile references and their lines in the projected-record comparison on 75 of 86 pinned inputs.",
         "coverage": {
           "measure": "record_agreement_files",
@@ -2451,11 +2451,18 @@
         },
         "evidence": [
           {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
             "path": "docs/bench/readings/library-excellence/lx-20-dockerfile.md"
           },
           {
             "path": "pkg/lang/dockerfile_facts_test.go",
             "test": "TestDockerfileSemanticFacts"
+          },
+          {
+            "path": "pkg/lang/lx12_docker_test.go",
+            "test": "TestLX12DockerTagLocations"
           }
         ]
       },

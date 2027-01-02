@@ -69,6 +69,8 @@ func exactDockerfile(src []byte) exactProjection {
 		}
 	}
 
+	lines := strings.Split(string(src), "\n")
+	fetches := 0
 	aliases := map[string]int{}
 	scopes := make([]exactScope, 0, len(stages))
 	for i, stage := range stages {
@@ -106,6 +108,7 @@ func exactDockerfile(src []byte) exactProjection {
 			}
 		}
 		scopes = append(scopes, scope)
+		customShell := false
 		for _, command := range stage.Commands {
 			line := command.Location()[0].Start.Line
 			switch cmd := command.(type) {
@@ -113,7 +116,10 @@ func exactDockerfile(src []byte) exactProjection {
 				if cmd.From != "" {
 					out.source(i, aliases, spellings, line, "docker.copy_from", cmd.From)
 				}
+			case *instructions.ShellCommand:
+				customShell = true
 			case *instructions.RunCommand:
+				fetches = out.run(identity, cmd, lines, customShell, fetches)
 				for _, mount := range instructions.GetMounts(cmd) {
 					if mount.From != "" {
 						out.source(i, aliases, spellings, line, "docker.mount_from", mount.From)

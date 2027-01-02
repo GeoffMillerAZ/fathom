@@ -1,6 +1,6 @@
 LX-20 verdict: PASS
 
-**Verdict.** Projected-record agreement passed on the 75 comparable files, with 1,690 matching records and no missing or extra records. The 86-file selection includes two native instruction rejections and nine native-accepted files outside the unchanged filename dispatch. Legacy tag calls are outside the projected-record claim. L3 is unmet. Build-context dependencies remain detect-only.
+**Verdict.** Projected-record agreement passed on the 75 comparable files, with 1,816 matching records and no missing or extra records. The 86-file selection includes two native instruction rejections and nine native-accepted files outside the unchanged filename dispatch. Legacy tag calls are outside the projected-record claim. L3 is unmet. Build-context dependencies remain detect-only.
 
 # LX-20 Dockerfile
 
@@ -29,8 +29,8 @@ links, and heredoc names, flags and lines. It compares source-default evidence, 
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 14 | 4 | 523 | 0 | 0 | 1 | 9 |
 | 30 | 29 | 627 | 0 | 0 | 1 | 0 |
-| 42 | 42 | 540 | 0 | 0 | 0 | 0 |
-| 86 | 75 | 1,690 | 0 | 0 | 2 | 9 |
+| 42 | 42 | 666 | 0 | 0 | 0 | 0 |
+| 86 | 75 | 1,816 | 0 | 0 | 2 | 9 |
 
 The nine dispatch exclusions are eight `Dockerfile.<suffix>` basenames and one `<stem>.Dockerfile`
 upper-case extension. Filename matching was frozen. Revisit it at the next Dockerfile language regrade,
@@ -43,11 +43,35 @@ fails before its evidence can change the comparable denominator. The matrix repo
 `record_agreement_files` coverage of 75/86 with 11 uncompared files, two native rejections and nine
 outside dispatch. The `complete_files` measure remains reserved for dependency admission.
 
-Rows include 1,434 facts, 172 references and 84 explicit unknowns. Product and native exact results stayed
+Rows include 1,554 facts, 172 references and 90 explicit unknowns. Product and native exact results stayed
 stable in independently relocated checkouts. The exact fixture exercises the same projection. Mutations of a
 stage identity, value, line or public reference spelling fail despite unchanged family counts. Mutations
 of working bytes or any frozen exclusion disposition also fail. Mutating product evidence leaves the
 native bytes intact, and changing the input's image tag changes the native fact.
+
+### RUN evidence replay (2027-01-02)
+
+Both the CLI before the image-line repair (`f26851a25`) and the repaired
+reader (`7e5f5d171`) matched the original 1,690 records. The original
+comparison also reported 126 extra records on the 42 docker-python files.
+These came from RUN evidence added after the original reading.
+
+The extended [oracle](../../../../calibration/oracles/deps-docker/lx20/exact_run.go)
+uses BuildKit v0.33.1 for RUN boundaries and explicit SHELL instructions.
+Within those boundaries a separate source check recognizes only the two
+reviewed single-command `wget -O` forms for the archive and its signature.
+The 60 downloads in 36 files each have a line, no pipe to a shell and a
+checksum command in the same RUN. That last class means a check is present.
+It gives no assurance about the result or the individual artifact. The
+other six files use PowerShell. Each has one `shell-instruction` unknown.
+The oracle executes no command from a Dockerfile.
+
+All 126 additional records matched by kind, stage, key, value and line in
+both checkout locations. Only those five record families changed in the
+comparison. Removing the checksum command, moving it to another RUN or
+adding a pipe invalidates the affected line in the source control.
+The separate [image-name check](lx-12-unresolved.md#dockerfile-image-name-lines-2027-01-02)
+covers tag calls outside this projection.
 
 ## Source-only limits
 
@@ -66,7 +90,8 @@ The oracle's fixture control changes the product evidence without changing oracl
 Prepare the pinned corpus and DEP-M3 adapter with the commands in its reading. Use the established checkout layout and external Go temporary directories. From the project root:
 
 ```sh
-go -C calibration/oracles/deps-docker build -mod=readonly -trimpath -o ../../../workspace/artifacts/lx20-native-facts ./lx20
+GOTOOLCHAIN=go1.27.4 go -C calibration/oracles/deps-docker test -race -mod=readonly ./lx20
+GOTOOLCHAIN=go1.27.4 go -C calibration/oracles/deps-docker build -mod=readonly -trimpath -o ../../../workspace/artifacts/lx20-native-facts ./lx20
 go build -trimpath -o workspace/artifacts/lx20-fathom-lang ./cmd/fathom-lang
 python3 -B calibration/oracles/deps-docker/lx20/compare_exact.py COLLECTED_CORPUS_PARENT \
   workspace/artifacts/lx20-native-facts workspace/artifacts/lx20-fathom-lang
