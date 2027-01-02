@@ -189,3 +189,40 @@ files, 2,476 had at least one symbol and entered the round trip. All
 2,476 nested results were byte-identical after rebuilding from the rows,
 including 37,436 symbols and 74,389 references. The three files without
 a symbol are outside this test.
+
+## Sibling context for tool files (2027-01-02)
+
+A directory symlink supplied as `extract -walk -root` silently returned
+an empty sibling set. All 64 sampled Helm templates lost chart context.
+Opening the named directory before walking it restored the real-root
+result on every selected path. The table counts selections within each
+group, so two groups can use the same path. A changed output includes
+changes to sibling context even when the primary dialect stayed the same.
+
+| Intended dialect | Eligible | Selected | Prior alias dispatch | Real and fixed alias dispatch | Changed outputs | Incomplete among dispatched |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GitHub Actions | 358 | 64 | 62 | 62 | 0 | 0 |
+| Docker Compose | 78 | 64 | 62 | 62 | 2 | 0 |
+| Helm | 3906 | 64 | 0 | 64 | 64 | 27 |
+| Kustomize | 305 | 64 | 64 | 64 | 0 | 0 |
+| Kubernetes | 6946 | 64 | 48 | 48 | 11 | 18 |
+| Terraform | 164 | 64 | 64 | 64 | 0 | 0 |
+| Total | 11757 | 384 | 300 | 364 | 77 | 45 |
+
+The 20 other dispatches and 45 incomplete results are retained.
+Equality here tests path handling. It gives no credit for binding a
+reference. The [regression tests](../../../../cmd/fathom-lang/walk_root_test.go)
+exercise supervised and in-process extraction, hidden Git metadata,
+nested links and a missing directory.
+
+Run [roots.py](../../../../calibration/oracles/lang-library/lx12/roots.py)
+from the repository root with the subjects directory and two stripped
+CLIs. Use `0e7e6f00e` as the baseline. Supply the LP2-87, LP2-162,
+LP2-164 and LP2-165 checkouts by subject and both Terraform revisions from
+[the language reading](../lang/terraform.json) by owner-repo. Within each
+group the script selects the first 64 eligible tracked regular files by
+SHA-256 of the subject, a NUL and the relative path. It compares the bytes
+of in-process output from the original real directory with both directory
+names on the candidate, and rechecks pins and selections after the run.
+Both stripped CLIs measured 54,261,538 bytes on darwin/arm64. The 260
+non-standard dependencies were identical.

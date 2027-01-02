@@ -1111,8 +1111,26 @@ func readList(name string, in io.Reader) ([]string, error) {
 // walkRoot lists every regular file under root, relative and slash-separated,
 // skipping .git, in sorted order, to at most maxWalk files.
 func walkRoot(root string) ([]string, error) {
+	// The file reader follows the directory the caller named. WalkDir
+	// would Lstat a final symlink and silently return no siblings. Open
+	// the root first, then walk relative names without following links
+	// inside it. Never print the target of a root alias.
+	dir, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	// The root entry in dir.FS() is always ".". Apply the walk's
+	// .git exclusion to both the requested name and its target.
+	resolved, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, fmt.Errorf("-walk: cannot resolve root %q", root)
+	}
+	if filepath.Base(root) == ".git" || filepath.Base(resolved) == ".git" {
+		return nil, nil
+	}
 	var out []string
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(dir.FS(), ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -1128,11 +1146,7 @@ func walkRoot(root string) ([]string, error) {
 		if len(out) >= maxWalk {
 			return fmt.Errorf("-walk: more than %d files under %s; give -siblings instead", maxWalk, root)
 		}
-		rel, err := filepath.Rel(root, p)
-		if err != nil {
-			return err
-		}
-		out = append(out, filepath.ToSlash(rel))
+		out = append(out, p)
 		return nil
 	})
 	sort.Strings(out)

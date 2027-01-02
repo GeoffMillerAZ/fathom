@@ -188,6 +188,11 @@ A native JSON document carries `schema` (the name to pass to `fathom-lang schema
 
 `extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}],"schema":"extract","tier":"provisional"}`, `dialects` prints `{"schema_version":1,"dialects":[...],"schema":"dialects","tier":"provisional"}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
 
+Use `extract -walk -root DIR` when classification depends on siblings,
+for example a Helm template beside a chart. The directory itself may
+be a symlink. The walk skips symlinks inside the tree and excludes
+`.git`. Use `-siblings FILE` to supply the paths directly.
+
 To read a tarball without unpacking it to disk, use `extract -archive source.tar`
 (provisional). Give each root a distinct name when reading several tarballs.
 Use `-out` for a resumable JSON Lines file.
