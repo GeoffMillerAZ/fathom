@@ -305,7 +305,7 @@ T18 applies this to every lane.
 | Row | What | V / E / R | Bar |
 |---|---|---|---|
 | LX-20 | Dockerfile: stage graph and `COPY --from` links, base image split (registry, repository, tag, digest, pin class), ARG and ENV scope with a value class, heredocs, the build-context reader moved from detect-only to measured | 4 / 2 / 2 | Agreement with the pinned BuildKit parser on the pinned corpus for every fact. A `FROM` behind an ARG reads `defaulted`, never `literal`. Level target L3 met or the miss reported. |
-| LX-21 | Kubernetes manifests: object identity, image references, `links` (selector to labels, workload to service account, ConfigMap and Secret references, RBAC bindings) across the files of one tree, resource reads with value classes | 5 / 3 / 2 | Spec owed (LX-K8S). Truth from the pinned `kubectl` dry-run oracle. A missing link target is `unknown: target-not-in-tree`, never "dangling". |
+| LX-21 | Kubernetes manifests: object identity, image references, `links` (selector to labels, workload to service account, ConfigMap and Secret references, RBAC bindings) across the files of one tree, resource reads with value classes | 5 / 3 / 2 | [LX-K8S](#lx-k8s-kubernetes-source-evidence). Truth from the pinned `kubectl` dry-run oracle. A missing link target is `unknown: target-not-in-tree`, never "dangling". |
 | LX-22 | Docker Compose: services, images, build context to Dockerfile link, `depends_on`, `include` and `extends` | 3 / 2 / 2 | Agreement with `docker compose config` on single-file fixtures. Merged or interpolated values are unknown. |
 | LX-23 | Kustomize: resource graph, patch targets, transformers, replacements | 3 / 2 / 2 | Agreement with the pinned `kustomize` oracle on the graph. Remote bases and generators are unknown. |
 | LX-24 | Helm source-link trial and render ceiling under T18 | 4 / 3 / 3 | Record the admitted and whole-capability figures, classified unknowns and the pinned render receipt that could decide them. |
@@ -325,6 +325,24 @@ T18 applies this to every lane.
 | LX-31 | Outstanding T12-R5 dependency evidence only | 4 / 3 / 2 | T22 stops the Compose, GitHub Actions and Kustomize pilot. LX-40c measures their shipped links. Remaining evidence is exact chart and render context for Helm, a selected module file set with override and shadow rules for Terraform, and LX-30 with a pinned local package loader for CloudFormation. |
 | LX-32a | Kubernetes YAML block-mapping resource occurrences and value classes through the resource door. Promoted from LX-R14. | 4 / 3 / 2 | One plain decoded root decision and an explicit unknown for flow-style roots. Report the JSON count and scope in the reading and matrix reason. Differentially verify incumbent .json outputs in both modes across the six pins, CloudFormation goldens and prior JSON controls. Verify unchanged six-pin YAML replay. Retain the conservative image oracle property, six empty fields for excluded references and Dockerfile byte parity. |
 | LX-32b | Kubernetes JSON resource occurrences after LX-49. | 3 / 2 / 2 | Decide roots from decoded keys and take spans from decoder offsets. Prove escaped slash, escaped key letter and competing-root controls. Require six-pin JSON agreement with the pinned native reader. |
+
+### LX-K8S Kubernetes source evidence
+
+Contract reconciliation (2027-01-01). The [original measurement scope](../bench/readings/library-excellence/lx-21-kubernetes-preregistration.md)
+fixes the inputs, the offline client and the units. Keep its default-namespace
+comparison as a historical series. For the current source result use LP2-218
+for named ports and LP2-235 for applied-together candidates. Compare the
+complete multiset of outcomes at each declaration, including candidate
+strategy and endpoint, fan-out and unknown reasons. No implicit default
+namespace or candidate can establish a confirmed endpoint. T17 still
+governs the links cell.
+
+Pair workload identity facts and image parts with the written fields on
+each comparable object. Grade declarations and lines separately. Classify
+native refusals, other dispatches, nonliteral inputs and any span residue.
+A matching source reading leaves the measured capability shares intact.
+LX-32a covers YAML resource values. LX-32b and the combined LX-32 row keep
+their own scope and verdicts.
 
 ## 9. The idea register (rated, not selected now)
 

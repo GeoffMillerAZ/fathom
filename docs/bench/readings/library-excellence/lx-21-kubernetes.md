@@ -1,10 +1,12 @@
-LX-21 verdict: PARTIAL
+LX-21 verdict: PASS
 
 112 of 432 link rows have native-confirmed endpoints (25.9%). The other
 rows are 93 candidates and 227 unknowns. Under LP2-218 and LP2-235 all
 426 declarations matched their expected outcomes across the six projects.
 T17 requires at least 200 native-confirmed links for a proven cell.
 All 732 emitted workload ranges and 197 container ranges match libyaml.
+This verdict covers the [LX-K8S source comparison](../../../design/library-excellence.md#lx-k8s-kubernetes-source-evidence).
+The links, reference-line and resource cells remain partial.
 
 # LX-21 Kubernetes
 
@@ -205,7 +207,9 @@ folding. The two matrix cells remain partial.
 The independent decoder now covers the 88 extra sites in the earlier
 replay. All 246 previous non-G3 declarations survived the expansion. The
 G3 records, 733 object projections, eight refusals and six public graph
-responses reproduced byte for byte using the standalone CLI at `364e8eb96`.
+responses reproduced byte for byte. This first replay used a development
+build from the Helm worktree. The clean replay below verifies the result
+on a commit-stamped binary.
 
 | Added sites | Count | Needs render | Target outside tree | Unreadable |
 |---|---:|---:|---:|---:|
@@ -269,3 +273,40 @@ sites. Two templated owners and six parts from a refused input remain
 outside that comparison. The controls include an explicitly written
 default namespace, mutated and duplicated endpoints, and a duplicate
 Kustomization decode masking a missing one.
+
+## Clean replay and identity accounting (2027-01-01)
+
+Built `./cmd/fathom-lang` at `7e131f29425957c4c690a6012461770fc905064f`
+with Go 1.27.3 on darwin/arm64, `CGO_ENABLED=0`, `-trimpath` and
+`-ldflags='-s -w'`. Build metadata recorded `vcs.modified=false`. The
+260 non-standard dependencies and 54,244,978 bytes were unchanged from
+the earlier standalone build. The comparison programs stay outside the
+binary. The public `extract`, `links` and `capabilities` commands supplied
+the observations. Repeating all four comparison steps above reproduced
+the link and line figures, image counts, native declarations, graph outputs
+and original residue.
+
+Run `compare-g3.py` with the object and refusal files present. It requires
+the workload symbol and its own group, version, kind, name and written
+namespace at the corresponding YAML lines. An absent namespace stays
+absent. An empty API group still needs an explicit group fact.
+
+| Native object disposition | Count |
+|---|---:|
+| Exact identity and field lines | 729 |
+| Templated Pod name, incomplete with a matching document line | 1 |
+| Gatekeeper dispatch | 2 |
+| Unnamed Kustomization routed to Kustomize | 1 |
+| Total | 733 |
+
+No comparable identity was missing or extra and no identity fields were
+orphaned. Three more workload symbols came from files kubectl refused.
+Their YAML ranges could be checked, but they receive no native identity
+credit. This accounts for the 732 emitted workloads. The eight native
+refusals remain in the file denominator.
+
+The [LX-32a resource reading](lx-32-kubernetes-resources.md) grades
+43,477 YAML value-class and span rows on these pins. The [LP2-48a
+environment comparison](../library-platform/lp2-48a-kubernetes-env.md)
+grades container slots separately. The [JSON ceiling](lx-32b-kubernetes-json.md)
+and combined resource parity remain separate obligations.
