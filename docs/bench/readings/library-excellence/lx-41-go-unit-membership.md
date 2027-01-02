@@ -37,4 +37,4 @@ directories the run looked at, so the 59 that were not graded are in the total.
 - 1 directory has no native answer.
 - Directories under testdata or vendor, or under a name that starts with `_` or `.`, are no package to the Go tool
   either. They are neither graded nor in the total.
-- No holdout was run.
+- This reading used no holdout. The [independent public comparison](lx-41-go-public.md) later graded another 454 directories and 14 modules.

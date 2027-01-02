@@ -2,11 +2,13 @@ LX-41 verdict: PASS for bundle 1 (K1 347/347, K2 45/45, K4 10,000/10,000 trees);
 
 Bundle 1 (Go packages, Go test units, Go modules, files, rollup arithmetic) is built as
 `fathom-lang rollup` and meets its three runnable bars at 100 percent. The plan row stays open:
-it also needs python, javascript, typescript and Helm units (D4), LX-40 and LX-52. Go units
+see the [later readings](#6-follow-up) for D4, and LX-40 for closure. LX-52 records
+the accepted specification. Go units
 read complete only under the trust option, and then, re-run on main after `ea515cd8e`, 34 of
 376 packages and 0 of 292 test units. That share is no longer a lower bound: since `ea515cd8e`
 the reader charges no importer a target package's test files, and what stops the rest is the
-reader's own typed unknowns (section 4). No holdout was run; one is owed.
+reader's own typed unknowns (section 4). A later [independent public
+reading](lx-41-go-public.md) reports K1 and K2 on 14 additional modules.
 
 # LX-41 unit rollup for Go packages and modules (bundle 1)
 
@@ -190,13 +192,15 @@ not a share that a known reader defect lowers.
 - D4: the LX-41 plan row text is amended as proposed.
 - Toolchain: go1.26.3 (the go-mod oracle's pin); go1.27.4 is not used.
 
-## 6. Not done
+## 6. Follow-up
 
-- `pkg/depgraph` has no strongly connected component function; none was written (no second graph).
-  Cycles over unit edges wait for one in `pkg/depgraph`.
-- No holdout was run; one is owed.
-- K1 with a populated module cache, which would grade the 8 unanswered directories.
-- B2 to B7 (npm, workspaces, Helm, Terraform, Python, candidates).
+- Bundle 1 did not report cycles over unit edges. The graph library now provides
+  `depgraph.StronglyConnected` for directed graphs.
+- The original bundle had no holdout. See the [public follow-up](lx-41-go-public.md).
+- The [populated cache comparison](#8-populated-cache-comparison) covers all eight missing answers.
+- This bundle predates the [workspace script](lx-41-script-edges.md),
+  [Helm](lx-41-helm-location.md) and [Python](lx-41-python-membership.md)
+  readings. Each states its own limits.
 
 ## 7. Reproduction
 
@@ -204,6 +208,43 @@ Clone the pins above into a scratch directory outside the tree, kubernetes with 
 sparse patterns, then:
 
     FATHOM_LX41_GO=<go1.26.3 bin/go> FATHOM_LX41_SUBJECTS=<cobra>:<cli>:<prometheus> \
-      FATHOM_LX41_MODULE_SUBJECTS=<kubernetes> go test ./cmd/fathom-lang -run TestRollupNativeGoList -v
-    go test -race ./cmd/fathom-lang -run TestRollupArithmetic
+      FATHOM_LX41_MODULE_SUBJECTS=<kubernetes> go test -race ./pkg/depgraph/compose -run '^TestRollupNativeGoList$' -count=1 -v
+    go test -race ./pkg/depgraph/compose -run '^TestRollupArithmetic$' -count=1
     fathom-lang rollup -root <subject> [-trust-unmeasured go] [-dependents UNIT]
+
+## 8. Populated cache comparison
+
+On the same public pins, Go 1.26.3 on darwin/arm64 listed the eight
+previously unanswered directories. The product reader had no access to
+the added dependencies. Only the offline Go listing used the populated
+cache. The original empty-cache result stands.
+
+| Subject | K1 empty cache | K1 populated cache | Rule 6 exclusions |
+|---|---:|---:|---:|
+| spf13/cobra | 0 | 1 | 1 |
+| cli/cli | 254 | 254 | 7 |
+| prometheus/prometheus | 93 | 100 | 15 |
+| Total | 347 | 355 | 23 |
+
+All 355 graded directories agreed with the listing. Rule 8 excluded
+none. No eligible directory lacked an answer. The tools-only module
+`internal/tools` in Prometheus had no packages to list. K2 remained
+45/45, including Kubernetes. These numbers measure membership only.
+They do not raise the dependency completeness share in section 4.
+
+Use absolute paths for the same checkouts as in section 7. Export
+`COBRA`, `PROM`, `FATHOM_LX41_GO`, `FATHOM_LX41_SUBJECTS` and
+`FATHOM_LX41_MODULE_SUBJECTS`. Set `NW` to a new absolute directory
+name in scratch space. The preparation step uses the public Go proxy
+for six modules from Cobra and the Prometheus dependency shared by both
+nested modules. It checks the module and go.mod hashes against the
+pinned go.sum files and runs `go mod verify`. The comparison itself
+uses `GOPROXY=off` and the unchanged grading test.
+
+```sh
+export NW
+sh calibration/oracles/lang-library/lx41/warm_go.sh
+export PINNED_GO="$FATHOM_LX41_GO"
+export FATHOM_LX41_GO="$NW/go"
+go test -race -count=1 -timeout 30m ./pkg/depgraph/compose -run '^TestRollupNativeGoList$' -v
+```
