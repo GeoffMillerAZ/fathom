@@ -202,22 +202,38 @@ SELECT r.path, r.i AS reference_i, r.from_i, r."from" AS from_key, r."to" AS "ma
   (SELECT lower_bound FROM rows_scope) AS lower_bound
 FROM rows_reference r`},
 	{ID: "Q9", View: "q9_same_file_fan_in", Title: "per symbol, same-file references whose to_i is the symbol, and their sites", SQL: `
-SELECT s.path, s.i, s.key, s.name,
-  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.to_i = s.i) AS "references",
-  (SELECT count(*) FROM rows_site x JOIN rows_reference r ON r.path = x.path AND r.i = x.reference_i
-     WHERE r.path = s.path AND r.to_i = s.i) AS sites,
-  CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE f.path = s.path AND ` + fileStopped + `)
-    OR EXISTS (SELECT 1 FROM rows_reference r WHERE r.path = s.path AND r.to_i IS NULL AND (r."to" = s.key OR r."to" = s.name))
-  THEN 1 ELSE 0 END AS lower_bound
-FROM rows_symbol s`},
+WITH refs AS MATERIALIZED (SELECT path, i, to_i, "to" FROM rows_reference),
+site_counts AS (
+  SELECT path, reference_i, count(*) AS n FROM rows_site GROUP BY path, reference_i
+), incoming AS (
+  SELECT r.path, r.to_i, count(*) AS n, CAST(sum(coalesce(x.n, 0)) AS BIGINT) AS sites
+  FROM refs r LEFT JOIN site_counts x ON x.path = r.path AND x.reference_i = r.i
+  WHERE r.to_i IS NOT NULL GROUP BY r.path, r.to_i
+), ambiguous AS MATERIALIZED (
+  SELECT DISTINCT path, "to" AS target FROM refs WHERE to_i IS NULL
+), stopped AS (SELECT DISTINCT path FROM rows_file f WHERE ` + fileStopped + `)
+SELECT s.path, s.i, s.key, s.name, coalesce(a.n, 0) AS "references", coalesce(a.sites, 0) AS sites,
+  CASE WHEN f.path IS NOT NULL OR k.path IS NOT NULL OR n.path IS NOT NULL THEN 1 ELSE 0 END AS lower_bound
+FROM rows_symbol s
+LEFT JOIN incoming a ON a.path = s.path AND a.to_i = s.i
+LEFT JOIN stopped f ON f.path = s.path
+LEFT JOIN ambiguous k ON k.path = s.path AND k.target = s.key
+LEFT JOIN ambiguous n ON n.path = s.path AND n.target = s.name`},
 	{ID: "Q10", View: "q10_same_file_fan_out", Title: "per symbol, references it makes (from_i), bound to a same-file symbol and unbound apart", SQL: `
-SELECT s.path, s.i, s.key, s.name,
-  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.from_i = s.i AND r.to_i IS NOT NULL) AS bound,
-  (SELECT count(*) FROM rows_reference r WHERE r.path = s.path AND r.from_i = s.i AND r.to_i IS NULL) AS unbound,
-  CASE WHEN EXISTS (SELECT 1 FROM rows_file f WHERE f.path = s.path AND ` + fileStopped + `)
-    OR EXISTS (SELECT 1 FROM rows_reference r WHERE r.path = s.path AND r.from_i IS NULL AND r."from" <> '')
-  THEN 1 ELSE 0 END AS lower_bound
-FROM rows_symbol s`},
+WITH refs AS MATERIALIZED (SELECT path, from_i, to_i, "from" FROM rows_reference),
+outgoing AS (
+  SELECT path, from_i, count(to_i) AS bound, count(*) - count(to_i) AS unbound
+  FROM refs WHERE from_i IS NOT NULL GROUP BY path, from_i
+), uncertain AS (
+  SELECT path FROM rows_file f WHERE ` + fileStopped + `
+  UNION
+  SELECT path FROM refs WHERE from_i IS NULL AND "from" <> ''
+)
+SELECT s.path, s.i, s.key, s.name, coalesce(a.bound, 0) AS bound, coalesce(a.unbound, 0) AS unbound,
+  CASE WHEN u.path IS NOT NULL THEN 1 ELSE 0 END AS lower_bound
+FROM rows_symbol s
+LEFT JOIN outgoing a ON a.path = s.path AND a.from_i = s.i
+LEFT JOIN uncertain u ON u.path = s.path`},
 	{ID: "Q11", View: "q11_symbol_span", Title: "symbols by known span, largest first; unknown spans are counted per file in q11_unknown_span", SQL: `
 SELECT s.path, s.i, s.key, s.name, s.end_line - s.line + 1 AS span,
   CASE WHEN (SELECT lower_bound FROM rows_scope) = 1

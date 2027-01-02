@@ -87,7 +87,7 @@ particular 19 paths and their individual causes cannot be attributed.
   `site` row per entry of a reference's `lines` (or one at its `line`, null when 0). Schema and goldens regenerated.
 - E3, E4, E5, E8, D5: `fathom-lang rows [-engine sqlite|duckdb] [-file PATH]` prints the kit from one Go table
   definition (`kitTables`): the load, a view per row kind (a zero `line`/`end_line` loads as NULL; `incomplete`
-  loads as `reader_failed`) and the query views. No view joins on a key. `TestSQLKitMatchesRowsSchema` holds the
+  loads as `reader_failed`) and the query views. Only positions bind a reference. An unbound target matching a name or key marks uncertainty. `TestSQLKitMatchesRowsSchema` holds the
   definition to `rows.schema.json` with no engine.
 - E6: `lower_bound` on every answer row. Rule a (reader failure, skip, no result) over the answer's scope; rule f
   for Q9; Q10 adds a reference with an unknown source in the file; Q11 adds any unknown span in the export. A file
@@ -108,14 +108,11 @@ provides file classification, with the no-test query still outstanding.
 |---|---|---|
 | B1 join rule | 10,000 trees, at least 1,000 per category | PASS: 10,000 generated Go trees, 90,050 references (20,484 bound); repeated keys 8,049 trees, cross-file calls 4,613, ambiguous names 5,034, skipped or unread files 6,595; 0 mismatches (`TestRowsJoinRuleGenerated`). Expected values come from the exported rows: `to_i` by the E2 rule, `from_i` as the same-key symbol whose span holds the reference's line (generated functions never nest). Go only. |
 | B2 query labels | 5 positives, 5 negatives, 3 lower-bound cases per query | PARTIAL: `TestSQLKitQueriesLabelled`, `TestSQLKitLowerBounds`, `TestSQLKitZeroIsNull`. The first run disagreed on one label, a label error (Go writes a callee with no definition in the calling file bare, `helper`, not `a.helper`); after the correction, 0 disagreements. Q8: 6 positives, 5 empty negatives, 1 lower-bound case. Q9 and Q10: 7 labelled symbols each, Q9 with 2 lower-bound cases. Q11: 7 spans, 1 lower-bound case. Q12: no positive (Go has no unresolved references), 1 lower-bound check. Q13: 2 positives, 2 negatives. Under the per-query minimum for Q8, Q11, Q12 and Q13. |
-| B3 engine runs | 2 runs per shipped query, expected answer at least 5 rows | See the engine replay below. Historical SQLite Cobra counts were 176, 775, 775 and 775 for Q8 to Q11. |
+| B3 engine runs | 2 runs per shipped query, expected answer at least 5 rows | Q8 to Q14 met the row floor on both pinned engines twice. See the engine replay below. |
 | B4 closure and cycles | equal the LX-40 views | MISS. The LP2-24 graph recipes have a separate replay. The kit has no Q1 to Q7 views to compare. |
 | B5 same-key symbols | 5 fixtures across dialects | PASS: `TestJoinsSameKeySymbols`, 5 fixtures: two Go `init` pairs, Python `@overload` and one-line redefinitions, TypeScript overload declarations. Each pair is distinct positions, no `to_i` binds either, each call from a same-key caller joins its own caller. |
-| B6 lower bounds | 50 generated cases per rule a to f | MISS: rules a and f only, from fixtures (`TestSQLKitLowerBounds`), not 50 generated cases each; rules b to e serve Q1 to Q7 and are not built. |
+| B6 lower bounds | 50 generated cases per rule a to f | MISS. Rules a and f have 50 generated cases each on both engines, plus 50 clean controls. Rules b to e still need the dependency queries. |
 | B7 count proxies | C1 and C2 equal the built values on the full pinned sets | PASS: over the same 13,501 files, read again through the supervised `extract -rows`, built `to_i` counts equal C1 (Go 5,246, Python 3,876, TypeScript 7,374) and built `from_i` counts equal C2 (95,091, 140,855, 217,370). On every reference `to_i` is null exactly when `to_key` is empty, `to_i` names a symbol whose key is `to_key`, and `from_i` names a symbol whose key is `from`: 0 mismatches in 453,316 references. |
-
-The query views are correlated subqueries over JSON-extracting views with no index: Q9 to Q11 on cobra's 3,165
-references took 97 s on SQLite. Speed is not a claim of this row.
 
 ## 4. Decisions applied
 
@@ -140,8 +137,9 @@ The decompressed executable had SHA-256
 The CLI runs the printed load and views in a fresh database. SQLite
 uses the same views over lines inserted through the pinned driver.
 
-`TestSQLKitCorpusDuckDB` ran twice on the Cobra development pin with
-`FATHOM_LX49_ROWS` set to the full 36-file Go export. Both runs matched
+`TestSQLKitCorpusSQLite` and `TestSQLKitCorpusDuckDB` each ran twice on
+the Cobra development pin with `FATHOM_LX49_ROWS` set to the full 36-file
+Go export. All four runs matched
 the Go computation for Q8 (176 rows) and Q9, Q10 and Q11 (775 each).
 
 `TestSQLKitUnresolvedAndStatus` used supervised extraction on labelled
@@ -163,3 +161,21 @@ It does not repeat the independent LX-49a scanner study.
 repeated keys, verbatim reloads, conflicting positions, non-Go files,
 incomplete reads and missing, invalid or overflowing counts on both engines.
 A missing or differently versioned DuckDB CLI skips that half of the tests.
+
+### Fan-in and fan-out
+
+In the original SQLite plan each of Q9 and Q10 had four correlated
+subqueries. In a race-enabled replay on Cobra, the first Q9 result had
+not returned after 609 seconds when the run was stopped. This is a
+censored timing. The revised views group references and site counts
+by position before joining symbols. `TestSQLKitFanPlan` found zero
+correlated subqueries. The two full Q8 to Q11 test runs with the race
+detector, including load and Go comparison, took 10.46 and 9.40 seconds
+on SQLite and 0.98 and 0.91 seconds on DuckDB. These are local timings.
+
+`TestSQLKitGeneratedLowerBounds` checked 50 generated incomplete files
+(rule a), 50 ambiguous targets (rule f) and 50 clean controls on each
+engine. The files share names across paths. Repeated unbound references
+can match the name, the key or both. The test checks positions, bound
+and unbound counts, site totals and both lower bounds. The fixed
+`TestSQLKitLowerBounds` cases separately cover skips and missing files.
