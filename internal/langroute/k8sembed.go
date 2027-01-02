@@ -47,6 +47,7 @@ type embeddedDoc struct {
 	key     string // the qualifier: the data key, or the object's name
 	object  string // the embedding object's metadata.name
 	content []byte
+	folded  bool // folded lines cannot be mapped by adding an offset
 	offset  int  // added to each of content's lines (a block scalar)
 	flat    bool // every line is line, the value's own (a quoted or base64 value)
 	line    int
@@ -157,7 +158,7 @@ func addEmbedded(out *[]embeddedDoc, dialect, key, object string, v *yaml.Node, 
 	if x == nil || !x.DetectsContent(content) {
 		return
 	}
-	*out = append(*out, embeddedDoc{dialect: dialect, key: key, object: object, content: content, offset: v.Line, flat: flat, line: v.Line})
+	*out = append(*out, embeddedDoc{dialect: dialect, key: key, object: object, content: content, offset: v.Line, flat: flat, folded: v.Style&yaml.FoldedStyle != 0, line: v.Line})
 }
 
 // K8sEmbeddedResult is the merged extraction of every document a manifest
@@ -190,7 +191,7 @@ func k8sEmbeddedReport(service, relPath string, content []byte) (all extractor.D
 			continue
 		}
 		res = placeEmbedded(res, relPath, d)
-		all.Nodes = append(all.Nodes, res.Nodes...)
+		appendEmbeddedNodes(&all, res)
 		all.CrossFile = append(all.CrossFile, res.CrossFile...)
 		all.Labels = append(all.Labels, res.Labels...)
 		all.Roots = append(all.Roots, res.Roots...)
@@ -210,6 +211,16 @@ func incompleteNote(what, why string) string {
 		why = why[:120]
 	}
 	return what + ": " + strings.TrimSpace(why)
+}
+
+// Keep a local reference attached to its source when the embedded nodes
+// move behind earlier documents or the containing manifest's own nodes.
+func appendEmbeddedNodes(dst *extractor.DocResult, src extractor.DocResult) {
+	for _, ref := range src.Refs {
+		ref.FromNode += len(dst.Nodes)
+		dst.Refs = append(dst.Refs, ref)
+	}
+	dst.Nodes = append(dst.Nodes, src.Nodes...)
 }
 
 // placeEmbedded qualifies an embedded document's entities by its key and
@@ -241,16 +252,39 @@ func placeEmbedded(res extractor.DocResult, relPath string, d embeddedDoc) extra
 		return l + d.offset
 	}
 	out := extractor.DocResult{}
-	for _, n := range res.Nodes {
-		n.Name, n.Line, n.EndLine = q(n.Name), at(n.Line), at(n.EndLine)
+	// The same ConfigMap name and key can occur in different namespaces.
+	// Resolve the caller within this document, before combining the nodes.
+	callers := make(map[[2]string]int, len(res.Refs))
+	for i, n := range res.Nodes {
+		n.Line, n.EndLine = at(n.Line), at(n.EndLine)
 		if len(n.Calls) > 0 {
 			calls := make([]string, len(n.Calls))
-			for i, c := range n.Calls {
-				calls[i] = q(c)
+			for j, c := range n.Calls {
+				pair := [2]string{n.Name, c}
+				if _, exists := callers[pair]; exists {
+					callers[pair] = 0 // ambiguous within this document
+				} else {
+					callers[pair] = i + 1
+				}
+				calls[j] = q(c)
 			}
 			n.Calls = calls
 		}
+		n.Name = q(n.Name)
 		out.Nodes = append(out.Nodes, n)
+	}
+	// DocLocalRef supplies the edge type and location for each local call.
+	// Its qualified endpoints must match the node and call above.
+	for _, ref := range res.Refs {
+		ref.FromNode = callers[[2]string{ref.From, ref.To}]
+		if ref.FromNode == 0 {
+			continue // no unique owner, keep the plain call without location
+		}
+		ref.From, ref.To, ref.Line = q(ref.From), q(ref.To), at(ref.Line)
+		if d.folded && !d.flat {
+			ref.Line = 0
+		}
+		out.Refs = append(out.Refs, ref)
 	}
 	for _, r := range res.Roots {
 		out.Roots = append(out.Roots, q(r))
@@ -336,7 +370,7 @@ func (x k8sEmbedExtractor) ExtractDoorDoc(service, relPath string, src []byte) (
 		return result, err
 	}
 	if found {
-		result.Nodes = append(result.Nodes, embedded.Nodes...)
+		appendEmbeddedNodes(&result, embedded)
 		result.Nodes = append(result.Nodes, storeEntityFacts(embedded)...)
 	}
 	return result, nil

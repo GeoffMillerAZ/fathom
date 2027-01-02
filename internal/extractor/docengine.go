@@ -308,6 +308,9 @@ type DocCrossFileRef struct {
 type DocLocalRef struct {
 	From, To, Edge string
 	Line           int
+	// FromNode is the one-based index into DocResult.Nodes when an embedded
+	// document can reuse another document's names. Zero uses the name pair.
+	FromNode int
 }
 
 // DocResult is one file's extraction.

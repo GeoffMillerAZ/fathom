@@ -707,10 +707,14 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		edge string
 		line int
 	}
-	detail := map[[2]string][]refDetail{}
+	type refKey struct {
+		from, to string
+		fromNode int
+	}
+	detail := map[refKey][]refDetail{}
 	if ex.Doc != nil {
 		for _, r := range ex.Doc.Refs {
-			k := [2]string{r.From, r.To}
+			k := refKey{r.From, r.To, r.FromNode}
 			detail[k] = append(detail[k], refDetail{r.Edge, r.Line})
 		}
 	}
@@ -718,7 +722,14 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 		key := symbolKey(n.Package, n.Name)
 		for _, c := range n.Calls {
 			to := strings.TrimPrefix(c, serviceID+"::")
-			if ds := detail[[2]string{n.Name, c}]; len(ds) > 0 {
+			var ds []refDetail
+			if len(detail) != 0 {
+				ds = detail[refKey{from: n.Name, to: c}]
+				if len(ds) == 0 {
+					ds = detail[refKey{n.Name, c, i + 1}]
+				}
+			}
+			if len(ds) > 0 {
 				for _, d := range ds {
 					res.References = append(res.References, Reference{From: key, To: to, Edge: d.edge, Line: d.line})
 					seed.refs = append(seed.refs, origin{node: i})

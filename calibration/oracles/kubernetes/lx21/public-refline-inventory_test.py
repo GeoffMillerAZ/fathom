@@ -8,6 +8,22 @@ inventory = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(inventory)
 
 
+class EmbeddedPositionsTest(unittest.TestCase):
+    def test_embedded_reference_requires_its_written_target(self):
+        for edge, name, right, wrong in [
+            ("uses_variable", "env", "chart ${env:csv}", "chart $environment"),
+            ("uses_variable", "env", "source: [[env]]", "env"),
+            ("uses_variable", "env", "source: $env", "source: $other"),
+            ("receiver", "pager", '    "receiver": "pager"', '    - name: pager'),
+        ]:
+            for line in (1, 2, 0):
+                with self.subTest(edge=edge, line=line, right=right):
+                    ref = {"edge": edge, "to": "config/" + name, "strategy": "", "line": line}
+                    result = {"references": [ref], "incomplete": False}
+                    counts = inventory.audit_file(result, [right, wrong], Counter())
+                    self.assertEqual(counts["complete-files-with-located-references"], int(line == 1))
+
+
 class ServiceSelectorPositionsTest(unittest.TestCase):
     def test_score_refuses_omitted_or_shifted_selector(self):
         owner = "service.Service/demo/web"

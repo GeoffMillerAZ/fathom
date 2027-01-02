@@ -51,11 +51,20 @@ def audit_file(result, lines, expected_selectors):
             counts["missing-line:" + edge] += 1
             has_location_gap = True
             continue
-        if edge == "runs" or ref["strategy"] == "entity-name":
+        text = lines[line-1]
+        written = True
+        if edge == "uses_variable":
+            name = re.escape(ref["to"].rsplit("/", 1)[-1])
+            written = re.search(r"(?:\$\{|\$|\[\[)" + name + r"(?![A-Za-z0-9_])", text)
+        elif edge == "receiver":
+            name = re.escape(ref["to"].rsplit("/", 1)[-1])
+            written = re.search(r"""^\s*(?:-\s*)?["']?receiver["']?\s*:\s*["']?""" + name + r"""["']?\s*$""", text)
+        elif edge == "runs" or ref["strategy"] == "entity-name":
             token = ref["to"] if edge == "runs" else ref["to"].rsplit("/", 1)[-1]
-            if not written_token(lines[line-1], token):
-                counts["missing-token:" + edge] += 1
-                has_location_gap = True
+            written = written_token(text, token)
+        if not written:
+            counts["missing-token:" + edge] += 1
+            has_location_gap = True
     missing, extra = expected_selectors - selectors, selectors - expected_selectors
     counts["native-service-selectors"] = expected_selectors.total()
     counts["service-selectors-exact"] = (expected_selectors & selectors).total()

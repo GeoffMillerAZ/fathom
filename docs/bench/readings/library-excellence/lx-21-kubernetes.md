@@ -46,7 +46,7 @@ source references in partial files. A matching object in an incomplete target fi
 | --- | ---: | ---: | ---: | ---: | ---: |
 | G3 declarations | 37 | 92 | 55 | 0 | 0 |
 | Service selectors and existing name references | 159 | 202 | 42 | 1 | 0 |
-| Whole link sites | 372 | 470 | 97 | 1 | 0 |
+| Original whole link sites | 372 | 470 | 97 | 1 | 0 |
 
 The first two rows group outcomes by source declaration. The whole-capability row counts each
 public link row, including each linked endpoint of a selector that matches several objects. The
@@ -57,7 +57,7 @@ The omission controls reject a missing endpoint and a missing edge family.
 
 T12 sets Kubernetes file dependencies to not applicable. A manifest has no file loader. Selectors and name references couple cluster objects and remain link evidence. Revisit when a consumer needs file impact from object coupling that the links view cannot serve.
 
-## Manifest reference lines
+## Original manifest reference lines
 
 The line proof pairs the G3 and incumbent sites to their declared YAML nodes and pairs
 image sites to the image value node. For a named reference, the written name is on the
@@ -70,7 +70,7 @@ fully agreeing.
 
 | Scope | Agreed files | Selected | Native rejected | Outside dispatch |
 | --- | ---: | ---: | ---: | ---: |
-| Manifest reference-line files | 512 | 527 | 8 | 4 |
+| Original manifest reference-line files | 512 | 527 | 8 | 4 |
 
 Native refusals are classified before dispatch misses. The full reference-line capability
 remains partial. Run public-refline-inventory.py with the scratch directory, candidate and position tool
@@ -155,3 +155,46 @@ Under LP2-235 the reader requires placement evidence. There were also 88
 extra sites (69 route backends, 13 Secret references and six service
 accounts). One subject reported a partial tree. The graph comparison
 retains these differences. A candidate cannot consume a confirmed match.
+
+## Embedded reference lines and current matrix (2027-01-01)
+
+This replay used `47f3c17a6` plus the embedded reference change in this
+commit. The original measurements above stay on record. The Kubernetes
+reader now keeps the local reference's declared edge and places it in
+the manifest alongside its source node. Distinct documents with the same
+object and data names no longer multiply those references. Literal block
+lines retain their offsets. Encoded and quoted values point to the value
+line. A folded scalar without a physical line map keeps the edge and
+reports line zero.
+
+In the kube-prometheus subject, `grafana-dashboardDefinitions.yaml`
+gained 1,164 located `uses_variable` references and
+`alertmanager-secret.yaml` gained four located `receiver` references.
+The endpoint multisets were unchanged. The line audit requires a Grafana
+variable use with the exact identifier, or the matching receiver value at
+the receiver key. All 1,168 references passed. No other result field in
+either file changed. All 116 Service selectors still matched including
+their line numbers. One templated manifest remains incomplete.
+
+| Scope | Agreed files | Selected | Native rejected | Outside dispatch |
+|---|---:|---:|---:|---:|
+| Manifest reference-line files | 514 | 527 | 8 | 4 |
+
+The six public graph responses and both the graph and range counts were
+byte-identical to the expanded replay above. The matrix's
+`resolved_link_sites` measure puts all 93 candidates in the ungraded
+column. Its denominator includes candidate and unknown rows. The previous
+372/470 result used the earlier namespace rule and source inventory.
+
+| Scope | Linked and agreed | Selected | Unknown | Ungraded | Disagreed |
+|---|---:|---:|---:|---:|---:|
+| Whole link sites | 112 | 432 | 227 | 93 | 0 |
+
+Repeat the Replay procedure above with the expanded native projection,
+the LP2-164 range argument and `public-refline-inventory.py`. Run each
+`*_test.py` under `calibration/oracles/kubernetes/lx21` directly with
+`python3 -IB`. The controls include omitted selectors, shifted lines,
+reused range marks, invented port matches and candidate promotion.
+`TestKubernetesEmbeddedReferenceLines` exercises the public Go reader
+with LF and CRLF. Its companion tests cover base64, repeated names and
+folding. The two matrix cells remain partial.
