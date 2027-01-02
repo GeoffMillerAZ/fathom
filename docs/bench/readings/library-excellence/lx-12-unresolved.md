@@ -226,3 +226,36 @@ of in-process output from the original real directory with both directory
 names on the candidate, and rechecks pins and selections after the run.
 Both stripped CLIs measured 54,261,538 bytes on darwin/arm64. The 260
 non-standard dependencies were identical.
+
+## Repeated job and service dependencies (2027-01-02)
+
+The document reader retained the earliest position per owner, relation
+and target. In the standalone path this lost later occurrences of
+GitHub Actions `needs` and Compose `depends_on`. The reader now emits
+one file reference per written operand on those edges. Each occurrence
+uses `line`. The target set in the graph stays the same.
+
+Two [hand-listed controls](../../../../pkg/lang/lx12_sites_test.go) each
+have one bound dependency, two references to an undeclared name on the
+same line and one on the following line. The baseline `3d1b42e22`
+reported two of four sites in each. The candidate retained all four in
+both files. The authored `links` bytes were identical before and after,
+with one linked and three missing per file. The [product control](../../../../internal/extractor/local_ref_sites_test.go)
+also checks the original document projection and call sets.
+
+Run [dependency_sites.py](../../../../calibration/oracles/lang-library/lx12/dependency_sites.py)
+with the same arguments as `roots.py`, using PyYAML 6.0.3 with libyaml.
+The comparison counts matching owner names, target spellings and source
+lines with multiplicity in both directions. It reads explicit mappings,
+sequences and scalar job dependencies. It does not evaluate expressions.
+
+| Group | Selected | Other dispatch | Excluded YAML | Compared | Files with sites | Sites matched before and after | Extra |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Actions | 64 | 2 | 0 | 62 | 13 | 62/62 | 0 |
+| Compose | 64 | 2 | 10 | 52 | 22 | 52/52 | 0 |
+
+Nine Compose files contained an alias and one had an unsupported shape.
+No dispatched result was incomplete. No public sample output changed.
+Only the controls demonstrate the recovered repeats. The measured
+positions do not establish that a job or service exists at runtime.
+The stripped CLI remained 54,261,538 bytes.

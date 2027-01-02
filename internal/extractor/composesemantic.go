@@ -18,7 +18,7 @@ func (*ComposeDocExtractor) DispatchLabel() string { return "doc dialect `docker
 func (*ComposeDocExtractor) DoorEngine() string { return "doc" }
 
 func (x *ComposeDocExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
-	result, err := x.DocExtractor.ExtractDoc(service, relPath, src)
+	result, err := x.DocExtractor.extractDoc(service, relPath, src, "depends_on")
 	if err == nil && result.Incomplete == "" {
 		addComposeFacts(&result, relPath, src)
 		suppressNonlocalComposeContexts(&result)

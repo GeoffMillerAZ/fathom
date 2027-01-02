@@ -28,7 +28,7 @@ func NewGitHubActionsDocExtractor() (*GitHubActionsDocExtractor, error) {
 }
 
 func (x *GitHubActionsDocExtractor) ExtractDoorDoc(service, relPath string, src []byte) (DocResult, error) {
-	result, err := x.DocExtractor.ExtractDoc(service, relPath, src)
+	result, err := x.DocExtractor.extractDoc(service, relPath, src, "needs")
 	if err == nil {
 		uses := addGitHubActionsFacts(&result, src)
 		discloseGHAReferenceShapes(&result, uses)

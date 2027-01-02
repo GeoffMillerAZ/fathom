@@ -764,6 +764,13 @@ type entityHit struct {
 
 // ExtractDoc decodes src and walks every document.
 func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResult, error) {
+	return x.extractDoc(service, relPath, src, "")
+}
+
+// The standalone reader can request each authored site for a local
+// dependency edge. Calls remains a set, and the product and other
+// relations keep the earliest position for each (edge, target).
+func (x *DocExtractor) extractDoc(service, relPath string, src []byte, siteEdge string) (DocResult, error) {
 	format := x.spec.Decode
 	if f, ok := x.spec.DecodeFiles[path.Base(relPath)]; ok {
 		format = f
@@ -855,11 +862,13 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 		}
 		for _, h := range hits {
 			calls := map[string]bool{}
-			// note records a reference: the target in the node's Calls, and
-			// its edge and line in DocResult.Refs (the first line per edge and target).
 			seen := map[[2]string]int{}
 			note := func(to, edge string, line int) {
 				calls[to] = true
+				if siteEdge != "" && edge == siteEdge {
+					res.Refs = append(res.Refs, DocLocalRef{From: h.name, To: to, Edge: edge, Line: line})
+					return
+				}
 				k := [2]string{edge, to}
 				if l, dup := seen[k]; !dup || (line > 0 && (l == 0 || line < l)) {
 					seen[k] = line
@@ -1062,7 +1071,10 @@ func (x *DocExtractor) ExtractDoc(service, relPath string, src []byte) (DocResul
 		if a.To != b.To {
 			return a.To < b.To
 		}
-		return a.Edge < b.Edge
+		if a.Edge != b.Edge {
+			return a.Edge < b.Edge
+		}
+		return siteEdge != "" && a.Edge == siteEdge && a.Line < b.Line
 	})
 	sort.SliceStable(res.CrossFile, func(i, j int) bool {
 		a, b := res.CrossFile[i], res.CrossFile[j]
