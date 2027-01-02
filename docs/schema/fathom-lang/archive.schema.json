@@ -97,6 +97,11 @@
         "path": {
           "type": "string"
         },
+        "row_digest": {
+          "description": "SHA-256 of the exact file object before adding this final field, without a newline. Absent in older streams.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
         "error": {
           "type": "string"
         },

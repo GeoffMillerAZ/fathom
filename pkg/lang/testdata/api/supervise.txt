@@ -175,10 +175,12 @@ func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o Ar
     ResumeArchive writes the stream into f, keeping the complete rows an earlier
     run of the same batch left there and reading only the files after them.
     The result is byte-equal to one WriteArchive. A file that holds the whole
-    stream is left alone.
+    stream is left alone. A legacy prefix without row digests is refused because
+    its missing footer is the only check on those results.
 
 func ValidateArchive(r io.Reader) (ArchiveSummary, error)
-    ValidateArchive checks a stream against its own header and footer.
+    ValidateArchive checks file order, row digests when present, counts and the
+    stream digest. These checks detect damage, not the origin of a stream.
 
 func WriteArchive(ctx context.Context, w io.Writer, roots []ArchiveRoot, o ArchiveOptions) (ArchiveSummary, error)
     WriteArchive reads every file of every root through supervised children and

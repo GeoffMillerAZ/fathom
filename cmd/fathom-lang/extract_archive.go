@@ -35,6 +35,25 @@ type archiveFlags struct {
 	memory              uint64
 }
 
+// checkArchiveStream validates an existing JSON Lines export without
+// opening the source tarball or starting any reader children.
+func checkArchiveStream(path string, in io.Reader, out io.Writer) error {
+	if path != "-" {
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		in = f
+	}
+	sum, err := supervise.ValidateArchive(in)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "files=%d errors=%d incomplete=%d\n", sum.Files, sum.Errors, sum.Incomplete)
+	return err
+}
+
 // extractArchive writes the stream to out, or to -out, resuming what is there.
 func extractArchive(ctx context.Context, cfg readConfig, a archiveFlags, out io.Writer) error {
 	if a.shards < 1 || a.shards > maxShards {

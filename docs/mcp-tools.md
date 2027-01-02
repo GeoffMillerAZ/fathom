@@ -45,6 +45,10 @@ See [usage.md](usage.md) for how to connect a client and select a surface.
 See [architecture.md](architecture.md) for how the tool groups map to the three-layer design.
 The [standalone language CLI](use-cases/lang-library.md#from-a-shell) documents the `fathom-lang` commands, which run without the daemon.
 `fathom-lang serve -mcp` (provisional) is a separate stdio MCP mode over one tree, with no index. It is not this server.
+Only the [standalone CLI](use-cases/lang-library.md#from-a-shell) accepts
+`extract -archive` and `extract -validate-archive`. The stdio service confines
+reads to its tree and rejects these flags, which can open host files.
+Archive extraction can also resume a host file with `-out`.
 
 The `facts`, `review`, `sbom` and `closure` outputs carry a provisional provenance header. It names the reader identity and the tree and input digests. `fathom-lang review -sarif` and `fathom-lang boundaries --sarif` (provisional) print SARIF 2.1.0 with that header in the run properties and unknowns as result kind `open`.
 

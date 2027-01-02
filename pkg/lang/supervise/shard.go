@@ -2,7 +2,7 @@ package supervise
 
 // The batch over archive trees (provisional). The output is JSON Lines: a header naming each tree by digest,
 // one row per file in root then path order, and a footer with the counts and the digest of every byte before it.
-// A stream cut anywhere has no valid footer, and the rows it does hold are kept by a resume.
+// A cut stream has no valid footer. Resume verifies each complete file row before keeping it.
 
 import (
 	"bufio"
@@ -88,11 +88,12 @@ type rootInfo struct {
 }
 
 type fileRow struct {
-	Row    string       `json:"row"`
-	Root   string       `json:"root"`
-	Path   string       `json:"path"`
-	Error  string       `json:"error"`
-	Result *lang.Result `json:"result"`
+	Row       string          `json:"row"`
+	Root      string          `json:"root"`
+	Path      string          `json:"path"`
+	Error     string          `json:"error"`
+	Result    *lang.Result    `json:"result"`
+	RowDigest json.RawMessage `json:"row_digest,omitempty"`
 }
 
 type footerRow struct {
@@ -131,6 +132,44 @@ func jsonLine(v any) ([]byte, error) {
 }
 
 func digestString(h hash.Hash) string { return fmt.Sprintf("sha256:%x", h.Sum(nil)) }
+
+// fileLine appends the digest of the exact file object (no newline) as
+// its last field. Hash the emitted bytes, including any escaped text.
+func fileLine(row fileRow) ([]byte, error) {
+	raw, err := json.Marshal(row)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(raw)
+	return fmt.Appendf(raw[:len(raw)-1], ",\"row_digest\":\"sha256:%x\"}\n", sum), nil
+}
+
+// Complete streams from older writers have only a footer digest. Do not
+// mix modes, or let the removal of a digest turn a prefix into a checkpoint.
+type fileChecks struct {
+	legacy, checked bool
+}
+
+func (c *fileChecks) accept(line []byte, row fileRow) bool {
+	if len(row.RowDigest) == 0 {
+		c.legacy = true
+		return !c.checked
+	}
+	c.checked = true
+	if c.legacy || len(row.RowDigest) != len(`"sha256:"`)+2*sha256.Size {
+		return false
+	}
+	// Check the original bytes. Round-tripping through lang.Result could
+	// change a field the current reader no longer knows about.
+	body, ok := bytes.CutSuffix(line, []byte(",\"row_digest\":"+string(row.RowDigest)+"}\n"))
+	if !ok {
+		return false
+	}
+	h := sha256.New()
+	h.Write(body)
+	h.Write([]byte("}"))
+	return string(row.RowDigest) == `"`+digestString(h)+`"`
+}
 
 // executableDigest is the content digest of the running program, read once.
 var executableDigest = sync.OnceValues(func() (string, error) {
@@ -195,7 +234,8 @@ func WriteArchive(ctx context.Context, w io.Writer, roots []ArchiveRoot, o Archi
 
 // ResumeArchive writes the stream into f, keeping the complete rows an earlier run of the same batch left there
 // and reading only the files after them. The result is byte-equal to one WriteArchive. A file that holds the
-// whole stream is left alone.
+// whole stream is left alone. A legacy prefix without row digests is
+// refused because its missing footer is the only check on those results.
 func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o ArchiveOptions) (ArchiveSummary, error) {
 	roots, header, err := plan(roots, o)
 	if err != nil {
@@ -231,6 +271,7 @@ func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o Ar
 			want = append(want, fileRow{Root: r.Name, Path: p})
 		}
 	}
+	var checks fileChecks
 	for keep > 0 {
 		line, err := br.ReadBytes('\n')
 		if errors.Is(err, io.EOF) {
@@ -253,12 +294,15 @@ func ResumeArchive(ctx context.Context, f ArchiveFile, roots []ArchiveRoot, o Ar
 			}
 			return s.ArchiveSummary, nil
 		}
-		if row.Row != "file" || s.Files >= len(want) || row.Root != want[s.Files].Root || row.Path != want[s.Files].Path {
+		if row.Row != "file" || s.Files >= len(want) || row.Root != want[s.Files].Root || row.Path != want[s.Files].Path || !checks.accept(line, row) {
 			return ArchiveSummary{}, ErrResume
 		}
 		s.sum.Write(line)
 		s.count(row)
 		keep += int64(len(line))
+	}
+	if checks.legacy {
+		return ArchiveSummary{}, ErrResume
 	}
 	if err := f.Truncate(keep); err != nil {
 		return ArchiveSummary{}, err
@@ -368,7 +412,7 @@ func (s *stream) shard(ctx context.Context, root ArchiveRoot, paths []string, o 
 		if a.err != nil {
 			return a.err
 		}
-		line, err := jsonLine(a.row)
+		line, err := fileLine(a.row)
 		if err != nil {
 			return err
 		}
@@ -408,7 +452,8 @@ func readMember(ctx context.Context, c *Supervised, root ArchiveRoot, p string) 
 	return fileRow{Row: "file", Root: root.Name, Path: p, Error: got.Error, Result: got.Result}, nil
 }
 
-// ValidateArchive checks a stream against its own header and footer.
+// ValidateArchive checks file order, row digests when present, counts and
+// the stream digest. These checks detect damage, not the origin of a stream.
 func ValidateArchive(r io.Reader) (ArchiveSummary, error) {
 	br := bufio.NewReader(r)
 	sum := sha256.New()
@@ -424,16 +469,21 @@ func ValidateArchive(r io.Reader) (ArchiveSummary, error) {
 		return ArchiveSummary{}, err
 	}
 	var header headerRow
-	if json.Unmarshal(line, &header) != nil || header.Row != "header" {
+	if json.Unmarshal(line, &header) != nil || header.Row != "header" ||
+		header.SchemaVersion != ArchiveSchemaVersion || header.Reader == "" || header.Roots == nil ||
+		(header.Schema != "" || header.Tier != "") && (header.Schema != "archive" || header.Tier != "provisional") {
 		return ArchiveSummary{}, ErrCorrupt
 	}
 	sum.Write(line)
-	want := 0
-	for _, root := range header.Roots {
-		want += root.Files
+	for i, root := range header.Roots {
+		if root.Files < 0 || root.Bytes < 0 || i > 0 && root.Root <= header.Roots[i-1].Root {
+			return ArchiveSummary{}, ErrCorrupt
+		}
 	}
 	var got ArchiveSummary
-	seen := map[string]int{}
+	var checks fileChecks
+	roots := header.Roots
+	var lastPath string
 	for {
 		line, err := next()
 		if err != nil {
@@ -443,23 +493,24 @@ func ValidateArchive(r io.Reader) (ArchiveSummary, error) {
 		if json.Unmarshal(line, &row) != nil {
 			return ArchiveSummary{}, ErrCorrupt
 		}
+		for len(roots) > 0 && roots[0].Files == 0 {
+			roots = roots[1:]
+			lastPath = ""
+		}
 		if row.Row != "footer" {
-			if row.Row != "file" {
+			if row.Row != "file" || len(roots) == 0 || row.Root != roots[0].Root ||
+				row.Path <= lastPath || row.Path == "." || !fs.ValidPath(row.Path) || !checks.accept(line, row) {
 				return ArchiveSummary{}, ErrCorrupt
 			}
 			sum.Write(line)
 			got.count(row)
-			seen[row.Root]++
+			roots[0].Files--
+			lastPath = row.Path
 			continue
 		}
 		var end footerRow
-		if json.Unmarshal(line, &end) != nil || end.ArchiveSummary != got || got.Files != want || end.Digest != digestString(sum) {
+		if json.Unmarshal(line, &end) != nil || end.ArchiveSummary != got || len(roots) != 0 || end.Digest != digestString(sum) {
 			return ArchiveSummary{}, ErrCorrupt
-		}
-		for _, root := range header.Roots {
-			if seen[root.Root] != root.Files {
-				return ArchiveSummary{}, ErrCorrupt
-			}
 		}
 		if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {
 			return ArchiveSummary{}, ErrCorrupt

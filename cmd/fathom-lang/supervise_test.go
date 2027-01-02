@@ -54,6 +54,8 @@ var held [][]byte // what the allocation fault keeps alive
 // overflow, a read that never returns, an allocation without end and a death by signal.
 func injectFault(path string) {
 	switch filepath.Base(path) {
+	case "pause-archive.go":
+		pauseArchiveRead()
 	case "fault-stack.txt":
 		debug.SetMaxStack(8 << 20)
 		recurse(0)

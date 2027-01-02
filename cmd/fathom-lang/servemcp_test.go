@@ -177,7 +177,7 @@ func TestServeNewMethodsAreConfined(t *testing.T) {
 	for method, flags := range map[string][]string{
 		"deps":       {"-root=/", "-companion=x", "-tree"},
 		"boundaries": {"-root=/"},
-		"extract":    {"-root=/", "-supervised-child", "-siblings=-", "-cache=x", "-result-cache=x", "-pack=x", "-archive=x", "-out=x", "-git=x"},
+		"extract":    {"-root=/", "-supervised-child", "-siblings=-", "-cache=x", "-result-cache=x", "-pack=x", "-archive=x", "-validate-archive=x", "-out=x", "-git=x"},
 		"mentions":   {"-root=/"},
 	} {
 		for _, f := range flags {

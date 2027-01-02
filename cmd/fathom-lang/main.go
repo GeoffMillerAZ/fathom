@@ -109,6 +109,7 @@ const usage = `usage:
   fathom-lang outline [-root DIR] [-format text|json] [-max-nodes N] [-skeleton] [-deadline DURATION]
                       [-max-memory SIZE] [-module-memory SIZE] [-in-process] PATH...
   fathom-lang extract -archive [NAME=]TAR ... [-out FILE] [-shards N] [-max-tree-bytes SIZE]
+  fathom-lang extract -validate-archive FILE
                       [-deadline DURATION] [-max-memory SIZE] [-cache DIR] [-pack DIR]   (provisional)
   fathom-lang links [-root DIR] [-max-memory SIZE] [-module-memory SIZE] [-result-cache DIR]
                       [-jobs N] [-family ID] [-broken [-base OLD] [-sarif]] [-brief]
@@ -207,7 +208,9 @@ tarball. Several tarballs are named NAME=TAR and rows are keyed by root name. Th
 each tree's digest, one row per file in root then path order whatever -shards is, and a footer with the counts and the
 digest of every line before it, so a cut stream is detectable. With -out FILE a rerun keeps the complete rows FILE
 holds and reads only the rest, byte-equal to one run, and refuses a FILE from other
-inputs, settings or builds of fathom-lang.
+inputs, settings or builds of fathom-lang. Resume checks each retained file row and refuses a damaged row or a
+legacy prefix without row digests. Use -validate-archive FILE (or - for stdin) alone to check a complete stream
+and print the file, error and incomplete counts. Validation checks integrity, not who wrote the stream.
 fathom-lang at (provisional: its JSON shape may change in a minor release) reads each distinct
 PATH once, as extract does, and answers each PATH:LINE or PATH:LINE-END with {"path","start","end",
 "status","enclosing","touched","complete","error"} in {"schema_version":1,"queries":[...]}, in argument
@@ -701,6 +704,7 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	maxMemory := fs.String("max-memory", defaultMaxMemory, "the memory the supervised child may hold, such as 512MiB or 4GiB")
 	inProcess := fs.Bool("in-process", false, "read in this process, with no supervised child")
 	rows := fs.Bool("rows", false, "print JSON Lines rows (provisional) in place of the nested document")
+	validateArchive := fs.String("validate-archive", "", "check a completed archive JSON Lines stream (use - for stdin)")
 	var archive archiveFlags
 	fs.Var(&archive.tars, "archive", "read a tarball in place of PATHs, as TAR or NAME=TAR; repeatable (provisional)")
 	fs.StringVar(&archive.out, "out", "", "with -archive: write to this file, and resume what an earlier run left there")
@@ -713,6 +717,14 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 	sent := fs.Bool(sentFlag, false, "with -supervised-child: the parent sends each source (internal)")
 	if err := fs.Parse(args); err != nil {
 		return parseError(err)
+	}
+	given := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
+	if given["validate-archive"] {
+		if *validateArchive == "" || fs.NFlag() != 1 || fs.NArg() != 0 {
+			return usageError{errors.New("extract -validate-archive takes just one FILE or - for stdin")}
+		}
+		return checkArchiveStream(*validateArchive, in, out)
 	}
 	if *deadline <= 0 || *deadline > lang.DefaultReadDeadline {
 		return usageError{fmt.Errorf("-deadline %v must be above 0 and at most %v", *deadline, lang.DefaultReadDeadline)}
@@ -746,8 +758,6 @@ func cmdExtract(ctx context.Context, args []string, in io.Reader, out io.Writer)
 		cfg.git, cfg.rev = *gitDir, *rev
 		return runChild(ctx, cfg, *root, memory, *sent, in, unredacted(out))
 	}
-	given := map[string]bool{}
-	fs.Visit(func(f *flag.Flag) { given[f.Name] = true })
 	if given["archive"] {
 		for _, name := range []string{"root", "siblings", "walk", "rows", "in-process", "result-cache", "git", "rev"} {
 			if given[name] {

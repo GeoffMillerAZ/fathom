@@ -54,7 +54,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-31: cmd/fathom-lang/secrets_test.go:secretCorpus, formats without v (such as `"%s"` and the url("") imports) give the same seed in the old and new trees, against the comment that variant changes every seed
 - LP2-31: cmd/fathom-lang/secrets_test.go:secretCorpus, the ring 1 dialect list is written by hand and never compared with the internal/langcapgen list its comment cites, so a new dialect does not force a fixture
 - LP2-36: cmd/fathom-lang/serve_test.go:72, byte equality is shown on a small hand-picked argument list. Run all five verbs over the shared corpus the row's proof names.
-- LP2-37: cmd/fathom-lang/extract_archive_test.go:87, no test kills the parent run mid-shard and resumes it with `-out`; resume is proved only from prefixes cut out of a finished stream
 - LP2-43: cmd/fathom-lang/testdata/keys/match.yaml:1, the fixture is Gatekeeper only, so check that TestKeysCatalog covers the Kyverno-only keys (operations, api_groups, api_versions, resources); I did not get a result for it
 - LP2-44: cmd/fathom-lang/review_graph_test.go:40, only an added arc and a refused new root are covered, so add a case where an unread file yields a `change: unknown` row through the CLI
 - LP2-44: cmd/fathom-lang/review_graph_test.go:55, the schema check only greps for the `graph` $ref, so validate real `-graph` output, both rows and `unknown`, against `Graph`, `GraphNode`, `GraphArc` and `GraphCoverage`
@@ -113,7 +112,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### docs
 
 - LP2-30: docs/mcp-tools.md, it names treedelta and the row lists it as touched, but the change does not update it for -graph
-- LP2-37: docs/mcp-tools.md, not updated for `extract -archive`, although the row pointers list it for a new verb or field
 - LP2-40: docs/mcp-tools.md and the cookbook: the pointers ask for the new `visibility` and `visibility_unknown` fields there, and neither file changed.
 - LP2-46a: docs/mcp-tools.md, the row's pointers list it for a new verb or field and it has no -build-context entry
 - LP2-66a: docs/mcp-tools.md: `needs -target` is not listed there, although the pointers name that file for a new verb or field.
@@ -313,8 +311,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### pkg/lang/supervise
 
-- LP2-37: pkg/lang/supervise/shard.go:692, resume keeps any parseable row with the expected root and path and then digests it into the footer, so a row edited or damaged in the partial file is certified; document this or digest each row
-- LP2-37: pkg/lang/supervise/shard.go:858, ValidateArchive is called only by tests, so a CLI user has no way to check that a stream is complete
 
 ### pkg/lang/view
 

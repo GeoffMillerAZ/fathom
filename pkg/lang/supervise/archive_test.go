@@ -376,3 +376,76 @@ func TestArchiveResumeLegacyHeaderWithIdentityLikeReader(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A matching path does not prove that the retained result is the one
+// the reader wrote. Never replace the evidence of a damaged prefix.
+func TestArchiveResumeRejectsChangedResults(t *testing.T) {
+	full := runArchive(t, ArchiveOptions{})
+	lines := bytes.SplitAfter(full, []byte("\n"))
+	changed := bytes.Replace(lines[1], []byte(`"error":""`), []byte(`"error":"edited"`), 1)
+	if bytes.Equal(changed, lines[1]) {
+		t.Fatal("missing fixture error field")
+	}
+	legacy := func(line []byte) []byte {
+		if i := bytes.LastIndex(line, []byte(`,"row_digest":`)); i >= 0 {
+			return append(bytes.Clone(line[:i]), '}', '\n')
+		}
+		return line
+	}
+	for name, row := range map[string][]byte{"changed": changed, "removed digest": legacy(lines[1])} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "partial.jsonl")
+			partial := append(bytes.Clone(lines[0]), row...)
+			if err := os.WriteFile(path, partial, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			f, err := os.OpenFile(path, os.O_RDWR, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer f.Close()
+			_, err = ResumeArchive(t.Context(), f, archiveRoots(t), ArchiveOptions{})
+			if !errors.Is(err, ErrResume) {
+				t.Errorf("unverified prefix accepted: %v", err)
+			}
+			if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, partial) {
+				t.Errorf("partial stream was modified: %v", err)
+			}
+		})
+	}
+	// Rebuild only the footer, as an unsafe resume used to do. These
+	// streams have the correct outer digest, even for an edited row.
+	reseal := func(rows [][]byte) []byte {
+		body := bytes.Join(rows, nil)
+		end, err := jsonLine(footerRow{Row: "footer", ArchiveSummary: ArchiveSummary{Files: 5},
+			Digest: fmt.Sprintf("sha256:%x", sha256.Sum256(body))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append(body, end...)
+	}
+	body := lines[:len(lines)-2]
+	old := append([][]byte{}, body...)
+	for i := 1; i < len(old); i++ {
+		old[i] = legacy(old[i])
+	}
+	if _, err := ValidateArchive(bytes.NewReader(reseal(old))); err != nil {
+		t.Fatalf("valid legacy stream: %v", err)
+	}
+	altered := append([][]byte{}, body...)
+	altered[1] = bytes.Replace(lines[1], []byte(`"name":"F"`), []byte(`"name":"G"`), 1)
+	if bytes.Equal(altered[1], lines[1]) {
+		t.Fatal("fixture missing symbol")
+	}
+	if _, err := ValidateArchive(bytes.NewReader(reseal(altered))); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("resealed edit: %v", err)
+	}
+	altered[1] = old[1]
+	if _, err := ValidateArchive(bytes.NewReader(reseal(altered))); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("mixed digest modes: %v", err)
+	}
+	old[1], old[2] = old[2], old[1]
+	if _, err := ValidateArchive(bytes.NewReader(reseal(old))); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("out-of-order legacy files: %v", err)
+	}
+}

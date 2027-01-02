@@ -187,6 +187,33 @@ A native JSON document carries `schema` (the name to pass to `fathom-lang schema
 
 `extract` prints `{"schema_version":1,"files":[{"path":...,"error":...,"result":...}],"schema":"extract","tier":"provisional"}`, `dialects` prints `{"schema_version":1,"dialects":[...],"schema":"dialects","tier":"provisional"}`. Both are JSON with the field names of `lang.Result` and `lang.DialectInfo`. PATH may be absolute or relative to `-root`. A file that cannot be read has an `error` and a null `result`, and the other files are still read. `extract` reads in a child process it supervises (see Reading hostile input). The output is compatibility surface for tools not written in Go: fields are added, never renamed, `schema_version` changes only with a break, and a change is a reviewed edit of the goldens under `cmd/fathom-lang/testdata/golden`. Exit 0 when every file was read, 1 when a file could not be read or the run failed, 2 on misuse (a bad flag, no PATH, an unknown command). The command links no CUE: a `.cue` file reads `Skipped: not-linked`, and a Go program adds CUE with `pkg/lang/cue`.
 
+To read a tarball without unpacking it to disk, use `extract -archive source.tar`
+(provisional). Give each root a distinct name when reading several tarballs.
+Use `-out` for a resumable JSON Lines file.
+
+```sh
+fathom-lang extract -archive api=api.tar -archive web=web.tar.gz -out batch.jsonl
+fathom-lang extract -validate-archive batch.jsonl
+```
+
+After an interruption, rerun the first command with the same executable,
+inputs and reader settings. It checks complete rows before reusing them
+and reads the rest again, including a cut final row. A damaged complete
+row stops recovery. Keep the file for inspection and choose a fresh output
+path. A complete older stream with only a footer digest still validates.
+An unfinished one with undigested file rows cannot resume.
+
+The validator needs only the stream. Use `-validate-archive -` for stdin.
+It checks order, counts and digests. On success it prints, for example,
+`files=10 errors=1 incomplete=0` and exits 0. Check those counts separately
+for extraction failures. A corrupt, truncated or unreadable stream exits 1.
+Combining validation with other options or paths exits 2.
+
+For each new file row, `row_digest` is the SHA-256 of the exact JSON object
+before appending that last field, including the closing brace and excluding
+the newline. The footer digest covers every preceding byte including newlines.
+These checks detect damage. They do not authenticate the writer.
+
 In the `dialects` output each dialect also carries `cohort_state` and, when it has a table, `cohorts` (provisional): ranges of releases that share syntax, each with `id`, `from`, `to`, `constructs`, `oracle` and `state`. `lang.LoadCohorts` returns the same tables and `lang.CohortState` the dialect state. `lang.DialectInfo` does not carry them. A dialect with no table, or with any range not yet proven, reads `unmeasured`, which is not a claim of support. A release outside every range, older than the first `from` or newer than the last `to`, is in no cohort and reads `unmeasured`. `schema dialects` prints the schema.
 
 `fathom-lang capabilities` prints a provisional JSON document with
@@ -1066,4 +1093,4 @@ With or without the flag, an external test file (`package x_test` beside `packag
 
 ## Maintained
 
-This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`, `WithResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, splice, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-result-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.
+This doc covers: `pkg/lang/iac` (`iac.ReadFile`, `iac.ReadModule`, `iac.WithValues`, `iac.WithTerraformDeclarations`, `iac.DiffResources`, `iac.WithDeadline`, `iac.OpenCatalog`, `Catalog.Contract`, `iac.ImportCatalog`), `pkg/lang` (`lang.New`, `Reader.Extract`, `Reader.Dialects`, `WithDialects`, `WithExtractor`, `WithLimits` and the read deadline, `EnableCompilationCache`, `OpenResultCache`, `WithResultCache`), `pkg/lang/cue`, `pkg/lang/deps`, `pkg/lang/deps/boundaries`, `pkg/lang/export`, `pkg/lang/langtest`, `pkg/lang/view`, `cmd/fathom-lang` (its extract (with -rows, -archive and -validate-archive), rows, schema, outline (with -skeleton), at, window, links, inventory, facts, sbom, treedelta, annotate, find, occurrences, roles, segment, align, splice, closure, cycles, paths, serve, dialects, resources, deps (with -rows), pathfilters, boundaries, contract and catalog import commands, the `-root`, `-siblings`, `-walk`, `-cache`, `-result-cache`, `-pack`, `-deadline`, `-max-memory` and `-in-process` flags, its supervised child and the JSON goldens), and the same extraction as `fathom ingest`. Update it when these change.

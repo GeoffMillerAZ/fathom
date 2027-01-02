@@ -4,10 +4,13 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/supervise"
 )
@@ -138,4 +141,131 @@ func TestExtractArchiveRefusals(t *testing.T) {
 	if _, err := os.Stat(out); err == nil {
 		t.Error("a refused archive left an output file")
 	}
+}
+
+func TestExtractArchiveValidate(t *testing.T) {
+	src := writeTar(t, "a.go", "package a\n")
+	full, errw, code := extractRun("-archive", src)
+	if code != 0 {
+		t.Fatalf("extract: exit %d: %s", code, errw)
+	}
+	path := filepath.Join(t.TempDir(), "input.jsonl")
+	if err := os.WriteFile(path, []byte(full), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const want = "files=1 errors=0 incomplete=0\n"
+	if out, stderr, code := extractRun("-validate-archive", path); code != 0 || out != want {
+		t.Fatalf("file: exit %d, got %q: %s", code, out, stderr)
+	}
+	for _, tc := range []struct {
+		name, body string
+		code       int
+		text       string
+	}{
+		{"complete", full, 0, want},
+		{"no final newline", strings.TrimSuffix(full, "\n"), 1, "truncated"},
+		{"extra", full + "garbage\n", 1, "does not match"},
+		{"bad row", strings.Replace(full, `"path":"a.go"`, `"path":"b.go"`, 1), 1, "does not match"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, stderr bytes.Buffer
+			code := run(t.Context(), []string{"extract", "-validate-archive", "-"}, strings.NewReader(tc.body), &out, &stderr)
+			if code != tc.code || code == 0 && out.String() != tc.text || code != 0 && (out.Len() != 0 || !strings.Contains(stderr.String(), tc.text)) {
+				t.Fatalf("exit %d, stdout %q, stderr %q", code, &out, &stderr)
+			}
+		})
+	}
+	for _, args := range [][]string{{"-out", path}, {"-archive", src}, {"a.go"}, {"-shards", "1"}, {"-root", "."}} {
+		if _, _, code := extractRun(append([]string{"-validate-archive", path}, args...)...); code != 2 {
+			t.Errorf("combined with %q: exit %d", args, code)
+		}
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != full {
+		t.Fatalf("validation modified input: %v", err)
+	}
+}
+
+// Only a child of the process launched below gets this rendezvous path.
+// Bound the pause even if the test itself is interrupted.
+const archivePauseEnv = "FATHOM_LANG_TEST_ARCHIVE_PAUSE"
+
+func pauseArchiveRead() {
+	marker := os.Getenv(archivePauseEnv)
+	if marker == "" {
+		return
+	}
+	parent := os.Getppid()
+	if err := os.WriteFile(marker, []byte("reading"), 0o600); err != nil {
+		return
+	}
+	until := time.Now().Add(15 * time.Second)
+	for os.Getppid() == parent && time.Now().Before(until) {
+		if _, err := os.Stat(marker); err != nil {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestExtractArchiveKilledParentResumes(t *testing.T) {
+	dir := t.TempDir()
+	marker, output := filepath.Join(dir, "reading"), filepath.Join(dir, "out.jsonl")
+	src := writeTar(t, "a.go", "package a\nfunc A() {}\n", "pause-archive.go", "package a\nfunc B() {}\n", "z.py", "z = 1\n")
+	args := []string{"-archive", src, "-shards", "1", "-out", output}
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], append([]string{"extract"}, args...)...)
+	cmd.Env = append(os.Environ(), childEnv+"=1", archivePauseEnv+"="+marker)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	for {
+		select {
+		case err := <-done:
+			t.Fatalf("parent ended before interruption: %v", err)
+		case <-time.After(10 * time.Millisecond):
+		}
+		if _, err := os.Stat(marker); err != nil {
+			continue
+		}
+		// A single shard has finished a.go and entered its second read.
+		b, err := os.ReadFile(output)
+		if err == nil && bytes.Count(b, []byte{'\n'}) == 2 {
+			break
+		}
+	}
+	if err := cmd.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil {
+		t.Fatal("parent completed before the kill")
+	}
+	// On platforms where Getppid retains the original id, release the child.
+	if err := os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
+	partial, err := os.ReadFile(output)
+	if err != nil || bytes.Count(partial, []byte{'\n'}) != 2 || !bytes.Contains(partial, []byte(`"path":"a.go"`)) {
+		t.Fatalf("expected a header and one completed file, got %d bytes: %v", len(partial), err)
+	}
+	if _, err := supervise.ValidateArchive(bytes.NewReader(partial)); !errors.Is(err, supervise.ErrTruncated) {
+		t.Fatalf("expected truncated archive, got %v", err)
+	}
+	if stdout, stderr, code := extractRun(args...); code != 0 || stdout != "" {
+		t.Fatalf("resume exit %d: %s", code, stderr)
+	}
+	got, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, stderr, code := extractRun("-archive", src, "-shards", "2")
+	if code != 0 || !bytes.HasPrefix(got, partial) || string(got) != want {
+		t.Fatalf("resume differs from uninterrupted stream: %d vs %d bytes, exit %d: %s", len(got), len(want), code, stderr)
+	}
+	if sum, err := supervise.ValidateArchive(bytes.NewReader(got)); err != nil || sum.Files != 3 || sum.Errors != 0 || sum.Incomplete != 0 {
+		t.Fatalf("resumed summary %+v: %v", sum, err)
+	}
+	t.Logf("kept %d bytes, %d resumed bytes equal to a fresh export", len(partial), len(got))
 }
