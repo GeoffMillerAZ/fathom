@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -180,5 +181,21 @@ func TestPackSyntaxErrorWithoutIncomplete(t *testing.T) {
 		if r.Family == coverage.Family(KindImport) && (r.State != coverage.Partial || !slices.Contains(r.Grounds, coverage.CodeParseError)) {
 			t.Fatalf("decoded import = %+v", r)
 		}
+	}
+}
+
+// Check every kind without using the demotion helper as an oracle.
+func TestProjectFileCoverageBestCase(t *testing.T) {
+	got := ProjectFileCoverage(FileDeps{Complete: true, CompleteKinds: coverageKinds})
+	want := []coverage.Record{
+		{Scope: "file", Family: "build-input", State: "partial", Grounds: []coverage.Code{"unmeasured-reader"}},
+		{Scope: "file", Family: "config-ref", State: "partial", Grounds: []coverage.Code{"unmeasured-reader"}},
+		{Scope: "file", Family: "embed", State: "partial", Grounds: []coverage.Code{"unmeasured-reader"}},
+		{Scope: "file", Family: "exec", State: "partial", Grounds: []coverage.Code{"unsupported-construct"}},
+		{Scope: "file", Family: "import", State: "vouched", Grounds: []coverage.Code{}},
+		{Scope: "file", Family: "include", State: "partial", Grounds: []coverage.Code{"unmeasured-reader"}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("complete input: got %+v, want %+v", got, want)
 	}
 }

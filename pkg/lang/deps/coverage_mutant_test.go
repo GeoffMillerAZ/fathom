@@ -2,7 +2,6 @@ package deps
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -87,11 +86,99 @@ var coverageSubjects = []coverageSubject{
 		cuts:   []string{"const a = require('./a');\n", "const b = require('./b.js');\n", "require('./c');\n"},
 		native: nodeArcs,
 	},
+	moduleSubject("mjs"),
+}
+
+// The extended replay requires all the named compilers. These flat graphs
+// have no transitive imports. Each additional compiler input is a direct arc.
+func compilerSubjects() []coverageSubject {
+	return []coverageSubject{
+		moduleSubject("mts"),
+		{
+			entry: "src/lib.rs",
+			files: map[string]string{
+				"Cargo.toml": "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+				"src/lib.rs": "mod a;\nmod b;\nmod c;\n",
+				"src/a.rs":   "", "src/b.rs": "", "src/c.rs": "",
+			},
+			cuts:   []string{"mod a;\n", "mod b;\n", "mod c;\n"},
+			native: rustModuleArcs,
+		},
+		{
+			entry: "src/main/java/app/Main.java",
+			files: map[string]string{
+				"src/main/java/app/Main.java": "package app;\nimport lib.A;\nimport lib.B;\nimport lib.C;\npublic class Main {}\n",
+				"src/main/java/lib/A.java":    "package lib; public class A {}\n",
+				"src/main/java/lib/B.java":    "package lib; public class B {}\n",
+				"src/main/java/lib/C.java":    "package lib; public class C {}\n",
+			},
+			cuts:   []string{"import lib.A;\n", "import lib.B;\n", "import lib.C;\n"},
+			native: javaClassArcs,
+		},
+	}
+}
+
+func rustModuleArcs(t *testing.T, root, entry string) map[Kind][]string {
+	t.Helper()
+	nativeOutput(t, root, "rustc", "--edition=2021", "--crate-type=lib", "--emit=dep-info=deps.d", entry)
+	out, err := os.ReadFile(filepath.Join(root, "deps.d"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, _, _ := strings.Cut(string(out), "\n")
+	_, files, ok := strings.Cut(line, ":")
+	if !ok || !slices.Contains(strings.Fields(files), entry) {
+		t.Fatalf("missing rustc dep-info: %q", line)
+	}
+	return map[Kind][]string{KindImport: slices.DeleteFunc(strings.Fields(files), func(p string) bool { return p == entry })}
+}
+
+func javaClassArcs(t *testing.T, root, entry string) map[Kind][]string {
+	t.Helper()
+	nativeOutput(t, root, "javac", "-proc:none", "-implicit:class", "-d", "classes", "-sourcepath", "src/main/java", entry)
+	files, err := os.ReadDir(filepath.Join(root, "classes", "lib"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var imports []string
+	for _, f := range files {
+		imports = append(imports, "src/main/java/lib/"+strings.TrimSuffix(f.Name(), ".class")+".java")
+	}
+	return map[Kind][]string{KindImport: imports}
+}
+
+// moduleSubject loads a flat graph of synthetic modules with Node. Each
+// leaf reports its own URL, so the native list reflects the loaded files.
+func moduleSubject(ext string) coverageSubject {
+	entry := "main." + ext
+	files := map[string]string{}
+	var cuts []string
+	for _, stem := range []string{"a", "b", "c"} {
+		name := stem + "." + ext
+		files[name] = "globalThis.loaded.push(import.meta.url);\n"
+		cuts = append(cuts, "import './"+name+"';\n")
+	}
+	files[entry] = strings.Join(cuts, "")
+	if ext == "mts" {
+		files[entry] += "export type ID = number;\n"
+	}
+	return coverageSubject{entry: entry, files: files, cuts: cuts, native: func(t *testing.T, root, entry string) map[Kind][]string {
+		return scriptArcs(t, root, "node", "--input-type=module", "-e", `
+import {fileURLToPath} from 'node:url';
+import {basename} from 'node:path';
+globalThis.loaded = [];
+await import('./' + process.argv[1]);
+console.log(JSON.stringify({import: loaded.map(url => basename(fileURLToPath(url)))}));
+`, entry)
+	}}
 }
 
 func nativeOutput(t *testing.T, root string, argv ...string) []byte {
 	t.Helper()
 	if _, err := exec.LookPath(argv[0]); err != nil {
+		if os.Getenv("FATHOM_COVERAGE_NATIVE") == "1" {
+			t.Fatalf("LP2-13 requires %s: %v", argv[0], err)
+		}
 		t.Skipf("no %s for a native listing", argv[0])
 	}
 	cmd := exec.CommandContext(t.Context(), argv[0], argv[1:]...)
@@ -236,11 +323,11 @@ func arcSet(list []string) []string {
 	return slices.Compact(out)
 }
 
-type coverageTally struct{ records, vouched, compared, falseVouched int }
+type coverageTally struct{ records, vouched, compared, direct, falseVouched int }
 
 // Each mutant removes one arc. A vouched record is false when it does not list exactly what the native tool lists
 // for the mutant. Every vouched record is compared. The tallies are pinned: they are the published reading of
-// LP2-13 reading 2. A vouched family needs at least 10 comparisons with a non-empty native list.
+// LP2-13 replay. Require at least 10 direct cuts with a non-empty native list.
 func TestCoverageDeletionMutants(t *testing.T) {
 	reader, err := New()
 	if err != nil {
@@ -248,7 +335,11 @@ func TestCoverageDeletionMutants(t *testing.T) {
 	}
 	tallies := map[coverage.Family]coverageTally{}
 	mutants := 0
-	for _, s := range coverageSubjects {
+	subjects := coverageSubjects
+	if os.Getenv("FATHOM_COVERAGE_NATIVE") == "1" {
+		subjects = slices.Concat(subjects, compilerSubjects())
+	}
+	for _, s := range subjects {
 		var original map[Kind][]string
 		for i, cut := range append([]string{""}, s.cuts...) {
 			files := maps.Clone(s.files)
@@ -277,27 +368,52 @@ func TestCoverageDeletionMutants(t *testing.T) {
 				continue
 			}
 			mutants++
-			removed := false
-			for kind, list := range native {
-				removed = removed || !slices.Equal(arcSet(list), arcSet(original[kind]))
+			// Require one actual deletion, with no replacement or extra change.
+			var removed Kind
+			if len(native) != len(original) {
+				t.Fatalf("%s: cut %d changed the set of listed families", s.entry, i)
 			}
-			if !removed {
+			for kind, list := range original {
+				if _, ok := native[kind]; !ok {
+					t.Fatalf("%s: cut %d lost the native %s listing", s.entry, i, kind)
+				}
+				before, after := arcSet(list), arcSet(native[kind])
+				if slices.Equal(before, after) {
+					continue
+				}
+				if removed != "" || len(before) != len(after)+1 || slices.ContainsFunc(after, func(x string) bool { return !slices.Contains(before, x) }) {
+					t.Fatalf("%s: cut %d is not a single deletion: %v -> %v", s.entry, i, original, native)
+				}
+				removed = kind
+			}
+			if removed == "" {
 				t.Fatalf("%s: cut %d leaves the native listing unchanged", s.entry, i)
 			}
 			for _, record := range ProjectFileCoverage(got[0]) {
 				kind := Kind(record.Family)
+				want, listed := native[kind]
+				have := arcSet(readArcs(got[0], kind))
+				match := slices.Equal(have, arcSet(want))
+				if kind == removed {
+					t.Logf("%s: cut %d removed %s, %s %v, targets agree=%t", s.entry, i, kind, record.State, record.Grounds, match)
+					if kind == KindImport && !match {
+						t.Errorf("%s: cut %d: read %q, native %q", s.entry, i, have, want)
+					}
+				}
 				tally := tallies[record.Family]
 				tally.records++
 				if record.State == coverage.Vouched {
 					tally.vouched++
-					want, listed := native[kind]
 					if !listed {
 						t.Fatalf("%s: family %s has no native listing", s.entry, kind)
 					}
 					if len(want) > 0 {
 						tally.compared++
+						if kind == removed {
+							tally.direct++
+						}
 					}
-					if have := readArcs(got[0], kind); !slices.Equal(arcSet(have), arcSet(want)) {
+					if !match {
 						tally.falseVouched++
 						t.Logf("%s: cut %d, family %s: false vouched, read %q, native %q", s.entry, i, kind, have, want)
 					}
@@ -306,25 +422,27 @@ func TestCoverageDeletionMutants(t *testing.T) {
 			}
 		}
 	}
-	lines := []string{fmt.Sprintf("mutants %d", mutants)}
-	for _, family := range slices.Sorted(maps.Keys(tallies)) {
-		c := tallies[family]
-		lines = append(lines, fmt.Sprintf("%s records %d vouched %d compared %d false %d",
-			family, c.records, c.vouched, c.compared, c.falseVouched))
-		if c.vouched > 0 && c.compared < 10 {
-			t.Errorf("%s: vouched on %d non-empty comparisons, want 10", family, c.compared)
+	wantMutants := 18
+	wantImports := coverageTally{records: 18, vouched: 16, compared: 16, direct: 12}
+	if os.Getenv("FATHOM_COVERAGE_NATIVE") == "1" {
+		wantMutants = 27
+		wantImports = coverageTally{records: 27, vouched: 19, compared: 19, direct: 15}
+	}
+	if mutants != wantMutants || len(tallies) != len(coverageKinds) {
+		t.Fatalf("read %d mutants, %d families", mutants, len(tallies))
+	}
+	for _, kind := range coverageKinds {
+		c := tallies[coverage.Family(kind)]
+		want := coverageTally{records: wantMutants}
+		if kind == KindImport {
+			want = wantImports
 		}
-	}
-	want := []string{
-		"mutants 15",
-		"build-input records 15 vouched 0 compared 0 false 0",
-		"config-ref records 15 vouched 0 compared 0 false 0",
-		"embed records 15 vouched 0 compared 0 false 0",
-		"exec records 15 vouched 0 compared 0 false 0",
-		"import records 15 vouched 13 compared 13 false 0",
-		"include records 15 vouched 0 compared 0 false 0",
-	}
-	if !slices.Equal(lines, want) {
-		t.Errorf("reading changed:\n%s", strings.Join(lines, "\n"))
+		t.Logf("%s: %+v", kind, c)
+		if c != want {
+			t.Errorf("%s: reading changed: %+v, want %+v", kind, c, want)
+		}
+		if c.vouched > 0 && c.direct < 10 {
+			t.Errorf("%s: vouched on %d direct deletions with non-empty comparisons, want 10", kind, c.direct)
+		}
 	}
 }

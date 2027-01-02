@@ -2,8 +2,60 @@ LP2-13 verdict: PASS
 
 # LP2-13: coverage on seeded deletion mutants
 
-The verdict covers the resource replay below and the dependency families in reading 2.
-Reading 1 failed and stands below as filed.
+The verdict covers the expanded replay below. The earlier readings, including the
+failure that demoted `exec`, remain as filed.
+
+## Expanded replay, 2027-01-01
+
+Each cut lost exactly one native target or property. The 27 dependency cuts
+produced the following file records. The three Dockerfile controls below
+are separate because the BuildKit adapter grades build inputs only.
+
+| Family | Records | Vouched | Non-empty comparisons | Direct deletions among those comparisons | False vouched |
+|---|---:|---:|---:|---:|---:|
+| `import` | 27 | 19 (70%) | 19 | 15 | 0 |
+| `embed`, `include`, `config-ref`, `build-input`, `exec` (each) | 27 | 0 (0%) | 0 | 0 | 0 |
+| `resources` | 27 | 23 (85%) | 23 | 23 | 0 |
+
+The earlier 13 non-empty import comparisons comprised nine direct import
+deletions and four other cuts (two embeds and two subprocess calls).
+The replay adds three ESM and three TypeScript import cuts. Node loaded
+the remaining leaves of each flat graph and each leaf reported its own URL.
+The test now requires ten direct cuts with a non-empty native list before a
+family can stay vouched.
+
+Three Rust and three Java import cuts matched the remaining files in
+`rustc` dependency output and the class files compiled by `javac` from
+source. All six stayed partial. The two C include and two Python
+subprocess cuts disagreed on the remaining targets and also stayed
+partial. The three Dockerfile COPY deletions agreed with the pinned BuildKit
+adapter on all remaining inputs. Build inputs still lack measured coverage.
+The [walk replay](lp2-24-graph-rows.md) checks the same limits on absent nodes.
+
+The resource replay adds three HCL and three Pulumi YAML property cuts to
+the earlier 21. The native HCL syntax tree supplies top-level attribute
+names directly. It shares the HCL parser with the extractor. Ruby YAML
+supplies the Pulumi property names. All six lists matched. The four
+Terraform JSON records stayed partial.
+
+### Reproduce the expanded reading
+
+Use Go 1.27.3, Python 3.14.7, Apple clang 21, Ruby 2.6.10, Node 26.12.0,
+rustc 1.98.1 and javac 27 on Darwin arm64. The HCL module is v2.24.0.
+Only the following strict run counts for this replay. It requires each
+native tool and the pinned adapter. With an empty tool path, the dependency
+and resource tests both failed at the missing executable.
+
+```sh
+mkdir -p workspace/artifacts
+export DEP_DOCKER_ORACLE="$PWD/workspace/artifacts/lp2-13-docker"
+(cd calibration/oracles/deps-docker && GOWORK=off GOTOOLCHAIN=go1.27.4 go build -mod=readonly -o "$DEP_DOCKER_ORACLE" .)
+FATHOM_COVERAGE_NATIVE=1 go test -race -count=1 -v ./pkg/lang/deps ./pkg/lang/iac -run '^Test(CoverageDeletionMutants|DockerfileCoverageDeletionMutants|ProjectFileCoverage)'
+```
+
+A normal run without this variable exercises the 18 base dependency cuts
+and 27 resource cuts where the tools are available. No result here extends
+to a real repository or changes dialect admission.
 
 ## Resource replay, 2027-01-01
 

@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 	"github.com/geoffmilleraz/fathom/pkg/lang/deps/internal/depbench"
 )
@@ -355,5 +356,63 @@ func writeDockerReceipt(t *testing.T, dir, name string, data []byte) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The LP2-13 replay uses the normal reader without the admission override of
+// TestDockerfileNativeFixture. Matching targets do not certify a whole family.
+func TestDockerfileCoverageDeletionMutants(t *testing.T) {
+	if os.Getenv("FATHOM_COVERAGE_NATIVE") != "1" {
+		t.Skip("set FATHOM_COVERAGE_NATIVE=1 with the pinned BuildKit adapter")
+	}
+	_, oracle := loadDockerOracle(t)
+	reader, err := deps.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"a", "b", "c"}
+	for _, remove := range []string{"", "a", "b", "c"} {
+		dir := t.TempDir()
+		body := "FROM scratch\n"
+		var want []string
+		for _, name := range names {
+			if err := os.WriteFile(filepath.Join(dir, name), nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if name != remove {
+				body += "COPY " + name + " /opt/" + name + "\n"
+				want = append(want, name)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(dir, "Dockerfile"), []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		_, rows := runDockerOracle(t, oracle, dir, []string{"Dockerfile"})
+		var targets []string
+		for _, edge := range rows[0].Edges {
+			if edge.Kind == deps.KindBuildInput {
+				targets = append(targets, edge.To)
+			}
+		}
+		slices.Sort(targets)
+		if !rows[0].Parsed || len(rows[0].Gaps) != 0 || !slices.Equal(targets, want) {
+			t.Fatalf("remove %q: unexpected BuildKit result %+v", remove, rows[0])
+		}
+		files, err := reader.ReadFiles(t.Context(), os.DirFS(dir), []deps.Input{{Path: "Dockerfile"}})
+		if err != nil || len(files) != 1 || files[0].Dialect != "dockerfile" {
+			t.Fatalf("Dockerfile read: %+v, %v", files, err)
+		}
+		var got []string
+		for _, edge := range files[0].Edges {
+			if edge.Kind == deps.KindBuildInput {
+				got = append(got, edge.To)
+			}
+		}
+		slices.Sort(got)
+		records := deps.ProjectFileCoverage(files[0])
+		i := slices.IndexFunc(records, func(r coverage.Record) bool { return r.Family == "build-input" })
+		if i < 0 || records[i].State == coverage.Vouched || !slices.Contains(records[i].Grounds, coverage.CodeUnmeasuredReader) || !slices.Equal(got, targets) {
+			t.Errorf("remove %q: targets %v, BuildKit %v, records %+v", remove, got, targets, records)
+		}
 	}
 }

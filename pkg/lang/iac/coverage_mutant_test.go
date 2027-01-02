@@ -12,6 +12,8 @@ import (
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
+	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
 
 // mutantInput is one input in parts: each part states one resource, or one property of one. A mutant is the input
@@ -22,6 +24,14 @@ type mutantInput struct {
 }
 
 var mutantInputs = []mutantInput{
+	{
+		path: "main.tf", head: "resource \"example_item\" \"one\" {\n", tail: "}\n",
+		parts: []string{"  name = \"demo\"\n", "  size = 42\n", "  enabled = true\n"},
+	},
+	{
+		path: "Pulumi.yaml", head: "name: fixture\nruntime: yaml\nresources:\n  one:\n    type: example:demo:Item\n    properties:\n",
+		parts: []string{"      name: demo\n", "      size: 42\n", "      enabled: true\n"},
+	},
 	{
 		path: "kube.yaml", sep: "---\n",
 		parts: []string{
@@ -107,6 +117,12 @@ docs.compact.each do |d|
       leaves(obj, "", attrs)
       attrs.each { |attr| out << "#{id} #{attr}" }
     end
+  elsif path.end_with?("Pulumi.yaml")
+    d.fetch("resources").each do |name, resource|
+      id = "#{resource.fetch("type")} #{name}"
+      out << id
+      resource.fetch("properties").each_key { |k| out << "#{id} #{k}" }
+    end
   elsif path.end_with?(".tf.json")
     d.fetch("resource", {}).each do |type, names|
       names.each { |name, body| out << "#{type} #{name}"; body.each_key { |k| out << "#{type} #{name} #{k}" } }
@@ -123,8 +139,29 @@ puts JSON.generate(out)
 
 func nativeResources(t *testing.T, name, body string) []string {
 	t.Helper()
+	if strings.HasSuffix(name, ".tf") {
+		// Walk the native syntax tree directly. The production extractor
+		// also uses HCL, so this checks extraction, not parser independence.
+		file, diags := hclsyntax.ParseConfig([]byte(body), name, hcl.InitialPos)
+		if diags.HasErrors() {
+			t.Fatal(diags)
+		}
+		var list []string
+		for _, b := range file.Body.(*hclsyntax.Body).Blocks {
+			id := strings.Join(b.Labels, " ")
+			list = append(list, id)
+			for k := range b.Body.Attributes {
+				list = append(list, id+" "+k)
+			}
+		}
+		slices.Sort(list)
+		return list
+	}
 	ruby, err := exec.LookPath("ruby")
 	if err != nil {
+		if os.Getenv("FATHOM_COVERAGE_NATIVE") == "1" {
+			t.Fatalf("LP2-13 requires ruby: %v", err)
+		}
 		t.Skip("no ruby for a native listing")
 	}
 	full := filepath.Join(t.TempDir(), name)
@@ -213,7 +250,7 @@ func TestCoverageDeletionMutants(t *testing.T) {
 	}
 	got := fmt.Sprintf("mutants %d, resources records %d vouched %d compared %d false %d",
 		mutants, records, vouched, compared, falseVouched)
-	if want := "mutants 21, resources records 21 vouched 17 compared 17 false 0"; got != want {
+	if want := "mutants 27, resources records 27 vouched 23 compared 23 false 0"; got != want {
 		t.Errorf("reading changed: %s", got)
 	}
 }
