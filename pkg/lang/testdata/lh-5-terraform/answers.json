@@ -1,0 +1,468 @@
+{
+  "boundaries": [
+    "terraform-1.1",
+    "terraform-1.2",
+    "terraform-1.3",
+    "terraform-1.5",
+    "terraform-1.7",
+    "terraform-1.8",
+    "terraform-1.10"
+  ],
+  "inputs": {
+    "declaration.json": "176daf024d32dbbb1f3a2917322e05a0fa1d0ceb1caae453fde80287753ed25d",
+    "integrity.json": "1196a78f2489fbf3380864fd9cd0ec0758c00e4e996acb9b19ad6e76ee86c913",
+    "selection.json": "7af703b0c6e41262f8a7d05c8f7f85565fca0cf22f5c2e47b238ed83c661c9eb"
+  },
+  "judge": "3136415c8a55a0e82417b2e126d9f9795a6bcc855f377613a2aabf731966ed90",
+  "trials": [
+    {
+      "blocked": "darwin_arm64",
+      "case": "good",
+      "context": "all",
+      "version": "0.12.31"
+    },
+    {
+      "blocked": "darwin_arm64",
+      "case": "bad",
+      "context": "all",
+      "version": "0.12.31"
+    },
+    {
+      "blocked": "darwin_arm64",
+      "case": "good",
+      "context": "all",
+      "version": "0.13.7"
+    },
+    {
+      "blocked": "darwin_arm64",
+      "case": "bad",
+      "context": "all",
+      "version": "0.13.7"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.0.11"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.0.11"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.1.9"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.1.9"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.2.9"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.2.9"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.3.10"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.3.10"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.5.7"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.5.7"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.6.6"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.6.6"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.7.5"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.7.5"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.8.5"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.8.5"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.9.8"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.9.8"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.10.5"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.10.5"
+    },
+    {
+      "accepted": true,
+      "case": "good",
+      "context": "all",
+      "sha256": "e54c6c86705b0070a0375d1340c3fc1485f97e36611ee521c838f87df85260dd",
+      "version": "1.13.5"
+    },
+    {
+      "accepted": false,
+      "case": "bad",
+      "context": "all",
+      "diagnostic": "Invalid expression",
+      "line": 1,
+      "sha256": "463e45da7114a604c668855e9651d698a5f9e5e6f40a6f4a580bc25ae8368f93",
+      "version": "1.13.5"
+    },
+    {
+      "blocked": "darwin_arm64",
+      "case": "module_for_each",
+      "context": "all",
+      "version": "0.12.31"
+    },
+    {
+      "blocked": "darwin_arm64",
+      "case": "module_for_each",
+      "context": "all",
+      "version": "0.13.7"
+    },
+    {
+      "accepted": true,
+      "case": "module_for_each",
+      "context": "all",
+      "sha256": "9d42d1b142f425f0ecb1b9c8ab40cfe4764756467317eb20b4c4cb47ebfd6704",
+      "version": "1.0.11"
+    },
+    {
+      "accepted": false,
+      "case": "moved_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 1,
+      "sha256": "7e076586f0fee1ff0f661e1d259995feb0bf1983b012cc44b11141c208ca90b0",
+      "version": "1.0.11"
+    },
+    {
+      "accepted": true,
+      "case": "moved_block",
+      "context": "all",
+      "sha256": "7e076586f0fee1ff0f661e1d259995feb0bf1983b012cc44b11141c208ca90b0",
+      "version": "1.1.9"
+    },
+    {
+      "accepted": false,
+      "case": "precondition_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 3,
+      "sha256": "ffc0c49e7d3b8a0938efa2e2a95b204e93b62dc6fbe813ead043b4e97df0620a",
+      "version": "1.1.9"
+    },
+    {
+      "accepted": true,
+      "case": "precondition_block",
+      "context": "all",
+      "sha256": "ffc0c49e7d3b8a0938efa2e2a95b204e93b62dc6fbe813ead043b4e97df0620a",
+      "version": "1.2.9"
+    },
+    {
+      "accepted": false,
+      "case": "optional_attribute",
+      "context": "all",
+      "diagnostic": "Invalid type specification",
+      "line": 3,
+      "sha256": "d16f77adc15e6a013622b3aa820c4872449acfa88c61bc25273ccbb4d2a4e0cc",
+      "version": "1.2.9"
+    },
+    {
+      "accepted": true,
+      "case": "optional_attribute",
+      "context": "all",
+      "sha256": "d16f77adc15e6a013622b3aa820c4872449acfa88c61bc25273ccbb4d2a4e0cc",
+      "version": "1.3.10"
+    },
+    {
+      "accepted": true,
+      "case": "optional_attribute",
+      "context": "all",
+      "sha256": "d16f77adc15e6a013622b3aa820c4872449acfa88c61bc25273ccbb4d2a4e0cc",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": false,
+      "case": "import_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 1,
+      "sha256": "8e1cb13a19437bf5f7e4339ffae324eb4f469e1ae7473f908ed9719a38167703",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": false,
+      "case": "check_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 1,
+      "sha256": "e4babb62b432021b7652638c0eb7158745e7c9a173875064b3c6386e20f57303",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": true,
+      "case": "import_block",
+      "context": "all",
+      "sha256": "8e1cb13a19437bf5f7e4339ffae324eb4f469e1ae7473f908ed9719a38167703",
+      "version": "1.5.7"
+    },
+    {
+      "accepted": true,
+      "case": "check_block",
+      "context": "all",
+      "sha256": "e4babb62b432021b7652638c0eb7158745e7c9a173875064b3c6386e20f57303",
+      "version": "1.5.7"
+    },
+    {
+      "accepted": true,
+      "case": "import_block",
+      "context": "all",
+      "sha256": "8e1cb13a19437bf5f7e4339ffae324eb4f469e1ae7473f908ed9719a38167703",
+      "version": "1.6.6"
+    },
+    {
+      "accepted": true,
+      "case": "check_block",
+      "context": "all",
+      "sha256": "e4babb62b432021b7652638c0eb7158745e7c9a173875064b3c6386e20f57303",
+      "version": "1.6.6"
+    },
+    {
+      "accepted": false,
+      "case": "removed_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 1,
+      "sha256": "5414dc9953ff5525b32664a33314536caad4f737e10b9285de42a41fc51dfd64",
+      "version": "1.6.6"
+    },
+    {
+      "accepted": true,
+      "case": "removed_block",
+      "context": "all",
+      "sha256": "5414dc9953ff5525b32664a33314536caad4f737e10b9285de42a41fc51dfd64",
+      "version": "1.7.5"
+    },
+    {
+      "accepted": false,
+      "case": "provider_function",
+      "context": "all",
+      "diagnostic": "Missing newline after argument",
+      "line": 2,
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.7.5"
+    },
+    {
+      "accepted": false,
+      "case": "provider_function",
+      "context": "all",
+      "diagnostic": "Unknown provider function",
+      "line": 2,
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.8.5"
+    },
+    {
+      "accepted": false,
+      "case": "provider_function",
+      "context": "all",
+      "diagnostic": "Unknown provider function",
+      "line": 2,
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.9.8"
+    },
+    {
+      "accepted": false,
+      "case": "ephemeral_block",
+      "context": "all",
+      "diagnostic": "Unsupported block type",
+      "line": 1,
+      "sha256": "27426757d67d35a76c0dd7bc2e04869630ecc083435e2cc533c44545fc842989",
+      "version": "1.9.8"
+    },
+    {
+      "accepted": true,
+      "case": "ephemeral_block",
+      "context": "all",
+      "sha256": "27426757d67d35a76c0dd7bc2e04869630ecc083435e2cc533c44545fc842989",
+      "version": "1.10.5"
+    },
+    {
+      "accepted": true,
+      "case": "ephemeral_block",
+      "context": "all",
+      "sha256": "27426757d67d35a76c0dd7bc2e04869630ecc083435e2cc533c44545fc842989",
+      "version": "1.13.5"
+    },
+    {
+      "accepted": false,
+      "case": "heldout",
+      "context": "all",
+      "diagnostic": "Invalid type specification",
+      "line": 2,
+      "sha256": "8a8d7e0aa42aaea61f7d8ebfa91360da07846686094fb6cd7a335cb79d590417",
+      "version": "1.2.9"
+    },
+    {
+      "accepted": true,
+      "case": "heldout",
+      "context": "all",
+      "sha256": "8a8d7e0aa42aaea61f7d8ebfa91360da07846686094fb6cd7a335cb79d590417",
+      "version": "1.3.10"
+    },
+    {
+      "accepted": true,
+      "case": "heldout",
+      "context": "all",
+      "sha256": "8a8d7e0aa42aaea61f7d8ebfa91360da07846686094fb6cd7a335cb79d590417",
+      "version": "1.4.7"
+    },
+    {
+      "accepted": false,
+      "case": "provider_function",
+      "context": "declared",
+      "diagnostic": "Missing newline after argument",
+      "line": 2,
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.7.5"
+    },
+    {
+      "accepted": true,
+      "case": "provider_function",
+      "context": "declared",
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.8.5"
+    },
+    {
+      "accepted": true,
+      "case": "provider_function",
+      "context": "declared",
+      "sha256": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+      "version": "1.9.8"
+    }
+  ],
+  "unavailable": 6
+}

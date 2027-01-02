@@ -1,0 +1,5 @@
+{
+  "declaration": "terraform {\n  required_providers {\n    terraform = {\n      source = \"terraform.io/builtin/terraform\"\n    }\n  }\n}\n",
+  "rule": "After undeclared function failure at both endpoints, add the explicit built-in provider in a separate file. Replay all three sides with fixture bytes identical. Require a parse rejection at the namespace expression in 1.7 and no diagnostics in both positive modes. Keep both original failures.",
+  "utc": "2027-01-02T00:15:45Z"
+}

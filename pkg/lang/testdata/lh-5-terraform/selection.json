@@ -1,0 +1,57 @@
+{
+  "head": "108bdd74ace197ec5e5dc234b2d569a274fc8003",
+  "utc": "2027-01-02T00:12:40Z",
+  "bar": "All nine registered fixtures byte unchanged. Validate with the named CLI at both endpoints, and require a feature-local rejection in the previous minor. No substitutions for unavailable releases. For each binary require a valid common configuration and a malformed rejection. Hold out a second feature case. Require actual reader facts on the original forms and downstream version query. Scope is enrolled constructs only.",
+  "platform": "darwin_arm64",
+  "releases": {
+    "0.12": "0.12.31",
+    "0.13": "0.13.7",
+    "1.0": "1.0.11",
+    "1.1": "1.1.9",
+    "1.2": "1.2.9",
+    "1.3": "1.3.10",
+    "1.4": "1.4.7",
+    "1.5": "1.5.7",
+    "1.6": "1.6.6",
+    "1.7": "1.7.5",
+    "1.8": "1.8.5",
+    "1.9": "1.9.8",
+    "1.10": "1.10.5",
+    "1.13": "1.13.5"
+  },
+  "providers": {
+    "null": "3.2.3",
+    "random": "3.7.2"
+  },
+  "inputs": {
+    "module_for_each": "9d42d1b142f425f0ecb1b9c8ab40cfe4764756467317eb20b4c4cb47ebfd6704",
+    "moved_block": "7e076586f0fee1ff0f661e1d259995feb0bf1983b012cc44b11141c208ca90b0",
+    "precondition_block": "ffc0c49e7d3b8a0938efa2e2a95b204e93b62dc6fbe813ead043b4e97df0620a",
+    "optional_attribute": "d16f77adc15e6a013622b3aa820c4872449acfa88c61bc25273ccbb4d2a4e0cc",
+    "import_block": "8e1cb13a19437bf5f7e4339ffae324eb4f469e1ae7473f908ed9719a38167703",
+    "check_block": "e4babb62b432021b7652638c0eb7158745e7c9a173875064b3c6386e20f57303",
+    "removed_block": "5414dc9953ff5525b32664a33314536caad4f737e10b9285de42a41fc51dfd64",
+    "provider_function": "6bbd9d3bd9d554883cd2f150c58dbf3f45c06d982aa6445e8ba1ac860a2e0b12",
+    "ephemeral_block": "27426757d67d35a76c0dd7bc2e04869630ecc083435e2cc533c44545fc842989"
+  },
+  "controls": {
+    "good": "variable \"enabled\" { default = true }\n",
+    "bad": "variable \"enabled\" { default = }\n",
+    "heldout": "variable \"options\" {\n type = object({ label = optional(string, \"unseen\") })\n}\n"
+  },
+  "support": {
+    "check_block": {
+      "vars.tf": "variable \"on\" { type = bool }\n"
+    },
+    "import_block": {
+      "target.tf": "resource \"null_resource\" \"a\" {}\n"
+    },
+    "precondition_block": {
+      "vars.tf": "variable \"on\" { type = bool }\n"
+    },
+    "module_for_each": {
+      "a/main.tf": "output \"result\" { value = true }\n"
+    }
+  },
+  "constraints": "Temporary tools only. Official release signatures and checksums. Empty HOME, no credentials and only a filesystem provider mirror. Disable version checks, deny Internet during init and validate, no backend, no plan/apply. Never equate failed setup with a negative result."
+}
