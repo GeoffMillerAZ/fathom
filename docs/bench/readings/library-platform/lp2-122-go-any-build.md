@@ -66,3 +66,14 @@ Every `.go` file of each project, with `-trust-unmeasured go`.
 beside them. 226 of them read complete (0.95). No file was left out of the count.
 
 The other stops are older rules: cobra declares `go 1.15`, and client_golang excludes a version of its own module.
+
+## Main module exclusion replay on 2027-01-01
+
+The same four pins and ten settings on go1.27.4 now yield 6,739 import
+edges and 40 entries named only in unknowns. All 126 listed files in
+`client_golang` read complete, up from 68. Its 630 previously unresolved
+entries name packages supplied by the checkout even though it excludes
+its published v1.12.1. The 40 remaining unknowns belong to cobra.
+The other three projects' listed counts did not change. This replay
+covers the listed files only. The December all-file counts above stand
+as historical results.

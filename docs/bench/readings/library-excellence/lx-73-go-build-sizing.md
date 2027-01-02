@@ -121,6 +121,17 @@ files that import the root package, where dotted release tags remain
 undecided. Keep `-go-config` scoped to its existing consumers. This
 reading gives no net gain for a new direct-read CLI option.
 
+### Replay after binding the main module on 2027-01-01
+
+With the same inputs, [the exclusion fix](../library-platform/lp2-122-go-any-build.md#main-module-exclusion-replay-on-2027-01-01)
+raises exact import sets for `client_golang` from 394 to 724 in each
+run. Whole reads there rise from 120 to 160 and certified imports from
+160 to 200. Each run now has 190 whole reads and 1,714 exact sets out
+of 1,764. Plain and configured certify 1,060 and 1,058 sets respectively,
+including 970 and 968 with settled directory membership. All certified
+sets agree. The 50 remaining differences are in cobra. The comparison
+between the two modes and the CLI decision are unchanged.
+
 ## LX-73m · Release tags under the module's Go line
 
 LX-73m verdict: SIZED

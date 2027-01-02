@@ -68,6 +68,8 @@ var goDirectivePassCases = []struct {
 	{"identical-replacement", "replace other.example/library => ./replacement\nreplace other.example/library => ./replacement"},
 	{"distinct-replacement-versions", "replace other.example/library v1.0.0 => ./one\nreplace other.example/library v1.1.0 => ./two"},
 	{"exclude", "exclude other.example/library v1.0.0"},
+	{"exclude-main-release", "exclude example.org/control v1.0.0"},
+	{"exclude-main-release-floor", "go 1.17\nexclude example.org/control v1.0.0"},
 }
 
 func goDirectiveManifest(directive string) string {
@@ -328,6 +330,10 @@ func TestGoModuleDirectiveRefusalsAreScoped(t *testing.T) {
 		{"replace-module", "replace other.example/library => ./replacement", "other.example/library/p", "other.example/library/p", deps.UnknownUnresolvedAlias},
 		{"replace-ancestor", "require other.example/library v1.0.0\nreplace other.example/library/overridden => ./replacement", "other.example/library/sibling", "other.example/library/sibling", deps.UnknownUnresolvedAlias},
 		{"replace-component-boundary", "replace other.example/library => ./replacement", "other.example/libraryish/p", "other.example/libraryish/p", deps.UnknownExternalUnpinned},
+		{"exclude-main-ancestor", "go 1.23\nexclude example.org/control v1.0.0\nrequire example.org v1.0.0", "example.org/sibling", "example.org/sibling", deps.UnknownUnresolvedAlias},
+		{"exclude-main-overlap", "go 1.23\nexclude example.org/control v1.0.0\nrequire example.org/control/lib v1.0.0", goDirectiveLocalImport, goDirectiveLocalImport, deps.UnknownUnresolvedAlias},
+		{"exclude-main-with-replace", "go 1.23\nexclude example.org/control v1.0.0\nreplace example.org/control/lib => ./replacement", goDirectiveLocalImport, goDirectiveLocalImport, deps.UnknownUnresolvedAlias},
+		{"exclude-main-legacy", "go 1.16\nrequire other.example/library v1.0.0\nexclude example.org/control v1.0.0", goDirectiveLocalImport, goDirectiveLocalImport, deps.UnknownUnresolvedAlias},
 		{"exclude-module", "exclude other.example/library v1.0.0", "other.example/library/p", "other.example/library/p", deps.UnknownUnresolvedAlias},
 		{"exclude-ancestor", "require other.example/library v1.0.0\nexclude other.example/library/overridden v1.0.0", "other.example/library/sibling", "other.example/library/sibling", deps.UnknownUnresolvedAlias},
 		{"unknown-verb", "future other.example/library", goDirectiveLocalImport, "go.mod", deps.UnknownUnsupportedConstruct},
@@ -336,6 +342,11 @@ func TestGoModuleDirectiveRefusalsAreScoped(t *testing.T) {
 		t.Run(fixture.name, func(t *testing.T) {
 			got := readGoDirective(t, goDirectiveModule+"\n"+fixture.directives+"\n", fixture.operand, nil)
 			assertGoDirectiveUnknown(t, got, fixture.code, fixture.raw)
+			if slices.ContainsFunc(got.Edges, func(edge deps.Edge) bool {
+				return edge.Kind == deps.KindImport && edge.Raw == fixture.operand && edge.Resolution == deps.ResolvedDirectory
+			}) {
+				t.Fatalf("unexpected local binding for %s: %+v", fixture.operand, got.Edges)
+			}
 			if fixture.raw != "go.mod" && slices.ContainsFunc(got.Unknowns, func(unknown deps.Unknown) bool {
 				return unknown.Raw == "go.mod"
 			}) {

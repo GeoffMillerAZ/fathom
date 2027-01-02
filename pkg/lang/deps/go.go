@@ -327,7 +327,6 @@ func (g goRead) config(start string) goConfig {
 							g.unknown(issue, name, 0, DecideToolchain, DecideConfigFile)
 						} else {
 							cfg.manifest = f
-							cfg.blockedModules = goModBlockedModules(f)
 						}
 					}
 				}
@@ -350,6 +349,9 @@ func (g goRead) config(start string) goConfig {
 	}
 	if cfg.dir == "" {
 		g.unknown(UnknownMissingConfig, "", 0, DecideConfigFile)
+	}
+	if cfg.manifest != nil {
+		cfg.blockedModules = goModBlockedModules(cfg.manifest, !cfg.ambiguous && cfg.vendor == nil)
 	}
 	return cfg
 }
@@ -501,7 +503,7 @@ var goGodebugKeys = []string{
 
 // A changed module and its containing, declared modules may provide a package
 // under competing prefixes. Keep the refusal at those component boundaries.
-func goModBlockedModules(manifest *modfile.File) map[string]bool {
+func goModBlockedModules(manifest *modfile.File, standalone bool) map[string]bool {
 	if len(manifest.Replace) == 0 && len(manifest.Exclude) == 0 {
 		return nil
 	}
@@ -510,8 +512,7 @@ func goModBlockedModules(manifest *modfile.File) map[string]bool {
 		declared[req.Mod.Path] = true
 	}
 	blocked := make(map[string]bool)
-	block := func(modulePath string) {
-		blocked[modulePath] = true
+	blockAncestors := func(modulePath string) {
 		for prefix := path.Dir(modulePath); prefix != "." && prefix != "/"; prefix = path.Dir(prefix) {
 			if declared[prefix] {
 				blocked[prefix] = true
@@ -519,10 +520,19 @@ func goModBlockedModules(manifest *modfile.File) map[string]bool {
 		}
 	}
 	for _, replace := range manifest.Replace {
-		block(replace.Old.Path)
+		blocked[replace.Old.Path] = true
+		blockAncestors(replace.Old.Path)
 	}
+	// An exclusion names a published version. In a standalone pruned
+	// module graph the unversioned main module still supplies its own
+	// files. Keep every competing prefix, replacement and requirement
+	// check, including a separate block on the main module itself.
+	pruned := manifest.Go != nil && goversion.Compare("go"+manifest.Go.Version, "go1.17") >= 0
 	for _, exclude := range manifest.Exclude {
-		block(exclude.Mod.Path)
+		if !standalone || !pruned || exclude.Mod.Path != manifest.Module.Mod.Path {
+			blocked[exclude.Mod.Path] = true
+		}
+		blockAncestors(exclude.Mod.Path)
 	}
 	return blocked
 }
