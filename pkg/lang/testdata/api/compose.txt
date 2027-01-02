@@ -686,15 +686,16 @@ type RollupDeps struct {
 	Incomplete []RollupCause `json:"incomplete,omitempty"`
 }
     RollupDeps is the -dependents answer. Complete is true only when every
-    Go unit reads complete and no edge is unresolved, a condition wider
-    than the exact reverse rule and sound: an incomplete unit anywhere
-    may hide an edge into the closure, and an unresolved edge may be one.
-    A unit with an unresolved edge reads incomplete (unresolved-edge),
-    so IncompleteUnits, the count of units that stop the answer, counts it.
-    External units and non-Go file targets have no member the rollup reads,
-    so they have no edge out and cannot be a dependent; they are not counted.
-    An npm-package target is never complete: Incomplete says imports-not-read,
-    and IncompleteUnits counts the incomplete npm-package units.
+    Go unit reads complete and no edge is unresolved, a condition wider than
+    the exact reverse rule and sound: an incomplete unit anywhere may hide an
+    edge into the closure, and an unresolved edge may be one. A unit with an
+    unresolved edge reads incomplete (unresolved-edge), so IncompleteUnits, the
+    count of units that stop the answer, counts it. External units and non-Go
+    targets cannot be dependents in the Go graph. Python projects and unassigned
+    Python files count their own incomplete units. Workspace declarations alone
+    give an incomplete answer. With ScriptEdges, all possible script importers
+    must be complete. Helm chart answers count only chart units and remain
+    incomplete without load edges.
 
 func RollupDependents(report RollupReport, id string) *RollupDeps
     RollupDependents is the unit closure: every unit that reaches id through
@@ -741,6 +742,7 @@ type RollupImport struct {
 
 type RollupReport struct {
 	SchemaVersion int           `json:"schema_version"`
+	ScriptEdges   bool          `json:"script_edges,omitempty"`
 	Units         []RollupUnit  `json:"units"`
 	Edges         []RollupEdge  `json:"edges"`
 	WithinUnit    []RollupCount `json:"internal"`
@@ -751,10 +753,15 @@ type RollupReport struct {
     RollupReport is the rollup of a tree.
 
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error)
-    Rollup reads every regular .go file under repo, at most maxFiles, and rolls
+    Rollup reads Go and Python files under repo, at most maxFiles, and rolls
     their dependency edges up to unit edges. The member packages of an npm,
     yarn or pnpm workspace at the root are units too, with declared edges and
-    their dependency drift.
+    their dependency drift. Helm charts record location membership only.
+
+func RollupWithScriptEdges(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error)
+    RollupWithScriptEdges adds JavaScript and TypeScript dependency edges
+    alongside the declarations in Rollup. Workspace scripts share their read
+    with drift. Other scripts consume the remaining file budget last.
 
 type RollupSkip struct {
 	Path    string `json:"path"`

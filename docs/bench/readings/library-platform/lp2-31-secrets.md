@@ -36,7 +36,12 @@ every seed.
 | `facts`, `dossier` | `.github/workflows/ci.yml:11`, `Dockerfile:6`, `web/index.js:2` |
 | `deps`, `deps -rows`, `deps -tree` | `Dockerfile:6`, `web/index.js:2` |
 | `deps -export`, `closure`, `boundaries`, `pathfilters`, `review -graph`, `treedelta -graph` | `web/index.js:2` |
+| `rollup -script-edges` | `web/index.js:2` |
 | `at`, `window`, `outline`, `outline -skeleton`, `extract`, `extract -rows`, `inventory`, `sbom` | `.github/workflows/ci.yml:11` |
+
+The JavaScript import on line 2 is an arbitrary package name. The script graph
+retains that name in the external unit id. The default rollup omits it.
+The test checks these two invocations separately.
 
 ## The first reading (MISSED)
 

@@ -35,11 +35,11 @@ function compare(units, packages, paths) {
   assert.deepEqual(dirs, packages);
   assert.equal(seen.size, paths.size);
 }
-module.exports = { compare };
+module.exports = { compare, project };
 
-// Project only regular scripts and package manifests. Use Git blobs to avoid
+// Project regular scripts, manifests and optionally the root npm lock. Use Git blobs to avoid
 // checkout filters, symlink traversal, lifecycle scripts and local changes.
-function project(repo, commit, root) {
+function project(repo, commit, root, withRootLock = false) {
   const git = (args, input) => execFileSync("git", ["-C", repo, ...args], {
     input, maxBuffer: 128 << 20, env: {...process.env, GIT_NO_LAZY_FETCH: "1", GIT_NO_REPLACE_OBJECTS: "1"},
   });
@@ -51,7 +51,7 @@ function project(repo, commit, root) {
     const file = entry.slice(sep + 1);
     if (type !== "blob" || !["100644", "100755"].includes(mode)) continue;
     if (file.split("/").includes("node_modules")) continue;
-    if (!script.test(file) && path.basename(file) !== "package.json") continue;
+    if (!script.test(file) && path.basename(file) !== "package.json" && !(withRootLock && file === "package-lock.json")) continue;
     assert(file.split("/").every(p => p && ![".", "..", ".git"].includes(p.toLowerCase())));
     files.push({file, oid});
   }

@@ -14,6 +14,9 @@
     "tier": {
       "const": "provisional"
     },
+    "script_edges": {
+      "const": true
+    },
     "units": {
       "type": "array",
       "items": {

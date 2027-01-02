@@ -333,14 +333,14 @@ func (t rollupDriftTree) owner(name string) string {
 
 // rollupDependencyDrift reads the script files of every member, at most
 // maxFiles, and sets the Drift of each npm-package unit.
-func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, reader *deps.Reader, maxFiles int, report *RollupReport) error {
+func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, reader *deps.Reader, maxFiles int, report *RollupReport) ([]deps.FileDeps, error) {
 	for _, u := range report.Units {
 		if u.Kind == rollupNPMPackage {
 			t.members[u.Dir], t.names[u.Key] = u.Key, u.Dir
 		}
 	}
-	if len(t.members) == 0 {
-		return nil
+	if len(t.members) == 0 && !report.ScriptEdges {
+		return nil, nil
 	}
 	uses, unread := map[string][]rollupUse{}, map[string][]RollupCause{}
 	mark := func(dir, code, file string) {
@@ -348,11 +348,14 @@ func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, r
 			unread[dir] = append(unread[dir], c)
 		}
 	}
-	var inputs []deps.Input
+	var inputs, other []deps.Input
 	for _, name := range t.inv.Files {
 		dir := t.owner(name)
 		switch ext := path.Ext(name); {
 		case dir == "":
+			if report.ScriptEdges && rollupScriptSource(name) {
+				other = append(other, deps.Input{Path: name})
+			}
 		case slices.Contains(rollupOtherExts, ext):
 			mark(dir, rollupUnreadLanguage, name)
 		case !slices.Contains(rollupSourceExts, ext):
@@ -361,6 +364,15 @@ func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, r
 			report.Skipped = append(report.Skipped, RollupSkip{Path: name, Reason: rollupFileLimit})
 		default:
 			inputs = append(inputs, deps.Input{Path: name})
+		}
+	}
+	// Preserve the drift budget. Unassigned scripts outside workspace
+	// members come last, even if they sort before a member.
+	for _, in := range other {
+		if len(inputs) >= maxFiles {
+			report.Skipped = append(report.Skipped, RollupSkip{Path: in.Path, Reason: rollupFileLimit})
+		} else {
+			inputs = append(inputs, in)
 		}
 	}
 	for dir := range t.members {
@@ -375,13 +387,18 @@ func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, r
 			}
 		}
 	}
+	var files []deps.FileDeps
 	if len(inputs) != 0 {
-		files, err := reader.ReadFiles(ctx, fsys, inputs)
+		var err error
+		files, err = reader.ReadFiles(ctx, fsys, inputs)
 		if errors.Is(err, deps.ErrInput) || ctx.Err() != nil {
-			return errors.Join(errors.New("cannot read rollup imports"), err)
+			return nil, errors.Join(errors.New("cannot read rollup imports"), err)
 		}
 		for _, f := range files {
 			dir := t.owner(f.Path)
+			if dir == "" {
+				continue
+			}
 			var lines []string
 			var starts []int
 			var mask []byte
@@ -453,7 +470,7 @@ func rollupDependencyDrift(ctx context.Context, t rollupDriftTree, fsys fs.FS, r
 			report.Units[i].Drift = t.npmDependencyDrift(u.Dir, uses[u.Dir], unread[u.Dir])
 		}
 	}
-	return nil
+	return files, nil
 }
 
 // manifest parses the package.json of dir. ok is false when it exists and

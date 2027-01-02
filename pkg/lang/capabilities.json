@@ -8245,8 +8245,8 @@
       },
       {
         "view": "rollup",
-        "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md",
-        "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."
+        "reading": "docs/bench/readings/library-excellence/lx-41-script-edges.md",
+        "reason": "Node and npm agree on member paths. With -script-edges the counts use the dependency reader and inherit its limits. The default reports declared edges only."
       },
       {
         "view": "review",
@@ -8756,8 +8756,8 @@
       },
       {
         "view": "rollup",
-        "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md",
-        "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."
+        "reading": "docs/bench/readings/library-excellence/lx-41-script-edges.md",
+        "reason": "Node and npm agree on member paths. With -script-edges the counts use the dependency reader and inherit its limits. The default reports declared edges only."
       },
       {
         "view": "review",

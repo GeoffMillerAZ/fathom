@@ -63,7 +63,8 @@ walk bounds membership.
 The proof covers npm workspace membership on this projection only. It does
 not grade Yarn, pnpm, import resolution, other file types or dependency
 drift. Drift still scans the wider member directory and checks declarations
-in nested manifests. Unit edges remain declared dependencies and carry
-`imports-not-read` on the units. A skipped closer manifest prevents
+in nested manifests. The default report retains declared edges and
+`imports-not-read`. See [script edge counts](lx-41-script-edges.md) for
+the separate `-script-edges` comparison. A skipped closer manifest prevents
 assignment to an ancestor. Unsupported workspace patterns and a truncated
 inventory withhold script assignments. LX-41 stays open.

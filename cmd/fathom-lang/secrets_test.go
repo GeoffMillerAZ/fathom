@@ -408,7 +408,7 @@ func secretRuns(t *testing.T, root, old string, files map[string]string, exportF
 		"resources": {r("resources", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-declarations", "-root", root, "infra/main.tf"),
 			r("resources", "-values", "-root", root, "infra/main.tf", "cfn/stack.yaml"), r("resources", "-root", root, "-module", "infra")},
 		"deps":        {with([]string{"deps", "-root", root}), with([]string{"deps", "-rows", "-root", root}), with([]string{"deps", "-export", "-root", root})},
-		"rollup":      {r("rollup", "-root", root)},
+		"rollup":      {r("rollup", "-root", root), r("rollup", "-root", root, "-script-edges")},
 		"pathfilters": {r("pathfilters", "--map", "coverage.json", "--root", root), r("pathfilters", "-changed", "web/index.js", "--root", root)},
 		"boundaries":  {r("boundaries", "--rules", rules, "--root", root)},
 		"catalog":     {r("catalog", "import", "-dir", filepath.Join(work, "again"), "-version", "1.0.0", exportFile), r("catalog", "diff", cat, cat)},
@@ -453,6 +453,9 @@ var secretLeaks = map[string]string{
 	"sbom":              ".github/workflows/ci.yml:11",
 	"treedelta -graph":  "web/index.js:2",
 	"window":            ".github/workflows/ci.yml:11",
+
+	// Only the opt-in graph carries the bare import name.
+	"rollup -script-edges": "web/index.js:2",
 }
 
 func TestSeededSecretsAcrossVerbs(t *testing.T) {
@@ -596,7 +599,7 @@ func leakTable(found map[string]bool) map[string]string {
 }
 
 func flagNote(args []string) string {
-	for _, f := range []string{"-values", "-rows", "-tree", "-export", "-declarations", "-skeleton", "-graph"} {
+	for _, f := range []string{"-values", "-rows", "-tree", "-export", "-declarations", "-skeleton", "-graph", "-script-edges"} {
 		if slices.Contains(args, f) {
 			return " " + f
 		}

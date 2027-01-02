@@ -76,6 +76,12 @@ func redactPasswords(b []byte) []byte {
 	})
 	return barePasswordRe.ReplaceAllFunc(b, func(m []byte) []byte {
 		sub := barePasswordRe.FindSubmatch(m)
+		// A scoped rollup id such as "ext:npm:@example.test/pkg" looks
+		// like userinfo. Only the literal npm: occupies the password slot.
+		// Keep masking other ext: values and URLs, including in the suffix.
+		if bytes.HasPrefix(m, []byte(`"ext:npm:@`)) {
+			return m
+		}
 		switch string(sub[2]) {
 		case "npm", "jsr", "workspace", "catalog", "patch", "file", "link", "portal", "mailto", "sip", "sips", "xmpp",
 			"redacted": // the last is a marker of this file

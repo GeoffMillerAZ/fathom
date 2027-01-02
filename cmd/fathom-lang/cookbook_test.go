@@ -792,11 +792,21 @@ exit "$rc"
 				t.Errorf("catalog diff: %s", out)
 			}
 		}},
-		"capabilities":      {0, "capabilities", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
-		"dialects":          {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
-		"readability-rows":  {0, "rows", "jsonl", nil},
-		"schema":            {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
-		"compat":            {0, "compat", "json", nil},
+		"capabilities":     {0, "capabilities", "json", func(t *testing.T, out, _ string) { checkCookbookCapabilities(t, out) }},
+		"dialects":         {0, "dialects", "json", func(t *testing.T, out, _ string) { checkCookbookDialects(t, out) }},
+		"readability-rows": {0, "rows", "jsonl", nil},
+		"schema":           {0, "", "json", func(t *testing.T, out, _ string) { checkCookbookSchema(t, root, out) }},
+		"compat":           {0, "compat", "json", nil},
+		"rollup-script-edges": {0, "rollup", "json", func(t *testing.T, out, _ string) {
+			var doc compose.RollupReport
+			cookbookDecode(t, "rollup", out, &doc)
+			const src, dst = "file:web/index.ts", "file:web/lib.ts"
+			want := compose.RollupEdge{From: src, To: dst, Kind: "import", FileEdges: 1, Files: 1}
+			d := doc.Dependents
+			if !doc.ScriptEdges || !slices.Contains(doc.Edges, want) || d == nil || d.Of != dst || d.Complete || !slices.Equal(d.Units, []string{src}) {
+				t.Errorf("want one import and an incomplete reverse answer for %s, got %+v and %+v", dst, doc.Edges, d)
+			}
+		}},
 		"rollup-dependents": {0, "rollup", "json", func(t *testing.T, out, _ string) { checkCookbookRollup(t, root, out) }},
 		"window":            {0, "window", "json", func(t *testing.T, out, _ string) { checkCookbookWindow(t, root, out) }},
 		"delta":             {0, "delta", "json", func(t *testing.T, out, _ string) { checkCookbookDelta(t, root, out) }},

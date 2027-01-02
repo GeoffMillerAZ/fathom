@@ -15,7 +15,7 @@ import (
 )
 
 const rollupUsage = `usage:
-  fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
+  fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-script-edges] [-dependents UNIT]
 
 Roll dependency edges up to units. The shared -max-files budget reads Go
 files first, then Python, then workspace scripts, in path order within each.
@@ -58,9 +58,16 @@ rendered. Chart units and their dependents read incomplete
 The member packages of an npm, yarn or pnpm workspace at the root
 (pnpm-workspace.yaml, else package.json workspaces) are npm-package units
 with one declared edge per member named in another's dependencies of any of
-the four kinds. Imports do not make unit edges, so those units and their
+the four kinds. By default imports do not make edges, so those units and their
 -dependents answer read incomplete (imports-not-read). A manifest or workspace
 file not read is listed in skipped.
+
+-script-edges adds JavaScript and TypeScript file dependencies alongside
+declared edges. Each kind counts edges and distinct source files. External
+units list the distinct pins reported by the reader, never inferred
+versions. Config and data targets keep their file ids. Unassigned scripts
+outside member directories are read last. A complete reverse answer needs
+all potential script importers, including those outside the workspace.
 
 The members field lists JavaScript and TypeScript paths whose nearest
 package.json belongs to the unit. The root is never a member. A nested
@@ -99,6 +106,7 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 	root := flags.String("root", ".", "repository root")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
 	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go, Python and workspace script files read")
+	scriptEdges := flags.Bool("script-edges", false, "include JavaScript and TypeScript file dependencies")
 	dependents := flags.String("dependents", "", "unit ID whose transitive dependents to print")
 	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {
@@ -128,7 +136,12 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 		return errors.New("cannot open rollup root")
 	}
 	defer repo.Close()
-	report, err := compose.Rollup(ctx, repo, reader, *maxFiles)
+	var report compose.RollupReport
+	if *scriptEdges {
+		report, err = compose.RollupWithScriptEdges(ctx, repo, reader, *maxFiles)
+	} else {
+		report, err = compose.Rollup(ctx, repo, reader, *maxFiles)
+	}
 	if err != nil {
 		return err
 	}

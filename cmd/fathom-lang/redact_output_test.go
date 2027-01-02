@@ -62,3 +62,27 @@ func TestSeededSecretsRedactionStaysOn(t *testing.T) {
 		}
 	}
 }
+
+func TestSeededSecretsRollupScope(t *testing.T) {
+	const scoped = `"ext:npm:@example.test/pkg"`
+	for _, in := range []string{
+		`"ext:sentinel@example.test/pkg"`,
+		`"ext:npm:sentinel@example.test/pkg"`,
+		`"https://ext:sentinel@example.test/pkg"`,
+		`"ext:npm:@example.test/pkg/https://u:sentinel@example.test/file"`,
+	} {
+		got := string(redactSecrets([]byte(scoped + ", " + in)))
+		if !strings.HasPrefix(got, scoped+", ") || strings.Contains(got, "sentinel") || !strings.Contains(got, "[redacted:url-password]") {
+			t.Errorf("package and adjacent password got %s", got)
+		}
+	}
+}
+
+func TestRollupScopedIDInJSON(t *testing.T) {
+	const id = `"ext:npm:@socket.io/redis-adapter"`
+	const input = `{` + id + `:[` + id + `],"to":` + id + `,"other":"ext:sentinel@example.test/pkg"}`
+	const want = `{` + id + `:[` + id + `],"to":` + id + `,"other":"ext:[redacted:url-password]@example.test/pkg"}`
+	if got := string(redactSecrets([]byte(input))); got != want {
+		t.Errorf("scoped id or password changed unexpectedly: %s", got)
+	}
+}

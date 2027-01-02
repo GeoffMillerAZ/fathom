@@ -104,6 +104,7 @@ type RollupSkip struct {
 // RollupReport is the rollup of a tree.
 type RollupReport struct {
 	SchemaVersion int           `json:"schema_version"`
+	ScriptEdges   bool          `json:"script_edges,omitempty"`
 	Units         []RollupUnit  `json:"units"`
 	Edges         []RollupEdge  `json:"edges"`
 	WithinUnit    []RollupCount `json:"internal"`
@@ -120,8 +121,8 @@ type RollupReport struct {
 // count of units that stop the answer, counts it.
 // External units and non-Go targets cannot be dependents in the Go graph.
 // Python projects and unassigned Python files count their own incomplete units.
-// A workspace or unassigned script target is always incomplete. IncompleteUnits
-// counts these together, separately from the Go units. Helm chart answers
+// Workspace declarations alone give an incomplete answer. With ScriptEdges,
+// all possible script importers must be complete. Helm chart answers
 // count only chart units and remain incomplete without load edges.
 type RollupDeps struct {
 	Of              string   `json:"of"`
@@ -159,9 +160,10 @@ type rollupInventory struct {
 
 // rollupTree is the partition (rules 1 to 8) before any edge is counted.
 type rollupTree struct {
-	inv    rollupInventory
-	units  map[string]*RollupUnit
-	unitOf map[string]string
+	scripts *RollupReport
+	inv     rollupInventory
+	units   map[string]*RollupUnit
+	unitOf  map[string]string
 	// keyDir is the first directory to derive each import path; dups lists
 	// the causes for every later directory that derives it again.
 	keyDir map[string]string
@@ -173,6 +175,17 @@ type rollupTree struct {
 // yarn or pnpm workspace at the root are units too, with declared edges and
 // their dependency drift. Helm charts record location membership only.
 func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error) {
+	return rollup(ctx, repo, reader, maxFiles, false)
+}
+
+// RollupWithScriptEdges adds JavaScript and TypeScript dependency edges
+// alongside the declarations in Rollup. Workspace scripts share their read
+// with drift. Other scripts consume the remaining file budget last.
+func RollupWithScriptEdges(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int) (RollupReport, error) {
+	return rollup(ctx, repo, reader, maxFiles, true)
+}
+
+func rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles int, scriptEdges bool) (RollupReport, error) {
 	fsys := checkoutFS{repo}
 	inv, err := listRollupTree(ctx, repo, fsys)
 	if err != nil {
@@ -199,7 +212,13 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 		}
 		// An unreadable file is incomplete with a typed unknown; keep going.
 	}
-	report := planRollup(inv).roll(files)
+	tree := planRollup(inv)
+	var report RollupReport
+	if scriptEdges {
+		report = scriptRollup(inv)
+	} else {
+		report = tree.roll(files)
+	}
 	drift := rollupDriftTree{inv: inv, members: map[string]string{}, names: map[string]string{},
 		read: func(name string) ([]byte, error) { return readFile(repo, name, lang.DefaultMaxFileBytes) },
 		isDir: func(name string) bool {
@@ -207,8 +226,13 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 			return err != nil || info.IsDir()
 		}}
 	drift.peers = rollupLockPeers(repo, inv)
-	if err := rollupDependencyDrift(ctx, drift, fsys, reader, maxFiles-len(inputs), &report); err != nil {
+	scripts, err := rollupDependencyDrift(ctx, drift, fsys, reader, maxFiles-len(inputs), &report)
+	if err != nil {
 		return RollupReport{}, err
+	}
+	if scriptEdges {
+		tree.addScripts(&report)
+		return tree.roll(append(files, scripts...)), nil
 	}
 	slices.SortFunc(report.Skipped, func(a, b RollupSkip) int { return cmpJoin(a.Path, a.Reason, b.Path, b.Reason) })
 	return report, nil
@@ -586,9 +610,12 @@ func (t *rollupTree) ruleEight() {
 
 // target maps one file edge to its unit (rule 7). ok is false for an edge
 // the rollup cannot place.
-func (t *rollupTree) target(e deps.Edge) (string, bool) {
+func (t *rollupTree) target(e deps.Edge, script bool) (string, bool) {
 	switch e.Resolution {
 	case deps.ResolvedDirectory:
+		if script {
+			return "", false
+		}
 		dir := e.To
 		if rollupExcluded(path.Join(dir, "x.go")) != "" {
 			return "", false
@@ -602,9 +629,12 @@ func (t *rollupTree) target(e deps.Edge) (string, bool) {
 		u := t.place(RollupUnit{ID: rollupGoPackage + ":" + key, Kind: rollupGoPackage, Key: key, Dir: dir, Module: modID}, modID)
 		return u.ID, true
 	case deps.ResolvedFile:
+		if script {
+			return t.scriptFileTarget(e), true
+		}
 		if id, ok := t.unitOf[e.To]; ok {
-			// Go embeds a file, never the Python project that owns it.
-			if e.Kind == deps.KindEmbed && t.units[id].Kind == rollupPythonProject {
+			// Go embeds a file, never the source project that owns it.
+			if e.Kind == deps.KindEmbed && (t.units[id].Kind == rollupPythonProject || t.units[id].Kind == rollupNPMPackage) {
 				target := rollupFile + ":" + e.To
 				if t.units[target] == nil {
 					t.units[target] = &RollupUnit{ID: target, Kind: rollupFile, Key: e.To, Reason: rollupNotGoSource}
@@ -658,8 +688,9 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 		if !ok {
 			from = t.add(f.Path).ID
 		}
+		script := t.scripts != nil && isScriptUnit(*t.units[from])
 		for _, e := range f.Edges {
-			to, ok := t.target(e)
+			to, ok := t.target(e, script)
 			switch {
 			case !ok:
 				// A dependency of from is unknown, so from cannot be complete.
@@ -751,11 +782,17 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 		r.Complete = len(r.Incomplete) == 0
 		report.Units = append(report.Units, r)
 	}
-	units, declared, skipped := rollupNPMUnits(t.inv)
-	report.Units = append(report.Units, units...)
-	report.Edges = append(report.Edges, declared...)
-	report.Skipped = append(report.Skipped, skipped...)
-	rollupScriptMembers(t.inv, &report)
+	if t.scripts != nil {
+		report.ScriptEdges = true
+		report.Edges = append(report.Edges, t.scripts.Edges...)
+		report.Skipped = append(report.Skipped[:0], t.scripts.Skipped...)
+	} else {
+		units, declared, skipped := rollupNPMUnits(t.inv)
+		report.Units = append(report.Units, units...)
+		report.Edges = append(report.Edges, declared...)
+		report.Skipped = append(report.Skipped, skipped...)
+		rollupScriptMembers(t.inv, &report)
+	}
 	report.Units = append(report.Units, rollupCharts(t.inv)...)
 	slices.SortFunc(report.Units, func(a, b RollupUnit) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortFunc(report.Edges, func(a, b RollupEdge) int {
@@ -819,16 +856,46 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 		}
 		return out
 	}
-	isScript := func(u RollupUnit) bool {
-		return u.Kind == rollupNPMPackage || u.Kind == rollupFile && slices.Contains(u.Incomplete, RollupCause{Code: rollupImportsUnread})
+	npm := strings.HasPrefix(id, rollupNPMPackage+":")
+	python := strings.HasPrefix(id, rollupPythonProject+":")
+	var target RollupUnit
+	if listed {
+		target = report.Units[index[id]]
+		npm = npm || isScriptUnit(target)
+		python = python || isPythonUnit(target)
+		if report.ScriptEdges && isScriptTarget(target) {
+			npm = true
+		}
 	}
-	npm := strings.HasPrefix(id, rollupNPMPackage+":") || listed && isScript(report.Units[index[id]])
-	python := strings.HasPrefix(id, rollupPythonProject+":") || listed && isPythonUnit(report.Units[index[id]])
+	includeGo := !npm && !python
+	if report.ScriptEdges {
+		// Go may embed a script or its config. A missing read can hide
+		// the only consumer from either graph, even with no known edge.
+		includeGo = includeGo || npm && target.Kind == rollupFile
+		for _, dep := range out.Units {
+			u := report.Units[index[dep]]
+			if isScriptUnit(u) {
+				npm = true
+				includeGo = includeGo || u.Kind == rollupFile
+			} else if !isPythonUnit(u) {
+				includeGo = true
+			}
+		}
+	}
 	for _, u := range report.Units {
-		if u.Complete || u.Kind == rollupExternal || u.Kind == rollupHelmChart || !npm && u.Reason == rollupNotGoSource {
+		if u.Complete || u.Kind == rollupExternal || u.Kind == rollupHelmChart {
 			continue
 		}
-		if isScript(u) == npm && isPythonUnit(u) == python {
+		var relevant bool
+		switch {
+		case isScriptUnit(u):
+			relevant = npm
+		case isPythonUnit(u):
+			relevant = python
+		case u.Reason != rollupNotScriptSource && u.Reason != rollupNotGoSource:
+			relevant = includeGo
+		}
+		if relevant {
 			out.IncompleteUnits++
 		}
 	}
@@ -843,7 +910,9 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 			}
 		}
 	}
-	if npm {
+	if npm && report.ScriptEdges {
+		scriptReverseGaps(out, target, report.Skipped)
+	} else if npm {
 		out.Complete, out.Incomplete = false, []RollupCause{{Code: rollupImportsUnread}}
 	}
 	return out
