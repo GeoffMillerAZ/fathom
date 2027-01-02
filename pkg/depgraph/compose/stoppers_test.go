@@ -198,8 +198,8 @@ func TestRankStoppersReadingTheTopRaisesTheCompleteShare(t *testing.T) {
 	}
 	before, after := rank(4), rank(5)
 	want := StopperRank{Verdicts: 4, CompleteVerdicts: 1, Stoppers: []RankedStopper{
-		{ID: "f:shared.ts", Kind: "file", Path: "shared.ts", Codes: []string{"not-read"}, Blocks: 3, Unblocks: 2},
-		{ID: "f:c.ts", Kind: "file", Path: "c.ts", Codes: []string{"dynamic-import"}, Blocks: 1, Unblocks: 0},
+		{ID: "f:shared.ts", Kind: "file", Path: "shared.ts", Codes: []string{"not-read"}, Class: "may", Reasons: []string{"file-limit"}, Blocks: 3, Unblocks: 2},
+		{ID: "f:c.ts", Kind: "file", Path: "c.ts", Codes: []string{"dynamic-import"}, Class: "may", Reasons: []string{}, Blocks: 1, Unblocks: 0},
 	}}
 	if !reflect.DeepEqual(before, want) {
 		t.Fatalf("before the read:\n%+v\nwant\n%+v", before, want)
@@ -217,5 +217,66 @@ func TestRankStoppersEmptyAndRefused(t *testing.T) {
 	}
 	if _, err := RankStoppers(b, ids, depgraph.WalkOptions{Depth: -1}); err == nil {
 		t.Error("a negative depth was accepted")
+	}
+}
+
+// Model separate source files that share a few imports. Most targets
+// traverse only a fraction of the graph, especially going forward.
+func BenchmarkRankStoppersBatch(b *testing.B) {
+	g := newGraph()
+	files := make([]string, 1024)
+	for i := range files {
+		files[i] = g.addFile(fmt.Sprintf("src/%04d.ts", i))
+		if i%31 == 0 {
+			g.stop(files[i], "dynamic-import", 1, "computed path")
+		}
+		if i > 0 {
+			g.arc(files[i], files[i/2], "import", 1, "")
+			g.arc(files[i], files[i/3], "import", 2, "")
+		}
+	}
+	g.finish()
+	targets := files[len(files)-256:]
+	for _, reverse := range []bool{false, true} {
+		b.Run(fmt.Sprintf("reverse=%t", reverse), func(b *testing.B) {
+			for b.Loop() {
+				r, err := RankStoppers(g, targets, depgraph.WalkOptions{Reverse: reverse})
+				if err != nil || r.Verdicts != len(targets) || len(r.Stoppers) == 0 {
+					b.Fatalf("empty ranking or error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestRankStoppersStitchedSymbolReasons(t *testing.T) {
+	root := func(name string, partial bool) Root {
+		g := newGraph()
+		g.addFile("a.go")
+		for _, key := range []string{"A", "B"} {
+			id := g.symRef("a.go", key)
+			g.stop(id, "order-unmodelled", 0, "no order model")
+			if partial && key == "B" {
+				g.stop(id, "parse-error", 3, "incomplete parse")
+			}
+		}
+		g.finish()
+		return Root{Name: name, Graph: g}
+	}
+	g, err := StitchRoots([]Root{root("right", false), root("left", true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets := []string{"left:s:a.go#A", "left:s:a.go#B", "right:s:a.go#A", "right:s:a.go#A"}
+	rank, err := RankStoppers(g, targets, depgraph.WalkOptions{})
+	if err != nil || rank.Verdicts != 3 || rank.CompleteVerdicts != 0 || len(rank.Stoppers) != 2 {
+		t.Fatalf("rank %+v: %v", rank, err)
+	}
+	a, b := rank.Stoppers[0], rank.Stoppers[1]
+	if a.ID != "left:f:a.go" || a.Blocks != 2 || a.Unblocks != 2 || a.Class != "may" ||
+		!slices.Equal(a.Reasons, []string{"incomplete parse", "no order model"}) ||
+		b.ID != "right:f:a.go" || b.Blocks != 1 || b.Unblocks != 1 || b.Class != "cannot" ||
+		!slices.Equal(b.Reasons, []string{"no order model"}) {
+		t.Fatalf("crossed roots or dropped grounds: %+v", rank)
 	}
 }

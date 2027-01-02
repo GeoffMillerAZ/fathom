@@ -17,8 +17,10 @@ Rank the unread or partly read files that keep the closures of the PATHs from
 being complete. Each PATH is one verdict: the answer "complete" of closure with
 the same flags. "blocks" counts the verdicts a file is a stopper of. "unblocks"
 counts the verdicts only that file blocks: clearing its stops completes these
-when the read adds no arc and no stop. "codes" are its stop codes. A symbol
-counts under its file. Rows are sorted by unblocks, blocks and id. -reverse ranks
+when the read adds no arc and no stop. A symbol counts under its file. "codes"
+and "reasons" list distinct stop codes and nonempty explanations. "class" is
+"may" if any counted stop may hide an arc to a tree node, "cannot" otherwise.
+Rows are sorted by unblocks, blocks and id. -reverse ranks
 what blocks the reverse closures. Exit 1 means the tree read was incomplete or a
 PATH was never read.
 `

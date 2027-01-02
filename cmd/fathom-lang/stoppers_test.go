@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -96,5 +98,63 @@ func TestStoppersUsage(t *testing.T) {
 	out, errw, code := runGraph(t, "stoppers", "-root", graphRoot, "ts/util.ts", "gone.ts")
 	if code != 1 || !strings.Contains(errw, "gone.ts was not read") || !strings.Contains(out, `"not-read"`) {
 		t.Errorf("an unread PATH: exit %d, %s", code, errw)
+	}
+}
+
+func TestStoppersOrderGroupsSymbols(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "a.go"), []byte("package p\nfunc A() {}\nfunc B() {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code := runGraph(t, "stoppers", "-kinds", "order", "-root", root, "a.go#p.A", "a.go#p.B", "a.go#p.A")
+	var report stoppersReport
+	if err := json.Unmarshal([]byte(out), &report); err != nil || code != 0 || report.Verdicts != 2 || report.CompleteVerdicts != 0 || len(report.Stoppers) != 1 {
+		t.Fatalf("exit %d: %s: %s (%v)", code, stderr, out, err)
+	}
+	s := report.Stoppers[0]
+	if s.ID != "f:a.go" || s.Blocks != 2 || s.Unblocks != 2 || !slices.Equal(s.Codes, []string{"order-unmodelled"}) ||
+		s.Class != "cannot" || !slices.Equal(s.Reasons, []string{"dialect go declares no order edge this graph models"}) {
+		t.Fatalf("symbol stops: %+v", s)
+	}
+}
+
+func TestStoppersGroundsCompatibility(t *testing.T) {
+	check := validator(t, "stoppers")
+	doc, err := os.ReadFile(filepath.Join("testdata", "golden", "graph-stoppers.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Stoppers []map[string]any `json:"stoppers"`
+	}
+	if err := json.Unmarshal(doc, &report); err != nil || len(report.Stoppers) == 0 {
+		t.Fatalf("no stopper rows: %v", err)
+	}
+	for _, row := range report.Stoppers {
+		if _, ok := row["reasons"].([]any); !ok || (row["class"] != "may" && row["class"] != "cannot") {
+			t.Fatalf("new output lacks grounds: %+v", row)
+		}
+		delete(row, "class")
+		delete(row, "reasons")
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(doc, &fields); err != nil {
+		t.Fatal(err)
+	}
+	encode := func(v any) []byte {
+		data, err := json.Marshal(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	fields["stoppers"] = encode(report.Stoppers)
+	if err := check(encode(fields)); err != nil {
+		t.Fatalf("older report rejected: %v", err)
+	}
+	report.Stoppers[0]["class"] = "unknown"
+	fields["stoppers"] = encode(report.Stoppers)
+	if err := check(encode(fields)); err == nil {
+		t.Fatal("invalid class accepted")
 	}
 }

@@ -27,6 +27,10 @@
       "codes": [
         "directory-dependency"
       ],
+      "class": "may",
+      "reasons": [
+        "the dependency names a directory: the graph ends here and does not read the files in it"
+      ],
       "blocks": 1,
       "unblocks": 1
     },
@@ -37,6 +41,8 @@
       "codes": [
         "dynamic-import"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 1,
       "unblocks": 1
     },
@@ -47,6 +53,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 3,
       "unblocks": 0
     },
@@ -57,6 +65,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 3,
       "unblocks": 0
     },
@@ -67,6 +77,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 1,
       "unblocks": 0
     }

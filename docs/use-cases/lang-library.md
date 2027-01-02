@@ -865,7 +865,23 @@ fathom-lang affected -root . src/util.py
 `affected` (provisional) prints what a change to the PATHs may reach. `core` is reached only through files read whole. `widened` is what a file that may hide an arc adds, and `stoppers` names those files. `reached` marks a widened file that a chain of read arcs joins to the change. An unmarked file means no read arc. Each file has its `role`, `test` for a test file. `unvouched_kinds`, `unfollowed_kinds` and `unread_feeders` name the arcs the answer does not prove. In Go, call `compose.ComputeAffected`. When every PATH is a Go file the go command builds or a file that `//go:embed` matches, and no kind flag is given, written Go imports and embed patterns answer instead: `go_packages` lists the package folders, a test file reaches only the tests of its folder, and a deleted file is listed in `not_in_tree`. An embedded file seeds the folder that embeds it, only its tests when a test file embeds it. The answer covers every build. `-go-config linux/amd64/cgo0` limits it to one build, names it in `go_config` and lists in `outside_build` the PATHs that reach nothing there. In Go, call `compose.AffectedGoBuild`.
 `affected` (provisional) prints what a change to the PATHs may reach. `core` is reached only through files read whole. `widened` is what a file that may hide an arc adds, and `stoppers` names those files. Each file has its `role`, `test` for a test file. `unvouched_kinds`, `unfollowed_kinds` and `unread_feeders` name the arcs the answer does not prove. In Go, call `compose.ComputeAffected`. When every PATH is a Go file the go command builds or a file that `//go:embed` matches, and no kind flag is given, written Go imports and embed patterns answer instead: `go_packages` lists the package folders, a test file reaches only the tests of its folder, and a deleted file is listed in `not_in_tree`. An embedded file seeds the folder that embeds it, only its tests when a test file embeds it. The answer covers every build. `-go-config linux/amd64/cgo0` limits it to one build, names it in `go_config` and lists in `outside_build` the PATHs that reach nothing there. In Go, call `compose.AffectedGoPackages`. `-observed DIR` and `-declared FILE` add what tests read while they run. Any changed file can then be a PATH, and a test folder with no record is a stopper. Reads by a started program and reads outside the tree are not seen. In Go, call `compose.AffectedGoWithTestInputs`. `affected -keys` takes no PATH and prints one input key per test package folder. A key is evidence that nothing it covers changed, not a proof that a test passes.
 
-`stoppers` (provisional) runs one closure per PATH and ranks the files that keep those verdicts incomplete. Each row has its stop `codes`, `blocks` (the verdicts it is a stopper of) and `unblocks` (the verdicts only it blocks). In Go, call `compose.RankStoppers`.
+`stoppers` (provisional) ranks the files that keep target closures incomplete.
+It walks each distinct target separately over one shared graph index.
+With `-kinds order`, use `PATH#KEY` to target a symbol. Stops on symbols
+count under their file. A file blocks a given verdict at most once.
+
+- `blocks` counts verdicts the file blocks. `unblocks` counts those it
+  blocks alone. Clearing the stops completes that many verdicts if the
+  read adds no other stops or arcs.
+- `codes` and `reasons` list distinct codes and nonempty explanations in
+  sorted order. A code need not have an explanation.
+- `class` is `may` if any counted stopper could hide an arc to a tree node,
+  and `cannot` otherwise. Both classes can block a complete verdict.
+  Older reports may lack `class` and `reasons`.
+
+In Go, use `compose.RankStoppers` for the ranking or
+`depgraph.WalkStoppers` for the stops of each target.
+See the [batch reading](../bench/readings/library-platform/lp2-28-stoppers.md).
 
 `resolve` (provisional) prints the current span of one symbol address, or refuses it with exit 1 as `not-found`, `ambiguous`, `stale` or `unread`. `-expect` takes the `fingerprint` of an earlier answer. In Go, call `view.ResolveAddress`.
 

@@ -609,6 +609,10 @@ type RankedStopper struct {
 	Path string `json:"path"`
 	// Codes are the ground codes: the distinct codes of its counted stops, sorted.
 	Codes []string `json:"codes"`
+	// Class is may if any counted stopper may hide an arc to a tree node,
+	// cannot otherwise. Reasons are distinct nonempty explanations, sorted.
+	Class   string   `json:"class,omitempty"`
+	Reasons []string `json:"reasons,omitzero"`
 	// Blocks counts the verdicts it is a stopper of.
 	Blocks int `json:"blocks"`
 	// Unblocks counts the verdicts it alone blocks. Clearing its stops

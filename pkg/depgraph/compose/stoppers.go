@@ -17,6 +17,10 @@ type RankedStopper struct {
 	Path string `json:"path"`
 	// Codes are the ground codes: the distinct codes of its counted stops, sorted.
 	Codes []string `json:"codes"`
+	// Class is may if any counted stopper may hide an arc to a tree node,
+	// cannot otherwise. Reasons are distinct nonempty explanations, sorted.
+	Class   string   `json:"class,omitempty"`
+	Reasons []string `json:"reasons,omitzero"`
 	// Blocks counts the verdicts it is a stopper of.
 	Blocks int `json:"blocks"`
 	// Unblocks counts the verdicts it alone blocks. Clearing its stops
@@ -36,30 +40,42 @@ type StopperRank struct {
 // many of those verdicts each stopper blocks. A verdict is complete when its
 // closure is (depgraph.Closure). Provisional.
 func RankStoppers(b *Graph, targets []string, o depgraph.WalkOptions) (StopperRank, error) {
-	targets = slices.Compact(slices.Sorted(slices.Values(targets)))
-	rank := StopperRank{Verdicts: len(targets), Stoppers: []RankedStopper{}}
+	rank := StopperRank{Stoppers: []RankedStopper{}}
+	if len(targets) == 0 {
+		return rank, nil
+	}
 	rows := map[string]*RankedStopper{}
-	for _, target := range targets {
-		reach, err := depgraph.Closure(b.g, []string{target}, o)
-		if err != nil {
-			return StopperRank{}, err
-		}
-		if reach.Complete {
+	described := map[string]bool{}
+	err := depgraph.WalkStoppers(b.g, targets, o, func(_ string, stops []depgraph.Stopper) {
+		rank.Verdicts++
+		if len(stops) == 0 {
 			rank.CompleteVerdicts++
-			continue
+			return
 		}
 		blocking := map[string]bool{}
-		for _, s := range reach.Stoppers {
+		for _, s := range stops {
 			at := b.readUnit(s.ID)
 			row := rows[at.ID]
 			if row == nil {
 				row = &at
+				row.Class = classCannot
+				row.Reasons = []string{}
 				rows[at.ID] = row
 			}
 			blocking[at.ID] = true
+			// With fixed direction each node contributes the same stops
+			// to every verdict. Count each verdict but describe it once.
+			if described[s.ID] {
+				continue
+			}
+			described[s.ID] = true
+			if b.stopperClass(s) == classMay {
+				row.Class = classMay
+			}
 			for _, stop := range s.Stops {
-				if !slices.Contains(row.Codes, stop.Code) {
-					row.Codes = append(row.Codes, stop.Code)
+				row.Codes = append(row.Codes, stop.Code)
+				if reason := b.reason(s.ID, stop); reason != "" {
+					row.Reasons = append(row.Reasons, reason)
 				}
 			}
 		}
@@ -69,9 +85,15 @@ func RankStoppers(b *Graph, targets []string, o depgraph.WalkOptions) (StopperRa
 				rows[id].Unblocks++
 			}
 		}
+	})
+	if err != nil {
+		return StopperRank{}, err
 	}
 	for row := range maps.Values(rows) {
 		slices.Sort(row.Codes)
+		row.Codes = slices.Compact(row.Codes)
+		slices.Sort(row.Reasons)
+		row.Reasons = slices.Compact(row.Reasons)
 		rank.Stoppers = append(rank.Stoppers, *row)
 	}
 	slices.SortFunc(rank.Stoppers, func(x, y RankedStopper) int {

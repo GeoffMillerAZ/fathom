@@ -27,6 +27,10 @@
       "codes": [
         "directory-dependency"
       ],
+      "class": "may",
+      "reasons": [
+        "the dependency names a directory: the graph ends here and does not read the files in it"
+      ],
       "blocks": 6,
       "unblocks": 0
     },
@@ -38,6 +42,8 @@
         "unmeasured-reader",
         "unsupported-construct"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 6,
       "unblocks": 0
     },
@@ -49,6 +55,8 @@
         "unmeasured-reader",
         "unsupported-construct"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 6,
       "unblocks": 0
     },
@@ -59,6 +67,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 4,
       "unblocks": 0
     },
@@ -69,6 +79,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 4,
       "unblocks": 0
     },
@@ -79,6 +91,8 @@
       "codes": [
         "dynamic-import"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 4,
       "unblocks": 0
     },
@@ -89,6 +103,8 @@
       "codes": [
         "missing-config"
       ],
+      "class": "may",
+      "reasons": [],
       "blocks": 3,
       "unblocks": 0
     }

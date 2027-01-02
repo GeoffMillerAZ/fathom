@@ -498,6 +498,11 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 				if tag == "reached" && s.def == "AffectedFile" {
 					optional = true
 				}
+				// LP2-28: old stoppers streams have codes and counts only.
+				// TestStoppersGroundsCompatibility checks both generations.
+				if which == "stoppers" && s.def == "RankedStopper" && (tag == "class" || tag == "reasons") {
+					optional = true
+				}
 				// LP2-211: only a graph of several roots names the root of a first position.
 				if tag == "first_root" && s.def == "Stop" {
 					optional = true

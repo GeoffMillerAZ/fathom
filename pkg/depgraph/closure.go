@@ -94,31 +94,98 @@ func Closure(g Digraph, seeds []string, o WalkOptions) (Reach, error) {
 // closure is Closure that also counts the arcs it examined, for the linear
 // bound control.
 func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
+	seeds = sortedUnique(seeds)
+	w, err := newClosureWalk(g, seeds, o)
+	if err != nil {
+		return Reach{}, 0, err
+	}
+	r, visits := w.walk(seeds, false)
+	return r, visits, nil
+}
+
+// WalkStoppers visits the stoppers of Closure(g, []string{target}, o) for
+// each distinct target, in ID order. It validates the graph and options
+// before the first visit and shares a single index. The visitor may keep
+// or change its slices. Provisional.
+func WalkStoppers(g Digraph, targets []string, o WalkOptions, visit func(target string, stoppers []Stopper)) error {
+	if visit == nil {
+		return errors.New("depgraph: nil stopper visitor")
+	}
+	targets = sortedUnique(targets)
+	if len(targets) > 0 && targets[0] == "" {
+		return errors.New("depgraph: empty node ID")
+	}
+	// Index only the graph. Adding every absent target as an unread node
+	// would make it an inward stopper for every other reverse walk.
+	w, err := newClosureWalk(g, nil, o)
+	if err != nil {
+		return err
+	}
+	for _, id := range targets {
+		r, _ := w.walk([]string{id}, true)
+		visit(id, r.Stoppers)
+	}
+	return nil
+}
+
+// A closureWalk owns the validated index and reusable traversal arrays.
+// Results never reference the arrays, so each visit can retain its stops.
+type closureWalk struct {
+	ix                   *index
+	o                    WalkOptions
+	depth                []int
+	seed                 []bool
+	state, done, pending []uint8
+}
+
+func newClosureWalk(g Digraph, extra []string, o WalkOptions) (*closureWalk, error) {
 	if o.Depth < 0 {
-		return Reach{}, 0, errors.New("depgraph: negative depth")
+		return nil, errors.New("depgraph: negative depth")
 	}
 	kinds, err := validateKinds(o.Kinds)
 	if err != nil {
-		return Reach{}, 0, err
+		return nil, err
 	}
-	seeds = sortedUnique(seeds)
-	ix, err := buildIndex(g, seeds, kinds)
+	ix, err := buildIndex(g, extra, kinds)
 	if err != nil {
-		return Reach{}, 0, err
+		return nil, err
 	}
+	n := len(ix.ids)
+	return &closureWalk{
+		ix: ix, o: o, depth: make([]int, n), seed: make([]bool, n),
+		state: make([]uint8, n), done: make([]uint8, n), pending: make([]uint8, n),
+	}, nil
+}
+
+// walk applies the same traversal and stopper rules to both projections.
+// The batch needs neither the reached nodes nor sorted witness arcs.
+func (w *closureWalk) walk(seeds []string, stopsOnly bool) (Reach, int) {
+	ix, o := w.ix, w.o
+	r := Reach{Nodes: []Reached{}, Arcs: []Arc{}, Stoppers: []Stopper{}}
 	visits := 0
 	n := len(ix.ids)
-	depth := make([]int, n)
+	depth, seed := w.depth, w.seed
 	// state is how much of a node the walk may cross, done the state it was
 	// last expanded in, pending the state it takes at the next level.
-	state, done, pending := make([]uint8, n), make([]uint8, n), make([]uint8, n)
-	seed := make([]bool, n)
+	state, done, pending := w.state, w.done, w.pending
+	clear(seed)
+	clear(state)
+	clear(done)
+	clear(pending)
 	for i := range depth {
 		depth[i] = -1
 	}
 	var frontier []int
 	for _, s := range seeds {
-		i := ix.pos[s]
+		i, ok := ix.pos[s]
+		if !ok {
+			// Only a single-target batch walk can lack its seed. It is
+			// isolated. In reverse every graph node remains unreached.
+			if !o.Reverse {
+				r.Stoppers = append(r.Stoppers, Stopper{ID: s, Stops: []Stop{{Code: StopNotRead}}})
+			}
+			continue
+		}
 		depth[i], state[i], seed[i] = 0, stateFull, true
 		frontier = append(frontier, i)
 	}
@@ -170,7 +237,7 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 					}
 					continue
 				}
-				if first {
+				if first && !stopsOnly {
 					followed = append(followed, a)
 				}
 				if grant > max(state[v], pending[v]) {
@@ -189,16 +256,17 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 		}
 		frontier = next
 	}
-	r := Reach{Nodes: []Reached{}, Arcs: []Arc{}, Stoppers: []Stopper{}}
-	r.DepthCut = cut
-	for i := 0; i < n; i++ {
-		if depth[i] >= 0 {
-			r.Nodes = append(r.Nodes, Reached{ID: ix.ids[i], Depth: depth[i]})
+	if !stopsOnly {
+		r.DepthCut = cut
+		for i := 0; i < n; i++ {
+			if depth[i] >= 0 {
+				r.Nodes = append(r.Nodes, Reached{ID: ix.ids[i], Depth: depth[i]})
+			}
 		}
-	}
-	slices.SortFunc(followed, arcCmp)
-	for _, a := range followed {
-		r.Arcs = append(r.Arcs, ix.arc(a))
+		slices.SortFunc(followed, arcCmp)
+		for _, a := range followed {
+			r.Arcs = append(r.Arcs, ix.arc(a))
+		}
 	}
 	// pull[i] is the shortest selected-arc distance from an unreached node to
 	// i, computed once for the whole walk and only up to Depth-1 (-1 beyond).
@@ -233,7 +301,7 @@ func closure(g Digraph, seeds []string, o WalkOptions) (Reach, int, error) {
 		r.Stoppers = append(r.Stoppers, ix.stopper(i))
 	}
 	r.Complete = len(r.Stoppers) == 0
-	return r, visits, nil
+	return r, visits
 }
 
 // The states of a reached node, weakest first. A forward walk uses all three:

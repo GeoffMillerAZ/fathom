@@ -130,6 +130,20 @@
           "uniqueItems": true,
           "description": "The ground codes: the distinct stop codes that block, sorted."
         },
+        "class": {
+          "type": "string",
+          "enum": ["may", "cannot"],
+          "description": "Whether any counted stopper may hide an arc to a tree node."
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "The distinct nonempty explanations for the counted stops, sorted."
+        },
         "blocks": {
           "type": "integer",
           "minimum": 1,

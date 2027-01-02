@@ -45,7 +45,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-16: cmd/fathom-lang/roles.go:49, a loadGraph error now fails the whole roles command; consider still printing role rows with entries and fan-in marked unknown
 - LP2-16: cmd/fathom-lang/roles_test.go:18, no cmdRoles test shows entry_points or entry_unknown, including a workflow job through the real graph read (it worked in a manual run)
 - LP2-23: cmd/fathom-lang/sarif.go:447, results with no location (empty scope, limit hit, unknown property) will likely make GitHub code scanning reject the whole upload, so anchor them to a repository-relative file and upload a sample
-- LP2-28: cmd/fathom-lang/stoppers_test.go:12, no verb test uses -kinds order or a PATH#KEY target, so grouping symbol stops under their file is only proved on synthetic graphs
 - LP2-30: cmd/fathom-lang/secrets_test.go:333, treedelta -graph adds a pinned known leak: an import specifier is printed as an external node ID, the same position closure already leaks, so fix both together
 - LP2-30: cmd/fathom-lang/treedelta_graph.go:39, a root skipped during the graph load (time-limit, inventory-limit) gives graph.unknown without naming the side, and the CLI test only covers a root the delta already refused
 - LP2-31: cmd/fathom-lang/secrets_test.go:leaks, base64 digests match only at full length, but the reading says the 16-digit prefix was searched in base64 too; search truncated base64 or correct the sentence
@@ -205,9 +204,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LP2-27: pkg/depgraph/compose/reach.go:54, from == to returns yes with an empty witness even when the node was never read (paths gone.ts gone.ts, d:gone/ d:gone/), while the doc comment says an unread endpoint is a stopper. Check for an unread endpoint first, or document the exception, and add a case
 - LP2-27: pkg/depgraph/compose/reach_test.go:222, no case answers no for a package target: a go.mod is never vouched for import, so any tree that holds one always reads unknown. Give go.mod an import coverage record or a documented exemption, then test a package no
 - LP2-27: pkg/depgraph/compose/reach_test.go:75, the seeded hidden-arc proof uses only TypeScript files as endpoints. Add seeded Go package trees and a second dialect so package-member arcs meet the same oracle
-- LP2-28: pkg/depgraph/compose/stoppers.go:15, a row drops the stop reason and the may/cannot class, so a gap that rereading cannot close (outside-tree) ranks like an unread file; adding class would separate them
-- LP2-28: pkg/depgraph/compose/stoppers.go:46, each target runs a full Closure that rebuilds the graph index, so a large target set pays that cost every time; share one index
-- LP2-28: pkg/depgraph/compose/stoppers_test.go:24, seeded graphs are never stitched, so the root-prefixed file id that readUnit builds has no test; add a two-root case
 - LP2-30: pkg/depgraph/compose/diff_test.go:159, no case has a root skip at "." in DiffGraphs, so the last step of pathGaps is untested for library callers
 - LP2-46c: pkg/depgraph/compose/buildarcs_test.go: `exact` counts every build with equal inputs, not only producers that have a consumer pair in the LP2-46b record; count those for the 20 floor
 - LP2-46c: pkg/depgraph/compose/buildarcs_test.go: for a withheld producer, assert that `closure -reverse` from a missing native file answers complete=false
