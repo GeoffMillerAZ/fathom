@@ -329,6 +329,12 @@ usual output folder, such as `dist`, that holds nothing while a `scripts` entry
 may write it (`built-output`). `include` globs are not links
 (`docs/bench/readings/library-platform/lp2-175-manifest-links.md`).
 
+Use `links -family cloudformation` for nested stack `TemplateURL` and
+serverless application `Location` declarations. A local path resolves from
+the parent template to one readable CloudFormation template in the tree.
+A deleted local target can be missing. Remote, computed, ambiguous and
+outside-tree locations stay unknown. The reader never downloads templates.
+
 Kustomize resolves local resource and patch-file paths within that tree. Patch and
 replacement object targets, remote inputs, generators and incomplete closures carry
 explicit unknown reasons. The command does not run generators or render overlays.
@@ -940,6 +946,13 @@ and internal Docker stages stay outside the external inventory. A same-line site
 whose fact cannot be paired uniquely keeps an `unknown` entry and its anchor.
 Terraform module URL credentials, queries and fragments stay withheld. A module
 locator with a query or fragment keeps an unknown pin.
+
+For CloudFormation, `cloudformation-template` entries trace to
+`cloudformation.TemplateURL` or `cloudformation.Location` facts. A literal
+application ID with a three-part version has pin class `tag`. A plain hosted
+path is `unpinned`. Query strings, intrinsics and uncertain forms keep an
+unknown pin. These facts record the classification only, and the reference
+stays empty. Local template paths are links.
 
 The supervised tree read reports skipped paths in the JSON. A read blocked by a
 limit or an unreadable file exits 1 with the partial report. Usage errors exit 2.

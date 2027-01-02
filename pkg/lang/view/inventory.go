@@ -18,6 +18,9 @@ const (
 	InputTerraformModule   InputKind = "terraform-module"
 	InputTerraformProvider InputKind = "terraform-provider"
 	InputHelmChart         InputKind = "helm-chart"
+	// InputCloudFormationTemplate is a nonlocal or unresolved nested
+	// stack or serverless application. Its location is withheld.
+	InputCloudFormationTemplate InputKind = "cloudformation-template"
 	// InputKustomizeRemote is a remote base, component, generator or
 	// transformer of a kustomization. Its written URL is withheld.
 	InputKustomizeRemote InputKind = "kustomize-remote"
@@ -109,6 +112,8 @@ func sortInventory(out []InventoryEntry) {
 
 func appendInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
 	switch file.Result.Dialect {
+	case "cloudformation":
+		return appendTemplateInputs(out, file)
 	case "dockerfile":
 		out = appendDockerUnknowns(out, file)
 	case "docker-compose", "kubernetes", "github-actions":

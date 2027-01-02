@@ -192,6 +192,7 @@
             "terraform-module",
             "terraform-provider",
             "helm-chart",
+            "cloudformation-template",
             "kustomize-remote"
           ]
         },

@@ -2176,7 +2176,7 @@ export interface Facts_File {
 // Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
 export interface Facts_Input {
   "constraint"?: string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "cloudformation-template" | "kustomize-remote";
   "pin_class": "digest" | "tag" | "untagged" | "commit" | "branch" | "constraint" | "unpinned" | "unknown";
   "reference": string;
   "registry"?: string;
@@ -2483,11 +2483,11 @@ export interface Inventory {
   "tier"?: "provisional";
 }
 
-// Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
+// Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","cloudformation-template","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
 export interface Inventory_Input {
   "constraint"?: string;
   "group"?: string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source" | "npm-package" | "python-package" | "go-module";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "cloudformation-template" | "kustomize-remote" | "oci-artifact" | "git-source" | "npm-package" | "python-package" | "go-module";
   "pin_class": "digest" | "tag" | "untagged" | "commit" | "branch" | "constraint" | "unpinned" | "unknown";
   "reason"?: "parse-error" | "dynamic" | "unread-form" | "invalid-name";
   "reference": string;
@@ -3795,7 +3795,7 @@ export interface ReviewBrief_Identity {
 export interface ReviewBrief_Input {
   "entity": string;
   "fact": string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "cloudformation-template" | "kustomize-remote" | "oci-artifact" | "git-source";
   "occurrence": number;
   "path": string;
   "pin_after"?: string;
@@ -4136,7 +4136,7 @@ export interface Review_Identity {
 export interface Review_Input {
   "entity": string;
   "fact": string;
-  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "kustomize-remote" | "oci-artifact" | "git-source";
+  "kind": "image" | "github-actions-use" | "terraform-module" | "terraform-provider" | "helm-chart" | "cloudformation-template" | "kustomize-remote" | "oci-artifact" | "git-source";
   "occurrence": number;
   "path": string;
   "pin_after"?: string;

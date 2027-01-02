@@ -32,13 +32,13 @@
   },
   {
     "dialect": "cloudformation",
-    "capability": "inputs",
-    "row": "LX-30"
+    "view": "review",
+    "row": "LX-43"
   },
   {
     "dialect": "cloudformation",
-    "capability": "links",
-    "row": "LX-30"
+    "view": "sbom",
+    "row": "LX-47"
   },
   {
     "dialect": "cloudformation",

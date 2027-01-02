@@ -1139,13 +1139,45 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "All 18 nonlocal or unresolved input records agree, including 17 unknown pins. Files without exact agreement (6): 5 native parser rejections, 1 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "Template location classes and pin evidence in four pinned CloudFormation subjects, including decoder rejections.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 809,
+          "denominator": 815,
+          "share": 0.992638036809816
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/cloudformation_links_test.go",
+            "test": "TestCloudFormationTemplateLocations"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-30-cloudformation.md"
+          }
+        ]
       },
       {
         "name": "links",
-        "state": "unmeasured",
-        "reason": "A complete set of the dialect's structural link forms has not been established."
+        "state": "partial",
+        "reason": "SAM confirms the local children. Hosted and computed locations remain unknown. Remaining link sites: 18 unknown, 0 ungraded, 0 disagreed.",
+        "scope": "Nested stack and application declarations in four pinned CloudFormation subjects.",
+        "coverage": {
+          "measure": "resolved_link_sites",
+          "numerator": 20,
+          "denominator": 38,
+          "share": 0.5263157894736842
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/cloudformation_links_test.go",
+            "test": "TestCloudFormationTemplateLocations"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-30-cloudformation.md"
+          }
+        ]
       },
       {
         "name": "module",
@@ -7317,6 +7349,18 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/links-skeleton.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-30-cloudformation.md",
+        "reason": "LX-30 measures template inputs and links only. No review reading covers these inputs.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-excellence/lx-30-cloudformation.md",
+        "reason": "LX-30 measures template inputs and links only. No sbom reading covers these inputs.",
         "cap": "unmeasured"
       },
       {

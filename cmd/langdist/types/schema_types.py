@@ -2179,7 +2179,7 @@ Facts_File = TypedDict("Facts_File", {
 # Narrowed: oneOf {"properties":{"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"pin_class":{"not":{"const":"constraint"}}}}
 Facts_Input = TypedDict("Facts_Input", {
     "constraint": NotRequired[str],
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "cloudformation-template", "kustomize-remote"],
     "pin_class": Literal["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"],
     "reference": str,
     "registry": NotRequired[str],
@@ -2486,11 +2486,11 @@ Inventory = TypedDict("Inventory", {
     "tier": NotRequired[Literal["provisional"]],
 })
 
-# Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
+# Narrowed: oneOf {"properties":{"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"const":"constraint"}},"required":["constraint"]} | {"properties":{"constraint":false,"kind":{"enum":["image","github-actions-use","terraform-module","terraform-provider","helm-chart","cloudformation-template","kustomize-remote","oci-artifact","git-source"]},"pin_class":{"not":{"const":"constraint"}}}} | {"properties":{"constraint":false,"kind":{"enum":["npm-package","python-package","go-module"]}},"required":["kind"]}
 Inventory_Input = TypedDict("Inventory_Input", {
     "constraint": NotRequired[str],
     "group": NotRequired[str],
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source", "npm-package", "python-package", "go-module"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "cloudformation-template", "kustomize-remote", "oci-artifact", "git-source", "npm-package", "python-package", "go-module"],
     "pin_class": Literal["digest", "tag", "untagged", "commit", "branch", "constraint", "unpinned", "unknown"],
     "reason": NotRequired[Literal["parse-error", "dynamic", "unread-form", "invalid-name"]],
     "reference": str,
@@ -3798,7 +3798,7 @@ ReviewBrief_Identity = TypedDict("ReviewBrief_Identity", {
 ReviewBrief_Input = TypedDict("ReviewBrief_Input", {
     "entity": str,
     "fact": str,
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "cloudformation-template", "kustomize-remote", "oci-artifact", "git-source"],
     "occurrence": int,
     "path": str,
     "pin_after": NotRequired[str],
@@ -4139,7 +4139,7 @@ Review_Identity = TypedDict("Review_Identity", {
 Review_Input = TypedDict("Review_Input", {
     "entity": str,
     "fact": str,
-    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "kustomize-remote", "oci-artifact", "git-source"],
+    "kind": Literal["image", "github-actions-use", "terraform-module", "terraform-provider", "helm-chart", "cloudformation-template", "kustomize-remote", "oci-artifact", "git-source"],
     "occurrence": int,
     "path": str,
     "pin_after": NotRequired[str],

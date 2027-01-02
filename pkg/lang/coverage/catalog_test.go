@@ -61,6 +61,9 @@ func TestFactCatalogLookupMatchesInstanceKeys(t *testing.T) {
 	for _, tc := range []struct {
 		dialect, key, template string
 	}{
+		{"cloudformation", "cloudformation.Location", "cloudformation.Location"},
+		{"cloudformation", "cloudformation.TemplateURL", "cloudformation.TemplateURL"},
+		{"kustomize", "cloudformation.Location", ""},
 		{"kustomize", "kustomize.resources.0.path", "kustomize.resources[].path"},
 		{"kustomize", "kustomize.labels.12.pairs.app.kubernetes.io/name", "kustomize.labels[].pairs.{label...}"},
 		{"github-actions", "gha.with.ref.class", "gha.with.{name...}.class"},

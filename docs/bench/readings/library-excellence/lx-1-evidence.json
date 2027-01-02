@@ -192,6 +192,46 @@
     ]
   },
   "evidence": [
+    {
+      "dialects": [
+        "cloudformation"
+      ],
+      "name": "links",
+      "state": "partial",
+      "reading": "resolved_link_sites",
+      "count_match": "(?m)^The `resolved_link_sites` evidence is (?P<resolved>[0-9,]+)/(?P<sites>[0-9,]+) \\((?P<unknown>[0-9,]+) unknown, (?P<ungraded>[0-9,]+) ungraded, (?P<disagreed>[0-9,]+) disagreed\\)\\.",
+      "scope": "Nested stack and application declarations in four pinned CloudFormation subjects.",
+      "reason": "SAM confirms the local children. Hosted and computed locations remain unknown.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-30-cloudformation.md"
+        },
+        {
+          "path": "cmd/fathom-lang/cloudformation_links_test.go",
+          "test": "TestCloudFormationTemplateLocations"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "cloudformation"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| CloudFormation files \\| (?P<selected>\\d+) \\| (?P<matched>\\d+) \\| (?P<native_rejected>\\d+) \\| (?P<outside_dispatch>\\d+) \\|$",
+      "scope": "Template location classes and pin evidence in four pinned CloudFormation subjects, including decoder rejections.",
+      "reason": "All 18 nonlocal or unresolved input records agree, including 17 unknown pins.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-30-cloudformation.md"
+        },
+        {
+          "path": "cmd/fathom-lang/cloudformation_links_test.go",
+          "test": "TestCloudFormationTemplateLocations"
+        }
+      ]
+    },
     {"dialects": ["alertmanager"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "268 symbols of 6 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-alertmanager.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
     {"dialects": ["ansible"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "9390 symbols of 7 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-ansible.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
     {"dialects": ["argo"], "name": "span", "reason": "Every symbol starts and ends where libyaml's node marks place it.", "scope": "5543 symbols of 4 pinned public projects (LP2-244).", "evidence": [{"path": "docs/bench/readings/library-platform/lp2-244-argo.json"}, {"path": "docs/bench/readings/library-platform/lp2-244-config-ranges.md"}, {"path": "pkg/lang/config_ranges_test.go", "test": "TestConfigRangesAgreeWithNativeMarks"}], "reading": "range_counts"},
@@ -3461,6 +3501,20 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "review",
+      "dialect": "cloudformation",
+      "reading": "docs/bench/readings/library-excellence/lx-30-cloudformation.md",
+      "reason": "LX-30 measures template inputs and links only. No review reading covers these inputs.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "cloudformation",
+      "reading": "docs/bench/readings/library-excellence/lx-30-cloudformation.md",
+      "reason": "LX-30 measures template inputs and links only. No sbom reading covers these inputs.",
+      "cap": "unmeasured"
+    },
     {"view": "pathrefs", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "The reading grades file edges. Pathrefs has no CUE reading.", "cap": "unmeasured"},
     {"view": "closure", "dialect": "gitlab-ci", "reading": "docs/bench/readings/library-uplift/gitlab-ci-links.md", "reason": "The reading grades link sites. No reading covers the closure view here.", "cap": "unmeasured"},
     {"view": "closure", "dialect": "cue", "reading": "docs/bench/readings/library-platform/lp2-147-capabilities-cue-dependencies.md", "reason": "It walks the CUE dependency edges graded in LP2-147. A file with an unknown keeps the answer incomplete."},

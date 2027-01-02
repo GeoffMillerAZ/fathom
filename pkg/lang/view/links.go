@@ -117,6 +117,7 @@ var linkJoiners = [...]linkJoiner{
 	{family: ansibleFamily, joinTree: ansibleLinks},
 	{family: "bash", joinTree: shellLinks},
 	{family: checkovResourceFamily, joinTree: checkovResourceLinks},
+	{family: "cloudformation", join: cloudFormationLinks},
 	{family: containerImageFamily, joinTree: containerImageLinks},
 	{family: cssClassFamily, optIn: true, joinTree: cssClassLinks},
 	{family: cssFamily, joinTree: cssVarLinks},

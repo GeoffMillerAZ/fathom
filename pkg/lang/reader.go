@@ -377,6 +377,9 @@ func (r *Reader) read(ctx context.Context, path string, f File, res Result) (Res
 	for _, why := range ex.Unlisted {
 		res.Notes = append(res.Notes, "names-not-listed: "+scrubNote(why))
 	}
+	if res.Dialect == "cloudformation" && ex.Doc != nil && ex.PackDialect == "" {
+		readTemplateLocations(ex.Doc, path, f.Src)
+	}
 	seed := res.fill(ex, r.canonicalKind(ex.PackDialect != ""))
 	ext := strings.ToLower(filepath.Ext(path))
 	isTemplate := (res.Dialect == "helm" || ext == ".yaml" || ext == ".yml") &&
