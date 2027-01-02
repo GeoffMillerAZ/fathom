@@ -285,9 +285,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### pkg/lang/iac
 
 - LP2-12: pkg/lang/iac/coverage_test.go:20, the closure test parses only types.go, so an UnknownCode declared in another file would escape it
-- LP2-35: pkg/lang/iac/catalog_diff.go:135, no test reaches the `Unread` path: add a type whose schema is refused and assert its side and code, with no attribute rows.
-- LP2-35: pkg/lang/iac/catalog_diff.go:220, `required_unknown` has no test: add an attribute that states none of required, optional or computed.
-- LP2-35: pkg/lang/iac/catalog_diff_test.go:104, the corpus test orders each pair's versions as strings, so 9.x against 10.x would run reversed.
 - LP2-48d: pkg/lang/iac/policy_test.go, the condition and key bar counts come from the reader's output rather than the native reading, so count them from the native side.
 - LP2-48d: pkg/lang/iac/policy_test.go:147, the two statements CDK refuses are only counted. Compare their other members so every complete statement is checked.
 - LP2-67a: pkg/lang/iac/interface_test.go:92, symlink-to-nonregular (not-regular gap), .tofu shadowing .tf, and the over-depth or token refusal have no case here

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
+	"golang.org/x/mod/semver"
 )
 
 const diffExportA = `{"format_version":"1.0","provider_schemas":{"registry.opentofu.org/example/widget":{
@@ -18,6 +19,8 @@ const diffExportA = `{"format_version":"1.0","provider_schemas":{"registry.opent
   "widget_gone":{"version":1,"block":{"attributes":{"id":{"type":"string","computed":true}}}},
   "widget_thing":{"version":1,"block":{"attributes":{
     "dropped":{"type":"string","optional":true},
+    "missing_after":{"type":"string","optional":true},
+    "missing_before":{"type":"string"},
     "must":{"type":"string","optional":true},
     "old":{"type":"string","optional":true},
     "secret":{"type":"string","optional":true},
@@ -31,6 +34,9 @@ const diffExportB = `{"format_version":"1.0","provider_schemas":{"registry.opent
  "resource_schemas":{
   "widget_new":{"version":1,"block":{"attributes":{"id":{"type":"string","computed":true}}}},
   "widget_thing":{"version":1,"block":{"attributes":{
+    "undeclared":{"type":"string"},
+    "missing_after":{"type":"string"},
+    "missing_before":{"type":"string","required":true},
     "fresh":{"type":"string","required":true},
     "must":{"type":"string","required":true},
     "old":{"type":"string","optional":true,"deprecated":true},
@@ -61,16 +67,19 @@ func TestDiffCatalogAgreesWithSchemaDiff(t *testing.T) {
 			got[r.Path] = strings.Join(r.Changes, ",")
 		}
 		want := map[string]string{
-			"dropped":   "removed",
-			"fresh":     "added,newly_required",
-			"must":      "newly_required,replacement_unknown",
-			"nest":      "replacement_unknown",
-			"nest[*].k": "sensitivity_changed,replacement_unknown",
-			"old":       "newly_deprecated,replacement_unknown",
-			"rule[*]":   "newly_required,newly_deprecated,replacement_unknown",
-			"rule[*].a": "replacement_unknown",
-			"same":      "replacement_unknown",
-			"secret":    "sensitivity_changed,replacement_unknown",
+			"dropped":        "removed",
+			"fresh":          "added,newly_required",
+			"undeclared":     "added,required_unknown",
+			"missing_before": "required_unknown,replacement_unknown",
+			"missing_after":  "required_unknown,replacement_unknown",
+			"must":           "newly_required,replacement_unknown",
+			"nest":           "replacement_unknown",
+			"nest[*].k":      "sensitivity_changed,replacement_unknown",
+			"old":            "newly_deprecated,replacement_unknown",
+			"rule[*]":        "newly_required,newly_deprecated,replacement_unknown",
+			"rule[*].a":      "replacement_unknown",
+			"same":           "replacement_unknown",
+			"secret":         "sensitivity_changed,replacement_unknown",
 		}
 		for p, w := range want {
 			if got[p] != w {
@@ -99,15 +108,62 @@ func TestDiffCatalogAgreesWithSchemaDiff(t *testing.T) {
 			if len(files) != 2 {
 				continue
 			}
-			ver := func(p string) string { return strings.TrimSuffix(filepath.Base(p), ".json") }
-			sort.Strings(files)
-			agreeWithExports(t, diffPair{e.Name(), ver(files[0]), files[0], ver(files[1]), files[1]})
+			agreeWithExports(t, catalogPair(t, e.Name(), files))
 			n++
 		}
 		if n == 0 {
 			t.Fatal("the corpus folder holds no pair")
 		}
 	})
+}
+
+func catalogPair(t *testing.T, name string, files []string) diffPair {
+	t.Helper()
+	ver := func(p string) string { return strings.TrimSuffix(filepath.Base(p), ".json") }
+	a, b := files[0], files[1]
+	va, vb := "v"+ver(a), "v"+ver(b)
+	if !semver.IsValid(va) || !semver.IsValid(vb) || semver.Compare(va, vb) == 0 {
+		t.Fatalf("%s: expected two distinct provider versions, got %s and %s", name, a, b)
+	}
+	if semver.Compare(va, vb) > 0 {
+		a, b = b, a
+	}
+	return diffPair{name, ver(a), a, ver(b), b}
+}
+
+func TestCatalogPairVersionOrder(t *testing.T) {
+	for _, files := range [][]string{{"9.9.0.json", "10.0.0.json"}, {"10.0.0.json", "9.9.0.json"}} {
+		if got := catalogPair(t, "fixture", files); got != (diffPair{"fixture", "9.9.0", "9.9.0.json", "10.0.0", "10.0.0.json"}) {
+			t.Errorf("wrong direction: %+v", got)
+		}
+	}
+}
+
+func TestDiffCatalogUnreadType(t *testing.T) {
+	// The export is valid JSON but one flag has the wrong type.
+	bad := strings.Replace(diffExportA, `"dropped":{"type":"string","optional":true}`, `"dropped":{"type":"string","optional":"yes"}`, 1)
+	load := func(body string) *iac.Catalog {
+		t.Helper()
+		file := filepath.Join(t.TempDir(), "schema.json")
+		if err := os.WriteFile(file, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return importExports(t, "1.0.0", file)
+	}
+	broken, good := load(bad), load(diffExportB)
+	for _, tc := range []struct {
+		side string
+		a, b *iac.Catalog
+	}{{"from", broken, good}, {"to", good, broken}} {
+		diff, err := iac.DiffCatalog(tc.a, "1.0.0", tc.b, "1.0.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := iac.UnreadType{Kind: iac.KindResource, Type: "widget_thing", Side: tc.side, Code: "corrupt"}
+		if !slices.Equal(diff.Unread, []iac.UnreadType{want}) || len(diff.Attributes) != 0 {
+			t.Errorf("%s: unread %+v, attribute rows %d", tc.side, diff.Unread, len(diff.Attributes))
+		}
+	}
 }
 
 func importExports(t *testing.T, v, file string) *iac.Catalog {
@@ -239,6 +295,9 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 		}
 		return types
 	}
+	// An attribute with no setting flags gives no evidence either way.
+	// Blocks instead state requiredness through their minimum item count.
+	unstated := func(f flags) bool { return f.typ != "" && !f.optional && !f.computed && !f.required }
 	a, b := load(fileA), load(fileB)
 	out := []string{}
 	for typ, before := range a {
@@ -253,7 +312,10 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 				out = append(out, typ+" "+path+" removed")
 				continue
 			}
-			if g.required && !f.required {
+			unknown := !f.required && (unstated(f) || unstated(g))
+			if unknown {
+				out = append(out, typ+" "+path+" required_unknown")
+			} else if g.required && !f.required {
 				out = append(out, typ+" "+path+" newly_required")
 			}
 			if g.deprecated && !f.deprecated {
@@ -264,11 +326,10 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 			}
 			// A block states no type, and its requiredness is its minimum.
 			block := strings.HasSuffix(path, "[*]") && g.typ == ""
-			unstated := !block && (!g.optional && !g.computed && !g.required || !f.optional && !f.computed && !f.required)
 			for word, differs := range map[string]bool{
 				"no_longer_deprecated": f.deprecated && !g.deprecated,
 				"type_changed":         g.typ != f.typ,
-				"settability_changed": !block && !unstated && !(g.required && !f.required) &&
+				"settability_changed": !block && !unknown && !(g.required && !f.required) &&
 					(g.required != f.required || g.optional != f.optional || g.computed != f.computed),
 				"write_only_changed": g.writeOnly != f.writeOnly,
 				"nesting_changed":    g.nesting != f.nesting,
@@ -287,6 +348,8 @@ func exportDiff(t *testing.T, fileA, fileB string) []string {
 			out = append(out, typ+" "+path+" added")
 			if g.required {
 				out = append(out, typ+" "+path+" newly_required")
+			} else if unstated(g) {
+				out = append(out, typ+" "+path+" required_unknown")
 			}
 			if g.deprecated {
 				out = append(out, typ+" "+path+" newly_deprecated")
