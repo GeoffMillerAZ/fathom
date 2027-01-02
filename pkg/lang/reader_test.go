@@ -358,3 +358,20 @@ func TestLevelsTableMergesByRegeneration(t *testing.T) {
 		t.Error("the add-language recipe does not name the level-table regrade step")
 	}
 }
+
+func TestExtractCloudFormationIndentedRoot(t *testing.T) {
+	const src = "# stack\n  Description: parent\n  Resources:\n      Nested:\n        Type: AWS::CloudFormation::Stack\n        Properties:\n          TemplateURL: sibling.yaml\n"
+	res := extract(t, newReader(t), "infra/parent.yaml", src)
+	if res.Dialect != "cloudformation" || res.Skipped != "" || len(res.References) != 1 {
+		t.Fatalf("dialect %q skipped %q refs %d", res.Dialect, res.Skipped, len(res.References))
+	}
+	if ref := res.References[0]; ref.From != "parent.Nested" || ref.Line != 7 || ref.To != "infra/sibling.yaml" {
+		t.Errorf("nested site: %+v", ref)
+	}
+	for _, s := range res.Symbols {
+		if s.Key == "parent.Nested" && s.Line == 4 {
+			return
+		}
+	}
+	t.Errorf("missing resource on authored line 4: %+v", res.Symbols)
+}

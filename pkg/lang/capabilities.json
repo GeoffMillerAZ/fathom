@@ -1140,13 +1140,13 @@
       {
         "name": "inputs",
         "state": "partial",
-        "reason": "All 18 nonlocal or unresolved input records agree, including 17 unknown pins. Files without exact agreement (6): 5 native parser rejections, 1 outside dialect dispatch, 0 compared with a mismatch.",
+        "reason": "All 18 nonlocal or unresolved input records agree, including 17 unknown pins. Files without exact agreement (5): 5 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
         "scope": "Template location classes and pin evidence in four pinned CloudFormation subjects, including decoder rejections.",
         "coverage": {
           "measure": "record_agreement_files",
-          "numerator": 809,
+          "numerator": 810,
           "denominator": 815,
-          "share": 0.992638036809816
+          "share": 0.9938650306748467
         },
         "evidence": [
           {

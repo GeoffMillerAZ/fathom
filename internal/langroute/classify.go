@@ -204,7 +204,53 @@ func cloudFormationExtractor() *extractor.DocExtractor {
 // template by the dialect's detect.content_sniff.
 func cloudFormationDetects(content []byte) bool {
 	x := cloudFormationExtractor()
-	return x != nil && x.DetectsContent(content)
+	if x == nil {
+		return false
+	}
+	if x.DetectsContent(content) {
+		return true
+	}
+	// YAML permits a whole root mapping to be indented. The manifest
+	// requires Resources. Only retry its anchored sniff on such candidates,
+	// keeping the bytes used for extraction (and source spans) unchanged.
+	if !bytes.Contains(content, []byte("Resources")) {
+		return false
+	}
+	root := indentedYAMLRoot(content)
+	return len(root) != 0 && x.DetectsContent(root)
+}
+
+// Strip exactly the first key's margin, never each line's indentation.
+// Nested mappings and literal examples must stay below the root. Refuse
+// shallower data and stop at the next document boundary.
+func indentedYAMLRoot(content []byte) []byte {
+	var margin, root []byte
+	for line := range bytes.Lines(bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))) {
+		data := bytes.TrimLeft(line, " ")
+		if len(bytes.TrimSpace(data)) == 0 || data[0] == '#' {
+			continue
+		}
+		if len(data) == len(line) {
+			// A marker carrying a key (--- wrapper:) already has root
+			// content. Only directives and bare starts can precede a root.
+			if margin == nil && (data[0] == '%' || docSepRe.Match(line)) {
+				continue
+			}
+			if margin != nil && (docSepRe.Match(line) || bytes.Equal(bytes.TrimSpace(line), []byte("..."))) {
+				break
+			}
+			return nil
+		}
+		if margin == nil {
+			margin = line[:len(line)-len(data)]
+			root = make([]byte, 0, len(content))
+		}
+		if !bytes.HasPrefix(line, margin) {
+			return nil
+		}
+		root = append(root, line[len(margin):]...)
+	}
+	return root
 }
 
 // cloudFormationJSON reports whether a .json file is a CloudFormation

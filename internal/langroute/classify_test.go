@@ -210,3 +210,32 @@ func TestToolKindForBasename(t *testing.T) {
 		}
 	}
 }
+
+func TestClassifyCloudFormationIndentedRoot(t *testing.T) {
+	const nested = "    Resources:\n      Worker:\n        Type: AWS::Lambda::Function\n"
+	for _, tc := range []struct {
+		label, src string
+		want       ToolKind
+	}{
+		{"version", "  AWSTemplateFormatVersion: '2010-09-09'\n  Resources: {}\n", ToolCloudFormation},
+		{"resources", nested, ToolCloudFormation},
+		{"prologue", "\ufeff# generated\r\n--- # template\r\n\r\n    Description: example\r\n# resource group\r\n" + nested, ToolCloudFormation},
+		{"sam list", "   Transform:\n     - AWS::Serverless-2016-10-31\n   Resources: {}\n", ToolCloudFormation},
+		{"serverless wrapper", "  service: app\n  resources:\n" + nested, ToolUnclassified},
+		{"inline document wrapper", "--- example:\n" + nested, ToolUnclassified},
+		{"shallower key", nested + "other: value\n", ToolUnclassified},
+		{"leading end marker", "...\n" + nested, ToolUnclassified},
+		{"ordinary wrapper", "config:\n" + nested, ToolUnclassified},
+		{"quoted example", "  example: |\n    AWSTemplateFormatVersion: '2010-09-09'\n" + nested, ToolUnclassified},
+		{"sequence", "  - sample:\n      AWSTemplateFormatVersion: '2010-09-09'\n", ToolUnclassified},
+		{"subsequent document", "  first: ordinary\n---\n" + nested, ToolUnclassified},
+		{"kubernetes wins", "apiVersion: v1\nkind: ConfigMap\ndata:\n  example: |\n" + nested, ToolK8sManifest},
+		{"not a namespace", "    Resources:\n      Fake:\n        Type: string\n", ToolUnclassified},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			if got := Classify("stack.yaml", []byte(tc.src), nil); got != tc.want {
+				t.Errorf("Classify = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

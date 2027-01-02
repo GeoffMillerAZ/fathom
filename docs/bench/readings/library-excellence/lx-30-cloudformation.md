@@ -12,10 +12,10 @@ SBOM, review and transitive closure are outside the measurement.
 | Subject | Native templates | Rejected | Outside dispatch | Parents | Linked | Unknown | Inputs |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | aws-cloudformation-templates | 298 | 1 | 0 | 6 | 0 | 12 | 12 |
-| powertools-lambda-python | 34 | 4 | 1 | 1 | 0 | 1 | 1 |
+| powertools-lambda-python | 34 | 4 | 0 | 1 | 0 | 1 | 1 |
 | serverless-application-model | 192 | 0 | 0 | 4 | 0 | 5 | 5 |
 | serverless-patterns | 286 | 0 | 0 | 8 | 20 | 0 | 0 |
-| Total | 810 | 5 | 1 | 19 | 20 | 18 | 18 |
+| Total | 810 | 5 | 0 | 19 | 20 | 18 | 18 |
 
 The `resolved_link_sites` evidence is 20/38 (18 unknown, 0 ungraded, 0 disagreed).
 
@@ -29,15 +29,19 @@ No location text or version is needed in these records.
 
 | Input records by file | Selected | Matched | Native rejected | Outside dispatch |
 | --- | ---: | ---: | ---: | ---: |
-| CloudFormation files | 815 | 809 | 5 | 1 |
+| CloudFormation files | 815 | 810 | 5 | 0 |
 
 The file denominator includes every recognized template and every decode
 rejection, including files with no sites. The decoder excluded 1,510
-non-templates from 2,325 candidates. The one undispatched template,
-`homepage/install/sar/scoped_down_iam.yaml`, has no nested resources.
+non-templates from 2,325 candidates. A replay after c4500435a compared the complete
+`extract` file records for all 2,325 paths, using the same native selection.
+The only changed record was `homepage/install/sar/scoped_down_iam.yaml`.
+Its whole mapping is indented. It now reads as a template with two IAM
+resources. All 810 native templates reached the reader, and none of the
+other 1,515 paths was claimed as CloudFormation.
 Only the serverless-application-model tree returned exit 0 for both tree
 commands. The other three returned partial reports with exit 1. They
-skipped 47, 23 and 1,371 paths respectively in table order, including
+skipped 47, 22 and 1,371 paths respectively in table order, including
 binary, ambiguous, unreadable and size-limited files. No nested parent or
 local child was skipped. Unread files cannot establish absence.
 
