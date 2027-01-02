@@ -6,7 +6,10 @@ import (
 	"errors"
 	"flag"
 	"io"
+	"io/fs"
+	"slices"
 
+	"github.com/geoffmilleraz/fathom/pkg/depgraph"
 	"github.com/geoffmilleraz/fathom/pkg/depgraph/compose"
 	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
@@ -57,21 +60,53 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 		root: *root, maxMemory: defaultMaxMemory, expandGoPackages: true,
 		kinds: compose.Kinds{Deps: true, Links: true},
 	})
-	if err != nil {
-		return err
+	return writeRoles(ctx, out, repo.FS(), report, graph, err)
+}
+
+// Keep the role scan's file and byte limits in force when looking for entry
+// points and test membership. A skipped configuration must remain visible
+// to Stat so that an unread configuration cannot look like an absent one.
+type roleInputs struct {
+	fs.FS
+	read map[string]bool
+}
+
+func (f roleInputs) Stat(name string) (fs.FileInfo, error) { return fs.Stat(f.FS, name) }
+
+func (f roleInputs) Open(name string) (fs.File, error) {
+	if !f.read[name] {
+		return nil, fs.ErrPermission
 	}
-	readCtx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
+	return f.FS.Open(name)
+}
+
+// A graph failure leaves the independently classified roles intact. Emit
+// those rows and a partial summary before returning the original error.
+func writeRoles(ctx context.Context, out io.Writer, repo fs.FS, report view.RolesResult, graph graphLoaded, graphErr error) error {
+	limits := treeLimits(ctx)
+	readCtx, cancel := context.WithTimeout(ctx, limits.timeout())
 	defer cancel()
-	entries := map[string]compose.FileEntries{}
-	for _, file := range compose.FindEntryPoints(readCtx, repo.FS(), graph.tree, limits.fileBytes) {
-		entries[file.Path] = file
+	inputs := roleInputs{FS: repo, read: make(map[string]bool, len(report.Files))}
+	for _, file := range report.Files {
+		inputs.read[file.Path] = true
 	}
-	ranks := compose.FanIn(graph.build)
+	for _, skip := range report.Skipped {
+		delete(inputs.read, skip.Path)
+	}
+	entries := map[string]compose.FileEntries{}
+	var ranks compose.FanInReport
+	if graphErr == nil {
+		for _, file := range compose.FindEntryPoints(readCtx, inputs, graph.tree, limits.fileBytes) {
+			entries[file.Path] = file
+		}
+		ranks = compose.FanIn(graph.build)
+	}
 	fanIn := map[string]compose.FileFanIn{}
 	for _, file := range ranks.Files {
 		fanIn[file.Path] = file
 	}
-	units := compose.FindTestUnits(readCtx, repo.FS(), report.Files, limits.fileBytes)
+	units := compose.FindTestUnits(readCtx, inputs, report.Files, limits.fileBytes)
+	missing := graphErr != nil
 	writer := json.NewEncoder(out)
 	for _, file := range report.Files {
 		row := roleFileRow{
@@ -82,11 +117,16 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 		if count, ok := fanIn[file.Path]; ok {
 			row.FanIn, row.FanInRank = &count.FanIn, count.Rank
 		} else {
+			missing = true
 			row.EntryUnknown = []string{"not read by the graph"}
 		}
 		if err := writer.Encode(row); err != nil {
 			return err
 		}
+	}
+	if missing && !slices.Contains(ranks.Unknown, depgraph.StopNotRead) {
+		ranks.Unknown = append(ranks.Unknown, depgraph.StopNotRead)
+		slices.Sort(ranks.Unknown)
 	}
 	summary := rolesSummaryRow{
 		occurrenceSummaryRow: occurrenceSummaryRow{
@@ -100,6 +140,9 @@ func cmdRoles(ctx context.Context, args []string, out io.Writer) error {
 	}
 	if err := writer.Encode(summary); err != nil {
 		return err
+	}
+	if graphErr != nil {
+		return graphErr
 	}
 	return treeReadExit(ctx, report.Skipped, "roles tree read incomplete; see skipped paths")
 }

@@ -428,6 +428,14 @@ The tree's names and bytes are untrusted. The filesystem is assumed unchanged du
 
 A file row also carries `entry_points`, each with a kind and a line: `go-main`, `go-handler` (a registration on the `net/http` mux), `python-main-guard`, `console-script` (`pyproject.toml` and `setup.cfg`) and `workflow-entry-job` (a job with no `needs`). `entry_unknown` says why one may be missing, such as `setup.py` code or a receiver whose type the file does not show. `fan_in` counts the other files with a dependency or link arc into the file, and `fan_in_rank` 1 is the highest count. The summary reads `fan_in` `partial` with `fan_in_unknown` stop codes when a count is only a lower bound. The library calls are `compose.FindEntryPoints` and `compose.FanIn`.
 
+Entry and test readers do not reopen files skipped by the role scan.
+A skipped test configuration is unread, so the reader cannot use it
+to confirm membership. If graph loading fails, `roles` still prints
+the file classifications and any independent test results. File rows
+have `entry_unknown` and omit `fan_in` and `fan_in_rank`. The summary
+reports `partial` with `not-read`. The command returns the graph error
+after writing the summary, so check the exit status even when rows arrive.
+
 
 ```
 $ fathom-lang extract -rows -walk -root infra main.tf | jq -c 'select(.row=="symbol") | {path, canonical, name}'

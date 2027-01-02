@@ -42,8 +42,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 - LBU-6: cmd/fathom-lang/facts_test.go, the CLI test does not cover package.json, Chart.yaml, a workflow directory or a byte-limited declaring file
 - LP2-12: cmd/fathom-lang/resources_coverage.go (resourceErrorGround), the facts errors such as `resource tree read reached its deadline` and `resource input exceeds its read scope or could not be read` fall to unrecognized instead of read-deadline or a limit ground
 - LP2-12: cmd/fathom-lang/resources_coverage_test.go, nothing tests the deadline, busy or limit error grounds, the merging of two records for one path, or a module whose evidence names no file
-- LP2-16: cmd/fathom-lang/roles.go:49, a loadGraph error now fails the whole roles command; consider still printing role rows with entries and fan-in marked unknown
-- LP2-16: cmd/fathom-lang/roles_test.go:18, no cmdRoles test shows entry_points or entry_unknown, including a workflow job through the real graph read (it worked in a manual run)
 - LP2-23: cmd/fathom-lang/sarif.go:447, results with no location (empty scope, limit hit, unknown property) will likely make GitHub code scanning reject the whole upload, so anchor them to a repository-relative file and upload a sample
 - LP2-30: cmd/fathom-lang/secrets_test.go:333, treedelta -graph adds a pinned known leak: an import specifier is printed as an external node ID, the same position closure already leaks, so fix both together
 - LP2-30: cmd/fathom-lang/treedelta_graph.go:39, a root skipped during the graph load (time-limit, inventory-limit) gives graph.unknown without naming the side, and the CLI test only covers a root the delta already refused
@@ -197,8 +195,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### pkg/depgraph
 
-- LP2-16: pkg/depgraph/compose/fanin_test.go:13, no case asserts that FanInReport.Unknown is non-empty when a file is unread or unparsed, or that roles then prints fan_in partial
-- LP2-16: pkg/depgraph/compose/fanin_test.go:13, the fixture is Go imports only, so symbol-node arcs and link arcs are never compared with the brute force, and the brute force repeats FanIn's own directory rule
 - LP2-19: pkg/depgraph/compose/graph.go:426, no test covers `symbolNodes` picking a twin by line or fanning out with the `ambiguous-symbol` stop. `address_test.go` has twins with no calls.
 - LP2-19: pkg/depgraph/compose/graph.go:445, disambiguators are computed from the symbol list even when the read was capped or partial, so a key with an omitted twin gets a bare address. Check that the node's stop covers this and test it.
 - LP2-27: pkg/depgraph/compose/reach.go:54, from == to returns yes with an empty witness even when the node was never read (paths gone.ts gone.ts, d:gone/ d:gone/), while the doc comment says an unread endpoint is a stopper. Check for an unread endpoint first, or document the exception, and add a case
