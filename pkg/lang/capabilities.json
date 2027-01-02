@@ -3476,8 +3476,24 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "proven",
+        "reason": "All 203 remote constraints matched. Rendered inputs and selected releases remain outside the metadata projection. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "Chart dependencies in 177 Chart.yaml files on six LP2-165 pins.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 177,
+          "denominator": 177,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "cmd/fathom-lang/inventory_test.go",
+            "test": "TestInventoryCommandKeepsDeclaredConstraints"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-24-helm.md"
+          }
+        ]
       },
       {
         "name": "links",
@@ -3515,8 +3531,28 @@
       },
       {
         "name": "refline",
-        "state": "unmeasured",
-        "reason": "Reference positions are not graded for this dialect."
+        "state": "partial",
+        "reason": "All 47,987 emitted name sites matched. Six generated files were excluded and 2,160 YAML projections were incomplete. Files without exact agreement (6): 0 native parser rejections, 6 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "Literal include and template names on the six LP2-165 pins with chart siblings.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 4118,
+          "denominator": 4124,
+          "share": 0.998545101842871
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-24-helm.md"
+          },
+          {
+            "path": "pkg/lang/helmrefs_test.go",
+            "test": "TestHelmReferenceLines"
+          },
+          {
+            "path": "pkg/lang/lx10_refline_test.go",
+            "test": "TestLX10Ring1ToolReferenceCensus"
+          }
+        ]
       },
       {
         "name": "resources",

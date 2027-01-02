@@ -2005,6 +2005,50 @@
       ]
     },
     {
+      "dialects": [
+        "helm"
+      ],
+      "name": "inputs",
+      "state": "proven",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Chart metadata \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|$",
+      "reason": "All 203 remote constraints matched. Rendered inputs and selected releases remain outside the metadata projection.",
+      "scope": "Chart dependencies in 177 Chart.yaml files on six LP2-165 pins.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-24-helm.md"
+        },
+        {
+          "path": "cmd/fathom-lang/inventory_test.go",
+          "test": "TestInventoryCommandKeepsDeclaredConstraints"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "helm"
+      ],
+      "name": "refline",
+      "state": "partial",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| Helm template calls \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|$",
+      "reason": "All 47,987 emitted name sites matched. Six generated files were excluded and 2,160 YAML projections were incomplete.",
+      "scope": "Literal include and template names on the six LP2-165 pins with chart siblings.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-24-helm.md"
+        },
+        {
+          "path": "pkg/lang/helmrefs_test.go",
+          "test": "TestHelmReferenceLines"
+        },
+        {
+          "path": "pkg/lang/lx10_refline_test.go",
+          "test": "TestLX10Ring1ToolReferenceCensus"
+        }
+      ]
+    },
+    {
       "dialects": ["helm"],
       "name": "links",
       "state": "ceiling",

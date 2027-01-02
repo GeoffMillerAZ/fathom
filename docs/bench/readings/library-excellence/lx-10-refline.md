@@ -262,7 +262,7 @@ comparison log retains its per-site mismatch coordinates.
 | CloudFormation | Document, basic template | 13 / 13 |
 | GitHub Actions | Document, workflow | 6 / 6 |
 | Kubernetes | Document, selected manifest | 0. Reference-route evidence belongs to LX-21. |
-| Helm | Chart metadata and template with chart sibling | 0. Reference-route evidence belongs to LX-24. |
+| Helm | Chart metadata and two templates with chart sibling | Originally 0. [LX-24](lx-24-helm.md) adds 7 / 7 written template calls. |
 
 `TestLX10Ring1ToolReferenceCensus` asserts each returned reference line
 against the fixture and checks that the product reports no occurrence

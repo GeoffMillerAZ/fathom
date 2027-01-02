@@ -148,16 +148,6 @@
   },
   {
     "dialect": "helm",
-    "capability": "inputs",
-    "row": "LX-24"
-  },
-  {
-    "dialect": "helm",
-    "capability": "refline",
-    "row": "LX-24"
-  },
-  {
-    "dialect": "helm",
     "capability": "unit",
     "row": "LX-41"
   },
