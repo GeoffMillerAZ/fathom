@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go/parser"
-	"go/token"
 	"io"
 	"io/fs"
 	"math/rand/v2"
@@ -40,12 +38,12 @@ type goSetting struct {
 	list     []goListed
 }
 
-func goAnyList(t *testing.T, root, setting string) goSetting {
+func goAnyList(t *testing.T, root, setting string, tags ...string) goSetting {
 	t.Helper()
 	p := strings.Split(setting, "/")
 	// -find suppresses all three import lists, even when requested in JSON.
 	const fields = "Dir,ImportPath,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,CFiles,HFiles,SFiles,Imports,TestImports,XTestImports,Error"
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-e", "-json="+fields, "./...")
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-e", "-json="+fields, "-tags="+strings.Join(tags, ","), "./...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOOS="+p[0], "GOARCH="+p[1], "CGO_ENABLED="+p[2],
 		"GOWORK=off", "GOFLAGS=-mod=readonly", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
@@ -197,21 +195,13 @@ func checkGoAnyBuild(t *testing.T, label, root string, seeded bool) (complete ma
 					for _, u := range read[from].Unknowns {
 						named[u.Raw] = true
 					}
-					source, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, from), nil, parser.ImportsOnly)
-					if err != nil {
-						t.Fatal(err)
-					}
-					for _, spec := range source.Imports {
-						raw, err := strconv.Unquote(spec.Path.Value)
-						if err != nil {
-							t.Fatal(err)
-						}
+					for _, raw := range goWrittenImports(t, root, from) {
 						suffix, local := strings.CutPrefix(raw, modulePath+"/")
 						if raw == modulePath {
 							suffix, local = ".", true
 						}
 						disclosed := slices.ContainsFunc(read[from].Unknowns, func(u deps.Unknown) bool { return u.Raw == raw })
-						if raw != "C" && !disclosed && !direct[raw] {
+						if !disclosed && !direct[raw] {
 							t.Errorf("%s %s: %s lacks written import %s", label, goAnySettings[i], from, raw)
 						}
 						if local && !disclosed && !arcs["import "+suffix] {
