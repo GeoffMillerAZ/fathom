@@ -1388,6 +1388,7 @@ type tsDef struct {
 	// declared marks a @declared match: a declaration without a body whose
 	// signature runs to its end.
 	declared bool
+	static   bool // @modifier.static separates the class and instance sides of a member
 	// unowned marks a member of an object expression inside a local scope.
 	unowned bool
 	// sigStart is where the signature starts when it does not start at the
@@ -1778,7 +1779,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 		var nameNode, defNode, bodyNode, endNode, fromNode *tsengine.Node
 		var defSuffix string
 		var spanEnd uint32
-		fileSpan, declared := false, false
+		fileSpan, declared, static := false, false, false
 		var receiver tsengine.Node
 		for i := range m.Captures {
 			c := &m.Captures[i]
@@ -1796,6 +1797,8 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 				bodyNode = &n
 			case c.Name == capReceiver:
 				receiver = c.Node
+			case c.Name == "modifier.static":
+				static = true
 			case c.Name == "declared":
 				declared = true
 			case c.Name == "span.file":
@@ -1882,6 +1885,7 @@ func splitTSMatchesWith(matches []tsengine.Match, kinds map[string]tsDefKind, sr
 			parts:     parts,
 			nameStart: nameNode.StartByte,
 			declared:  declared,
+			static:    static,
 		}
 		// @end: a grammar that puts a callable's body in a sibling of its
 		// signature (tree-sitter-dart) has no node spanning both, so the match

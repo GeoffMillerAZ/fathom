@@ -214,3 +214,50 @@ func hasDoc(res lang.Result, name string, line, end int) bool {
 	}
 	return false
 }
+
+// Both fields have the same qualified name. Their source lines, doc spans
+// and standalone addresses must remain distinct in either declaration order.
+func TestLX6DocSpansStaticAndInstance(t *testing.T) {
+	r := newReader(t)
+	for _, path := range []string{"clock.ts", "clock.tsx", "clock.js"} {
+		t.Run(path, func(t *testing.T) {
+			const src = `export class Clock {
+  /** Default. */
+  static now = 0
+  /** Current. */
+  now = 1
+  /** Instance. */
+  step = 2
+  /** Shared. */
+  static step = 3
+}`
+			res := extract(t, r, path, src)
+			if res.Incomplete || res.Skipped != "" {
+				t.Fatalf("incomplete %t, skipped %q: %v", res.Incomplete, res.Skipped, res.Notes)
+			}
+			addresses := lang.SymbolAddresses(path, res.Symbols)
+			seen := map[string]bool{}
+			var lines []int
+			for i, s := range res.Symbols {
+				if s.Kind != "JSField" {
+					continue
+				}
+				lines = append(lines, s.Line)
+				want := "Clock.now"
+				if s.Line > 5 {
+					want = "Clock.step"
+				}
+				if s.Name != want || s.DocLine != s.Line-1 || s.DocEndLine != s.Line-1 {
+					t.Errorf("%s on line %d has doc %d-%d, want %s with the preceding line", s.Name, s.Line, s.DocLine, s.DocEndLine, want)
+				}
+				if a := addresses[i]; a == "" || seen[a] {
+					t.Errorf("line %d: empty or duplicate address %q", s.Line, a)
+				}
+				seen[addresses[i]] = true
+			}
+			if !slices.Equal(lines, []int{3, 5, 7, 9}) {
+				t.Errorf("field lines = %v, want 3, 5, 7, 9", lines)
+			}
+		})
+	}
+}

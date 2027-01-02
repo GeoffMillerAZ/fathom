@@ -57,6 +57,7 @@
   name: (_) @name) @definition.class
 
 (method_signature
+  "static"? @modifier.static
   name: [(property_identifier) (private_property_identifier) (computed_property_name)] @name) @definition.method @declared
 
 (abstract_method_signature
@@ -92,6 +93,7 @@
 ; Name alternation per critic B2 — see javascript.scm's comment.
 (class_body
   (method_definition
+    "static"? @modifier.static
     name: [(property_identifier) (private_property_identifier) (computed_property_name)] @name
     body: (_) @body) @definition.method)
 
@@ -331,6 +333,7 @@
 ; annotation) is none. A field's initializer's calls are the field's.
 (class_body
   (public_field_definition
+    "static"? @modifier.static
     name: [(property_identifier) (private_property_identifier)] @name
     value: (_)? @calls.from) @definition.field @member)
 

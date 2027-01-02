@@ -1930,3 +1930,37 @@ fixtures had zero shortfalls and zero wrong bindings under race. The
 window properties and the skeleton and window CLI goldens passed. The
 separate optional outline corpus was absent. The capability parity check
 reported 50 unmeasured pairs.
+
+### Static and instance fields (2027-01-01)
+
+The member pass used the same slot for a class field and an instance
+field. It now uses the grammar's static modifier on fields and methods to
+distinguish the two. Qualified names stay unchanged. The existing symbol
+addresses distinguish the two declarations.
+
+The same procedure compared the clean reader at `c78d5a1c7` with the
+reader built from `dd02d1491` plus the extractor changes in this commit.
+JavaScript used all three pinned subjects. Its native population matched
+SHA-256 `cbfbf0b8bcdc91dcf5ebb928b728ba7627c41f6c0286d800940731bbecf45d9c`.
+Both builds used the same frozen inputs and uncorrected labels.
+
+| Dialect | Files read | Before | After | Wrong | Incomplete files |
+|---|---:|---:|---:|---:|---:|
+| TypeScript | 1,224 | 4,711 / 4,716 | 4,712 / 4,716 | 0 | 0 |
+| JavaScript | 1,508 | 12,201 / 12,258 | 12,201 / 12,258 | 0 | 0 |
+
+Only one file result changed. RxJS `src/internal/Scheduler.ts` gained the
+instance field `Scheduler.now` at line 40, with the compiler's doc interval
+32–39. All 20,517 prior TypeScript symbols and all 23,376 JavaScript
+symbols were unchanged, including call lists. Four raw TypeScript
+shortfalls remain, including the historical label correction. Both raw
+verdicts are PARTIAL.
+
+`TestLX6DocSpansStaticAndInstance` and `TestMemberStaticAndInstance`
+failed before the change in JS, TS and TSX. They now verify both source
+orders, names, distinct addresses, doc spans, initializer calls and method
+collisions. `TestMemberStaticAndInstanceScope` covers overloads and
+constructor parameter properties. The JS, TS and Python dialect goldens,
+the legacy scope and symbol tests, LX-6 fixtures and the reachability
+fixture passed under race. The capability parity check still records 50
+unmeasured pairs. This diagnostic leaves the formal matrix unchanged.

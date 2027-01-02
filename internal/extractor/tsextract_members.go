@@ -10,9 +10,8 @@ import (
 // tsextract_members.go — the member pass (LB-F241, wave lx, item python): a
 // definition a dialect's tags query marks with a member capture is named for
 // the class it belongs to, not for its node's immediate structural parent,
-// and is kept once per owner and name. A query with no member capture (every
-// dialect but python) leaves the definitions untouched: scopeTSMembers returns
-// the same slice it was given, so their output is byte-identical.
+// and is kept once per owner, name and side. A query with no member capture
+// leaves the definitions untouched.
 //
 // The marks, written on the same match as the definition's @definition.<kind>
 // and @name:
@@ -32,12 +31,12 @@ import (
 // Two matches building the same definition (one node, name and kind: a
 // general marked pattern overlapping an older, narrower unmarked one) leave
 // one definition, the older pattern's when either was unmarked, so its name
-// and kind are unchanged. A member is kept once per (owner, name), the first in
-// source order, the position scip-python defines it at: a later assignment to
-// the same attribute, and one that an unmarked definition of that owner
-// already names (a method, a nested class, an annotated class attribute the
-// legacy pattern names bare), is dropped. Module-scope names are not
-// de-duplicated, as the unmarked module-level pattern's never were.
+// and kind are unchanged. In JavaScript and TypeScript @modifier.static
+// separates class members from instance members with the same name.
+// Within each group an unmarked definition (a method or nested class)
+// takes precedence. Otherwise the first marked member in source order
+// wins, as for repeated assignments to a Python attribute. Module-scope
+// names pass through unchanged.
 //
 // The pass runs after qualifyTSDefs (parents and qualified names are known)
 // and before attachTSCalls, so a dropped definition takes no calls: a call
@@ -171,10 +170,11 @@ func scopeTSMembers(matches []tsengine.Match, defs []*tsDef, src []byte, rules *
 	}
 
 	type ownedName struct {
-		owner int
-		name  string
+		owner  int
+		name   string
+		static bool
 	}
-	// taken: the (owner, name) pairs the unmarked definitions already hold —
+	// taken: the member slots the unmarked definitions already hold —
 	// a method, a nested class, an attribute an older pattern names.
 	taken := map[ownedName]bool{}
 	for i, d := range defs {
@@ -182,7 +182,7 @@ func scopeTSMembers(matches []tsengine.Match, defs []*tsDef, src []byte, rules *
 			continue
 		}
 		if p := nearest(i, true); p >= 0 && defs[p].container {
-			taken[ownedName{p, d.name}] = true
+			taken[ownedName{p, d.name, d.static}] = true
 		}
 	}
 
@@ -212,7 +212,7 @@ func scopeTSMembers(matches []tsengine.Match, defs []*tsDef, src []byte, rules *
 		}
 		members = append(members, i)
 	}
-	// One member per (owner, name): the first in source order.
+	// One member per (owner, name, side): the first in source order.
 	sort.SliceStable(members, func(a, b int) bool {
 		da, db := defs[members[a]], defs[members[b]]
 		if da.line != db.line {
@@ -221,7 +221,7 @@ func scopeTSMembers(matches []tsengine.Match, defs []*tsDef, src []byte, rules *
 		return da.start < db.start
 	})
 	for _, i := range members {
-		k := ownedName{owner[i], defs[i].name}
+		k := ownedName{owner[i], defs[i].name, defs[i].static}
 		if taken[k] {
 			continue
 		}

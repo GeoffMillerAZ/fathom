@@ -87,6 +87,7 @@
 ; kind-agnostic) never did.
 (class_body
   (method_definition
+    "static"? @modifier.static
     name: [(property_identifier) (private_property_identifier) (computed_property_name)] @name
     body: (_) @body) @definition.method)
 
@@ -314,6 +315,7 @@
 ; typescript dialect's rule).
 (class_body
   (field_definition
+    "static"? @modifier.static
     property: [(property_identifier) (private_property_identifier)] @name
     value: (_)? @calls.from) @definition.field @member)
 

@@ -95,3 +95,81 @@ export function take(opts: { inline: string }): void {}
 		t.Errorf("CanonicalKind(JSField) = %q, %v; want field", k, ok)
 	}
 }
+
+// A method only occupies its own side of the class. Neither the text in
+// a comment nor a property literally named static is a static modifier.
+func TestMemberStaticAndInstance(t *testing.T) {
+	e, err := NewTSExtractor("javascript")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	for _, path := range []string{"a.js", "a.ts", "a.tsx"} {
+		t.Run(path, func(t *testing.T) {
+			const src = `class C {
+  static x = classValue();
+  /* static */ x = instanceValue();
+  static y() {}
+  y = makeY();
+  static z = makeZ();
+  z() {}
+  static = first();
+  static static = second();
+}`
+			nodes, err := e.Extract("svc", path, []byte(src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[int]string{}
+			for _, n := range nodes {
+				if n.Kind != "JSField" && n.Kind != "JSMethod" {
+					continue
+				}
+				if _, ok := got[n.Line]; ok {
+					t.Fatalf("duplicate member on line %d", n.Line)
+				}
+				got[n.Line] = n.Name + ":" + string(n.Kind)
+				for _, call := range n.Calls {
+					got[n.Line] += ":" + call
+				}
+			}
+			want := map[int]string{
+				2: "C.x:JSField:classValue", 3: "C.x:JSField:instanceValue",
+				4: "C.y:JSMethod", 5: "C.y:JSField:makeY",
+				6: "C.z:JSField:makeZ", 7: "C.z:JSMethod",
+				8: "C.static:JSField:first", 9: "C.static:JSField:second",
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("members = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestMemberStaticAndInstanceScope(t *testing.T) {
+	e, err := NewTSExtractor("typescript")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	const src = `class C {
+  static count = 0
+  constructor(public count: number) {}
+  static load(n: number): number
+  static load(n: number) { return n }
+  load = 1
+}`
+	nodes, err := e.Extract("svc", "counts.ts", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, n := range nodes {
+		if n.Kind == "JSField" {
+			lines = append(lines, n.Line)
+		}
+	}
+	if !reflect.DeepEqual(lines, []int{2, 3, 6}) {
+		t.Errorf("fields alongside a constructor parameter property and an overloaded static method = %v, want [2 3 6]", lines)
+	}
+}
