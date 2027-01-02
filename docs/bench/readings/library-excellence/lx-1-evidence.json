@@ -2834,6 +2834,26 @@
     },
     {
       "dialects": [
+        "kubernetes"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^Kubernetes inventory records agreed on (?P<matched>[0-9]+)/(?P<selected>[0-9]+) files, with (?P<native_rejected>[0-9]+) native rejections and (?P<outside_dispatch>[0-9]+) outside dispatch\\.$",
+      "reason": "All 194 literal images match. Inventory withholds two invalid placeholders and one templated manifest remains incomplete.",
+      "scope": "Workload image inventory, including the written reference, pin class and source site, over 527 YAML files on six pinned subjects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+        },
+        {
+          "path": "pkg/lang/view/kubernetes_inventory_test.go",
+          "test": "TestKubernetesInventoryPinClasses"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "docker-compose"
       ],
       "name": "inputs",
@@ -3545,6 +3565,20 @@
     }
   ],
   "view_evidence": [
+    {
+      "view": "review",
+      "dialect": "kubernetes",
+      "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+      "reason": "LX-21 grades inventory. Its single digest-to-tag control does not grade Kubernetes review across changes.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "kubernetes",
+      "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+      "reason": "LX-21 grades inventory. Its single container component control does not grade Kubernetes SBOM coverage.",
+      "cap": "unmeasured"
+    },
     {
       "view": "review",
       "dialect": "cloudformation",

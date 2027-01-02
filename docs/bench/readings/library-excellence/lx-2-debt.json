@@ -178,8 +178,13 @@
   },
   {
     "dialect": "kubernetes",
-    "capability": "inputs",
-    "row": "LX-21"
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
+    "dialect": "kubernetes",
+    "view": "sbom",
+    "row": "LX-47"
   },
   {
     "dialect": "kubernetes",

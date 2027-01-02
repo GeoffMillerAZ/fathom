@@ -6,7 +6,7 @@ rows are 93 candidates and 227 unknowns. Under LP2-218 and LP2-235 all
 T17 requires at least 200 native-confirmed links for a proven cell.
 All 732 emitted workload ranges and 197 container ranges match libyaml.
 This verdict covers the [LX-K8S source comparison](../../../design/library-excellence.md#lx-k8s-kubernetes-source-evidence).
-The links, reference-line and resource cells remain partial.
+The links, inputs, reference-line and resource cells remain partial.
 
 # LX-21 Kubernetes
 
@@ -310,3 +310,40 @@ The [LX-32a resource reading](lx-32-kubernetes-resources.md) grades
 environment comparison](../library-platform/lp2-48a-kubernetes-env.md)
 grades container slots separately. The [JSON ceiling](lx-32b-kubernetes-json.md)
 and combined resource parity remain separate obligations.
+
+## Public image inventory (2027-01-01)
+
+Kubernetes inventory records agreed on 512/527 files, with 8 native rejections and 4 outside dispatch.
+
+The same clean standalone binary at `7e131f294` read the six temporary
+trees in `compare-images.py` with `inventory -root`. Kubectl v1.36.1,
+the YAML position tool and distribution/reference v0.6.0 supply the
+expected rows. Each file must have a complete read and the same multiset
+of workload owners, anchor facts, lines, written references, registries,
+repositories, pin classes and value classes. The reference includes its
+written tag and digest. The tool saves each response and its differences
+in the scratch directory as `inventory-N.json` and `inventory-residue-N.json`.
+
+Of the 514 complete files in scope, 349 had no images on either side.
+**163 of 165 image-bearing files matched exactly.** All 194 literal
+occurrences matched, including 118 tagged, 73 untagged and three digest
+references. Two placeholders, `<YOUR-CONTAINER>` and `<image_url>`,
+had the correct line and unknown classes. Inventory withheld both strings.
+They count as differences against the written references, giving 194/196
+exact occurrences. The image facts comparison above grades only the six
+parsed fields and therefore agrees on those two sites too.
+
+The remaining in-scope file disclosed a templated owner. It earns no
+agreement for either of its two image sites. Native refusals take precedence
+over dispatch exclusions and include one additional product image. All
+527 paths remain in the denominator. The control suite changes a moving
+tag to a digest, shifts the line, changes the owner, omits an occurrence
+and duplicates one. Each mutation loses file credit. No image was pulled.
+
+For a Pod named `worker`, changing the image on line 7 of `worker.yaml`
+from `demo@sha256:` followed by 64 lowercase a characters to `demo:latest`
+produced one changed image in `review OLD NEW`, with digest to tag
+and `weakened=yes`. The command `sbom -root NEW` emitted one container
+component with version `latest` and an occurrence at that line. These
+controls exercise both consumers. Neither view has a Kubernetes corpus
+reading here, so both remain unmeasured.

@@ -4438,8 +4438,24 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "All 194 literal images match. Inventory withholds two invalid placeholders and one templated manifest remains incomplete. Files without exact agreement (15): 8 native parser rejections, 4 outside dialect dispatch, 3 compared with a mismatch.",
+        "scope": "Workload image inventory, including the written reference, pin class and source site, over 527 YAML files on six pinned subjects.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 512,
+          "denominator": 527,
+          "share": 0.9715370018975332
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-21-kubernetes.md"
+          },
+          {
+            "path": "pkg/lang/view/kubernetes_inventory_test.go",
+            "test": "TestKubernetesInventoryPinClasses"
+          }
+        ]
       },
       {
         "name": "links",
@@ -7956,6 +7972,18 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, so no graph view is graded over link arcs until a re-read measures them.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+        "reason": "LX-21 grades inventory. Its single digest-to-tag control does not grade Kubernetes review across changes.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
+        "reason": "LX-21 grades inventory. Its single container component control does not grade Kubernetes SBOM coverage.",
         "cap": "unmeasured"
       },
       {
