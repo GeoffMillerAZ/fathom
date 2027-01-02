@@ -137,8 +137,14 @@ func TestRecipeGraphEqualsClosureDuckDB(t *testing.T) {
 }
 
 func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
+	t.Run("family-coverage", func(t *testing.T) { recipeFamilyCoverage(t, engine) })
 	t.Run("skipped", func(t *testing.T) { recipeSkippedFile(t, engine) })
 	t.Run("side-branch", func(t *testing.T) { recipePathExcludesSideBranch(t, engine) })
+	t.Run("default", func(t *testing.T) { recipeWalks(t, engine, false) })
+	t.Run("imports", func(t *testing.T) { recipeWalks(t, engine, true) })
+}
+
+func recipeWalks(t *testing.T, engine graphEngine, importsOnly bool) {
 	recipes := graphRecipes(t)
 	answers := map[string]int{}
 	paths := 0
@@ -161,6 +167,9 @@ func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
 		for _, seed := range files {
 			for _, reverse := range []bool{false, true} {
 				args := []string{"closure", "-root", root}
+				if importsOnly {
+					args = append(args, "-deps-kinds", "import")
+				}
 				recipe := "sql-graph-closure"
 				if reverse {
 					args, recipe = append(args, "-reverse"), "sql-graph-reverse"
@@ -189,7 +198,9 @@ func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
 				}
 				absent := strings.Replace(recipes["sql-graph-not-reached"], "'f:pkg/a.go'", "'f:no/such/file'", 1)
 				wantAnswer := "unknown"
-				if doc.Complete && strings.Contains(export, `"state":"vouched"`) {
+				// These walks have no depth bound. Imports alone are measured.
+				// Derive the expectation independently of the exported state.
+				if importsOnly && doc.Complete {
 					wantAnswer = "not reached"
 				}
 				got := engine(t, export, absent)
@@ -214,7 +225,8 @@ func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
 				if to == "" {
 					continue
 				}
-				out, _, _ := runGraph(t, "paths", "-root", root, seed, strings.TrimPrefix(to, "f:"))
+				pathArgs := append([]string{"paths"}, args[1:]...)
+				out, _, _ := runGraph(t, append(pathArgs, seed, strings.TrimPrefix(to, "f:"))...)
 				var path graphDoc
 				if err := json.Unmarshal([]byte(out), &path); err != nil || !path.Found {
 					continue
@@ -235,8 +247,8 @@ func graphRecipesEqualClosure(t *testing.T, engine graphEngine) {
 		}
 	}
 	t.Logf("negative answers %v, %d paths", answers, paths)
-	if answers["unknown"] == 0 || answers["not reached"] == 0 || paths == 0 {
-		t.Errorf("the corpus must hold both negative answers and a path: %v, %d paths", answers, paths)
+	if answers["unknown"] == 0 || (answers["not reached"] > 0) != importsOnly || paths == 0 {
+		t.Errorf("unexpected coverage or no path: %v, %d paths", answers, paths)
 	}
 }
 
@@ -286,5 +298,36 @@ func recipePathExcludesSideBranch(t *testing.T, engine graphEngine) {
 	got := engine(t, rows, graphRecipes(t)["sql-graph-path"])
 	if want := []string{"0|f:web/index.ts", "1|f:web/mid.ts", "2|f:web/lib.ts"}; !slices.Equal(got, want) {
 		t.Errorf("steps %q, want %q", got, want)
+	}
+}
+
+// A clean walk on two fully read files has no stoppers. The selected
+// readers alone determine if an absent target can be ruled out.
+func recipeFamilyCoverage(t *testing.T, engine graphEngine) {
+	t.Helper()
+	root := pathsTree(t, map[string]string{"a.ts": "export {};\n", "b.ts": "export {};\n"})
+	q := strings.Replace(graphRecipes(t)["sql-graph-not-reached"], "'f:pkg/a.go'", "'f:b.ts'", 1)
+	for _, tc := range []struct{ kinds, want string }{
+		{"import", "not reached"},
+		{"import,embed", "unknown"},
+		{"exec", "unknown"},
+		{"", "unknown"},
+	} {
+		for _, reverse := range []bool{false, true} {
+			args := []string{"closure", "-rows", "-root", root}
+			if tc.kinds != "" {
+				args = append(args, "-deps-kinds", tc.kinds)
+			}
+			if reverse {
+				args = append(args, "-reverse")
+			}
+			rows, stderr, code := runGraph(t, append(args, "a.ts")...)
+			if code != 0 || !strings.Contains(rows, `"complete":true`) || strings.Contains(rows, `"row":"stopper"`) {
+				t.Fatalf("expected a complete walk for %v: exit %d: %s %s", args, code, stderr, rows)
+			}
+			if got := engine(t, rows, q); strings.Trim(strings.Join(got, " "), `"`) != tc.want {
+				t.Errorf("kinds=%q reverse=%t: got %v, want %q", tc.kinds, reverse, got, tc.want)
+			}
+		}
 	}
 }

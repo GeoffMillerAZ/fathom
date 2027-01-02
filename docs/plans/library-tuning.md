@@ -115,7 +115,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### docs/bench
 
 - LP2-13: docs/bench/readings/library-platform/lp2-13-coverage.md:19, the 13 non-empty `import` comparisons include mutants that removed another kind's arc (only about 9 vouched mutants remove an import), so publish that split or add import-removal mutants
-- LP2-13: docs/bench/readings/library-platform/lp2-13-coverage.md:32, the coverage record `closure` computes for itself was not read, so check that it cannot vouch for the families demoted or unmeasured here
 - LP2-19: docs/bench/readings/library-platform/lp2-19-address.md:26, no corpus mutation inserts a duplicate, so the 0.28% is the share of ordinal-bearing addresses, not a measured renumbering rate. Add the same-file duplicate mutation and publish its count.
 - LP2-21: docs/bench/readings/library-platform/lp2-21-resolve.md:10, the mutation reading leaves out files that are incomplete, skipped or have syntax errors but does not count them. Print the number left out per language
 - LP2-22: docs/bench/readings/library-platform/lp2-22-byte-fingerprint.md:12, the LP2-31 claim and the stated limit need rewriting after the fix, since the row does not allow unbound literals to keep a digest.

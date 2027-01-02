@@ -30,6 +30,9 @@ an inward stop counts (see class). -depth N stops at N arcs (0 is unbounded).
 the walk's flags, then node, arc, stopper (one row per stop) and coverage rows
 (schema closure-rows). The one coverage row covers the walk. A node with no node
 row is shown unreached, over the followed kinds, only when its state is vouched.
+A complete walk can still have partial coverage. The default walk includes
+unmeasured build-input and embed readers. Use -deps-kinds import for a claim
+limited to imports.
 -rows leaves out provenance, files_read and skipped, and refuses -format dot.
 -kinds picks the arc sources (default deps): deps, links, order, and the opt-in
 experimental build-context and image-name. build-context adds arcs from a Compose

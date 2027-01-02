@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"slices"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
+	"github.com/geoffmilleraz/fathom/pkg/lang/deps"
 )
 
 // GraphRowsVersion is the version of the graph row shape. Provisional.
@@ -128,7 +130,40 @@ func graphCoverage(a GraphAnswer) coverage.Record {
 	if a.DepthCut {
 		r.Grounds = append(r.Grounds, coverage.CodeReadLimit)
 	}
+	// Even a complete walk cannot outrank the readers it follows. Use the
+	// file projection on a complete input for the best evidence each reader
+	// can supply. Actual stops and cuts above can only lower it.
+	followed := a.DepsKinds
+	for _, feeder := range a.Kinds {
+		switch feeder {
+		case "deps":
+			if len(followed) == 0 {
+				followed = Kinds{Deps: true}.FollowedDepsKinds()
+			}
+		case "links", "order", "build-context", "image-name":
+			// As in FindReachWitness, these feeders have no coverage records.
+			r.Grounds = append(r.Grounds, coverage.CodeUnmeasuredReader)
+		default:
+			r.Grounds = append(r.Grounds, coverage.CodeUnrecognized)
+		}
+	}
 	r = coverage.MeetCoverage(r, r)
+	if len(followed) > 0 {
+		readers := deps.ProjectFileCoverage(deps.FileDeps{Complete: true})
+		for _, kind := range followed {
+			i := slices.IndexFunc(readers, func(c coverage.Record) bool { return string(c.Family) == kind })
+			if i < 0 {
+				r = coverage.MeetCoverage(r, coverage.Record{Scope: coverage.ScopeTree, Family: GraphCoverageFamily,
+					State: coverage.Unvouched, Grounds: []coverage.Code{coverage.CodeUnrecognized}})
+				continue
+			}
+			// The followed reader limits this closure claim, not a separate
+			// claim that a particular file has no dependencies.
+			limit := readers[i]
+			limit.Family = GraphCoverageFamily
+			r = coverage.MeetCoverage(r, limit)
+		}
+	}
 	if r.Grounds == nil {
 		r.Grounds = []coverage.Code{}
 	}

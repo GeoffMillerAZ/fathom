@@ -734,6 +734,9 @@ SELECT step, id FROM back ORDER BY step, id;
 ```
 
 A negative answer ("X is not reached") must join the coverage row. Without a vouched row the answer is `unknown`.
+The default walk includes `embed` and `build-input`, whose coverage is unmeasured. Even a complete default walk
+therefore answers `unknown` for an absent node. For a question limited to imports, run
+`fathom-lang closure -rows -deps-kinds import web/index.ts` and check that walk’s coverage row.
 
 ```sql recipe=sql-graph-not-reached
 SELECT CASE WHEN n.id IS NOT NULL THEN 'reached' WHEN c.state = 'vouched' THEN 'not reached' ELSE 'unknown' END AS answer

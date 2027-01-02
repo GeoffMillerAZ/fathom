@@ -2,8 +2,11 @@ package compose
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 )
 
 func graphRowsOf(t *testing.T, a GraphAnswer) string {
@@ -35,7 +38,7 @@ func TestWriteGraphRows(t *testing.T) {
 {"row":"arc","i":0,"from":"a","to":"a","kind":"import","detail":"","line":1}
 {"row":"stopper","i":0,"id":"a","class":"may","code":"dynamic-import","line":2,"reason":"","inward":true}
 {"row":"stopper","i":1,"id":"a","class":"may","code":"parse-error","line":3,"reason":"","inward":false}
-{"row":"coverage","i":0,"scope":"tree","family":"closure","state":"partial","grounds":["dynamic-import","incomplete","parse-error"],"complete":false,"tree_complete":false,"depth_cut":false}
+{"row":"coverage","i":0,"scope":"tree","family":"closure","state":"partial","grounds":["dynamic-import","incomplete","parse-error","unmeasured-reader"],"complete":false,"tree_complete":false,"depth_cut":false}
 `
 	if got != want {
 		t.Errorf("rows:\n%s\nwant:\n%s", got, want)
@@ -58,6 +61,31 @@ func TestWriteGraphRowsCoverageState(t *testing.T) {
 	} {
 		if got := graphRowsOf(t, c.a); !strings.Contains(got, `"state":"`+c.state+`"`) {
 			t.Errorf("%s: want state %s:\n%s", c.name, c.state, got)
+		}
+	}
+}
+
+func TestGraphCoverageFollowsReaderLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		kinds, deps []string
+		state       string
+		grounds     []coverage.Code
+	}{
+		{"import", []string{"deps"}, []string{"import"}, "vouched", []coverage.Code{}},
+		{"default", []string{"deps"}, nil, "partial", []coverage.Code{"unmeasured-reader"}},
+		{"build", []string{"deps"}, []string{"build-input"}, "partial", []coverage.Code{"unmeasured-reader"}},
+		{"config", []string{"deps"}, []string{"config-ref"}, "partial", []coverage.Code{"unmeasured-reader"}},
+		{"include", []string{"deps"}, []string{"include"}, "partial", []coverage.Code{"unmeasured-reader"}},
+		{"embed", []string{"deps"}, []string{"embed"}, "partial", []coverage.Code{"unmeasured-reader"}},
+		{"exec", []string{"deps"}, []string{"exec"}, "partial", []coverage.Code{"unsupported-construct"}},
+		{"combined", []string{"deps"}, []string{"exec", "import", "embed", "include"}, "partial", []coverage.Code{"unmeasured-reader", "unsupported-construct"}},
+		{"new kind", []string{"deps"}, []string{"future"}, "unvouched", []coverage.Code{"unrecognized"}},
+		{"other feeder", []string{"deps", "links"}, []string{"import"}, "partial", []coverage.Code{"unmeasured-reader"}},
+	} {
+		r := graphCoverage(GraphAnswer{Complete: true, TreeComplete: true, Kinds: tc.kinds, DepsKinds: tc.deps})
+		if string(r.State) != tc.state || !slices.Equal(r.Grounds, tc.grounds) || r.Family != "closure" || r.Scope != "tree" {
+			t.Errorf("%s: got %+v, want %s %v", tc.name, r, tc.state, tc.grounds)
 		}
 	}
 }

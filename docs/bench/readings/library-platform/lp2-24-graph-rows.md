@@ -2,7 +2,29 @@
 
 `closure -rows` prints header, node, arc, stopper and coverage rows. `compose.WriteGraphRows` writes them.
 
-## Replay on 2027-01-01
+## Reader coverage replay on 2027-01-01
+
+LP2-13 limits what the graph can prove. The earlier walk checked stops and depth
+but ignored the readers. On two fully read TypeScript files, the earlier SQLite
+recipe returned six unsupported negative answers across forward and reverse
+walks with the default, `import,embed` and `exec` selections. Each now answers
+`unknown`. With only imports selected both directions still answer `not reached`.
+
+Run the command below with the same pinned engines. On the same four fixture
+trees, each engine gave these counts independently for a target absent from
+the node rows. The two selections use the same 76 seeds and directions.
+
+| Selection | Not reached | Unknown | Paths compared |
+|---|---:|---:|---:|
+| Default | 0 | 76 | 11 |
+| `-deps-kinds import` | 24 | 52 | 8 |
+
+The negative expectation uses the selected families and the nested walk's
+completeness without consulting the row being graded. Both engines still
+agree with the corresponding node lists and path witnesses. Filtering to
+imports changes the graph and limits the claim to those arcs.
+
+## Earlier replay on 2027-01-01
 
 Run `go test -race -count=1 -v ./cmd/fathom-lang -run '^Test(Recipe.*|PathsReach|PathsCoverageOnly)$'`
 with DuckDB on PATH. The corpus uses every file in the three graph fixtures and the cookbook tree as a seed in both directions.
