@@ -5,6 +5,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/geoffmilleraz/fathom/internal/core"
+	"github.com/geoffmilleraz/fathom/internal/imagepin"
 )
 
 // KustomizeExtractor keeps the existing document extractor for ingestion and
@@ -86,6 +89,7 @@ func readKustomizeDeclarations(src []byte, out *DocResult) {
 			m.unknown(key, node.line, "needs-render")
 		})
 	}
+	m.imagePins(root)
 	m.list(root, "helmCharts", func(key string, node *docNode) {
 		m.scalar(key+".name", node.get("name"))
 		m.unknown(key, node.line, "needs-render")
@@ -110,6 +114,69 @@ func readKustomizeDeclarations(src []byte, out *DocResult) {
 	m.strategicPatches(root, false)
 	m.list(root, "replacements", m.replacement)
 	m.configKeys(root)
+}
+
+// imagePins keeps the written pin class, never the replacement text.
+// Only an existing image symbol can own an images fact. The deprecated
+// imageTags list has no symbol of its own, so the file owns each row.
+func (m kustomizeDeclarations) imagePins(root *docNode) {
+	if root.get("images") == nil && root.get("imageTags") == nil {
+		return
+	}
+	type site struct {
+		name string
+		line int
+	}
+	images := map[site]bool{}
+	for _, n := range m.out.Nodes {
+		if n.Kind == core.KindKustomizeImage {
+			images[site{n.Name, n.Line}] = true
+		}
+	}
+	m.list(root, "images", func(key string, item *docNode) {
+		name := item.get("name")
+		if name == nil || !images[site{name.scalar, item.line}] {
+			m.unknown(key, item.line, "unreadable")
+			return
+		}
+		m.out.Facts = append(m.out.Facts, DocFact{Entity: name.scalar, Key: "kustomize.images.pin_class",
+			Value: kustomizeImagePin(item), Line: item.line})
+	})
+	m.list(root, "imageTags", func(key string, item *docNode) {
+		m.fact(key+".pin_class", kustomizeImagePin(item), item.line)
+	})
+}
+
+// A rename alone inherits a version. A suffix needs the old tag. Neither
+// is evidence for a written tag or digest. Validate components separately
+// so punctuation in one field cannot invent a second field.
+func kustomizeImagePin(item *docNode) string {
+	for _, field := range []string{"name", "newName"} {
+		n := item.get(field)
+		if field == "newName" && n == nil {
+			continue
+		}
+		if n == nil || n.kind != docScalar || imagepin.SplitKubernetesReference(n.scalar).Pin != "untagged" {
+			return "unknown"
+		}
+	}
+	if item.get("tagSuffix") != nil {
+		return "unknown"
+	}
+	pin := "unknown"
+	if tag := item.get("newTag"); tag != nil {
+		if tag.kind != docScalar || imagepin.SplitKubernetesReference("image:"+tag.scalar).Pin != "tag" {
+			return "unknown"
+		}
+		pin = "tag"
+	}
+	if digest := item.get("digest"); digest != nil {
+		if digest.kind != docScalar || imagepin.SplitKubernetesReference("image@"+digest.scalar).Pin != "digest" {
+			return "unknown"
+		}
+		pin = "digest"
+	}
+	return pin
 }
 
 func (m kustomizeDeclarations) list(root *docNode, field string, apply func(string, *docNode)) {

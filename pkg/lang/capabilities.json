@@ -4829,8 +4829,28 @@
       },
       {
         "name": "inputs",
-        "state": "unmeasured",
-        "reason": "No typed external-input and pin-class inventory is proven for this dialect."
+        "state": "partial",
+        "reason": "All 38 image overrides and three remote inputs agree. One file failed native decoding. Valid digest overrides and chart declarations have fixture coverage only. Files without exact agreement (1): 1 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch.",
+        "scope": "Written input kinds, pin classes, retained references and source sites across 58 Kustomizations on five pinned subjects.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 57,
+          "denominator": 58,
+          "share": 0.9827586206896551
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-23-kustomize.md"
+          },
+          {
+            "path": "pkg/lang/view/inventory_kustomize_test.go",
+            "test": "TestInventoryKustomizeDeclarations"
+          },
+          {
+            "path": "pkg/lang/view/inventory_kustomize_test.go",
+            "test": "TestInventoryKustomizeImagePins"
+          }
+        ]
       },
       {
         "name": "links",
@@ -8313,6 +8333,18 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
         "reason": "Fed by links. The LX-40 reading measured dependency arcs for four languages only, and LX-40c grades this dialect's link closures: only that reading can move these cells.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "review",
+        "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+        "reason": "LX-23 grades declared inputs. No review reading covers these declarations.",
+        "cap": "unmeasured"
+      },
+      {
+        "view": "sbom",
+        "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+        "reason": "LX-23 grades declared inputs. The incomplete bill control leaves component coverage unmeasured.",
         "cap": "unmeasured"
       },
       {

@@ -34,6 +34,44 @@ and reject modified working bytes before either tool runs.
 
 Scalar span grading covers single-line resource, base and component nodes. Patch maps, generator and image maps, and whole-document spans are outside that comparison. Source count agreement does not grade their exact fields on the corpus or the effective graph.
 
+## Written external inputs
+
+Kustomize inventory records agreed on 57/58 files, with 1 native rejection and 0 outside dispatch.
+
+Five decoded files declared inputs. The other 52 decoded files agreed on an empty
+inventory. The native rejection stays in the denominator. Each comparison preserves
+multiplicity and checks kind, file, source field, owner, line, pin class and the
+reference allowed to leave the inventory. The source remains unrendered.
+
+| Written input | Native | Matched |
+| --- | ---: | ---: |
+| Image with a tag | 14 | 14 |
+| Image with unknown pin | 24 | 24 |
+| Remote file with unknown pin | 3 | 3 |
+| Total | 41 | 41 |
+
+The preceding reader matched 27 of 41 records. It called all 14 written tags
+unknown. Twelve renames inherit their version, eleven suffixes need the old tag
+and one abbreviated digest fails validation. Those 24 pins remain unknown. The
+three remote files include a patch. No remote URL or replacement value is
+needed in the inventory. Removing the 38 new classification facts and restoring
+the 14 previous unknown classes made the two extraction and inventory reports
+equal for all 58 files.
+
+The five pins contain no valid digest overrides or chart declarations. A separate
+control matched eleven records, including two digest overrides, a legacy image tag
+and a chart. Its CycloneDX bill remained incomplete. This control grades
+neither review findings nor component coverage. The comparison test rejects a moving tag reported as a digest.
+The reader tests also keep two same-line overrides of the same name unknown.
+
+Build the image parser from `calibration/oracles/kubernetes/lx21/image-oracle.go.txt`
+as a scratch Go file using the pinned `calibration/oracles/deps-docker` module
+(distribution/reference v0.6.0). Reuse the native command above and run
+`python3 calibration/oracles/kustomize/lx23/inputs.py <cache> <scratch>/lx23-native <image-parser> <fathom-lang>`.
+Kustomize supplies the typed declarations, kyaml supplies the lines and the
+image parser validates the written components separately. No chart expansion,
+image rewrite, registry lookup or patch target is graded by this comparison.
+
 ## Effective file endpoints
 
 The pinned Kustomize v5.8.1 oracle built 40 roots and attested 148 effective references.

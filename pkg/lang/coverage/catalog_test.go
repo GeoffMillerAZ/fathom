@@ -64,6 +64,8 @@ func TestFactCatalogLookupMatchesInstanceKeys(t *testing.T) {
 		{"cloudformation", "cloudformation.Location", "cloudformation.Location"},
 		{"cloudformation", "cloudformation.TemplateURL", "cloudformation.TemplateURL"},
 		{"kustomize", "cloudformation.Location", ""},
+		{"kustomize", "kustomize.images.pin_class", "kustomize.images.pin_class"},
+		{"kustomize", "kustomize.imageTags.1.pin_class", "kustomize.imageTags[].pin_class"},
 		{"kustomize", "kustomize.resources.0.path", "kustomize.resources[].path"},
 		{"kustomize", "kustomize.labels.12.pairs.app.kubernetes.io/name", "kustomize.labels[].pairs.{label...}"},
 		{"github-actions", "gha.with.ref.class", "gha.with.{name...}.class"},

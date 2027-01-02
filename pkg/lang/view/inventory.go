@@ -316,13 +316,27 @@ func constrainedInputKind(dialect, key string) InputKind {
 }
 
 // appendKustomizeInventory lists the remote sources, the Helm charts and the
-// image overrides a kustomization declares. None of their versions is read, so
-// each entry reads unknown, and only a chart's name is kept.
+// image overrides a kustomization declares. Only an image override can
+// carry a pin class. Only a chart's name is kept as a reference.
 func appendKustomizeInventory(out []InventoryEntry, file FileResult) []InventoryEntry {
-	add := func(kind InputKind, reference, entity, fact string, line int) {
-		if line > 0 {
-			out = append(out, InventoryEntry{Kind: kind, Reference: reference, PinClass: "unknown",
-				Source: InputSite{Path: file.Path, Entity: entity, Fact: fact, Line: line}})
+	add := func(kind InputKind, reference, entity, fact string, line int, pin string) {
+		if line <= 0 {
+			return
+		}
+		if pin != "tag" && pin != "digest" {
+			pin = "unknown"
+		}
+		out = append(out, InventoryEntry{Kind: kind, Reference: reference, PinClass: pin,
+			Source: InputSite{Path: file.Path, Entity: entity, Fact: fact, Line: line}})
+	}
+	pins := map[inputPoint][]string{}
+	for _, f := range file.Result.Facts {
+		switch {
+		case f.Key == "kustomize.images.pin_class":
+			at := inputPoint{f.Entity, f.Line}
+			pins[at] = append(pins[at], f.Value)
+		case strings.HasPrefix(f.Key, "kustomize.imageTags.") && strings.HasSuffix(f.Key, ".pin_class"):
+			add(InputImage, "", f.Entity, "kustomize.imageTags", f.Line, f.Value)
 		}
 	}
 	entity := ""
@@ -331,7 +345,11 @@ func appendKustomizeInventory(out []InventoryEntry, file FileResult) []Inventory
 		case "Kustomization":
 			entity = symbol.Key
 		case "KustomizeImage":
-			add(InputImage, "", symbol.Key, "kustomize.images", symbol.Line)
+			pin := "unknown"
+			if values := pins[inputPoint{symbol.Key, symbol.Line}]; len(values) == 1 {
+				pin = values[0]
+			}
+			add(InputImage, "", symbol.Key, "kustomize.images", symbol.Line, pin)
 		}
 	}
 	charts := map[string]string{}
@@ -351,11 +369,11 @@ func appendKustomizeInventory(out []InventoryEntry, file FileResult) []Inventory
 		field, index, listed := strings.Cut(rest, ".")
 		switch {
 		case (field == "helmCharts" || field == "helmChartInflationGenerator") && (!listed || !strings.Contains(index, ".")):
-			add(InputHelmChart, charts[item.Edge], entity, kustomizeFactPrefix+field, item.Line)
+			add(InputHelmChart, charts[item.Edge], entity, kustomizeFactPrefix+field, item.Line, "unknown")
 		case item.Reason == "remote" && !strings.HasSuffix(item.Edge, ".target"):
 			// A remote patch or replacement file is also an input. Its
 			// ".target" row repeats it.
-			add(InputKustomizeRemote, "", entity, kustomizeFactPrefix+field, item.Line)
+			add(InputKustomizeRemote, "", entity, kustomizeFactPrefix+field, item.Line, "unknown")
 		}
 	}
 	return out

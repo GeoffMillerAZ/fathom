@@ -954,6 +954,13 @@ whose fact cannot be paired uniquely keeps an `unknown` entry and its anchor.
 Terraform module URL credentials, queries and fragments stay withheld. A module
 locator with a query or fragment keeps an unknown pin.
 
+For Kustomize, inventory lists remote files, Helm charts and image overrides.
+It retains a chart name and withholds remote URLs and replacement values.
+An explicit `newTag` can give a `tag` pin. A valid SHA-256 digest takes precedence.
+A rename alone, a suffix, an invalid digest or two overrides of the same name on
+one line leave the pin unknown. Both `images` and legacy `imageTags` are read.
+These pins describe declarations before applying the overlay.
+
 For CloudFormation, `cloudformation-template` entries trace to
 `cloudformation.TemplateURL` or `cloudformation.Location` facts. A literal
 application ID with a three-part version has pin class `tag`. A plain hosted

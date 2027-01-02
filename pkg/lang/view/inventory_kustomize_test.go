@@ -82,7 +82,7 @@ helmChartInflationGenerator:
 		"2 kustomize-remote unknown kustomize.resources ",
 		"5 kustomize-remote unknown kustomize.patches ",
 		"7 kustomize-remote unknown kustomize.components ",
-		"9 image unknown kustomize.images ",
+		"9 image tag kustomize.images ",
 		"13 helm-chart unknown kustomize.helmCharts x",
 		"16 helm-chart unknown kustomize.helmCharts ",
 		"18 helm-chart unknown kustomize.helmChartInflationGenerator y",
@@ -91,5 +91,53 @@ helmChartInflationGenerator:
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %q", got)
+	}
+}
+
+// The written override can fix a tag or digest. A name change or suffix
+// alone still needs the matching image in the input manifests.
+func TestInventoryKustomizeImagePins(t *testing.T) {
+	reader, err := lang.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	digest := "sha256:" + strings.Repeat("d", 64)
+	for _, tc := range []struct{ name, src, want string }{
+		{"tag", "images:\n- name: app\n  newTag: latest\n", "2:tag"},
+		{"digest", "images:\n- name: app\n  digest: " + digest + "\n", "2:digest"},
+		{"both", "images:\n- newName: other\n  name: app\n  newTag: v1\n  digest: " + digest + "\n", "2:digest"},
+		{"short digest", "images:\n- name: app\n  digest: sha256:abcde\n", "2:unknown"},
+		{"bad tag", "images:\n- name: app\n  newTag: bad@" + digest + "\n", "2:unknown"},
+		{"expression", "images:\n- name: app\n  newTag: ${TAG}\n", "2:unknown"},
+		{"suffix", "images:\n- name: app\n  tagSuffix: -dev\n", "2:unknown"},
+		{"inherit", "images:\n- name: app\n  newName: reg.example.org/new\n", "2:unknown"},
+		{"legacy", "imageTags:\n- name: app\n  newTag: stable\n", "2:tag"},
+		{"repeat", "images:\n- name: app\n  newTag: tag\n- name: app\n  digest: " + digest + "\n", "2:tag 4:digest"},
+		{"inline", "images: [{name: a, newTag: v1}, {name: b, digest: " + digest + "}]\n", "1:tag 1:digest"},
+		{"same owner", "images: [{name: app, newTag: v1}, {name: app, digest: " + digest + "}]\n", "1:unknown 1:unknown"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const file = "kustomization.yaml"
+			res, err := reader.Extract(context.Background(), lang.File{Path: file, Src: []byte(tc.src)})
+			if err != nil || res.Dialect != "kustomize" || res.Incomplete {
+				t.Fatalf("incomplete %q: %v", res.Dialect, err)
+			}
+			var got []string
+			for _, input := range view.Inventory([]view.FileResult{{Path: file, Result: res}}) {
+				if input.Kind != view.InputImage || input.Reference != "" || input.Registry != "" || input.Repository != "" || input.Constraint != "" || input.Source.Entity == "" || input.Source.Path != file {
+					t.Errorf("unexpected input %+v", input)
+				}
+				got = append(got, strconv.Itoa(input.Source.Line)+":"+input.PinClass)
+			}
+			if strings.Join(got, " ") != tc.want {
+				t.Errorf("pins %v, want %s", got, tc.want)
+			}
+			for _, fact := range res.Facts {
+				if strings.HasSuffix(fact.Key, ".pin_class") && fact.Value != "digest" && fact.Value != "tag" && fact.Value != "unknown" {
+					t.Errorf("unbounded pin: %+v", fact)
+				}
+			}
+		})
 	}
 }

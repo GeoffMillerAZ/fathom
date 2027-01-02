@@ -3232,6 +3232,30 @@
     },
     {
       "dialects": [
+        "kustomize"
+      ],
+      "name": "inputs",
+      "state": "partial",
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^Kustomize inventory records agreed on (?P<matched>[0-9]+)/(?P<selected>[0-9]+) files, with (?P<native_rejected>[0-9]+) native rejection and (?P<outside_dispatch>[0-9]+) outside dispatch\\.$",
+      "reason": "All 38 image overrides and three remote inputs agree. One file failed native decoding. Valid digest overrides and chart declarations have fixture coverage only.",
+      "scope": "Written input kinds, pin classes, retained references and source sites across 58 Kustomizations on five pinned subjects.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-23-kustomize.md"
+        },
+        {
+          "path": "pkg/lang/view/inventory_kustomize_test.go",
+          "test": "TestInventoryKustomizeImagePins"
+        },
+        {
+          "path": "pkg/lang/view/inventory_kustomize_test.go",
+          "test": "TestInventoryKustomizeDeclarations"
+        }
+      ]
+    },
+    {
+      "dialects": [
         "kubernetes"
       ],
       "name": "inputs",
@@ -3975,6 +3999,20 @@
       "dialect": "kubernetes",
       "reading": "docs/bench/readings/library-excellence/lx-21-kubernetes.md",
       "reason": "LX-21 grades inventory. Its single container component control does not grade Kubernetes SBOM coverage.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "review",
+      "dialect": "kustomize",
+      "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+      "reason": "LX-23 grades declared inputs. No review reading covers these declarations.",
+      "cap": "unmeasured"
+    },
+    {
+      "view": "sbom",
+      "dialect": "kustomize",
+      "reading": "docs/bench/readings/library-excellence/lx-23-kustomize.md",
+      "reason": "LX-23 grades declared inputs. The incomplete bill control leaves component coverage unmeasured.",
       "cap": "unmeasured"
     },
     {

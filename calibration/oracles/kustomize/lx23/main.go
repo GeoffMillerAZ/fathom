@@ -26,6 +26,7 @@ type declaredSelector struct {
 
 type projection struct {
 	Decoded              bool
+	Inputs               []declaredInput
 	Entries              map[string]int
 	ScalarResourceSpans  []declaredPath
 	Transforms           map[string]string
@@ -61,7 +62,7 @@ func main() {
 		}
 		n["identity-transforms"] = len(transforms)
 		spans, ungraded := resourceSpans(raw)
-		out = append(out, projection{Decoded: true, Entries: n, ScalarResourceSpans: spans, Transforms: transforms, PatchSelectors: patchSelectors(k.Patches), ResourceSpanUngraded: ungraded})
+		out = append(out, projection{Decoded: true, Inputs: writtenInputs(raw, k), Entries: n, ScalarResourceSpans: spans, Transforms: transforms, PatchSelectors: patchSelectors(k.Patches), ResourceSpanUngraded: ungraded})
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
 		panic(err)

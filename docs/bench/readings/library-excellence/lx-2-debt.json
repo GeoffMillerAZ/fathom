@@ -26,6 +26,16 @@
     "row": "LX-31"
   },
   {
+    "dialect": "kustomize",
+    "view": "review",
+    "row": "LX-43"
+  },
+  {
+    "dialect": "kustomize",
+    "view": "sbom",
+    "row": "LX-47"
+  },
+  {
     "dialect": "cloudformation",
     "view": "review",
     "row": "LX-43"
@@ -140,11 +150,6 @@
     "dialect": "kubernetes",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "kustomize",
-    "capability": "inputs",
-    "row": "LX-23"
   },
   {
     "dialect": "kustomize",

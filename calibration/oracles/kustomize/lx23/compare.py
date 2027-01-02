@@ -64,7 +64,26 @@ def exact_records(truth, result):
     )
 
 
-def read_pinned_pair(checkout, root, files, native, cli):
+def pinned_files(cache, pin):
+    key = pin["repository"].replace("/", "--") + "--" + pin["sha"][:12]
+    checkout = cache / "git-subjects" / key
+    root = checkout / pin.get("subpath", ".")
+    revision = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"]).decode().strip()
+    dirty = subprocess.check_output(["git", "-C", checkout, "status", "--porcelain", "--untracked-files=all"])
+    if revision != pin["sha"] or dirty:
+        raise RuntimeError("expected a clean pinned subject")
+    wanted = {"kustomization.yaml", "kustomization.yml", "Kustomization"}
+    files = []
+    for row in filter(None, subprocess.check_output(["git", "-C", checkout, "ls-tree", "-r", "-z", pin["sha"]]).split(b"\0")):
+        meta, path = row.split(b"\t", 1)
+        file = checkout / path.decode()
+        if file.name in wanted and file.is_relative_to(root) and meta.split()[0] in (b"100644", b"100755"):
+            files.append((file.relative_to(root).as_posix(), meta.split()[2].decode()))
+    files.sort()
+    return checkout, root, files
+
+
+def read_pinned_pair(checkout, root, files, native, cli, *, inventory=False):
     # Use the same verified bytes for both tools. Only selected Kustomizations
     # are needed, since this proof covers source declarations.
     with tempfile.TemporaryDirectory(prefix="lx23-pinned-") as directory:
@@ -80,6 +99,9 @@ def read_pinned_pair(checkout, root, files, native, cli):
         truth = json.loads(subprocess.check_output([native, *(snapshot / f for f in paths)]))
         command = [cli, "extract", "-in-process", "-root", snapshot, *paths]
         result = json.loads(subprocess.check_output(command))
+        if inventory:
+            report = json.loads(subprocess.check_output([cli, "inventory", "-root", snapshot]))
+            return paths, truth, result, report
     return paths, truth, result
 
 
@@ -87,21 +109,7 @@ def main(cache, native, cli):
     pins = json.loads(Path("calibration/oracles/kustomize/pins.json").read_bytes())
     total = Counter()
     for i, pin in enumerate(pins["subjects"], 1):
-        key = pin["repository"].replace("/", "--") + "--" + pin["sha"][:12]
-        checkout = cache / "git-subjects" / key
-        root = checkout / pin.get("subpath", ".")
-        revision = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"]).decode().strip()
-        dirty = subprocess.check_output(["git", "-C", checkout, "status", "--porcelain", "--untracked-files=all"])
-        if revision != pin["sha"] or dirty:
-            raise RuntimeError("expected a clean pinned subject")
-        wanted = {"kustomization.yaml", "kustomization.yml", "Kustomization"}
-        files = []
-        for row in filter(None, subprocess.check_output(["git", "-C", checkout, "ls-tree", "-r", "-z", pin["sha"]]).split(b"\0")):
-            meta, path = row.split(b"\t", 1)
-            file = checkout / path.decode()
-            if file.name in wanted and file.is_relative_to(root) and meta.split()[0] in (b"100644", b"100755"):
-                files.append((file.relative_to(root).as_posix(), meta.split()[2].decode()))
-        files.sort()
+        checkout, root, files = pinned_files(cache, pin)
         files, truth, result = read_pinned_pair(checkout, root, files, native, cli)
         data_by_path = {file["path"]: file["result"] for file in result["files"]}
         if len(result["files"]) != len(files) or set(data_by_path) != set(files):
