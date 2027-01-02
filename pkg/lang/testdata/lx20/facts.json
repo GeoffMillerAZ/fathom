@@ -222,6 +222,7 @@
       "from": "Dockerfile.Build",
       "to": "${BASE}",
       "to_key": "",
+      "to_key_reason": "external-image",
       "edge": "docker.base_image",
       "raw": "",
       "strategy": "",
