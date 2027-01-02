@@ -121,6 +121,7 @@
         "fathom-layer-packs",
         "fathom-plan-rows",
         "generic-json",
+        "generic-toml",
         "git-hooks-config",
         "glsl",
         "go-mod",
