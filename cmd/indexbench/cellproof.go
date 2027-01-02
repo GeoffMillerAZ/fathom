@@ -108,11 +108,13 @@ func cleanCellSubject(dir, expected string) bool {
 	if !langbench.RevisionPattern.MatchString(expected) {
 		return false
 	}
-	sha, err := subjectSHA(context.Background(), dir, "")
+	ctx, cancel := context.WithTimeout(context.Background(), gitHeadTimeout)
+	defer cancel()
+	sha, err := subjectSHA(ctx, dir, "")
 	if err != nil || sha != expected {
 		return false
 	}
-	out, err := exec.Command("git", "--no-optional-locks", "-C", dir, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--ignore-submodules=none").Output()
+	out, err := exec.CommandContext(ctx, "git", "--no-optional-locks", "-C", dir, "status", "--porcelain=v1", "--untracked-files=all", "--ignored=matching", "--ignore-submodules=none").Output()
 	return err == nil && len(out) == 0
 }
 
