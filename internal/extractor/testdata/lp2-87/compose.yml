@@ -1,3 +1,5 @@
+# A document may begin below comments.
+
 services:
   web:
     image: "registry.example.com/web:1"

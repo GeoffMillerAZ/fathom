@@ -1,2 +1,3 @@
-{"path":"two.yaml","documents":[[2,25],[30,44]],"items":[],"containers":[[14,21],[22,25],[11,12],[36,37],[38,44]]}
-{"path":"list.yaml","documents":[[1,19]],"items":[[4,11],[14,19]],"containers":[]}
+{"path":"two.yaml","documents":[[2,25],[30,44]],"items":[],"containers":[[14,21],[22,25],[11,12],[36,37],[38,44]],"facts":{"containers":[[13,13],[35,35]],"initContainers":[[9,9]]}}
+{"path":"list.yaml","documents":[[1,19]],"items":[[4,11],[14,19]],"containers":[],"facts":{}}
+{"path":"fact-keys.yaml","documents":[[1,24]],"items":[],"containers":[[10,24]],"facts":{"replicas":[[6,6]],"containers":[[9,9]],"containers.app.resources.requests.cpu":[[14,14]],"containers.app.resources.limits.memory":[[16,16]],"containers.app.readinessProbe":[[17,17]],"containers.app.readinessProbe.timeoutSeconds":[[21,21]],"containers.app.readinessProbe.port":[[20,20]],"containers.app.readinessProbe.path":[[19,19]],"containers.app.startupProbe":[[22,22]],"containers.app.startupProbe.port":[[24,24]]}}

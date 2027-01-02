@@ -12,7 +12,7 @@ import (
 )
 
 // TestYAMLSymbolRangesAgreeWithLibyaml replays what libyaml (calibration/oracles/lang-library/lp2-87/oracle.rb)
-// reads from each fixture: every GitHub Actions and Compose symbol ends on the line it gives.
+// reads from each fixture: root starts and every GitHub Actions and Compose symbol end match its marks.
 func TestYAMLSymbolRangesAgreeWithLibyaml(t *testing.T) {
 	workflow, err := NewGitHubActionsDocExtractor()
 	if err != nil {
@@ -33,10 +33,11 @@ func TestYAMLSymbolRangesAgreeWithLibyaml(t *testing.T) {
 	graded := 0
 	for _, line := range strings.Split(strings.TrimSpace(string(record)), "\n") {
 		var want struct {
-			Path  string
-			Root  []any
-			Pairs map[string][]any
-			Items map[string][]any
+			Path      string
+			Root      []any
+			RootStart int `json:"root_start"`
+			Pairs     map[string][]any
+			Items     map[string][]any
 		}
 		if err := json.Unmarshal([]byte(line), &want); err != nil {
 			t.Fatal(err)
@@ -53,7 +54,10 @@ func TestYAMLSymbolRangesAgreeWithLibyaml(t *testing.T) {
 			at := strconv.Itoa(n.Line)
 			node := want.Pairs[at]
 			switch n.Kind {
-			case "GHAWorkflow", "ComposeFile":
+			case "GHAWorkflow", "GHAActionDef", "ComposeFile":
+				if n.Line != want.RootStart {
+					t.Errorf("%s: %s starts at %d, libyaml says %d", want.Path, n.Kind, n.Line, want.RootStart)
+				}
 				node = want.Root
 			case "GHAStep", "GHARunStep", "GHAAction", "GHAPinSHA", "GHAPinRef":
 				node = want.Items[at]

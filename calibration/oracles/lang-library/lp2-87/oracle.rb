@@ -1,5 +1,5 @@
 # Reads YAML files with Psych (libyaml), a parser fathom does not use. It takes paths on stdin and prints one JSON
-# line per file: the last line of the first document, and of the outermost mapping entry and sequence item that
+# line per file: the first and last lines of the first document, and of the outermost mapping entry and sequence item that
 # start on each line. "multi" marks a node that holds a string written on more than one line. Lines only.
 require "psych"
 require "json"
@@ -57,7 +57,7 @@ $stdin.each_line(chomp: true) do |path|
     out = { pairs: {}, items: {} }
     last, multi = root ? extent(root, lines, out) : [0, false]
     one = ->(t) { t.compact.to_h { |k, v| [k + 1, [v[0] + 1, v[1]]] } }
-    puts JSON.generate(path: path, root: [last + 1, multi], pairs: one.(out[:pairs]), items: one.(out[:items]))
+    puts JSON.generate(path: path, root_start: root && root.start_line + 1, root: [last + 1, multi], pairs: one.(out[:pairs]), items: one.(out[:items]))
   rescue Psych::SyntaxError, ArgumentError
     puts JSON.generate(path: path, error: "syntax")
   end

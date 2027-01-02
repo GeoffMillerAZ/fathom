@@ -39,6 +39,12 @@ for entry in json.load(open(os.path.join(here, "subjects.json"))):
             count["files " + dialect] += 1
             for s in result["symbols"]:
                 if s["kind"] in ROOT:
+                    count["roots " + dialect] += 1
+                    if s["line"] != want["root_start"]:
+                        count["symbols " + dialect] += 1
+                        misses.append([want["path"], s["kind"], "start", s["line"], want["root_start"]])
+                        continue
+                    count["root starts equal " + dialect] += 1
                     node = want["root"]
                 else:
                     node = want["items" if s["kind"] in ITEM else "pairs"].get(str(s["line"]))

@@ -1,3 +1,5 @@
+# A document may begin below comments.
+
 name: fixture
 on: push
 jobs:

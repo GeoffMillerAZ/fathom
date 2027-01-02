@@ -1,0 +1,4 @@
+{"counts": {"end_equal": 4610, "ends": 4610, "files": 298, "start_equal": 4610, "symbols": 4610}, "misses": [], "subject": "aws-cloudformation-templates"}
+{"counts": {"end_equal": 135, "ends": 135, "files": 34, "start_equal": 135, "symbols": 135}, "misses": [], "subject": "powertools-lambda-python"}
+{"counts": {"end_equal": 1047, "ends": 1047, "files": 192, "start_equal": 1047, "symbols": 1047}, "misses": [], "subject": "serverless-application-model"}
+{"counts": {"end_equal": 3154, "ends": 3154, "files": 286, "start_equal": 3154, "symbols": 3154}, "misses": [], "subject": "serverless-patterns"}

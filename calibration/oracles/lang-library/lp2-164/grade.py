@@ -1,8 +1,8 @@
-"""grade.py CORPUS FATHOM_LANG OUT: compare every Kubernetes resource and container range with oracle.rb.
+"""grade.py CORPUS FATHOM_LANG OUT: compare every Kubernetes resource, container and fact key range with oracle.rb.
 
 CORPUS holds one checkout per entry of subjects.json, in a folder of its subject name. Every .yml and .yaml file
 of a checkout is read, and those the kubernetes dialect answers are graded. A symbol agrees when libyaml has an
-entry with the same first and last line. A subject already in OUT is skipped.
+matching node with the same first and last lines. Facts use the field path and key alone. A subject already in OUT is skipped.
 """
 import collections, json, os, subprocess, sys
 
@@ -37,21 +37,28 @@ for entry in json.load(open(os.path.join(here, "subjects.json"))):
             if "error" in want:
                 count["files_libyaml_refused"] += 1
                 count["symbols_in_refused_files"] += len(symbols)
+                count.update("refused " + s["kind"] for s in symbols)
                 continue
             count["files"] += 1
             left = {"K8sWorkload": want["documents"] + want["items"], "K8sContainer": want["containers"]}
             for s in symbols:
                 kind, got = s["kind"], [s["line"], s.get("end_line", 0)]
-                if kind not in left:
+                if kind == "K8sFact":
+                    key = s["name"].partition("#")[2]
+                    ranges = want["facts"].get(key, [])
+                elif kind in left:
+                    ranges = left[kind]
+                else:
+                    count["other " + kind] += 1
                     count["other_symbols"] += 1
                     count["other_without_range"] += got[1] < got[0]
                     continue
                 count["symbols " + kind] += 1
-                if got in left[kind]:
+                if got in ranges:
                     count["agree " + kind] += 1
-                    left[kind].remove(got)
+                    ranges.remove(got)
                 else:
-                    near = [r for r in left[kind] if r[0] == got[0] or r[1] == got[1]]
+                    near = [r for r in ranges if r[0] == got[0] or r[1] == got[1]]
                     misses.append([want["path"], kind, got, near[:1]])
     row = {"subject": subject, "revision": entry["revision"], "files_read": len(files), "counts": dict(sorted(count.items())),
            "misses": sorted(misses, key=str)}
