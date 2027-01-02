@@ -106,7 +106,9 @@ Rules:
    that declares none (a CMake link, a Markdown link). `Line` gives
    the first known position or zero. `Lines` retains repeated call sites. For the nine ring 1 code dialects,
    `ToKeyReason` distinguishes zero exact matches from several matching symbol positions on calls (LX-12).
-   This is a property of the file result only. The call stays on its original reference and site rows.
+   Compose, GitHub Actions, Helm, Kubernetes, Kustomize and Terraform also report these reasons on document
+   references. A target routed through `Strategy` bypasses the exact file join and reports `strategy-target`.
+   File reasons stay on the reference. Tree links report the project outcome separately.
    `Symbol.Key` is
    `Package.Name`, and only a Go call target is already one.
 10. **Hostile input: two boundaries.** Five rounds of review showed that guards cannot end this. Each round closed the shapes it

@@ -2301,8 +2301,32 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (2): 0 native parser rejections, 2 outside dialect dispatch, 0 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public docker-compose selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 62,
+          "denominator": 64,
+          "share": 0.96875
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_sites_test.go",
+            "test": "TestLX12DependencyPositions"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolKeyCollision"
+          }
+        ]
       }
     ],
     "dockerfile": [
@@ -3032,8 +3056,28 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (2): 0 native parser rejections, 2 outside dialect dispatch, 0 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public github-actions selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 62,
+          "denominator": 64,
+          "share": 0.96875
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_sites_test.go",
+            "test": "TestLX12DependencyPositions"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          }
+        ]
       }
     ],
     "gitlab-ci": [
@@ -3670,8 +3714,24 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (27): 0 native parser rejections, 0 outside dialect dispatch, 27 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public helm selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 37,
+          "denominator": 64,
+          "share": 0.578125
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          }
+        ]
       }
     ],
     "html": [
@@ -4692,8 +4752,24 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (34): 0 native parser rejections, 16 outside dialect dispatch, 18 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public kubernetes selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 30,
+          "denominator": 64,
+          "share": 0.46875
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          }
+        ]
       }
     ],
     "kustomize": [
@@ -4826,8 +4902,24 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public kustomize selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          }
+        ]
       }
     ],
     "kyverno": [
@@ -7071,8 +7163,24 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "No coverage proof for references that the reader saw and could not bind."
+        "state": "partial",
+        "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Omitted references and project or runtime binding are outside the comparison.",
+        "scope": "File key reasons and position rows on the LX-12 public terraform selection.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_tools_test.go",
+            "test": "TestLX12ToolFileKeys"
+          }
+        ]
       }
     ],
     "timoni": [

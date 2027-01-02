@@ -66,11 +66,11 @@ func callGround(t *testing.T, r lang.Reference) (string, bool) {
 	return reason, present
 }
 
-func TestLX12FileGroundsExcludeToolReferences(t *testing.T) {
+func TestLX12FileGroundsExcludeOtherDocuments(t *testing.T) {
 	r := newReader(t)
 	for path, source := range map[string]string{
-		"Dockerfile":   "FROM alpine AS base\nFROM base\nCOPY --from=base /bin /out\n",
-		"compose.yaml": "services:\n  app:\n    image: app:v1\n    depends_on: [missing]\n",
+		"Dockerfile": "FROM alpine AS base\nFROM base\nCOPY --from=base /bin /out\n",
+		"stack.yaml": "AWSTemplateFormatVersion: '2010-09-09'\nResources:\n  Bucket: {Type: 'AWS::S3::Bucket'}\n  Another:\n    Type: AWS::S3::Bucket\n    DependsOn: Bucket\n",
 	} {
 		result := extract(t, r, path, source)
 		if len(result.References) == 0 {

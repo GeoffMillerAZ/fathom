@@ -92,11 +92,6 @@
     "row": "LX-41"
   },
   {
-    "dialect": "docker-compose",
-    "capability": "unresolved",
-    "row": "LX-12"
-  },
-  {
     "dialect": "dockerfile",
     "capability": "unit",
     "row": "LX-41"
@@ -105,11 +100,6 @@
     "dialect": "github-actions",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "github-actions",
-    "capability": "unresolved",
-    "row": "LX-12"
   },
   {
     "dialect": "helm",
@@ -125,11 +115,6 @@
     "dialect": "helm",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "helm",
-    "capability": "unresolved",
-    "row": "LX-12"
   },
   {
     "dialect": "java",
@@ -157,11 +142,6 @@
     "row": "LX-41"
   },
   {
-    "dialect": "kubernetes",
-    "capability": "unresolved",
-    "row": "LX-12"
-  },
-  {
     "dialect": "kustomize",
     "capability": "inputs",
     "row": "LX-23"
@@ -170,11 +150,6 @@
     "dialect": "kustomize",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "kustomize",
-    "capability": "unresolved",
-    "row": "LX-12"
   },
   {
     "dialect": "python",
@@ -280,11 +255,6 @@
     "dialect": "terraform",
     "capability": "unit",
     "row": "LX-41"
-  },
-  {
-    "dialect": "terraform",
-    "capability": "unresolved",
-    "row": "LX-12"
   },
   {
     "dialect": "typescript",

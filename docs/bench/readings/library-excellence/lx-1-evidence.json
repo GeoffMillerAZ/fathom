@@ -2968,6 +2968,144 @@
     },
     {
       "dialects": [
+        "github-actions"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public github-actions selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        },
+        {
+          "path": "pkg/lang/lx12_sites_test.go",
+          "test": "TestLX12DependencyPositions"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| github-actions \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
+        "docker-compose"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public docker-compose selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolKeyCollision"
+        },
+        {
+          "path": "pkg/lang/lx12_sites_test.go",
+          "test": "TestLX12DependencyPositions"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| docker-compose \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
+        "helm"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public helm selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| helm \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
+        "kustomize"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public kustomize selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| kustomize \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
+        "kubernetes"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public kubernetes selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| kubernetes \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
+        "terraform"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded tool references distinguish exact file matches from targets that use a strategy. Agreement requires a complete file result and unchanged joins and locations.",
+      "scope": "File key reasons and position rows on the LX-12 public terraform selection.",
+      "open_part": "Omitted references and project or runtime binding are outside the comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_tools_test.go",
+          "test": "TestLX12ToolFileKeys"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| terraform \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){8}$"
+    },
+    {
+      "dialects": [
         "cloudformation"
       ],
       "name": "unresolved",

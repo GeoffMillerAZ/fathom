@@ -801,12 +801,14 @@ func (res *Result) fill(ex langroute.Extraction, canonicalKind func(string) (str
 // resolveTargets sets each same-file reference's ToKey: the Key of the one
 // symbol its To equals by Key or by Name, empty when none or several do.
 func (res *Result) resolveTargets() {
-	// LX-12 covers recorded calls in the nine ring 1 code readers.
+	// LX-12 distinguishes file matches from strategy-specific targets.
 	// A document edge can also be named "call" (e.g. Dockerfile).
-	explainCalls := false
+	var explainCalls, explainTools bool
 	switch res.Dialect {
 	case "c", "cpp", "csharp", "go", "java", "javascript", "python", "rust", "typescript":
 		explainCalls = true
+	case "docker-compose", "github-actions", "helm", "kubernetes", "kustomize", "terraform":
+		explainTools = true
 	}
 	byKey := map[string][]int{}
 	byName := map[string][]int{}
@@ -818,7 +820,10 @@ func (res *Result) resolveTargets() {
 		r := &res.References[i]
 		r.ToKey, r.ToKeyReason = "", ""
 		if r.Strategy != "" || r.Edge == "docker.base_image" {
-			continue // this reference names something outside the file
+			if explainTools && r.Strategy != "" {
+				r.ToKeyReason = "strategy-target"
+			}
+			continue // the target does not use the exact file join
 		}
 		match := map[int]bool{}
 		for _, j := range byKey[r.To] {
@@ -831,7 +836,7 @@ func (res *Result) resolveTargets() {
 			for j := range match {
 				r.ToKey = res.Symbols[j].Key
 			}
-		} else if explainCalls && r.Edge == edgeCall {
+		} else if explainTools || (explainCalls && r.Edge == edgeCall) {
 			r.ToKeyReason = "no-file-match"
 			if len(match) > 1 {
 				r.ToKeyReason = "ambiguous-file-match"

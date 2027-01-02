@@ -259,3 +259,52 @@ No dispatched result was incomplete. No public sample output changed.
 Only the controls demonstrate the recovered repeats. The measured
 positions do not establish that a job or service exists at runtime.
 The stripped CLI remained 54,261,538 bytes.
+
+## Tool file keys (2027-01-02)
+
+For each recorded reference, [the comparison](../../../../calibration/oracles/lang-library/lx12/tools.py)
+uses the symbols and targets from `a83789dd8`. A declared strategy
+bypasses the exact file join. Its reason is `strategy-target` even if a
+symbol shares the spelling. With no strategy, zero and multiple matching
+symbol positions give the same reasons as the code readers. The [controls](../../../../pkg/lang/lx12_tools_test.go)
+cover all six readers and a Compose service whose name equals the key
+of a different service. With `db` and `compose.db`, the target
+`compose.db` is ambiguous by file key or name. The `in-file-name` strategy
+still links it to the explicitly declared name `compose.db`.
+A unique file match leaves the field absent. A file
+reason gives no verdict on project binding.
+
+Agreement requires a complete result from the intended reader, unchanged
+earlier fields, a correct reason on every unjoined reference and exact
+position and join rows. Incomplete results fail the completeness requirement
+even if all their recorded positions agree. The first six numeric columns
+count files. Rejected counts native rejections in this comparison, which
+uses no external parser. Files with references and the reference counts
+include incomplete results. The separate source checks above have their
+own denominators.
+
+| Dialect | Selected | Agreed | Rejected | Outside dispatch | Incomplete | With references | References | Unique | No match | Multiple | Strategy | Unlocated |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| github-actions | 64 | 62 | 0 | 2 | 0 | 59 | 311 | 62 | 0 | 0 | 249 | 0 |
+| docker-compose | 64 | 62 | 0 | 2 | 0 | 59 | 542 | 192 | 6 | 34 | 310 | 0 |
+| helm | 64 | 37 | 0 | 0 | 27 | 62 | 911 | 0 | 0 | 0 | 911 | 0 |
+| kustomize | 64 | 64 | 0 | 0 | 0 | 60 | 450 | 242 | 0 | 0 | 208 | 0 |
+| kubernetes | 64 | 30 | 0 | 16 | 18 | 8 | 10 | 0 | 0 | 0 | 10 | 0 |
+| terraform | 64 | 64 | 0 | 0 | 0 | 27 | 2261 | 202 | 627 | 0 | 1432 | 0 |
+| Total | 384 | 319 | 0 | 20 | 45 | 275 | 4485 | 698 | 633 | 34 | 3120 | 0 |
+
+Every recorded site agreed. The comparison cannot detect a reference
+that the earlier reader omitted. It does not resolve template variables,
+render charts, evaluate Terraform or look up repository or image contents.
+These are partial readings. The [SQL check](../../../../cmd/fathom-lang/sqlkit_calls_test.go)
+distinguishes a joined service, two missing operands on one line and
+a strategy-owned image target. The [mutation tests](../../../../calibration/oracles/lang-library/lx12/test_tools.py)
+reject a lost reference or site, a changed join or line and an incorrect
+reason in both representations.
+
+Use the frozen selection from the sibling comparison. Run `test_tools.py`
+then `tools.py SUBJECTS BASELINE CANDIDATE` with Python 3.14.7. The
+nested JSON across 384 selections grew from 5,027,055 to 5,208,263 bytes
+(+3.60 percent). The stripped CLI grew from 54,261,538 to 54,278,130
+bytes (+16,592) including the capability matrix. The dependency lists
+remained identical at 81 packages for the reader and 260 for the CLI.
