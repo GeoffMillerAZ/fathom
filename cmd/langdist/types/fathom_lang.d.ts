@@ -422,6 +422,7 @@ export interface Archive_Reference {
   "strategy": string;
   "to": string;
   "to_key": string;
+  "to_key_reason"?: "no-file-match" | "ambiguous-file-match";
 }
 
 export interface Archive_Reference_range {
@@ -1968,6 +1969,7 @@ export interface Extract_Reference {
   "strategy": string;
   "to": string;
   "to_key": string;
+  "to_key_reason"?: "no-file-match" | "ambiguous-file-match";
 }
 
 export interface Extract_Reference_range {
@@ -4471,6 +4473,7 @@ export interface Rows_ReferenceRow {
   "to": string;
   "to_i": number | null;
   "to_key": string;
+  "to_key_reason"?: "no-file-match" | "ambiguous-file-match";
 }
 
 export interface Rows_ReferenceRow_range {

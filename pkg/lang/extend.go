@@ -123,9 +123,9 @@ type Match struct {
 }
 
 // Extracted is what an Extractor reads from one file. Symbol.Key,
-// Symbol.Canonical and Reference.ToKey are derived by the Reader and ignored
-// here. Reference.Edge is the extractor's own relation name and is passed
-// through.
+// Symbol.Canonical, Reference.ToKey and Reference.ToKeyReason are derived
+// by the Reader and ignored here. Reference.Edge is the extractor's own
+// relation name and is passed through.
 type Extracted struct {
 	Symbols    []Symbol
 	References []Reference

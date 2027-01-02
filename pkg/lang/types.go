@@ -339,6 +339,12 @@ type Reference struct {
 	// equals exactly one symbol's Key or Name, and empty otherwise (a target
 	// in another file, an ambiguous name, a cross-file reference).
 	ToKey string `json:"to_key"`
+	// ToKeyReason explains an empty ToKey on a ring 1 code call. It is
+	// "no-file-match" when To matches no symbol Key or Name in this
+	// result, or "ambiguous-file-match" when several positions match.
+	// This describes a string match only. A declared method may have a
+	// qualified name and a bare call. Empty for a match or no assessment.
+	ToKeyReason string `json:"to_key_reason,omitempty"`
 	// Edge names the relation: "call" for a call by a code reader (Go, the
 	// tree-sitter dialects, templ, Rego, notebooks), "reference" for a plain
 	// reference from an engine that declares no relation, and

@@ -442,6 +442,7 @@ func TestRowsCoverEveryJSONTag(t *testing.T) {
 	span := &lang.SourceRange{StartByte: 0, EndByte: 1, Line: 1, Col: 1, EndLine: 1, EndCol: 2}
 	for i := range r.References {
 		r.References[i].Range, r.References[i].RangeWithheld = span, lang.RangeAlias
+		r.References[i].ToKeyReason = "no-file-match" // LX-12, omitted on a unique match
 	}
 	for i := range r.Unresolved {
 		r.Unresolved[i].Range, r.Unresolved[i].RangeWithheld = span, lang.RangeAlias

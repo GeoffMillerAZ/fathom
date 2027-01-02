@@ -425,6 +425,7 @@ Archive_Reference = TypedDict("Archive_Reference", {
     "strategy": str,
     "to": str,
     "to_key": str,
+    "to_key_reason": NotRequired[Literal["no-file-match", "ambiguous-file-match"]],
 })
 
 Archive_Reference_range = TypedDict("Archive_Reference_range", {
@@ -1971,6 +1972,7 @@ Extract_Reference = TypedDict("Extract_Reference", {
     "strategy": str,
     "to": str,
     "to_key": str,
+    "to_key_reason": NotRequired[Literal["no-file-match", "ambiguous-file-match"]],
 })
 
 Extract_Reference_range = TypedDict("Extract_Reference_range", {
@@ -4474,6 +4476,7 @@ Rows_ReferenceRow = TypedDict("Rows_ReferenceRow", {
     "to": str,
     "to_i": Union[int, None],
     "to_key": str,
+    "to_key_reason": NotRequired[Literal["no-file-match", "ambiguous-file-match"]],
 })
 
 Rows_ReferenceRow_range = TypedDict("Rows_ReferenceRow_range", {

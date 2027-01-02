@@ -334,6 +334,11 @@
         "to_key": {
           "type": "string"
         },
+        "to_key_reason": {
+          "description": "For a recorded ring 1 code call with no to_key, zero or multiple symbol positions matched to by key or name in this file result. This does not determine language binding.",
+          "type": "string",
+          "enum": ["no-file-match", "ambiguous-file-match"]
+        },
         "edge": {
           "type": "string"
         },

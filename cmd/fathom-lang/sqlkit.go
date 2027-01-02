@@ -76,7 +76,7 @@ var kitTables = []kitTable{
 	{Name: "rows_reference", Kind: view.KindReference, Cols: []kitColumn{
 		col("path", kitText), col("i", kitInt), col("from", kitText), col("to", kitText), col("to_key", kitText),
 		col("edge", kitText), col("raw", kitText), col("strategy", kitText), lineCol("line"),
-		col("to_i", kitInt), col("from_i", kitInt),
+		col("to_i", kitInt), col("from_i", kitInt), col("to_key_reason", kitText),
 	}, Omit: []string{"row", "lines",
 		// LX-55b operand ranges remain available in rows_raw.
 		"range", "range_withheld"}}, // lines are the site rows

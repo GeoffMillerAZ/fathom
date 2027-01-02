@@ -1091,11 +1091,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -1553,11 +1568,30 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (2): 0 native parser rejections, 2 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison. Two recovered calls lack a reliable source line.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 94,
+          "denominator": 96,
+          "share": 0.9791666666666666
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileGroundWithoutLine"
           }
         ]
       }
@@ -1840,11 +1874,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -3359,11 +3408,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -3890,11 +3954,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -4096,11 +4175,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 32,
+          "denominator": 32,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -5977,11 +6071,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -6406,11 +6515,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }
@@ -7314,11 +7438,26 @@
       },
       {
         "name": "unresolved",
-        "state": "unmeasured",
-        "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+        "state": "partial",
+        "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained. Files without exact agreement (0): 0 native parser rejections, 0 outside dialect dispatch, 0 compared with a mismatch. Open part: Language binding and calls omitted by the reader are outside the file comparison.",
+        "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+        "coverage": {
+          "measure": "record_agreement_files",
+          "numerator": 64,
+          "denominator": 64,
+          "share": 1
+        },
         "evidence": [
           {
-            "path": "pkg/lang/reader.go"
+            "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+            "test": "TestSQLKitCallMatchReasons"
+          },
+          {
+            "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+          },
+          {
+            "path": "pkg/lang/lx12_calls_test.go",
+            "test": "TestLX12FileCallGrounds"
           }
         ]
       }

@@ -35,7 +35,8 @@ CREATE VIEW rows_reference AS SELECT
   json_extract_string(line, '$.strategy') AS "strategy",
   NULLIF(CAST(json_extract_string(line, '$.line') AS BIGINT), 0) AS "line",
   CAST(json_extract_string(line, '$.to_i') AS BIGINT) AS "to_i",
-  CAST(json_extract_string(line, '$.from_i') AS BIGINT) AS "from_i"
+  CAST(json_extract_string(line, '$.from_i') AS BIGINT) AS "from_i",
+  json_extract_string(line, '$.to_key_reason') AS "to_key_reason"
 FROM (SELECT DISTINCT line FROM rows_raw) WHERE json_extract_string(line, '$.row') = 'reference';
 CREATE VIEW rows_unresolved AS SELECT
   json_extract_string(line, '$.path') AS "path",

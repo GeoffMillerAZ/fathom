@@ -1899,15 +1899,233 @@
       ]
     },
     {
-      "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],
+      "dialects": [
+        "go"
+      ],
       "name": "unresolved",
-      "state": "unmeasured",
-      "reason": "The default code path has no census of unbound references. An empty result cannot establish that all references bound.",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
       "evidence": [
         {
-          "path": "pkg/lang/reader.go"
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
         }
-      ]
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| go \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "java"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| java \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "c"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| c \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "cpp"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison. Two recovered calls lack a reliable source line.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileGroundWithoutLine"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| cpp \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "csharp"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| csharp \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "python"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| python \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "javascript"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| javascript \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "typescript"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| typescript \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
+    },
+    {
+      "dialects": [
+        "rust"
+      ],
+      "name": "unresolved",
+      "state": "partial",
+      "reason": "Recorded calls without a file key distinguish zero exact matches from several matching positions. Repeated call lines are retained.",
+      "scope": "Agreement of file keys, reasons and rows against the earlier symbol and call arrays on the LX-12 public sample.",
+      "open_part": "Language binding and calls omitted by the reader are outside the file comparison.",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-12-unresolved.md"
+        },
+        {
+          "path": "pkg/lang/lx12_calls_test.go",
+          "test": "TestLX12FileCallGrounds"
+        },
+        {
+          "path": "cmd/fathom-lang/sqlkit_calls_test.go",
+          "test": "TestSQLKitCallMatchReasons"
+        }
+      ],
+      "reading": "record_agreement_files",
+      "count_match": "(?m)^\\| rust \\| (?P<selected>[0-9]+) \\| (?P<matched>[0-9]+) \\| (?P<native_rejected>[0-9]+) \\| (?P<outside_dispatch>[0-9]+) \\|(?: [0-9]+ \\|){5}$"
     },
     {
       "dialects": ["go", "java", "c", "cpp", "csharp", "python", "javascript", "typescript", "rust"],

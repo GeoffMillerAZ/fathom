@@ -446,7 +446,7 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 					t.Errorf("%s schema $defs.%s lacks property %q", which, s.def, tag)
 				}
 				optional := s.def == "HeaderRow" && (tag == "schema" || tag == "tier") ||
-					tag == "lines" && (s.def == "Reference" || s.def == "ReferenceRow") ||
+					(tag == "lines" || tag == "to_key_reason") && (s.def == "Reference" || s.def == "ReferenceRow") ||
 					lx54Optional[tag] && (s.def == "Symbol" || s.def == "SymbolRow") ||
 					tag == "input_bytes" && s.def == "Unknown" ||
 					tag == "body_token_count" && s.def == "SymbolRow" ||
@@ -519,6 +519,10 @@ func TestSchemasCoverEveryJSONTag(t *testing.T) {
 			}
 		}
 	}
+	// Archive entries share the optional reference fields with extract.
+	check("archive", loadSchemaDoc(t, "archive"), []verbShape{
+		{"Reference", jsonTags(lang.Reference{})},
+	})
 	check("extract", loadSchemaDoc(t, "extract"), []verbShape{
 		{"Result", jsonTags(lang.Result{})},
 		{"Symbol", jsonTags(lang.Symbol{})},

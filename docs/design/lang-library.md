@@ -103,8 +103,11 @@ Rules:
    a CloudFormation logical id), and `ToKey`, the `Key` of the one symbol of the same file that `To` equals by `Key` or `Name`,
    else empty (another file, an ambiguous name, a cross-file reference). `Edge` is the relation the dialect declared (`ref`,
    `depends_on`, `uses`, `references`), `call` for a call by a code reader (Go, the tree-sitter dialects, templ, Rego, notebooks), and `reference` for any other engine
-   that declares none (a CMake link, a Markdown link). `Line` is
-   where the reference is written, 0 when the engine records none (calls read by the Go and tree-sitter engines). `Symbol.Key` is
+   that declares none (a CMake link, a Markdown link). `Line` gives
+   the first known position or zero. `Lines` retains repeated call sites. For the nine ring 1 code dialects,
+   `ToKeyReason` distinguishes zero exact matches from several matching symbol positions on calls (LX-12).
+   This is a property of the file result only. The call stays on its original reference and site rows.
+   `Symbol.Key` is
    `Package.Name`, and only a Go call target is already one.
 10. **Hostile input: two boundaries.** Five rounds of review showed that guards cannot end this. Each round closed the shapes it
     named and found new ones, because Go cannot interrupt a goroutine and the third-party parsers carry costs no guard fully

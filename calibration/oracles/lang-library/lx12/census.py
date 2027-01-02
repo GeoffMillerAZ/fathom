@@ -54,8 +54,10 @@ def census(binary):
         if dialect in CODE:
             known, = [r for r in references if r["to"].lower() in ("known", "u.known")]
             record["known_has_key"] = bool(known["to_key"])
-            record["missing_calls"] = [line for r in references if r["to"].lower() == "missing"
-                                       and r["edge"] == "call" for line in r.get("lines", [])]
+            calls = [r for r in references if r["to"].lower() == "missing" and r["edge"] == "call"]
+            record["missing_calls"] = [line for r in calls for line in r.get("lines", [])]
+            record["call_reasons"] = [r.get("to_key_reason") for r in calls for _ in r.get("lines", [])]
+            record["known_reason"] = known.get("to_key_reason")
         else:
             record["reference_edges"] = [[r["edge"], r["line"]] for r in references]
         print(json.dumps(record, sort_keys=True))

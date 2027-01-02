@@ -30,8 +30,8 @@ an occurrence. They do not establish whole-dialect coverage.
 `Reference.ToKey` records a unique same-file key or name match. In particular
 a bare call and a class-qualified declaration can differ. An empty key alone
 cannot prove a missing declaration. File evidence, tree status and language
-binding remain separate. The CloudFormation change below was the only
-difference on the 17 controls. The file result and `extract -rows` now
+binding remain separate. The intermediate CLI at `f9345e29b` changed only
+the CloudFormation result on those 17 controls. The file result and `extract -rows` now
 identify the Ref at line 6 with its resource owner and no operand text.
 
 ## CloudFormation local logical IDs
@@ -95,3 +95,97 @@ Build each CLI with Go 1.27.3, `CGO_ENABLED=0`, `-trimpath` and
 strings without a mark. Their typed container retains the tag mark. A
 zero line cannot match. The controls remove and duplicate rows, change
 the owner, line or reason and inject raw operand text.
+
+## Code calls (2027-01-02)
+
+The nine ring 1 code readers now explain the existing file join on the
+reference. `to_key_reason` is `no-file-match` when no symbol position in
+the result has a key or name equal to the written target. It is
+`ambiguous-file-match` when several positions match, even if their keys
+are identical. A unique match leaves the field absent. A call can name
+a declared method by a shorter spelling or refer to code in another file.
+Neither reason establishes a language binding or an error.
+
+Before the run we required every ordered file result to equal the
+`f9345e29b` baseline after removing only the added field. The
+[checker](../../../../calibration/oracles/lang-library/lx12/calls.py)
+independently enumerates matching positions in the baseline symbol
+array, including cases where one symbol matches twice by name and key.
+It checks each reason against that enumeration, then compares the
+reference rows, joins and ordered site positions. [Mutation controls](../../../../calibration/oracles/lang-library/lx12/test_calls.py)
+reject a lost or invented site, wrong position, reason or join, and
+changes to earlier fields.
+
+The unit for agreement is a file. A call is a reference record. The
+next three columns count located sites including repeats. The last
+column counts calls without a location. The agreement check requires
+their unknown positions to survive. It gives them no location credit.
+No files were excluded for a native parser rejection. The Python check
+below is the only additional native parser run for this comparison.
+
+| Dialect | Selected | Exact | Rejected | Outside dispatch | Calls | Unique | No match | Multiple | Unlocated |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| go | 64 | 64 | 0 | 0 | 4511 | 702 | 5802 | 0 | 0 |
+| java | 64 | 64 | 0 | 0 | 4898 | 84 | 6344 | 89 | 0 |
+| c | 64 | 64 | 0 | 0 | 2491 | 535 | 3111 | 91 | 0 |
+| cpp | 96 | 94 | 0 | 2 | 4670 | 298 | 6738 | 240 | 2 |
+| csharp | 64 | 64 | 0 | 0 | 1659 | 1 | 2789 | 0 | 0 |
+| python | 64 | 64 | 0 | 0 | 2474 | 98 | 2896 | 13 | 0 |
+| javascript | 32 | 32 | 0 | 0 | 1237 | 63 | 1447 | 0 | 0 |
+| typescript | 64 | 64 | 0 | 0 | 2985 | 209 | 3687 | 8 | 0 |
+| rust | 64 | 64 | 0 | 0 | 5906 | 714 | 8836 | 31 | 0 |
+| Total | 576 | 574 | 0 | 2 | 30831 | 2704 | 41650 | 472 | 2 |
+
+Two spdlog headers (`include/spdlog/fmt/fmt.h` and
+`include/spdlog/fmt/xchar.h`) went to the C reader on both sides. The
+two unlocated C++ calls are separate cases, both from fmt. They occur in
+`include/fmt/ranges.h` and `test/gtest/gmock/gmock.h`. The first lacks a
+member identifier and the second crosses a class declaration during error
+recovery. Both are part of the [LX-10 controls](lx-10-refline.md).
+
+On the 64 Python files, CPython 3.14.7 `ast.parse` independently reported
+798 direct calls to bare names. All 798 agreed by file, spelling, line and
+multiplicity in both directions. This separate check concerns positions.
+The other eight dialects have the earlier [LX-10](lx-10-refline.md)
+position readings. The current file comparison grades only recorded
+calls against the symbol array. It cannot detect a call or declaration
+that the original reader never emitted. Every dialect stays partial.
+
+The first uses are the nested `extract` result, archive and reference
+rows. Join `rows_reference` and `rows_site` on path and reference
+index to count occurrences. The hand-listed Python and C++ controls
+exercise duplicate positions, two calls on the same line and a
+recovered call without a position. The SQL views preserve a null
+line in the last case. No call is copied into `unresolved`.
+
+### Reproduction
+
+Use the 18 public Git revisions in [the language readings](../lang)
+from [LX-10](lx-10-refline-protocol.md) in a directory by owner-repo.
+Run `test_calls.py` then `calls.py SUBJECTS BASELINE CANDIDATE` with
+Python 3.14.7 and the same build flags as above. The selection takes
+the first 32 regular tracked paths per subject in ascending order of
+SHA-256 of the Git path bytes, after the LX-10 extension filter.
+Every checkout must be clean at the pin before and after extraction.
+Each receipt hashes the selected paths in order with NUL separators.
+
+The 576 selected paths emitted 21,346,235 bytes before and
+22,685,856 after in nested JSON, an increase of
+6.28 percent. The non-standard imports remained identical at 81
+for the Go reader and 260 for the CLI.
+With the same Go 1.27.3 flags the stripped darwin/arm64 CLI grew
+from 54,261,506 to 54,261,538 bytes (+32).
+
+In both SQLite and DuckDB 1.4.4, the [reference and site controls](../../../../cmd/fathom-lang/sqlkit_calls_test.go)
+preserved repeated positions and the unknown line. As a regression check,
+Q8 returned 176 rows and Q9 through Q11 each returned 775 on the 36
+Cobra files. Q14 returned 11 duplicate groups with 24 members on the
+737 cli/cli files. Both engines matched the independent expected rows.
+
+The separate [rows round trip](../../../../pkg/lang/view/rows_corpus_test.go)
+uses all regular tracked Go and Python files at these pins and the same
+32 paths per subject for the other seven dialects. Of 2,479 selected
+files, 2,476 had at least one symbol and entered the round trip. All
+2,476 nested results were byte-identical after rebuilding from the rows,
+including 37,436 symbols and 74,389 references. The three files without
+a symbol are outside this test.
