@@ -31,6 +31,7 @@ type goListed struct {
 	GoFiles, CgoFiles, TestGoFiles, XTestGoFiles []string
 	CFiles, HFiles, SFiles                       []string
 	Imports, TestImports, XTestImports           []string
+	Error                                        *struct{ Err string }
 }
 
 type goSetting struct {
@@ -42,10 +43,12 @@ type goSetting struct {
 func goAnyList(t *testing.T, root, setting string) goSetting {
 	t.Helper()
 	p := strings.Split(setting, "/")
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-find", "-e", "-json", "./...")
+	// -find suppresses all three import lists, even when requested in JSON.
+	const fields = "Dir,ImportPath,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,CFiles,HFiles,SFiles,Imports,TestImports,XTestImports,Error"
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-e", "-json="+fields, "./...")
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), "GOOS="+p[0], "GOARCH="+p[1], "CGO_ENABLED="+p[2],
-		"GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off", "GOTOOLCHAIN=local")
+		"GOWORK=off", "GOFLAGS=-mod=readonly", "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("go list %s: %v", setting, err)
@@ -83,9 +86,35 @@ func goAnyList(t *testing.T, root, setting string) goSetting {
 	}
 }
 
+func TestGoAnyBuildListsNativeImports(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("no go command")
+	}
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod":       "module example.org/m\ngo 1.26\n",
+		"base.go":      "package m\nimport _ \"fmt\"\n",
+		"base_test.go": "package m\nimport _ \"strings\"\n",
+		"x_test.go":    "package m_test\nimport _ \"example.org/m\"\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := goAnyList(t, root, "linux/amd64/0").list
+	if len(list) != 1 {
+		t.Fatalf("got %d packages, want one", len(list))
+	}
+	p := list[0]
+	if !slices.Equal(p.Imports, []string{"fmt"}) || !slices.Equal(p.TestImports, []string{"strings"}) ||
+		!slices.Equal(p.XTestImports, []string{"example.org/m"}) {
+		t.Fatalf("go list lost native imports: build %q, internal test %q, external test %q", p.Imports, p.TestImports, p.XTestImports)
+	}
+}
+
 // checkGoAnyBuild reads every Go file some setting lists under WithAnyGoBuild
 // and compares the edges with go list. It returns the files read complete.
-func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool) {
+func checkGoAnyBuild(t *testing.T, label, root string, seeded bool) (complete map[string]bool) {
 	t.Helper()
 	var settings []goSetting
 	all := map[string]bool{}
@@ -127,8 +156,16 @@ func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool
 	}
 	modulePath := strings.Fields(strings.SplitAfterN(string(mod), "module ", 2)[1])[0]
 
+	var imports, disclosed, nativeErrors int
 	for i, s := range settings {
 		for _, pkg := range s.list {
+			if pkg.Error != nil {
+				// Some seeded layouts deliberately put n.c beside non-cgo sources.
+				if !seeded || !strings.HasPrefix(pkg.Error.Err, "C source files not allowed when not using cgo or SWIG: n.c") {
+					t.Errorf("%s %s: go list %s: %s", label, goAnySettings[i], pkg.ImportPath, pkg.Error.Err)
+				}
+				nativeErrors++
+			}
 			build := slices.Concat(pkg.GoFiles, pkg.CgoFiles)
 			native := slices.Concat(pkg.CFiles, pkg.HFiles, pkg.SFiles)
 			for _, group := range []struct {
@@ -138,13 +175,18 @@ func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool
 				{pkg.TestGoFiles, slices.Concat(build, pkg.TestGoFiles, native), pkg.TestImports},
 				{pkg.XTestGoFiles, nil, pkg.XTestImports},
 			} {
-				written := map[string]bool{}
+				written, named := map[string]bool{}, map[string]bool{}
 				for _, name := range group.files {
 					from := path.Join(pkg.Dir, name)
-					arcs := map[string]bool{}
+					if _, ok := read[from]; !ok {
+						t.Errorf("%s %s: missing file %s", label, goAnySettings[i], from)
+					}
+					arcs, direct := map[string]bool{}, map[string]bool{}
 					for _, e := range read[from].Edges {
 						arcs[string(e.Kind)+" "+e.To] = true
-						written[e.Raw] = true
+						if e.Kind == deps.KindImport {
+							written[e.Raw], direct[e.Raw] = true, true
+						}
 					}
 					for _, sibling := range group.siblings {
 						if to := path.Join(pkg.Dir, sibling); to != from && !arcs["build-input "+to] {
@@ -153,7 +195,7 @@ func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool
 					}
 					// An import the read names in an unknown is disclosed, not missing.
 					for _, u := range read[from].Unknowns {
-						written[u.Raw] = true
+						named[u.Raw] = true
 					}
 					source, err := parser.ParseFile(token.NewFileSet(), filepath.Join(root, from), nil, parser.ImportsOnly)
 					if err != nil {
@@ -169,13 +211,25 @@ func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool
 							suffix, local = ".", true
 						}
 						disclosed := slices.ContainsFunc(read[from].Unknowns, func(u deps.Unknown) bool { return u.Raw == raw })
+						if raw != "C" && !disclosed && !direct[raw] {
+							t.Errorf("%s %s: %s lacks written import %s", label, goAnySettings[i], from, raw)
+						}
 						if local && !disclosed && !arcs["import "+suffix] {
 							t.Errorf("%s %s: %s lacks import of %s", label, goAnySettings[i], from, suffix)
 						}
 					}
 				}
 				for _, raw := range group.imports {
-					if raw != "C" && !written[raw] {
+					if raw == "C" {
+						continue
+					}
+					imports++
+					if written[raw] {
+						continue
+					}
+					if named[raw] {
+						disclosed++
+					} else {
 						t.Errorf("%s %s: package %s lacks import %s", label, goAnySettings[i], pkg.Dir, raw)
 					}
 				}
@@ -197,6 +251,10 @@ func checkGoAnyBuild(t *testing.T, label, root string) (complete map[string]bool
 			}
 		}
 	}
+	if imports == 0 {
+		t.Errorf("%s: no native imports to check", label)
+	}
+	t.Logf("%s: %d native imports, %d disclosed only by unknowns, %d package errors", label, imports, disclosed, nativeErrors)
 	return complete
 }
 
@@ -292,7 +350,7 @@ func TestGoAnyBuild(t *testing.T) {
 	t.Run("seeded", func(t *testing.T) {
 		for seed := range uint64(32) {
 			root, files := seededGoLayout(t, seed)
-			complete := checkGoAnyBuild(t, fmt.Sprintf("seed %d", seed), root)
+			complete := checkGoAnyBuild(t, fmt.Sprintf("seed %d", seed), root, true)
 			// Every seeded layout is ordinary, so every listed file reads whole.
 			for name, whole := range complete {
 				if !whole {
@@ -311,7 +369,7 @@ func TestGoAnyBuild(t *testing.T) {
 			t.Fatalf("corpus: %d projects, %v", len(entries), err)
 		}
 		for _, e := range entries {
-			complete := checkGoAnyBuild(t, e.Name(), filepath.Join(corpus, e.Name()))
+			complete := checkGoAnyBuild(t, e.Name(), filepath.Join(corpus, e.Name()), false)
 			whole := 0
 			for _, ok := range complete {
 				if ok {

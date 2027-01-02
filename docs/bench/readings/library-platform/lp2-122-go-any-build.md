@@ -17,9 +17,39 @@ Check the four out into one folder and run
 `FATHOM_ANY_BUILD_CORPUS=DIR go test ./pkg/lang/deps -run TestGoAnyBuild -v`.
 Without the variable only the 32 seeded layouts run.
 
-Over ten GOOS, GOARCH and cgo settings no file or import that `go list` reports was missing, and no unmarked arc was
-absent from a setting. An import that an unknown names counts as disclosed, not missing. Arcs into `testdata` folders
-are not judged, because `go list ./...` skips them. All 32 seeded layouts read complete.
+### Import comparison corrected on 2027-01-01
+
+The December run used `go list -find`, which omits all three import
+lists. That run checked file selection, siblings and local imports via
+the parser. It did not establish package import agreement. On these
+pins, linux/amd64 with cgo off returned 37 packages and zero import
+entries with `-find`, versus 680 entries without it.
+
+The rerun on go1.27.4 used `go list -e` with explicit JSON fields,
+read-only modules and the network disabled. Over the ten settings in
+`goAnySettings`, count one entry per package, setting, import path and
+group (ordinary, internal test or external test). Exclude the cgo
+pseudo-import C. Check the written imports on each file separately.
+
+| Project | Listed Go files across settings | Complete | Import entries | Only named in unknowns |
+|---|---:|---:|---:|---:|
+| go-chi/chi | 56 | 56 | 660 | 0 |
+| prometheus/client_golang | 126 | 68 | 3,777 | 630 |
+| spf13/cobra | 36 | 18 | 582 | 40 |
+| gin-gonic/gin | 89 | 89 | 1,760 | 0 |
+
+All 6,779 entries had either an import edge (6,109) or an explicit
+unknown (670). No listed file, written import or required sibling was
+missing. No unmarked arc was absent from a setting, excluding targets
+under `testdata` skipped by `./...`. No listed project package reported
+an error. This compares direct imports and file sets. It does not require
+transitive dependencies to be available offline.
+
+The 32 seeded layouts read complete and supplied another 3,027 entries.
+In 100 package and setting pairs Go reported a C file without cgo or
+SWIG. These synthetic cases check the reported inputs only. Other package
+errors fail the comparison. The all-file reading below includes files
+outside these ten settings.
 
 ## Complete files
 
