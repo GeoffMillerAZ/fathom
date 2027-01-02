@@ -132,11 +132,6 @@
     "row": "LX-15"
   },
   {
-    "dialect": "javascript",
-    "capability": "unit",
-    "row": "LX-41"
-  },
-  {
     "dialect": "kubernetes",
     "view": "review",
     "row": "LX-43"
@@ -258,11 +253,6 @@
   },
   {
     "dialect": "terraform",
-    "capability": "unit",
-    "row": "LX-41"
-  },
-  {
-    "dialect": "typescript",
     "capability": "unit",
     "row": "LX-41"
   },

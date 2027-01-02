@@ -4248,8 +4248,24 @@
       },
       {
         "name": "unit",
-        "state": "unmeasured",
-        "reason": "No unit membership is proven against a native listing for this dialect."
+        "state": "partial",
+        "reason": "Workspace package members agree with Node and npm. Scripts outside an admitted package stay individual file units. The denominator includes all nearest manifest directories.",
+        "scope": "18895 JavaScript scripts across six pinned public npm projects, excluding node_modules and symlinks.",
+        "coverage": {
+          "measure": "unit_directories",
+          "numerator": 185,
+          "denominator": 273,
+          "share": 0.6776556776556777
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-41-script-membership.md"
+          },
+          {
+            "path": "pkg/depgraph/compose/rollup_members_test.go",
+            "test": "TestRollupScriptMembership"
+          }
+        ]
       },
       {
         "name": "unresolved",
@@ -7579,8 +7595,24 @@
       },
       {
         "name": "unit",
-        "state": "unmeasured",
-        "reason": "No unit membership is proven against a native listing for this dialect."
+        "state": "partial",
+        "reason": "Workspace package members agree with Node and npm. Scripts outside an admitted package stay individual file units. The denominator includes all nearest manifest directories.",
+        "scope": "5880 TypeScript scripts across six pinned public npm projects, excluding node_modules and symlinks.",
+        "coverage": {
+          "measure": "unit_directories",
+          "numerator": 207,
+          "denominator": 276,
+          "share": 0.75
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-41-script-membership.md"
+          },
+          {
+            "path": "pkg/depgraph/compose/rollup_members_test.go",
+            "test": "TestRollupScriptMembership"
+          }
+        ]
       },
       {
         "name": "unresolved",
@@ -8180,6 +8212,11 @@
         "reason": "The LX-40 reading measured the JavaScript dependency arcs: over every kind no file closure reads complete (0 of 1,508), over the default kinds import, embed and build-input 130 do, and the 448 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
       },
       {
+        "view": "rollup",
+        "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md",
+        "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."
+      },
+      {
         "view": "review",
         "reading": "docs/bench/readings/library-excellence/lx-54f-javascript-fingerprints.md",
         "reason": "The JavaScript reading grades declaration fingerprints. Review symbol comparison has no JavaScript reading.",
@@ -8679,6 +8716,11 @@
         "view": "paths",
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reading measured the TypeScript dependency arcs: over every kind no file closure reads complete (0 of 1,224), over the default kinds import, embed and build-input 34 do, and the 250 files read complete are a subset of native with config-ref residue only. The view is graded on dependency arcs only. No cap, because the derived state is already partial or lower."
+      },
+      {
+        "view": "rollup",
+        "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md",
+        "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."
       },
       {
         "view": "review",

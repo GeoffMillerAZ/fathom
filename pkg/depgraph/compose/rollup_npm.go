@@ -13,11 +13,12 @@ import (
 )
 
 const (
-	rollupNPMPackage    = "npm-package"
-	rollupDeclared      = "declared"
-	rollupImportsUnread = "imports-not-read"
-	rollupPnpmFile      = "pnpm-workspace.yaml"
-	rollupNPMManifest   = "package.json"
+	rollupNoWorkspaceMember = "no-workspace-member"
+	rollupNPMPackage        = "npm-package"
+	rollupDeclared          = "declared"
+	rollupImportsUnread     = "imports-not-read"
+	rollupPnpmFile          = "pnpm-workspace.yaml"
+	rollupNPMManifest       = "package.json"
 )
 
 // rollupManifest is a package.json or pnpm-workspace.yaml as listed. Unread
@@ -221,6 +222,78 @@ func rollupNPMUnits(inv rollupInventory) ([]RollupUnit, []RollupEdge, []RollupSk
 		}
 	}
 	return units, edges, skips
+}
+
+// rollupScriptMembers assigns paths, independently of the source read budget.
+// A closer package.json always stops the search, even when it was skipped,
+// unreadable, nameless or outside the root workspace. A partial walk can miss
+// such a boundary; an unsupported exclusion can remove a candidate member.
+func rollupScriptMembers(inv rollupInventory, report *RollupReport) {
+	boundaries := map[string]int{}
+	targets := map[string]int{}
+	uncertain := false
+	for name := range inv.Manifests {
+		if path.Base(name) == rollupNPMManifest {
+			boundaries[path.Dir(name)] = -1
+		}
+	}
+	for _, s := range report.Skipped {
+		switch s.Reason {
+		case "entry-limit", "unsupported-pattern":
+			uncertain = true
+		}
+		if path.Base(s.Path) == rollupNPMManifest {
+			boundaries[path.Dir(s.Path)] = -1
+		}
+	}
+	for i, u := range report.Units {
+		switch u.Kind {
+		case rollupNPMPackage:
+			boundaries[u.Dir] = i
+		case rollupFile:
+			targets[u.Key] = i
+		}
+	}
+	for _, name := range inv.Files {
+		if !slices.Contains(rollupSourceExts, path.Ext(name)) || slices.Contains(strings.Split(name, "/"), "node_modules") {
+			continue
+		}
+		owner := -1
+		if !uncertain {
+			for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+				if i, ok := boundaries[dir]; ok {
+					owner = i
+					break
+				}
+			}
+		}
+		if owner >= 0 {
+			u := &report.Units[owner]
+			u.Members = append(u.Members, name)
+		}
+		if i, ok := targets[name]; ok {
+			// Keep the file id for incoming Go embed edges. The script
+			// belongs either to its package or to this target, never both.
+			u := &report.Units[i]
+			causes := []RollupCause{{Code: rollupImportsUnread}}
+			if owner >= 0 {
+				u.Members = []string{}
+			} else {
+				causes = append(causes, RollupCause{Code: rollupNoWorkspaceMember})
+			}
+			u.Incomplete = append(causes, u.Incomplete...)
+		} else if owner < 0 {
+			report.Units = append(report.Units, RollupUnit{
+				ID: rollupFile + ":" + name, Kind: rollupFile, Key: name, Reason: rollupNoWorkspaceMember,
+				Members: []string{name}, Incomplete: []RollupCause{{Code: rollupImportsUnread}},
+			})
+		}
+	}
+	for i := range report.Units {
+		if report.Units[i].Kind == rollupNPMPackage {
+			slices.Sort(report.Units[i].Members)
+		}
+	}
 }
 
 // rollupLockPeers reads the peers from the lockfile at the root: the pnpm one

@@ -46,8 +46,18 @@ the four kinds. Imports do not make unit edges, so those units and their
 -dependents answer read incomplete (imports-not-read). A manifest or workspace
 file not read is listed in skipped.
 
-Each npm-package unit carries drift, from the imports of its .js .jsx .mjs
-.cjs .ts .tsx .mts .cts files (-max-files bounds them with the Go files).
+The members field lists JavaScript and TypeScript paths whose nearest
+package.json belongs to the unit. The root is never a member. A nested
+package.json stops the search even when unreadable.
+Unassigned scripts get their own file units (no-workspace-member).
+Installed node_modules trees are excluded. The file
+limit bounds reads and leaves path membership intact. Scripts embedded by Go
+keep file targets (not-go-source). A target assigned to a package has no
+members of its own. Otherwise its incomplete list says no-workspace-member.
+
+Drift checks the wider member directory, including nested nonmember manifests.
+It reads .js .jsx .mjs .cjs .ts .tsx .mts .cts files within the shared Go and
+script budget (-max-files).
 undeclared lists names no dependency list of the package declares, with file
 and line. unplaced lists names it does not declare that cannot be called
 undeclared: declared-at-root, unknown-alias or root-manifest-unread. unused
@@ -72,7 +82,7 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
-	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go files read")
+	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go and script files read")
 	dependents := flags.String("dependents", "", "unit ID whose transitive dependents to print")
 	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {

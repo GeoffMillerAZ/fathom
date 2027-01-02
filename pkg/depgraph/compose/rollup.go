@@ -118,10 +118,9 @@ type RollupReport struct {
 // into the closure, and an unresolved edge may be one. A unit with an
 // unresolved edge reads incomplete (unresolved-edge), so IncompleteUnits, the
 // count of units that stop the answer, counts it.
-// External units and non-Go file targets have no member the rollup reads, so
-// they have no edge out and cannot be a dependent; they are not counted.
-// An npm-package target is never complete: Incomplete says imports-not-read,
-// and IncompleteUnits counts the incomplete npm-package units.
+// External units and non-Go targets cannot be dependents in the Go graph.
+// A workspace or unassigned script target is always incomplete. IncompleteUnits
+// counts these together, separately from the Go units.
 type RollupDeps struct {
 	Of              string   `json:"of"`
 	Units           []string `json:"units"`
@@ -738,6 +737,7 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 	report.Units = append(report.Units, units...)
 	report.Edges = append(report.Edges, declared...)
 	report.Skipped = append(report.Skipped, skipped...)
+	rollupScriptMembers(t.inv, &report)
 	slices.SortFunc(report.Units, func(a, b RollupUnit) int { return strings.Compare(a.ID, b.ID) })
 	slices.SortFunc(report.Edges, func(a, b RollupEdge) int {
 		if n := cmpJoin(a.From, a.To, b.From, b.To); n != 0 {
@@ -791,9 +791,15 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 	if out.Units == nil {
 		out.Units = []string{}
 	}
-	npm := strings.HasPrefix(id, rollupNPMPackage+":")
+	isScript := func(u RollupUnit) bool {
+		return u.Kind == rollupNPMPackage || u.Kind == rollupFile && slices.Contains(u.Incomplete, RollupCause{Code: rollupImportsUnread})
+	}
+	npm := strings.HasPrefix(id, rollupNPMPackage+":") || listed && isScript(report.Units[index[id]])
 	for _, u := range report.Units {
-		if !u.Complete && u.Kind != rollupExternal && u.Reason != rollupNotGoSource && (u.Kind == rollupNPMPackage) == npm {
+		if u.Complete || u.Kind == rollupExternal || !npm && u.Reason == rollupNotGoSource {
+			continue
+		}
+		if isScript(u) == npm {
 			out.IncompleteUnits++
 		}
 	}

@@ -270,6 +270,46 @@
       "reason": "Cross-file relations of code are dependency edges."
     },
     {
+      "dialects": [
+        "javascript"
+      ],
+      "name": "unit",
+      "state": "partial",
+      "reason": "Workspace package members agree with Node and npm. Scripts outside an admitted package stay individual file units. The denominator includes all nearest manifest directories.",
+      "scope": "18895 JavaScript scripts across six pinned public npm projects, excluding node_modules and symlinks.",
+      "reading": "unit_directories",
+      "count_match": "(?m)^\\| JavaScript \\| (?P<agreed>[0-9]+) \\| (?P<directories>[0-9]+) \\|",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-41-script-membership.md"
+        },
+        {
+          "path": "pkg/depgraph/compose/rollup_members_test.go",
+          "test": "TestRollupScriptMembership"
+        }
+      ]
+    },
+    {
+      "dialects": [
+        "typescript"
+      ],
+      "name": "unit",
+      "state": "partial",
+      "reason": "Workspace package members agree with Node and npm. Scripts outside an admitted package stay individual file units. The denominator includes all nearest manifest directories.",
+      "scope": "5880 TypeScript scripts across six pinned public npm projects, excluding node_modules and symlinks.",
+      "reading": "unit_directories",
+      "count_match": "(?m)^\\| TypeScript \\| (?P<agreed>[0-9]+) \\| (?P<directories>[0-9]+) \\|",
+      "evidence": [
+        {
+          "path": "docs/bench/readings/library-excellence/lx-41-script-membership.md"
+        },
+        {
+          "path": "pkg/depgraph/compose/rollup_members_test.go",
+          "test": "TestRollupScriptMembership"
+        }
+      ]
+    },
+    {
       "dialects": ["go"],
       "name": "unit",
       "state": "partial",
@@ -4040,6 +4080,8 @@
     {"view": "delta", "dialect": "css", "reading": "docs/bench/readings/library-platform/lp2-155-css-fingerprint.md", "reason": "Rule and custom property fingerprints are graded against postcss on seeded edits. A repeated name is counted, not compared."},
     {"view": "delta", "dialect": "php", "reading": "docs/bench/readings/library-platform/lp2-199-php-delta.md", "reason": "Declarations are compared by their syntax tree tokens, graded against the PHP tokenizer on recorded commits. Text outside declarations is not compared."},
     {"view": "delta", "dialect": "bash", "reading": "docs/bench/readings/library-platform/lp2-151-bash-fingerprint-on.md", "reason": "Function fingerprints are graded against bash declare -f on edited functions. Text outside functions is not compared."},
+    {"view": "rollup", "dialect": "javascript", "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md", "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."},
+    {"view": "rollup", "dialect": "typescript", "reading": "docs/bench/readings/library-excellence/lx-41-script-membership.md", "reason": "The nearest package manifest and npm workspace listing agree on member paths. Edges are declared dependencies only."},
     {"view": "rollup", "dialect": "go", "reading": "docs/bench/readings/library-excellence/lx-41-go-unit-membership.md", "reason": "Unit members are graded against go list. Dependency edges keep the partial grade of the Go deps fact."},
     {
       "view": "delta",
