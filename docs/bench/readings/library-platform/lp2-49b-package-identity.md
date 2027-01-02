@@ -54,3 +54,30 @@ reading could run the tool with all features, on new subjects.
 
 The reading compares names and versions at the pinned revisions. It does not
 prove that a registry holds the package or that a build fetches it.
+
+## Import-site replay, 2027-01-01
+
+`TestReplayNpmPackageIdentity` ran the seven pinned npm subjects with
+the reader at `a099f7496` and npm 11.19.0. Of 1,087 sites, 576 agreed
+across 178 distinct name and version pairs in six subjects. Zero disagreed.
+Of 2,465 external edges, 2,185 carried a URL (88.6%). This is a separate
+sample with more URL-bearing edges than the original record above.
+
+| Subject | Agree | Unread | Reason for unread sites |
+|---|---:|---:|---|
+| axios | 42 | 0 | |
+| cli | 11 | 0 | |
+| hugo | 0 | 2 | No lockfile |
+| nest | 2 | 509 | npm refused GraphQL 17.1.0 against the server's peer requirement of ^16.11.0 |
+| pdfjs | 42 | 0 | |
+| prometheus | 251 | 0 | |
+| stylelint | 228 | 0 | |
+
+The first run read 108 of 251 Prometheus sites. Matching installed
+workspace links by directory identity recovered the remaining 143.
+A separate Node 26.10.0 fixture resolved the root import to version
+1.0.0 and the nested import to its parent's 2.0.0. Offline tests cover
+that choice, scoped names, an unlisted shadow, workspace links and
+two importing packages on different versions in Go and Cargo.
+The 511 unread sites contribute no agreements. The historical Cargo
+disagreement remains in the original record.

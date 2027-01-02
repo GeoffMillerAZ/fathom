@@ -479,14 +479,28 @@ func (n *natives) goAnswer(s *site) {
 }
 
 type npmNode struct {
-	Name, Version, Path string
-	Dependencies        map[string]*npmNode
+	Name, Version, Path, Resolved string
+	Dependencies                  map[string]*npmNode
 }
 
 // find returns the listed node installed at dir.
 func (node *npmNode) find(dir string) *npmNode {
+	if node == nil {
+		return nil
+	}
 	if node.Path == dir {
 		return node
+	}
+	// npm lists a workspace under node_modules, while the source file
+	// lives under the workspace directory. Require the installed link to
+	// resolve to that directory, not just a matching name or manifest.
+	if strings.HasPrefix(node.Resolved, "file:") {
+		installed, err := os.Stat(node.Path)
+		if err == nil {
+			if owner, err := os.Stat(dir); err == nil && os.SameFile(installed, owner) {
+				return node
+			}
+		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(node.Dependencies)) {
 		if found := node.Dependencies[name].find(dir); found != nil {
@@ -535,7 +549,25 @@ func (n *natives) npmAnswer(s *site) {
 	}
 	dep := node.Dependencies[key]
 	if dep == nil {
-		dep = l.npm.Dependencies[key]
+		// A deduplicated node can omit its children. Node searches from
+		// the importing file, so a nearer install can shadow the root's.
+		// Stay within this lockfile's install and use only listed versions.
+		for dir := path.Dir(s.File); ; dir = path.Dir(dir) {
+			if path.Base(dir) != "node_modules" {
+				candidate := filepath.Join(n.root, dir, "node_modules", key)
+				dep = l.npm.find(candidate)
+				if dep != nil {
+					break
+				}
+				if _, err := os.Lstat(candidate); !os.IsNotExist(err) {
+					s.Reason = "dependency-not-listed"
+					return
+				}
+			}
+			if dir == root || dir == "." {
+				break
+			}
+		}
 	}
 	s.Native = []string{}
 	if dep != nil && dep.Version != "" {
