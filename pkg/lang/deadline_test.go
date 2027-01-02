@@ -60,8 +60,7 @@ func TestExtractReturnsByTheDeadlineAndSaysSo(t *testing.T) {
 		t.Fatalf("an overrun names no dialect and no level (none answered), and is skipped read-deadline: %+v", res)
 	}
 	// The next file still reads: one overrun does not end the Reader.
-	e.unblock()
-	if got := extract(t, r, "b.row", "ok\n"); got.Incomplete || len(got.Symbols) != 1 {
+	if got := e.readAfterRelease(t, r); got.Incomplete || got.Skipped != "" || len(got.Symbols) != 1 {
 		t.Fatalf("the Reader after an overrun: %+v", got)
 	}
 }
@@ -99,15 +98,28 @@ func TestAbandonedReadsPastTheCapStartNothingAndRecover(t *testing.T) {
 	if e.calls.Load() != before {
 		t.Fatal("a skipped file reached the extractor")
 	}
+	if got := e.readAfterRelease(t, r); got.Incomplete || got.Skipped != "" || len(got.Symbols) != 1 {
+		t.Fatalf("the Reader after saturation: %+v", got)
+	}
+}
+
+// Closing release lets the blocked goroutines return. Their abandoned slots
+// remain occupied until they actually return. Even one such slot saturates a
+// Reader at GOMAXPROCS=1. Retry only a busy refusal, which starts no read.
+func (e *hangingExtractor) readAfterRelease(t *testing.T, r *lang.Reader) lang.Result {
+	t.Helper()
 	e.unblock()
 	deadline := time.Now().Add(60 * time.Second)
 	for {
 		got, err := r.Extract(context.Background(), lang.File{Path: "b.row", Src: []byte("ok\n")})
-		if err == nil && got.Skipped == "" && len(got.Symbols) == 1 {
-			break
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Skipped != lang.SkipBusy {
+			return got
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("the Reader did not recover when the abandoned reads finished: %+v %v", got, err)
+			t.Fatalf("the Reader remained busy after release: %+v", got)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -210,8 +222,7 @@ func TestReadDeadlineValueAndAbandonedShapeArePinned(t *testing.T) {
 	if !lang.Abandoned(res) {
 		t.Fatal("Abandoned does not recognize an abandoned read")
 	}
-	e.unblock()
-	if ok := extract(t, r, "b.row", "ok\n"); lang.Abandoned(ok) || ok.Dialect == "" {
+	if ok := e.readAfterRelease(t, r); lang.Abandoned(ok) || ok.Skipped != "" || ok.Dialect == "" || len(ok.Symbols) != 1 {
 		t.Fatalf("a read that returned in time reads as abandoned: %+v", ok)
 	}
 }
