@@ -39,6 +39,7 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 	case named != nil:
 		return usageError{errors.New("-go-packages does not apply to named roots")}
 	}
+	reading := beginProvenance(ctx, provenanceSource{dir: roots.last()})
 	repo, err := os.OpenRoot(roots.last())
 	if err != nil {
 		return errors.New("cannot open the closure root")
@@ -53,7 +54,7 @@ func cmdClosureGoPackages(ctx context.Context, flags *flag.FlagSet, reverse bool
 		return inputUsage(err)
 	}
 	report := goPackageReport{SchemaVersion: schemaVersion, Seeds: seeds, GoPackageReach: reach}
-	if report.Provenance, err = newProvenance(ctx, flags, provenanceSource{dir: roots.last()}); err != nil {
+	if report.Provenance, err = reading.finish(ctx, flags); err != nil {
 		return err
 	}
 	if err := writeDocument(out, "closure-go-packages", report); err != nil {

@@ -274,6 +274,17 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 	if run.goConfig != nil && named != nil {
 		return usageError{errors.New("-go-config does not apply to named roots")}
 	}
+	var reading provenanceRead
+	if !*rows && *format != "dot" {
+		sources := []provenanceSource{{dir: run.root}}
+		if named != nil {
+			sources = sources[:0]
+			for _, n := range named {
+				sources = append(sources, provenanceSource{name: n.name, dir: n.dir})
+			}
+		}
+		reading = beginProvenance(ctx, sources...)
+	}
 	var loaded graphLoaded
 	if named != nil {
 		loaded, err = loadStitched(ctx, run, named)
@@ -334,18 +345,11 @@ func cmdClosure(ctx context.Context, args []string, out io.Writer) error {
 		if run.goConfig != nil {
 			report.GoConfig = *run.goConfig
 		}
-		sources := []provenanceSource{{dir: run.root}}
-		if named != nil {
-			sources = sources[:0]
-			for _, n := range named {
-				sources = append(sources, provenanceSource{name: n.name, dir: n.dir})
-			}
-		}
 		// The options digest names the kinds followed, so the default and the same list written out agree.
 		if err := flags.Set("deps-kinds", strings.Join(run.kinds.FollowedDepsKinds(), ",")); err != nil {
 			return err
 		}
-		if report.Provenance, err = newProvenance(ctx, flags, sources...); err != nil {
+		if report.Provenance, err = reading.finish(ctx, flags); err != nil {
 			return err
 		}
 		var rootNames []string

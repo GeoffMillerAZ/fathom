@@ -110,6 +110,8 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 		oldSource, newSource = gitSource(*gitDir, oldPath), gitSource(*gitDir, newPath)
 	}
 	defer newSource.close()
+	reading := beginProvenance(ctx, provenanceSource{name: "old", dir: oldSource.dir, fsys: oldSource.fsys, unknown: oldSource.unknown()},
+		provenanceSource{name: "new", dir: newSource.dir, fsys: newSource.fsys, unknown: newSource.unknown()})
 	in2, testContext, err := reviewFrom(ctx, oldSource, newSource, *oldLabel, *newLabel, memory)
 	var doc view.ReviewDoc
 	var graphed *change.Graph
@@ -133,8 +135,7 @@ func cmdLangReview(ctx context.Context, args []string, in io.Reader, out io.Writ
 	}
 	var header *provenance
 	if err == nil {
-		header, err = newProvenance(ctx, flags, provenanceSource{name: "old", dir: oldSource.dir, fsys: oldSource.fsys, unknown: oldSource.unknown()},
-			provenanceSource{name: "new", dir: newSource.dir, fsys: newSource.fsys, unknown: newSource.unknown()})
+		header, err = reading.finish(ctx, flags)
 	}
 	// stop cancels ctx, so read whether the run was interrupted first.
 	interrupted := errors.Is(ctx.Err(), context.Canceled)

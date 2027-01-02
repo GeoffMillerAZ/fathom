@@ -60,6 +60,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 	if flags.NArg() != 0 {
 		return usageError{errors.New("sbom takes no PATH")}
 	}
+	reading := beginProvenance(ctx, provenanceSource{dir: *root})
 	repo, err := openTreeRoot(*root)
 	if err != nil {
 		return err
@@ -99,7 +100,7 @@ func cmdSBOM(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 	}
-	header, err := newProvenance(ctx, flags, provenanceSource{dir: *root})
+	header, err := reading.finish(ctx, flags)
 	if err != nil {
 		return err
 	}

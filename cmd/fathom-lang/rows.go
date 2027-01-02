@@ -74,6 +74,7 @@ func schemaCompat(ctx context.Context, dir string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	reading := beginProvenance(ctx, provenanceSource{name: "copy", dir: dir})
 	older := os.DirFS(dir)
 	breaks, err := export.CompareSchemas(older, current)
 	if err != nil {
@@ -101,7 +102,7 @@ func schemaCompat(ctx context.Context, dir string, out io.Writer) error {
 		}
 		tiers = append(tiers, schemaTier{name, head.Tier})
 	}
-	header, err := newProvenance(ctx, flag.NewFlagSet("schema", flag.ContinueOnError), provenanceSource{name: "copy", dir: dir})
+	header, err := reading.finish(ctx, flag.NewFlagSet("schema", flag.ContinueOnError))
 	if err != nil {
 		return err
 	}

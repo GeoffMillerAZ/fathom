@@ -68,6 +68,10 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	if err != nil {
 		return usageError{err}
 	}
+	var reading provenanceRead
+	if *sarif {
+		reading = beginProvenance(ctx, provenanceSource{name: "root", dir: *root})
+	}
 	repo, err := os.OpenRoot(*root)
 	if err != nil {
 		return errors.New("cannot open boundary root")
@@ -124,7 +128,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 		Rules         []boundaries.Result `json:"rules"`
 	}{schemaVersion, results}
 	if *sarif {
-		header, err := newProvenance(ctx, flags, provenanceSource{name: "root", dir: *root})
+		header, err := reading.finish(ctx, flags)
 		if err != nil {
 			return err
 		}

@@ -170,6 +170,14 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	defer stop()
 	ctx, cancel := context.WithTimeout(ctx, treeLimits(ctx).timeout())
 	defer cancel()
+	var reading provenanceRead
+	if *sarif {
+		sources := []provenanceSource{{dir: *root}}
+		if *base != "" {
+			sources = []provenanceSource{{name: "old", dir: *base}, {name: "new", dir: *root}}
+		}
+		reading = beginProvenance(ctx, sources...)
+	}
 	tree, err := readLinksTree(ctx, *root, *family, memory)
 	if err != nil {
 		return err
@@ -182,11 +190,7 @@ func cmdLinks(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	}
 	var header *provenance
 	if *sarif {
-		sources := []provenanceSource{{dir: *root}}
-		if *base != "" {
-			sources = []provenanceSource{{name: "old", dir: *base}, {name: "new", dir: *root}}
-		}
-		if header, err = newProvenance(ctx, flags, sources...); err != nil {
+		if header, err = reading.finish(ctx, flags); err != nil {
 			return err
 		}
 	}

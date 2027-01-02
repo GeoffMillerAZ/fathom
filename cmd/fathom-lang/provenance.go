@@ -63,9 +63,25 @@ type provenanceSource struct {
 // pinProvenance lets a golden test fix the values that move with each commit.
 var pinProvenance func(*provenance)
 
-// newProvenance is the one writer of the header facts, review, sbom and
-// closure carry. flags are the verb's parsed flags.
-func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenanceSource) (*provenance, error) {
+// provenanceRead brackets a command's input reads. Matching digests guard
+// against observable drift, not a change and reversion between the checks.
+type provenanceRead []struct {
+	source provenanceSource
+	before provenanceTree
+}
+
+func beginProvenance(ctx context.Context, sources ...provenanceSource) provenanceRead {
+	reading := make(provenanceRead, len(sources))
+	for i, source := range sources {
+		reading[i].source = source
+		reading[i].before = scanProvenanceTree(ctx, source, false)
+	}
+	return reading
+}
+
+// finish emits the identity under the verb's final parsed options. A tree
+// must be readable at both ends before its inputs can be reported.
+func (reading provenanceRead) finish(ctx context.Context, flags *flag.FlagSet) (*provenance, error) {
 	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif and
 	// sbom -statement choose the output format only, as -brief does.
 	options := map[string]string{"verb": flags.Name()}
@@ -95,8 +111,15 @@ func newProvenance(ctx context.Context, flags *flag.FlagSet, sources ...provenan
 		Trees:          []provenanceTree{},
 	}
 	out.BinaryDigest, out.BinaryDigestUnknown = binaryDigest()
-	for _, source := range sources {
-		out.Trees = append(out.Trees, readProvenanceTree(ctx, source))
+	for _, check := range reading {
+		tree := check.before
+		if tree.Unknown == "" {
+			tree = readProvenanceTree(ctx, check.source)
+			if tree.Unknown == "" && tree.TreeDigest != check.before.TreeDigest {
+				tree = provenanceTree{Name: check.source.name, Unknown: "tree-changed-during-read"}
+			}
+		}
+		out.Trees = append(out.Trees, tree)
 	}
 	slices.SortFunc(out.Trees, func(a, b provenanceTree) int { return cmp.Compare(a.Name, b.Name) })
 	if pinProvenance != nil {
@@ -164,6 +187,10 @@ func binaryDigest() (digest, unknown string) {
 }
 
 func readProvenanceTree(ctx context.Context, source provenanceSource) provenanceTree {
+	return scanProvenanceTree(ctx, source, true)
+}
+
+func scanProvenanceTree(ctx context.Context, source provenanceSource, inputs bool) provenanceTree {
 	out := provenanceTree{Name: source.name}
 	fsys := source.fsys
 	switch {
@@ -179,14 +206,21 @@ func readProvenanceTree(ctx context.Context, source provenanceSource) provenance
 		defer root.Close()
 		fsys = root.FS()
 	}
-	recorder := &inputRecorder{FS: fsys, inputs: []provenanceInput{}}
-	got := digestSide(ctx, recorder, view.DeltaRoot{}, treeLimits(ctx).bytes)
+	var recorder *inputRecorder
+	if inputs {
+		recorder = &inputRecorder{FS: fsys, inputs: []provenanceInput{}}
+		fsys = recorder
+	}
+	got := digestSide(ctx, fsys, view.DeltaRoot{}, treeLimits(ctx).bytes)
 	if got.Digest == "" {
 		out.Unknown = got.Unknown
 		return out
 	}
-	slices.SortFunc(recorder.inputs, func(a, b provenanceInput) int { return cmp.Compare(a.Path, b.Path) })
-	out.TreeDigest, out.Inputs = "sha256:"+got.Digest, &recorder.inputs
+	out.TreeDigest = "sha256:" + got.Digest
+	if recorder != nil {
+		slices.SortFunc(recorder.inputs, func(a, b provenanceInput) int { return cmp.Compare(a.Path, b.Path) })
+		out.Inputs = &recorder.inputs
+	}
 	return out
 }
 

@@ -65,6 +65,7 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	reading := beginProvenance(ctx, provenanceSource{dir: rootAbs})
 	repo, err := openTreeRoot(rootAbs)
 	if err != nil {
 		return err
@@ -74,16 +75,8 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	header, err := newProvenance(ctx, flags, provenanceSource{dir: rootAbs})
-	if err != nil {
-		return err
-	}
 	for i := range files {
 		files[i].Withheld = export.SafePath(files[i].Path) == ""
-	}
-	head, err := json.Marshal(header)
-	if err != nil {
-		return err
 	}
 	var regular []string
 	for _, f := range files {
@@ -155,6 +148,14 @@ func cmdDossier(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	if err := dossierCycles(&cycles, regular, admitted); err != nil {
+		return err
+	}
+	header, err := reading.finish(ctx, flags)
+	if err != nil {
+		return err
+	}
+	head, err := json.Marshal(header)
+	if err != nil {
 		return err
 	}
 	doc, err := change.ComposeDossier(head, files, []change.DossierInput{facts, sbom, inventory, check, cycles, components})

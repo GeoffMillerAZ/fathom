@@ -109,6 +109,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if err != nil {
 		return err
 	}
+	reading := beginProvenance(ctx, provenanceSource{dir: rootAbs})
 	repo, err := openTreeRoot(rootAbs)
 	if err != nil {
 		return err
@@ -166,7 +167,7 @@ func cmdFacts(ctx context.Context, args []string, in io.Reader, out io.Writer) e
 	if report.Skipped == nil {
 		report.Skipped = []linkSkip{}
 	}
-	report.Provenance, err = newProvenance(ctx, flags, provenanceSource{dir: rootAbs})
+	report.Provenance, err = reading.finish(ctx, flags)
 	if err != nil {
 		return err
 	}

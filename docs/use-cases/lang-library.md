@@ -175,8 +175,11 @@ pull request or of the triggering run. A value that cannot be read is an unknown
 field. In `sbom` it is the `fathom:provenance` metadata property, and
 `closure -format dot` has none. It holds the reader identity, the binary digest
 and, for each tree, the tree digest and the content digest of every regular
-file in it. The identity digest is unknown when the build names no released
-version. The binary digest differs by platform and is not part of the identity.
+file in it. The command compares tree digests before and after reading.
+When they differ, the affected tree reports `unknown: tree-changed-during-read`
+and omits both the digest and input list. Use an immutable tree for replay.
+An edit reverted between checks can go undetected. The identity digest
+is unknown when the build names no released version. The binary digest differs by platform and is not part of the identity.
 
 `deps` (provisional) adds a `coverage` list to each file, and `deps -rows` adds `coverage` rows: one record per edge kind with `scope`, `family`, `state` (`vouched`, `partial` or `unvouched`) and `grounds`. Only `import` can read `vouched`. `exec` has the ground `unsupported-construct`, and `build-input`, `config-ref`, `embed` and `include` have `unmeasured-reader` (`docs/bench/readings/library-platform/lp2-13-coverage.md`). A path that `deps -tree` skipped has a skip and no record.
 
