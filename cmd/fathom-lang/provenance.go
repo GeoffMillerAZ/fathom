@@ -82,9 +82,14 @@ func beginProvenance(ctx context.Context, sources ...provenanceSource) provenanc
 // finish emits the identity under the verb's final parsed options. A tree
 // must be readable at both ends before its inputs can be reported.
 func (reading provenanceRead) finish(ctx context.Context, flags *flag.FlagSet) (*provenance, error) {
+	return reading.finishWithOptions(ctx, flags, map[string]string{})
+}
+
+// finishWithOptions adds parsed inputs whose paths are host-specific.
+func (reading provenanceRead) finishWithOptions(ctx context.Context, flags *flag.FlagSet, options map[string]string) (*provenance, error) {
 	// Directories, the diff file, the rules file and the internal child flags name a host, not a reading. -sarif and
 	// sbom -statement choose the output format only, as -brief does.
-	options := map[string]string{"verb": flags.Name()}
+	options["verb"] = flags.Name()
 	set := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 	flags.VisitAll(func(f *flag.Flag) {

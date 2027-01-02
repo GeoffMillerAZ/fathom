@@ -243,3 +243,47 @@ func TestBoundariesSARIFImpliedInitializer(t *testing.T) {
 		t.Errorf("implied line should locate the file without inventing a region: %s", out)
 	}
 }
+
+func TestReviewSARIFFileClassUnknowns(t *testing.T) {
+	const attr = "*.go linguist-generated=private-value\n"
+	old := sarifTree(t, map[string]string{".gitattributes": attr, "a.go": "package a\n"})
+	newer := sarifTree(t, map[string]string{".gitattributes": attr, "a.go": "package a\nfunc A() {}\n"})
+	out, stderr, code := runCmd(t, "review", "-sarif", old, newer)
+	if code != 0 || strings.Contains(out, "private-value") {
+		t.Fatalf("review -sarif: exit %d or attribute disclosed: %s", code, stderr)
+	}
+	results := checkSARIF(t, out)
+	for _, side := range []string{"old", "new"} {
+		for _, reason := range []string{"file classification unknown", "file classification conflict unknown"} {
+			if strings.Count(out, side+" side "+reason) != 1 {
+				t.Errorf("missing or repeated %s %s: %v", side, reason, results)
+			}
+		}
+	}
+	count := 0
+	for _, item := range results {
+		if strings.HasPrefix(item, "review/coverage open ") && strings.HasSuffix(item, " a.go") {
+			count++
+		}
+	}
+	if count != 4 {
+		t.Errorf("got %d open coverage results for a.go, want 4: %v", count, results)
+	}
+}
+
+func TestReviewSARIFIndependentClassUnknowns(t *testing.T) {
+	doc := view.ReviewDoc{Changed: []view.ReviewChanged{
+		{Path: "a.go", Old: &view.ReviewSide{Complete: true, FileClass: &view.ReviewFileClass{ConflictUnknown: true}}},
+		{Path: "b.go", New: &view.ReviewSide{Complete: true, FileClass: &view.ReviewFileClass{Unknown: []string{"reason"}}}},
+		{Path: "c.go", New: &view.ReviewSide{Complete: true, FileClass: &view.ReviewFileClass{Primary: "test"}}},
+	}}
+	var got []string
+	for _, r := range reviewSARIF(doc, change.Hazards{}) {
+		if strings.Contains(r.Message, "file classification") {
+			got = append(got, r.File+" "+r.Message)
+		}
+	}
+	if !slices.Equal(got, []string{"a.go old side file classification conflict unknown", "b.go new side file classification unknown"}) {
+		t.Errorf("class results: %v", got)
+	}
+}

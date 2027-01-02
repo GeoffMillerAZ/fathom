@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -56,7 +57,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	if *rulesFile == "" {
 		return usageError{errors.New("boundaries requires --rules")}
 	}
-	rules, err := readBoundaryRules(*rulesFile)
+	rules, rulesDigest, err := readBoundaryRules(*rulesFile)
 	if err != nil {
 		return err
 	}
@@ -128,7 +129,7 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 		Rules         []boundaries.Result `json:"rules"`
 	}{schemaVersion, results}
 	if *sarif {
-		header, err := reading.finish(ctx, flags)
+		header, err := reading.finishWithOptions(ctx, flags, map[string]string{"rules_sha256": rulesDigest})
 		if err != nil {
 			return err
 		}
@@ -155,17 +156,20 @@ func cmdBoundaries(ctx context.Context, args []string, out, errw io.Writer) erro
 	return nil
 }
 
-func readBoundaryRules(file string) (boundaries.Rules, error) {
+func readBoundaryRules(file string) (boundaries.Rules, string, error) {
 	src, err := os.Open(file)
 	if err != nil {
-		return boundaries.Rules{}, fmt.Errorf("cannot open boundary rules: %w", err)
+		return boundaries.Rules{}, "", fmt.Errorf("cannot open boundary rules: %w", err)
 	}
 	defer src.Close()
-	rules, err := boundaries.ParseRules(src)
+	// Name exactly the bytes accepted by the bounded parser, even for
+	// rules outside the source tree or a file replaced after parsing.
+	sum := sha256.New()
+	rules, err := boundaries.ParseRules(io.TeeReader(src, sum))
 	if errors.Is(err, boundaries.ErrRules) {
-		return boundaries.Rules{}, usageError{err}
+		return boundaries.Rules{}, "", usageError{err}
 	}
-	return rules, err
+	return rules, fmt.Sprintf("%x", sum.Sum(nil)), err
 }
 
 func discoverBoundaryFiles(ctx context.Context, repo fs.FS, rules boundaries.Rules) (names, unsafe []string, err error) {

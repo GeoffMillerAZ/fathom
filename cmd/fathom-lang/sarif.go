@@ -174,8 +174,20 @@ func reviewSARIF(doc view.ReviewDoc, hazards change.Hazards) []export.Result {
 			name string
 			read *view.ReviewSide
 		}{{"old", c.Old}, {"new", c.New}} {
+			if side.read == nil {
+				continue
+			}
+			// Reasons can contain raw attribute values and host read errors.
+			// Preserve the two independent unknowns without copying those bytes.
+			if class := side.read.FileClass; class != nil {
+				if len(class.Unknown) > 0 {
+					open(c.Path, side.name+" side file classification unknown")
+				}
+				if class.ConflictUnknown {
+					open(c.Path, side.name+" side file classification conflict unknown")
+				}
+			}
 			switch {
-			case side.read == nil:
 			case side.read.Skipped != "":
 				open(c.Path, side.name+" side skipped: "+side.read.Skipped)
 			case !side.read.Complete:

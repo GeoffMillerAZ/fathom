@@ -212,3 +212,51 @@ func TestBoundariesDiscoveryUnsafeNameKeepsReadableViolation(t *testing.T) {
 		t.Fatalf("a readable violation was not reported: exit %d; stdout=%q stderr=%q", code, out, errw)
 	}
 }
+
+func TestBoundariesSARIFRuleIdentity(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	write(t, root, "go.mod", "module example.com/example\n")
+	write(t, root, "app/okay.go", "package okay\n")
+	write(t, outside, "a.json", boundaryTestRules)
+	write(t, outside, "copy.json", boundaryTestRules)
+	write(t, outside, "changed.json", strings.Replace(boundaryTestRules, "net/http", "net/smtp", 1))
+	read := func(name string, canceled bool) *provenance {
+		t.Helper()
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		wantCode := 0
+		if canceled {
+			cancel()
+			wantCode = 1
+		}
+		var out, errw bytes.Buffer
+		args := []string{"boundaries", "-sarif", "-root", root, "-rules", filepath.Join(outside, name), "app/okay.go"}
+		code := run(ctx, args, strings.NewReader(""), &out, &errw)
+		var doc struct {
+			Runs []struct {
+				Properties struct{ Provenance *provenance }
+				Results    []json.RawMessage
+			}
+		}
+		if err := json.Unmarshal(out.Bytes(), &doc); err != nil || code != wantCode || len(doc.Runs) != 1 ||
+			doc.Runs[0].Properties.Provenance == nil || strings.Contains(out.String(), outside) {
+			t.Fatalf("%s: exit %d, SARIF error %v, stderr %q", name, code, err, &errw)
+		}
+		header := doc.Runs[0].Properties.Provenance
+		if canceled && (len(doc.Runs[0].Results) == 0 || len(header.Trees) != 1 || header.Trees[0].Unknown == "" || header.Trees[0].Inputs != nil) {
+			t.Fatalf("interrupted read lost its findings or claimed a tree: %+v", header)
+		}
+		return header
+	}
+	a, same, changed := read("a.json", false), read("copy.json", false), read("changed.json", false)
+	if a.ReaderIdentity.OptionsDigest == "" || a.ReaderIdentity.OptionsDigest != same.ReaderIdentity.OptionsDigest ||
+		a.ReaderIdentity.OptionsDigest == changed.ReaderIdentity.OptionsDigest {
+		t.Error("boundary options digest must follow rule bytes independently of their location")
+	}
+	if a.Trees[0].TreeDigest == "" || a.Trees[0].TreeDigest != changed.Trees[0].TreeDigest {
+		t.Error("an external rule change must not change the input tree")
+	}
+	if partial := read("a.json", true); partial.ReaderIdentity.OptionsDigest != a.ReaderIdentity.OptionsDigest {
+		t.Error("cancellation lost the rule identity")
+	}
+}

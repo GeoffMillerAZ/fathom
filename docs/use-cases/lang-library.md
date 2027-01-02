@@ -443,6 +443,12 @@ fathom-lang review -catalog ./catalogs/<file> ./old ./new
 `hazards.replacements` has one row per changed property: `replaces`, `may-replace`, `in-place` or `unknown`, with the field that says so. It reads both sources, and where they differ the stricter one stands. `in-place` needs the specification to say so and the schema to list nothing, else the row reads `unknown` with `one-source-only`. No catalog, a type the catalog lacks, a transform type or an intrinsic value reads `unknown`. A replacement that carries over from a referenced resource is not read, so every property that reads a changed resource is `unknown`. It takes no `-sarif`. The measured recall is under its bar ([reading](../bench/readings/library-platform/lp2-50e-replacement.md)).
 
 `boundaries --sarif` and `review -sarif` (provisional) print SARIF 2.1.0 through `pkg/lang/export`, with unknowns as result kind `open`.
+The boundary options digest includes the bytes of the parsed rules file.
+Moving an unchanged rules file outside the source tree preserves that
+options digest. Review distinguishes an unknown classification from
+an unknown conflict between classes on each changed side. Both appear
+as open results without raw attribute values or host errors.
+
 
 `boundaries` checks direct imports against a JSON rule file. Pass repository-relative
 paths to restrict the scope or omit them to discover governed files. JSON goes to
