@@ -40,12 +40,13 @@ type manifest struct {
 	name     string
 	requires []string // go.mod
 	declared map[string]string
-	members  []string // package.json workspaces
 }
 
 type rootManifests struct {
-	byPath map[string]manifest
-	unread bool
+	byPath          map[string]manifest
+	unread          bool
+	workspace       rollupWorkspace
+	workspaceUnread bool
 }
 
 // identity is a package name in one ecosystem, both as written.
@@ -154,35 +155,62 @@ func (b *Graph) seedRoot(arg string) (string, error) {
 func readManifests(r Root) rootManifests {
 	m := rootManifests{byPath: map[string]manifest{}}
 	m.unread = slices.ContainsFunc(r.Tree.Skipped, func(s view.TreeSkip) bool { return s.Subtree && s.Reason != "not-regular" })
+	inv := rollupInventory{Manifests: map[string]rollupManifest{}}
+	for _, skip := range r.Tree.Skipped {
+		if skip.Path == rollupNPMManifest || skip.Path == rollupPnpmFile {
+			m.workspaceUnread = true
+		}
+	}
 	for _, p := range r.Tree.Inventory {
 		base := path.Base(p)
-		if base != "go.mod" && base != "package.json" && base != "Cargo.toml" {
+		if base != "go.mod" && base != "package.json" && base != "Cargo.toml" && p != rollupPnpmFile {
 			continue
 		}
 		parts := strings.Split(path.Dir(p), "/")
 		if slices.Contains(parts, "node_modules") || slices.Contains(parts, "vendor") || base == "go.mod" && slices.Contains(parts, "testdata") {
 			continue
 		}
-		found, err := readManifest(r.FS, p)
+		data, err := manifestBytes(r.FS, p)
+		if p == rollupNPMManifest || p == rollupPnpmFile {
+			inv.Manifests[p] = rollupManifest{Src: data, Unread: err != nil}
+		}
+		if p == rollupPnpmFile {
+			continue
+		}
 		if err != nil {
+			m.unread = true
+			continue
+		}
+		found, err := parseRootManifest(p, data)
+		if err != nil {
+			if p == rollupNPMManifest {
+				m.workspaceUnread = true
+			}
 			m.unread = true
 			continue
 		}
 		m.byPath[p] = found
 	}
+	ws, skips := readRollupWorkspace(inv)
+	m.workspace = ws
+	m.workspaceUnread = m.workspaceUnread || len(skips) > 0 || ws.unsupported
 	return m
 }
 
-func readManifest(fsys fs.FS, p string) (manifest, error) {
+func manifestBytes(fsys fs.FS, p string) ([]byte, error) {
 	f, err := fsys.Open(p)
 	if err != nil {
-		return manifest{}, err
+		return nil, err
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxManifestBytes+1))
 	if err != nil || len(data) > maxManifestBytes {
-		return manifest{}, errors.New("unreadable manifest")
+		return nil, errors.New("unreadable manifest")
 	}
+	return data, nil
+}
+
+func parseRootManifest(p string, data []byte) (manifest, error) {
 	var out manifest
 	switch path.Base(p) {
 	case "go.mod":
@@ -201,17 +229,11 @@ func readManifest(fsys fs.FS, p string) (manifest, error) {
 			DevDependencies      map[string]string
 			PeerDependencies     map[string]string
 			OptionalDependencies map[string]string
-			Workspaces           json.RawMessage
 		}
 		if err := json.Unmarshal(data, &doc); err != nil {
 			return manifest{}, err
 		}
 		out.name, out.declared = doc.Name, map[string]string{}
-		if json.Unmarshal(doc.Workspaces, &out.members) != nil {
-			var object struct{ Packages []string }
-			_ = json.Unmarshal(doc.Workspaces, &object)
-			out.members = object.Packages
-		}
 		for _, section := range []map[string]string{doc.Dependencies, doc.DevDependencies, doc.PeerDependencies, doc.OptionalDependencies} {
 			for name, spec := range section {
 				out.declared[name] = spec
@@ -227,27 +249,17 @@ func readManifest(fsys fs.FS, p string) (manifest, error) {
 	return out, nil
 }
 
-// publishes reports whether the manifest at p names a package of the root. A
-// package.json below a top one does so only as a workspace member of it, since
-// a fixture or an example may claim any name.
-func (m rootManifests) publishes(p string) bool {
-	top, ok := m.byPath["package.json"]
-	if !ok || path.Base(p) != "package.json" || p == "package.json" {
-		return true
+// A nested package.json can be a fixture with an arbitrary name.
+// Publish it only when it belongs to the controlling workspace.
+func (m rootManifests) publishes(p string) (member, known bool) {
+	if p == rollupNPMManifest || path.Base(p) != rollupNPMManifest {
+		return true, true
 	}
-	dir, member := path.Dir(p), false
-	for _, pattern := range top.members {
-		pattern, excluded := strings.CutPrefix(pattern, "!")
-		pattern = path.Clean(pattern)
-		matched, _ := path.Match(pattern, dir)
-		if under, deep := strings.CutSuffix(pattern, "/**"); deep {
-			matched = strings.HasPrefix(dir, under+"/")
-		}
-		if matched {
-			member = !excluded
-		}
+	if m.workspaceUnread {
+		return false, false
 	}
-	return member
+	_, top := m.byPath[rollupNPMManifest]
+	return !top && !m.workspace.pnpm || m.workspace.holds(path.Dir(p)), true
 }
 
 // nearest is the manifest of that base name at or above the file.
@@ -292,6 +304,7 @@ func MatchRootPackages(roots []Root) []RootMatch {
 	inventory := map[string][]string{}
 	providers := map[identity][]provider{}
 	outsiders := map[identity][]string{} // roots whose non-members claim a name
+	uncertain := map[identity]bool{}
 	unread := false
 	for _, r := range roots {
 		m := readManifests(r)
@@ -300,7 +313,12 @@ func MatchRootPackages(roots []Root) []RootMatch {
 		for p, found := range m.byPath {
 			if found.name != "" {
 				id := identity{manifestEcosystems[path.Base(p)], found.name}
-				if !m.publishes(p) {
+				member, known := m.publishes(p)
+				if !known {
+					uncertain[id] = true
+					continue
+				}
+				if !member {
 					outsiders[id] = append(outsiders[id], r.Name)
 					continue
 				}
@@ -320,14 +338,14 @@ func MatchRootPackages(roots []Root) []RootMatch {
 				id, suffix, shadowed := manifests[r.Name].importIdentity(fd.Path, e.To, providers)
 				found := providers[id]
 				switch {
+				case uncertain[id]:
+					m.Reason = "identity-unread"
 				case len(found) == 0:
 					switch {
 					case slices.ContainsFunc(outsiders[id], func(root string) bool { return root != r.Name }):
 						m.Reason = "identity-not-member"
 					case !unread:
 						continue
-					case strings.HasPrefix(e.To, "cargo:"):
-						m.Reason = "ecosystem-unmeasured"
 					default:
 						m.Reason = "identity-unread"
 					}

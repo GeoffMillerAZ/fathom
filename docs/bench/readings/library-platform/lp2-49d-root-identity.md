@@ -2,8 +2,8 @@ LP2-49d verdict: PASS
 
 # LP2-49d: joining roots on ecosystem and package name
 
-Go and npm met the bar. Cargo was not admitted by LP2-49b, so it joins no roots
-and reads `ecosystem-unmeasured`. Go is judged on five subjects pinned after the
+Go and npm met the bar. LP2-49b left Cargo outside the admitted ecosystems.
+A readable Cargo provider gives `ecosystem-unmeasured` and no link. Go is judged on five subjects pinned after the
 last oracle change. The sample of matcher pairs there is small: 11 of 11 native.
 
 An earlier set of unseen subjects missed the bar at 112 of 113. See "Earlier
@@ -109,3 +109,34 @@ the native tool can answer.
 The reading compares names, not versions. An arc says `version_match: unknown`.
 The offline test replays a hand-written split through the matcher and checks the
 record. It does not rerun the pinned repositories.
+
+## Workspace membership controls
+
+The original split removes nested manifests from each member. A separate
+control keeps them together in the provider tree. Eight possible packages
+include a hidden directory, the parent itself and a directory outside the
+workspace. A second tree imports all eight by their declared names.
+
+`TestWorkspaceMembershipAcrossRoots` records the member sets from
+`npm pkg get name --workspaces --json` (npm 11.19.1) and
+`pnpm -r list --depth=-1 --json` (pnpm 12.30.1) on local fixtures.
+Both ran offline without installation or scripts. Each tool saw five cases
+covering a middle or trailing `**`, exclusions in both orders and a later
+explicit inclusion. The pnpm fixtures also declare a conflicting npm workspace.
+
+| Projection | Before | After |
+| --- | ---: | ---: |
+| Cross-root member decisions | 41/80 | 80/80 |
+| Exact workspace unit sets | 9/10 | 10/10 |
+
+The comparisons require a member's name, directory and target root, or
+`identity-not-member` without a target. Malformed root declarations and
+unsupported exclusions give `identity-unread` for affected names. An unmatched
+Cargo import with an unread manifest also carries that reason. A readable
+Cargo provider still gives `ecosystem-unmeasured`. These controls leave
+the pinned repository precision and recall figures above unchanged.
+
+The five Go subjects from `a6afe3efd` supersede the tuning concern about
+44 of 45 matches coming from one repository. The record replay still finds
+11/11 across four contributing repositories and 11/44 recall. It makes no
+claim about live package listings.

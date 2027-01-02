@@ -36,40 +36,74 @@ type rollupPackageJSON struct {
 	OptionalDependencies map[string]json.RawMessage `json:"optionalDependencies"`
 }
 
-// rollupWorkspace is the root's member patterns. In a pnpm file a negation
-// always excludes; in package.json the last matching pattern wins.
+// rollupWorkspace is shared by unit rollup and package identity across roots.
 type rollupWorkspace struct {
-	patterns []string
-	pnpm     bool
+	include, exclude  [][]string
+	pnpm, unsupported bool
+}
+
+func workspacePatterns(patterns []string, pnpm bool) rollupWorkspace {
+	w := rollupWorkspace{pnpm: pnpm}
+	for _, raw := range patterns {
+		pattern, negative := strings.CutPrefix(raw, "!")
+		if strings.ContainsAny(pattern, "{}()") {
+			w.unsupported = true
+		}
+		parts := strings.Split(path.Clean(pattern), "/")
+		for _, part := range parts {
+			if _, err := path.Match(part, ""); err != nil {
+				w.unsupported = true
+			}
+		}
+		if negative {
+			w.exclude = append(w.exclude, parts)
+			continue
+		}
+		if !pnpm {
+			// npm drops an earlier exclusion when the later pattern itself
+			// falls under it. A broader wildcard does not undo an exclusion.
+			w.exclude = slices.DeleteFunc(w.exclude, func(old []string) bool { return rollupGlob(old, parts) })
+		}
+		w.include = append(w.include, parts)
+	}
+	return w
 }
 
 func (w rollupWorkspace) holds(dir string) bool {
-	held := false
-	for _, pattern := range w.patterns {
-		rest, negated := strings.CutPrefix(pattern, "!")
-		if rollupGlob(strings.Split(path.Clean(rest), "/"), strings.Split(dir, "/")) {
-			if negated && w.pnpm {
-				return false
-			}
-			held = !negated
-		}
-	}
-	return held
+	parts := strings.Split(dir, "/")
+	matches := func(pattern []string) bool { return rollupGlob(pattern, parts) }
+	return slices.ContainsFunc(w.include, matches) && !slices.ContainsFunc(w.exclude, matches)
 }
 
-// rollupGlob matches path segments. A wildcard never matches a dot name.
+// ** spans zero or more non-hidden segments. Only the last ** needs
+// another try, so adjacent wildcards cannot multiply the search tree.
 func rollupGlob(pattern, name []string) bool {
-	if len(pattern) == 0 {
-		return len(name) == 0
+	i, j, star, retry := 0, 0, -1, 0
+	for j < len(name) {
+		if i < len(pattern) {
+			if pattern[i] == "**" {
+				star, retry = i, j
+				i++
+				continue
+			}
+			if !strings.HasPrefix(name[j], ".") || strings.HasPrefix(pattern[i], ".") || name[j] == "." {
+				if ok, err := path.Match(pattern[i], name[j]); err == nil && ok {
+					i++
+					j++
+					continue
+				}
+			}
+		}
+		if star < 0 || retry >= len(name) || strings.HasPrefix(name[retry], ".") {
+			return false
+		}
+		retry++
+		i, j = star+1, retry
 	}
-	if pattern[0] == "**" {
-		return rollupGlob(pattern[1:], name) || len(name) != 0 && !strings.HasPrefix(name[0], ".") && rollupGlob(pattern, name[1:])
+	for i < len(pattern) && pattern[i] == "**" {
+		i++
 	}
-	if len(name) == 0 || strings.HasPrefix(name[0], ".") && !strings.HasPrefix(pattern[0], ".") && name[0] != "." {
-		return false
-	}
-	ok, err := path.Match(pattern[0], name[0])
-	return err == nil && ok && rollupGlob(pattern[1:], name[1:])
+	return i == len(pattern)
 }
 
 // readRollupWorkspace picks the root's member patterns. A root file that was
@@ -95,7 +129,7 @@ func readRollupWorkspace(inv rollupInventory) (rollupWorkspace, []RollupSkip) {
 			return bad(rollupPnpmFile, "bad-yaml")
 		}
 		if file.Packages != nil {
-			return rollupWorkspace{patterns: *file.Packages, pnpm: true}, nil
+			return workspacePatterns(*file.Packages, true), nil
 		}
 	}
 	m, ok := inv.Manifests[rollupNPMManifest]
@@ -120,7 +154,7 @@ func readRollupWorkspace(inv rollupInventory) (rollupWorkspace, []RollupSkip) {
 		}
 		patterns = object.Packages
 	}
-	return rollupWorkspace{patterns: patterns}, nil
+	return workspacePatterns(patterns, false), nil
 }
 
 // rollupNPMUnits returns one unit per member package of the root workspace
@@ -131,7 +165,7 @@ func rollupNPMUnits(inv rollupInventory) ([]RollupUnit, []RollupEdge, []RollupSk
 	// A pattern with braces or an extended glob is not expanded here, so the
 	// member set may be short or long.
 	var causes []RollupCause
-	if slices.ContainsFunc(workspace.patterns, func(p string) bool { return strings.ContainsAny(p, "{}()") }) {
+	if workspace.unsupported {
 		file := rollupNPMManifest
 		if workspace.pnpm {
 			file = rollupPnpmFile
