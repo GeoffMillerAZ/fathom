@@ -1,8 +1,9 @@
 LX-21 verdict: PARTIAL
 
-The pinned Kubernetes oracle agrees on 92 G3 declaration targets and their 92 source lines.
-The graph comparison matched 372 of 470 public link rows, with 97 explicit unknowns and one
-Service selector target outside native decode. The reader supplies no workload end lines.
+The six-project replay below checks 732 workload ranges and 197 container
+ranges. All match libyaml. The current graph has 112 confirmed links, 93
+candidates and 227 unknown rows. All confirmed endpoints matched. The
+declaration comparison has residual differences, so the verdict stays partial.
 
 # LX-21 Kubernetes
 
@@ -33,7 +34,7 @@ module. It compares the image's written owner and line and all six named facts. 
 196 comparable image sites agree, with zero missing or extra parts. The read disclosed two sites
 with templated owners. One additional product image belongs to a file the native client refused.
 
-## In-tree outcomes
+## Original in-tree outcomes
 
 The pinned source graph uses kubectl object identities and k8s.io/apimachinery v0.37.0 label
 matching. The existing Service selector retains its default namespace and empty selector rules.
@@ -75,7 +76,7 @@ Native refusals are classified before dispatch misses. The full reference-line c
 remains partial. Run public-refline-inventory.py with the scratch directory, candidate and position tool
 to reproduce the location and token audit.
 
-## Workload spans
+## Original workload spans
 
 All 732 observed workload symbols match native YAML object identity and start line. The reader
 reports no end lines for the 732 symbols. Exact ranges are ungraded.
@@ -97,3 +98,60 @@ Run compare-graph.py with those arguments plus the selector tool. It saves the r
 responses under public-link-rows and prints the disposition by edge and reason. For the image proof, copy
 image-oracle.go.txt to a scratch Go file, build it with the Dockerfile dependency oracle module
 and call compare-images.py with the scratch directory, candidate, position tool and image tool.
+
+## Replay after LP2-164, LP2-218 and LP2-235 (2027-01-01)
+
+The reader at `c78d5a1c7` ran against the six registered revisions and scopes
+above. The client-only kubectl v1.36.1 executable matched the published digest
+in `../lang/kubernetes.json`. The 527 pinned inputs again yielded 733 objects
+and eight refusals. 520 files routed to Kubernetes. All 92 G3 declarations
+and their field lines agreed. The public projection also carried 134 records
+outside the original G3 set (116 local reference fields, two local unavailable
+markers and 16 named Service target ports). The raw comparator reports these
+as extra.
+
+### Ranges
+
+Pass `calibration/oracles/lang-library/lp2-164/oracle.rb` as the fourth
+argument to `compare-g3.py`. It uses libyaml on the same bytes and checks the
+path inventory. Each emitted range consumes one native occurrence of its
+kind in its file. The independent YAML position tool also matched the
+identity and first line of every observed workload.
+
+| Kind | Observed | Exact start and end | Disagreed | Native refusal |
+|---|---:|---:|---:|---:|
+| Workload | 732 | 732 | 0 | 0 |
+| Container | 197 | 197 | 0 | 0 |
+
+These are checks of emitted ranges. A native object count alone cannot
+establish symbol recall.
+
+### Graph
+
+The original audit refused the first candidate. After separating candidates
+from confirmed endpoints, the original projection matched 98 linked rows and
+had no native endpoint for 14. Six were Ingress backends and eight were named
+Service target ports. Rerun `native-g3.py` before `compare-graph.py`. The
+expanded projection reads networking.k8s.io/v1 Service backends, named target
+ports and the declared port names of regular containers from decoded API
+objects. Port matching requires the written namespace, Kubernetes label
+matching and a matching container port name. A potentially matching account
+with no written namespace prevents a definitive absence. The G3 records,
+native refusals, 202 original reference sites, 733 original object projections
+and all six public graph responses were unchanged after projecting out the
+new fields and sites.
+
+| Public status | Rows | Evidence |
+|---|---:|---|
+| Linked | 112 | 112 distinct occurrence matches, zero unmatched |
+| Candidate | 93 | 89 applied-together and four port-name assumptions, no resolved credit |
+| Unknown | 227 | 180 needs-render, 45 target-not-in-tree and two unreadable |
+
+The 432 public rows include fan-out. By declaration, 92 of 92 G3 sites
+matched (37 resolved and 55 unknown) and 111 of 246 other native sites
+matched. Of 135 differences, 87 sites emitted candidates. The other 48
+were Service selectors where the older oracle assumes the default namespace.
+Under LP2-235 the reader requires placement evidence. There were also 88
+extra sites (69 route backends, 13 Secret references and six service
+accounts). One subject reported a partial tree. The graph comparison
+retains these differences. A candidate cannot consume a confirmed match.

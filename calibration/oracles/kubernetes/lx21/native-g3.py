@@ -80,6 +80,20 @@ def legacy_declarations(obj):
         return
     if kind == "Service" and isinstance(spec.get("selector"), dict):
         yield "selects", ["spec", "selector"], {"matchLabels": spec["selector"]}
+    if kind == "Service" and obj.get("apiVersion") == "v1":
+        for i, port in enumerate(mappings(spec.get("ports"))):
+            name = port.get("targetPort")
+            if isinstance(name, str) and name:
+                yield "target-port", ["spec", "ports", i, "targetPort"], {
+                    "name": name, "matchLabels": mapping(spec.get("selector"))}
+    if kind == "Ingress" and obj.get("apiVersion") == "networking.k8s.io/v1":
+        backends = [(["spec", "defaultBackend"], mapping(spec.get("defaultBackend")))]
+        for i, rule in enumerate(mappings(spec.get("rules"))):
+            for j, path in enumerate(mappings(mapping(rule.get("http")).get("paths"))):
+                backends.append((["spec", "rules", i, "http", "paths", j, "backend"], mapping(path.get("backend"))))
+        for path, backend in backends:
+            if name := mapping(backend.get("service")).get("name"):
+                yield "ingress-backend", path + ["service", "name"], {"name": name}
     for prefix, pod in (
         (["spec"], spec), (["spec", "template", "spec"], mapping(mapping(spec.get("template")).get("spec"))),
     ):
@@ -139,8 +153,19 @@ def graph_object(index, file, ordinal, obj):
     labels = metadata.get("labels") if kind in {"Namespace", "Pod"} else None
     if isinstance(template, dict):
         labels = (template.get("metadata") or {}).get("labels")
+    # Named targetPort truth comes from the API-decoded pod template, independently
+    # of the source field paths and the reader's flattened port facts.
+    pod = spec if kind == "Pod" and owner.get("apiVersion") == "v1" else {}
+    if isinstance(template, dict) and (owner.get("apiVersion"), kind) in {
+        ("apps/v1", "Deployment"), ("apps/v1", "StatefulSet"), ("apps/v1", "DaemonSet"),
+        ("apps/v1", "ReplicaSet"), ("batch/v1", "Job"), ("batch/v1", "CronJob"),
+        ("v1", "ReplicationController"),
+    }:
+        pod = template.get("spec") or {}
+    ports = {port["name"] for container in pod.get("containers") or []
+             for port in container.get("ports") or [] if port.get("name")}
     return {
-        "subject": index, "file": file.as_posix(), "ordinal": ordinal,
+        "subject": index, "file": file.as_posix(), "ordinal": ordinal, "pod_ports": sorted(ports),
         "owner": owner, "pod_template": isinstance(template, dict),
         "labels": labels, "images": object_images(obj),
     }

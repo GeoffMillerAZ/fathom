@@ -86,7 +86,26 @@ def symbol_name(owner):
     return "/".join(owner[key] for key in ("kind", "namespace", "name") if key in owner)
 
 
-def run(base, cli, positions_bin):
+def check_paths(paths, rows):
+    if Counter(paths) != Counter(row["path"] for row in rows):
+        raise RuntimeError("file inventory differs from the pinned paths")
+
+
+def range_counts(symbols, native):
+    """Grade each observed span once, independently of the identity and start-line check."""
+    counts = Counter()
+    for kind, groups in (("K8sWorkload", ("documents", "items")), ("K8sContainer", ("containers",))):
+        observed = Counter((s["line"], s.get("end_line", 0)) for s in symbols if s["kind"] == kind)
+        if "error" in native:
+            counts[kind + "-range-ungraded"] += observed.total()
+            continue
+        available = Counter(tuple(pair) for group in groups for pair in native[group])
+        counts[kind + "-range-exact"] += (observed & available).total()
+        counts[kind + "-range-disagreed"] += (observed - available).total()
+    return counts
+
+
+def run(base, cli, positions_bin, ranges_oracle=None):
     spec = importlib.util.spec_from_file_location("native_g3", Path(__file__).with_name("native-g3.py"))
     native = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(native)
@@ -108,6 +127,14 @@ def run(base, cli, positions_bin):
             run = subprocess.run([cli, "extract", "-in-process", "-root", root, *paths],
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
             product = json.loads(run.stdout)
+            check_paths(paths, product["files"])
+            if ranges_oracle:
+                # LP2-164 uses libyaml marks, independent of the yaml.v3 position tool.
+                data = subprocess.check_output(["ruby", ranges_oracle], cwd=root,
+                                               input="".join(p + "\n" for p in paths), text=True)
+                ranges = [json.loads(line) for line in data.splitlines()]
+                check_paths(paths, ranges)
+                by_path = {row["path"]: row for row in ranges}
             fields = defaultdict(set)
             for file, owner, field, target in expected[index]:
                 fields[file].add(field)
@@ -127,6 +154,8 @@ def run(base, cli, positions_bin):
             declarations, lines = observed_result(file_path, result)
             observed.update(declarations)
             observed_lines.update(lines)
+            if ranges_oracle:
+                counts.update(range_counts(result["symbols"], by_path[file_path]))
             native_nodes = node_positions[file_path]
             declared = {symbol_name(node_owner(node)): node["Line"] for node in native_nodes}
             for symbol in result["symbols"]:

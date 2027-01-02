@@ -25,7 +25,7 @@ def object_targets(site, objects):
     namespace, group, version = owner.get("namespace"), "", ""
     if edge == "autoscaler-target":
         group, version = gv(target["apiVersion"])
-    elif edge == "statefulset-service":
+    elif edge in {"statefulset-service", "ingress-backend"}:
         kind, version = "Service", "v1"
     elif edge == "persistent-volume-claim":
         kind, name, version = "PersistentVolumeClaim", target["claimName"], "v1"
@@ -44,13 +44,18 @@ def object_targets(site, objects):
     if not namespace and kind != "ClusterRole":
         return [], "needs-render"
     matches = []
+    unplaced = False
     for obj in objects:
         identity = obj["owner"]
         actual_group, actual_version = gv(identity.get("apiVersion", ""))
         if (actual_group == group and (not version or actual_version == version)
-                and identity.get("kind") == kind and identity.get("namespace", "") == namespace
-                and identity.get("name") == name):
-            matches.append(end(obj["file"], identity))
+                and identity.get("kind") == kind and identity.get("name") == name):
+            if identity.get("namespace", "") == namespace:
+                matches.append(end(obj["file"], identity))
+            elif not identity.get("namespace"):
+                unplaced = True
+    if not matches and unplaced:
+        return [], "needs-render"
     return ([], "ambiguous") if len(matches) > 1 else (matches, "target-not-in-tree")
 
 
@@ -65,6 +70,12 @@ def labels_match(binary, selector, candidates):
 def selector_targets(site, objects, selector_bin, peer):
     edge, owner, selector = site["edge"], site["owner"], site["target"]
     namespace = owner.get("namespace")
+    port = None
+    if edge == "target-port":
+        port = selector["name"]
+        if not selector["matchLabels"]:
+            return [], "target-not-in-tree"
+        selector = {"matchLabels": selector["matchLabels"]}
     core_service = edge == "selects"
     if core_service:
         if not selector.get("matchLabels"):
@@ -85,6 +96,8 @@ def selector_targets(site, objects, selector_bin, peer):
     matching, reason = labels_match(selector_bin, selector, workload_set)
     if reason:
         return [], reason
+    if port:
+        matching = [obj for obj in matching if port in obj["pod_ports"]]
     if peer and peer["target"]:
         ns_matches, reason = labels_match(selector_bin, peer["target"], namespaces)
         if reason:
@@ -99,11 +112,23 @@ def selector_targets(site, objects, selector_bin, peer):
     return [end(o["file"], o["owner"]) for o in matching], "target-not-in-tree"
 
 
+def candidate_strategy(link):
+    strategy, target = link.get("strategy"), link.get("to")
+    if (not isinstance(strategy, str) or not strategy.strip() or link.get("reason")
+            or not isinstance(target, dict) or not target.get("path") or not target.get("key")):
+        raise RuntimeError("candidate needs a strategy and a target without an unknown reason")
+    return strategy
+
+
 def normalized_row(link):
     origin = link["from"]
+    # The same endpoint under a render assumption is not a resolved
+    # declaration, even when its path and name happen to agree.
+    reason = ("candidate:" + candidate_strategy(link) if link["status"] == "candidate"
+              else link.get("reason", ""))
     target = link["to"]
     endpoint = (target["path"], target["key"]) if target else ("", "")
-    return (origin["path"], origin["key"], link["edge"], link["line"]), (endpoint, link.get("reason", ""))
+    return (origin["path"], origin["key"], link["edge"], link["line"]), (endpoint, reason)
 
 
 def audit_link_rows(links, ledger):
@@ -116,6 +141,10 @@ def audit_link_rows(links, ledger):
             if disposition != "unknown" or reason != link["reason"]:
                 raise RuntimeError("unknown link reason differs from its emitted row")
             counts[f"public_unknown:{link['edge']}:{reason}"] += 1
+        elif link["status"] == "candidate":
+            if disposition != "candidate" or reason != candidate_strategy(link):
+                raise RuntimeError("candidate strategy differs from its emitted row")
+            counts[f"public_candidate:{link['edge']}:{reason}"] += 1
         elif link["status"] != "linked" or disposition not in {"resolved", "ungraded", "disagreed"}:
             raise RuntimeError("unexpected link evidence disposition")
         elif reason:
@@ -133,6 +162,8 @@ def score_link_rows(response, score_rows, expected, ungraded_keys, refusals, sub
         key, outcome = normalized_row(link)
         if link["status"] == "unknown":
             ledger[index] = ("unknown", link["reason"])
+        elif link["status"] == "candidate":
+            ledger[index] = ("candidate", link["strategy"])
         elif key in ungraded_keys and (subject, outcome[0][0]) in refusals:
             ledger[index] = ("ungraded", "native-refused-target")
         elif key in available and available[key][outcome] > 0:
@@ -200,7 +231,7 @@ def run(base, cli, positions, selector):
             if len(position) != 1:
                 raise RuntimeError("missing or ambiguous native declaration line")
             key = (*end(site["file"], owner), site["edge"], position[0])
-            if site["edge"].endswith("-selector") or site["edge"] == "selects":
+            if site["edge"].endswith("-selector") or site["edge"] in {"selects", "target-port"}:
                 peer = paths.get((site["file"], site["ordinal"], (*site["field"][:-1], "namespaceSelector")))
                 bindings, reason = selector_targets(site, native_objects, selector, peer)
             else:
