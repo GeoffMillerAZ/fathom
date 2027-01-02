@@ -56,11 +56,13 @@ func (m coverageByPath) sorted() []iac.ResourceCoverage {
 // resourceErrorGround reads the ground from an entry's error, which is all the supervised child returns of it.
 func resourceErrorGround(text string) coverage.Code {
 	switch {
-	case strings.HasPrefix(text, "read-deadline:"):
+	case text == factsResourceDeadline, strings.HasPrefix(text, "read-deadline:"):
 		return coverage.CodeReadDeadline
 	case strings.HasPrefix(text, "read-busy:"):
 		return coverage.CodeBusy
-	case strings.HasPrefix(text, iac.ErrLimit.Error()):
+	case text == factsResourceCanceled, text == factsResourceUnread:
+		return coverage.CodeUnreadInput
+	case text == factsResourceLimit, strings.HasPrefix(text, iac.ErrLimit.Error()):
 		return coverage.CodeReadLimit
 	case strings.HasPrefix(text, "iac: no reader for "):
 		return coverage.CodeUnclassified

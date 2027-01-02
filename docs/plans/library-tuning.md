@@ -40,8 +40,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 ### cmd/fathom-lang
 
 - LBU-6: cmd/fathom-lang/facts_test.go, the CLI test does not cover package.json, Chart.yaml, a workflow directory or a byte-limited declaring file
-- LP2-12: cmd/fathom-lang/resources_coverage.go (resourceErrorGround), the facts errors such as `resource tree read reached its deadline` and `resource input exceeds its read scope or could not be read` fall to unrecognized instead of read-deadline or a limit ground
-- LP2-12: cmd/fathom-lang/resources_coverage_test.go, nothing tests the deadline, busy or limit error grounds, the merging of two records for one path, or a module whose evidence names no file
 - LP2-23: cmd/fathom-lang/sarif.go:447, results with no location (empty scope, limit hit, unknown property) will likely make GitHub code scanning reject the whole upload, so anchor them to a repository-relative file and upload a sample
 - LP2-30: cmd/fathom-lang/secrets_test.go:333, treedelta -graph adds a pinned known leak: an import specifier is printed as an external node ID, the same position closure already leaks, so fix both together
 - LP2-30: cmd/fathom-lang/treedelta_graph.go:39, a root skipped during the graph load (time-limit, inventory-limit) gives graph.unknown without naming the side, and the CLI test only covers a root the delta already refused
@@ -284,7 +282,6 @@ Two tests from the gate lengthen every publish, `TestMutantsChangeOneNativeNode`
 
 ### pkg/lang/iac
 
-- LP2-12: pkg/lang/iac/coverage_test.go:20, the closure test parses only types.go, so an UnknownCode declared in another file would escape it
 - LP2-48d: pkg/lang/iac/policy_test.go, the condition and key bar counts come from the reader's output rather than the native reading, so count them from the native side.
 - LP2-48d: pkg/lang/iac/policy_test.go:147, the two statements CDK refuses are only counted. Compare their other members so every complete statement is checked.
 - LP2-67a: pkg/lang/iac/interface_test.go:92, symlink-to-nonregular (not-regular gap), .tofu shadowing .tf, and the over-depth or token refusal have no case here

@@ -306,6 +306,15 @@ type factsResource struct {
 	Inapplicable bool             `json:"inapplicable,omitempty"`
 }
 
+// The facts report carries each resource error as text. Keep these messages in
+// sync with the grounds used by resourceErrorGround.
+const (
+	factsResourceDeadline = "resource tree read reached its deadline"
+	factsResourceCanceled = "resource tree read was canceled"
+	factsResourceLimit    = "resource input exceeds its byte limit"
+	factsResourceUnread   = "resource input could not be read"
+)
+
 // factsResources returns a row per file a resource reader takes, and the paths that hold a manifest none takes.
 func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult, cfg resourcesConfig, limits linkLimits, memory uint64) ([]resourceResult, []string) {
 	sup := supervisor[*factsResource]{
@@ -339,13 +348,21 @@ func factsResources(ctx context.Context, repo *os.Root, files []view.FileResult,
 		case lang.SkipBinary, lang.SkipGenerated:
 			continue
 		}
-		if ctx.Err() != nil {
-			out = append(out, resourceResult{Path: file.Path, Error: "resource tree read reached its deadline"})
+		if err := ctx.Err(); err != nil {
+			reason := factsResourceCanceled
+			if errors.Is(err, context.DeadlineExceeded) {
+				reason = factsResourceDeadline
+			}
+			out = append(out, resourceResult{Path: file.Path, Error: reason})
 			continue
 		}
 		src, err := budget.readFile(repo, file.Path)
 		if err != nil {
-			out = append(out, resourceResult{Path: file.Path, Error: "resource input exceeds its read scope or could not be read"})
+			reason := factsResourceUnread
+			if errors.Is(err, errLinksByteLimit) || errors.Is(err, errPathFilterSize) {
+				reason = factsResourceLimit
+			}
+			out = append(out, resourceResult{Path: file.Path, Error: reason})
 			continue
 		}
 		request, _ := json.Marshal(linkSource{Path: file.Path, Src: src})

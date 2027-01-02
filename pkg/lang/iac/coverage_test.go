@@ -1,35 +1,40 @@
 package iac_test
 
 import (
-	"go/ast"
 	"go/constant"
-	"go/parser"
-	"go/token"
 	"go/types"
+	"os"
 	"reflect"
 	"testing"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
+	"golang.org/x/tools/go/packages"
 )
 
-// declaredUnknownCodes reads every UnknownCode constant from types.go, so a new reason fails the closure test until
-// it has a ground.
+// declaredUnknownCodes checks all compiled non-test files, including unexported
+// reasons and inferred constants, so a new reason must have a ground.
 func declaredUnknownCodes(t *testing.T) []iac.UnknownCode {
 	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "types.go", nil, 0)
+	pkgs, err := packages.Load(&packages.Config{Context: t.Context(), Mode: packages.LoadSyntax}, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pkg, err := (&types.Config{}).Check("iac", fset, []*ast.File{file}, nil)
-	if err != nil {
-		t.Fatal(err)
+	if len(pkgs) != 1 {
+		t.Fatalf("expected one package, got %d", len(pkgs))
+	}
+	if len(pkgs[0].Errors) != 0 {
+		t.Fatal(pkgs[0].Errors)
+	}
+	scope := pkgs[0].Types.Scope()
+	code := scope.Lookup("UnknownCode")
+	if code == nil {
+		t.Fatal("missing UnknownCode")
 	}
 	var out []iac.UnknownCode
-	for _, name := range pkg.Scope().Names() {
-		c, ok := pkg.Scope().Lookup(name).(*types.Const)
-		if ok && c.Type() == pkg.Scope().Lookup("UnknownCode").Type() {
+	for _, name := range scope.Names() {
+		c, ok := scope.Lookup(name).(*types.Const)
+		if ok && types.Identical(c.Type(), code.Type()) {
 			out = append(out, iac.UnknownCode(constant.StringVal(c.Val())))
 		}
 	}
@@ -99,5 +104,23 @@ func TestProjectResourceCoverageGaps(t *testing.T) {
 		if got := iac.ProjectResourceCoverage(c.set); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: %+v, want %+v", c.name, got, c.want)
 		}
+	}
+}
+
+func TestDeclaredUnknownCodesAcrossFiles(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("GOWORK", "off")
+	for path, data := range map[string]string{
+		"go.mod":          "module example.org/fixture\n\ngo 1.24\n",
+		"types.go":        "package iac\ntype UnknownCode string\nconst One UnknownCode = \"one\"\n",
+		"new_reason.go":   "package iac\nconst two = UnknownCode(\"two\")\n",
+		"control_test.go": "package iac\nconst TestCode UnknownCode = \"test only\"\n",
+	} {
+		if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := declaredUnknownCodes(t); !reflect.DeepEqual(got, []iac.UnknownCode{"one", "two"}) {
+		t.Fatalf("declared %v", got)
 	}
 }

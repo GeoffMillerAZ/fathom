@@ -9,9 +9,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/geoffmilleraz/fathom/pkg/lang/coverage"
 	"github.com/geoffmilleraz/fathom/pkg/lang/iac"
+	"github.com/geoffmilleraz/fathom/pkg/lang/view"
 )
 
 // coverageSection runs a verb and returns its coverage records alone.
@@ -103,5 +105,59 @@ func TestFactsCoverageOfSkippedSubtree(t *testing.T) {
 	}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("coverage = %+v, want %+v", got, want)
+	}
+}
+
+func TestFactsCoverageOfResourceReadFailures(t *testing.T) {
+	root := writeTree(t, map[string]string{"main.tf": "resource \"x_y\" \"a\" {}\n"})
+	repo, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	expired, cancel := context.WithDeadline(t.Context(), time.Time{})
+	defer cancel()
+	stopped, stop := context.WithCancel(t.Context())
+	stop()
+	for _, tc := range []struct {
+		name        string
+		ctx         context.Context
+		path        string
+		total, file int64
+		ground      coverage.Code
+	}{
+		{"deadline", expired, "main.tf", 100, 100, coverage.CodeReadDeadline},
+		{"cancelled", stopped, "main.tf", 100, 100, coverage.CodeUnreadInput},
+		{"tree limit", t.Context(), "main.tf", 1, 100, coverage.CodeReadLimit},
+		{"file limit", t.Context(), "main.tf", 100, 1, coverage.CodeReadLimit},
+		{"unreadable", t.Context(), "missing.tf", 100, 100, coverage.CodeUnreadInput},
+	} {
+		files := []view.FileResult{{Path: tc.path}}
+		limits := linkLimits{bytes: tc.total, fileBytes: tc.file}
+		rows, unread := factsResources(tc.ctx, repo, files, resourcesConfig{}, limits, 0)
+		got := factsCoverage(files, nil, rows, unread)
+		want := []iac.ResourceCoverage{{Path: tc.path, Record: coverage.Record{
+			Scope: coverage.ScopeFile, Family: iac.FamilyResources, State: coverage.Unvouched, Grounds: []coverage.Code{tc.ground},
+		}}}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: got %+v, want %+v", tc.name, got, want)
+		}
+	}
+}
+
+func TestResourceCoverageRepeatedPathAndEmptyModule(t *testing.T) {
+	byPath := coverageByPath{}
+	for _, failure := range []string{"read-deadline: late", "read-busy: waiting", iac.ErrLimit.Error(), "read-busy: waiting"} {
+		byPath.read(resourceResult{Path: "main.tf", Error: failure}, false)
+	}
+	byPath.read(resourceResult{Path: "mod", Result: &iac.ResourceSet{}}, true)
+	want := []iac.ResourceCoverage{
+		{Path: "main.tf", Record: coverage.Record{Scope: coverage.ScopeFile, Family: iac.FamilyResources, State: coverage.Unvouched,
+			Grounds: []coverage.Code{coverage.CodeBusy, coverage.CodeReadDeadline, coverage.CodeReadLimit}}},
+		{Path: "mod", Record: coverage.Record{Scope: coverage.ScopeUnit, Family: iac.FamilyResources, State: coverage.Unvouched,
+			Grounds: []coverage.Code{coverage.CodeUnrecognized}}},
+	}
+	if got := byPath.sorted(); !reflect.DeepEqual(got, want) {
+		t.Errorf("merged coverage = %+v, want %+v", got, want)
 	}
 }
