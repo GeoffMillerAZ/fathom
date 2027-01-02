@@ -1876,3 +1876,57 @@ written. The workspace directory is the one all seven runs used.
     go test -race ./pkg/lang/view ./cmd/fathom-lang -run 'Window|Outline'
     go test -run '^$' -bench 'DocSpanDoor' -count 5 ./internal/extractor
     go run ./internal/langcapgen/check check
+
+## TypeScript follow-up after LP2-143 (2027-01-01)
+
+The four fp-ts files that lost declarations in run 1 now read through their
+last declaration. This follow-up isolates the effect of the call-signature
+separator on the current reader. The run 7 verdict and matrix stand.
+A formal Q3 regrade still needs independent adjudication and the integrated
+candidate still needs strict verification.
+
+The two builds used Go 1.27.3 and clean source at
+`c78d5a1c700564c3071768547831b4d78de80d6e`. For the control alone, a Go
+build overlay made `tsSeparateCallSignatures` return nil immediately. This
+does not reconstruct the historical reader. The original run 7 revision
+was unavailable in the checkout.
+
+The TypeScript slice of the Phase 2 procedure above used all four pinned
+repositories. `census.py` selected the paths and ran `tsdoc.cjs` with the
+pinned TypeScript 6.0.3 compiler. The Node v26.12.0 executable on darwin/arm64
+had SHA-256 `12ccc7c7d8b9b33ac0740fc7c2590d2aba14ccfa0a40f3d3f7a6c4c60c87f07c`,
+different from the preregistration. The native population matched the frozen
+digest `3de5bba66aad5d76aa5e4d89368c43aa9c9c282182553a2c071f0f282b5bde4f`
+and aggregates exactly before either build was graded. Both read all 1,224
+files without an incomplete flag. Counts below use the unchanged filter,
+before the run 1 label correction.
+
+| Build | Bound / positive | Shortfalls | Wrong | Inconclusive | fp-ts bound / positive |
+|---|---:|---:|---:|---:|---:|
+| Separator disabled | 4,661 / 4,716 | 55 | 0 | 0 | 3,981 / 4,031 |
+| Current | 4,711 / 4,716 | 5 | 0 | 0 | 4,031 / 4,031 |
+
+Symbol arrays differed in 39 files. The 50 recovered positives break down
+as 20 in `Traversable.ts`, 5 in `TraversableWithIndex.ts`, 23 in
+`Witherable.ts` and 2 in `function.ts`. Across those four files each of
+174 native declarations joined exactly one distinct symbol by line, kind
+and name under `join.admits`. All 174 filtered intervals agreed, including
+the 71 with no doc. The 16 stray method symbols in the control disappeared.
+Across the whole pool, 1,199 native declarations with no expected doc
+still had no matching symbol. The binding count cannot establish general
+declaration coverage.
+
+The five unmatched positives are RxJS `Scheduler.ts:40` (a field with
+a static namesake), `bufferTime.ts:96` (the run 1 label correction above)
+and Headless UI `combobox.tsx:266`, `floating.tsx:52,65` (properties of
+nested object types). The frozen labels and the native join were untouched.
+
+`TestLX6DocSpansAfterGenericCalls` exercises the public reader on both
+`.ts` and `.tsx`. With the same overlay it still reports a complete read
+but ends the interface on line 2 and drops the following function and
+constant. With the normal reader the interface ends on line 8 and both
+later declarations retain their exact doc intervals. The nine LX-6
+fixtures had zero shortfalls and zero wrong bindings under race. The
+window properties and the skeleton and window CLI goldens passed. The
+separate optional outline corpus was absent. The capability parity check
+reported 50 unmeasured pairs.

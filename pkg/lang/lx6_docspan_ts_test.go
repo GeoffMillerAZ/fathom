@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -125,6 +126,53 @@ func TestLX6DocSpansNeverBindKinds(t *testing.T) {
 				if !seen[k] {
 					t.Errorf("no %s symbol in %s: %+v", k, tc.path, res.Symbols)
 				}
+			}
+		})
+	}
+}
+
+// LX-6: the TypeScript compiler accepts the newline-separated signatures.
+// Before LP2-143, the read could report complete but lose both declarations
+// below Visit. Checking only the interface end misses that failure mode.
+func TestLX6DocSpansAfterGenericCalls(t *testing.T) {
+	const src = `export interface Visit {
+  readonly mode: string
+  <A>(read: (a: A) => A): Array<A>
+  <B>(read: (b: B) => B, n: number): Array<B>
+  <C>(read: (c: C) => C, f: boolean): Array<C>
+  <D>(read: (d: D) => D, s: string): Array<D>
+  <E>(read: (e: E) => E, xs: E[]): Array<E>
+}
+/** Return an empty result. */
+export function after() { return [] }
+/** Number of
+ * results. */
+export const size = 0
+`
+	r := newReader(t)
+	for _, path := range []string{"after.ts", "after.tsx"} {
+		t.Run(path, func(t *testing.T) {
+			res := extract(t, r, path, src)
+			if res.Dialect != "typescript" || res.Incomplete || res.Skipped != "" {
+				t.Fatalf("dialect %q, incomplete %t, skipped %q: %v", res.Dialect, res.Incomplete, res.Skipped, res.Notes)
+			}
+			type span struct {
+				name, kind             string
+				line, end, doc, docEnd int
+			}
+			want := []span{
+				{"<module>", "JSModule", 1, 13, 0, 0},
+				{"Visit", "TSInterface", 1, 8, 0, 0},
+				{"Visit.mode", "JSField", 2, 2, 0, 0},
+				{"after", "JSFunc", 10, 10, 9, 9},
+				{"size", "JSConst", 13, 13, 11, 12},
+			}
+			var got []span
+			for _, s := range res.Symbols {
+				got = append(got, span{s.Name, s.Kind, s.Line, s.EndLine, s.DocLine, s.DocEndLine})
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("declarations and doc spans = %v, want %v", got, want)
 			}
 		})
 	}
