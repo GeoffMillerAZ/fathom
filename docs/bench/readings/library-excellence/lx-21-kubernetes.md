@@ -1,10 +1,10 @@
 LX-21 verdict: PARTIAL
 
-The six-project replay below checks 732 workload ranges and 197 container
-ranges. All match libyaml. The current graph has 112 confirmed links, 93
-candidates and 227 unknown rows. All confirmed endpoints matched. The
-source audit now accounts for all 426 declarations. The original graph
-comparison still differs at 135 declarations with no written namespace.
+112 of 432 link rows have native-confirmed endpoints (25.9%). The other
+rows are 93 candidates and 227 unknowns. Under LP2-218 and LP2-235 all
+426 declarations matched their expected outcomes across the six projects.
+T17 requires at least 200 native-confirmed links for a proven cell.
+All 732 emitted workload ranges and 197 container ranges match libyaml.
 
 # LX-21 Kubernetes
 
@@ -236,3 +236,36 @@ under LP2-235. The original comparison inferred a default namespace and
 expected 47 selectors to resolve and one to have no target. All 135
 sources omit the namespace. The linked share stays 112/432. Candidates
 earn no confirmed credit.
+
+## Placement under LP2-218 and LP2-235 (2027-01-01)
+
+This supplemental comparison keeps the original default-namespace rule
+and its 135 differences visible in `native-tree-residue.json`. It grades
+all 426 declarations independently of which sites previously differed.
+Rerun `native-g3.py` to capture the plain Kustomization resources, then
+`compare-graph.py`. The second comparison writes `placement-residue.json`.
+It was empty. The previous declarations, original residue, native refusals
+and public responses reproduced byte for byte.
+
+| Rule | Exact rows | Qualification |
+|---|---:|---|
+| Declared identity and scope | 112 | Confirmed |
+| LP2-235 | 89 | Candidate, applied together |
+| LP2-218 | 4 | Candidate, port name |
+| No conclusive binding | 227 | Unknown, including the exact reason |
+
+The only Kustomization in these scopes lists ten local files and has no
+transforms. The comparison refuses a missing or duplicated decode, patches,
+relabeling and resources outside the plain file set. All 89 applied-together
+endpoints were in the same file as their source. Cross-file grouping was
+exercised by controls. The four port candidates crossed files. Each needed
+both a matching label selector and a declared port name. None of the 48
+unplaced Service selectors with a `needs-render` result had such placement
+evidence. Nothing here proves the rendered namespace. A candidate counts
+only for its own strategy, endpoint and occurrence.
+
+The pinned distribution parser again matched all 1,176 image facts at 196
+sites. Two templated owners and six parts from a refused input remain
+outside that comparison. The controls include an explicitly written
+default namespace, mutated and duplicated endpoints, and a duplicate
+Kustomization decode masking a missing one.

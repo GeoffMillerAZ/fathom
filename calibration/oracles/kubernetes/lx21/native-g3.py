@@ -208,11 +208,15 @@ def graph_object(index, file, ordinal, obj):
     # of the source field paths and the reader's flattened port facts.
     ports = {port["name"] for _, pod in pod_specs(obj) for container in pod.get("containers") or []
              for port in container.get("ports") or [] if port.get("name")}
-    return {
+    record = {
         "subject": index, "file": file.as_posix(), "ordinal": ordinal, "pod_ports": sorted(ports),
         "owner": owner, "pod_template": isinstance(template, dict),
         "labels": labels, "images": object_images(obj),
     }
+    if (kind == "Kustomization" and owner.get("apiVersion") == "kustomize.config.k8s.io/v1beta1"
+            and set(obj) <= {"kind", "apiVersion", "metadata", "resources"}):
+        record["plain_resources"] = obj.get("resources")
+    return record
 
 
 def pinned_files(repo, sha, scopes):

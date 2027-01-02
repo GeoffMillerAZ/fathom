@@ -119,6 +119,97 @@ def selector_targets(site, objects, selector_bin, peer):
     return [end(o["file"], o["owner"]) for o in matching], "target-not-in-tree"
 
 
+def resource_groups(files, objects):
+    """The pinned cohort only needs plain, local resource lists. Refuse a wider scope."""
+    roots = {path for path in files if Path(path).name in {"kustomization.yaml", "kustomization.yml"}}
+    decoded = [obj for obj in objects if obj["file"] in roots]
+    if Counter(obj["file"] for obj in decoded) != Counter(roots):
+        raise RuntimeError("missing or duplicate Kustomization decode")
+    groups = []
+    for obj in decoded:
+        path = obj["file"]
+        resources = obj.get("plain_resources")
+        if not isinstance(resources, list) or not resources:
+            raise RuntimeError(f"ungraded Kustomization: {path}")
+        group = set()
+        for name in resources:
+            if not isinstance(name, str) or Path(name).name != name or not name.endswith((".yaml", ".yml")):
+                raise RuntimeError(f"ungraded resource path in {path}")
+            child = str(Path(path).parent / name)
+            if child not in files or child in group or child in roots:
+                raise RuntimeError(f"missing, nested or duplicate resource in {path}")
+            group.add(child)
+        groups.append(group)
+    return groups
+
+
+def placement_outcomes(site, objects, selector_bin, groups):
+    """Supplement the original comparison only where LP2-218 or LP2-235 applies."""
+    edge, target, source = site["edge"], site["target"], site["file"]
+    kinds = {"service_account": "ServiceAccount", "config_map_ref": "ConfigMap", "secret_ref": "Secret"}
+    namespace = site["owner"].get("namespace")
+    if edge not in kinds and edge not in {"selects", "target-port"}:
+        return None
+    if namespace and edge != "selects":
+        return None
+
+    def unknown(reason):
+        return Counter({(("", ""), reason): 1})
+
+    together = {source}
+    for group in groups:
+        if source in group:
+            together.update(group)
+    unplaced = [obj for obj in objects if not obj["owner"].get("namespace")
+                and (edge == "target-port" or obj["file"] in together)]
+    if edge in kinds:
+        if not target.get("name"):
+            return unknown("unreadable")
+        matches = [obj for obj in unplaced if obj["owner"].get("apiVersion") == "v1"
+                   and obj["owner"].get("kind") == kinds[edge] and obj["owner"].get("name") == target["name"]]
+        if len(matches) > 1:
+            return unknown("ambiguous")
+    else:
+        if not target.get("matchLabels"):
+            return unknown("target-not-in-tree")
+        # Never infer a namespace for an unplaced workload, even for an
+        # explicitly default-namespaced Service.
+        pool = objects if namespace else unplaced
+        workloads = [obj for obj in pool if obj["pod_template"] or (
+            obj["owner"].get("kind") == "Pod" and obj["owner"].get("apiVersion") == "v1")]
+        matches, reason = labels_match(selector_bin, {"matchLabels": target["matchLabels"]}, workloads)
+        if reason:
+            return unknown(reason)
+        if namespace:
+            placed = [o for o in matches if o["owner"].get("namespace") == namespace]
+            if placed:
+                return Counter((end(o["file"], o["owner"]), "") for o in placed)
+            return unknown("needs-render" if any(not o["owner"].get("namespace") for o in matches)
+                           else "target-not-in-tree")
+        if edge == "target-port":
+            matches = [obj for obj in matches if target["name"] in obj["pod_ports"]]
+    strategy = "port-name" if edge == "target-port" else "applied-together"
+    return (Counter((end(o["file"], o["owner"]), "candidate:" + strategy) for o in matches)
+            or unknown("needs-render"))
+
+
+def compare_placement(subject, expected, actual):
+    counts, residue = Counter(placement_sites=len(expected)), []
+    for key in sorted(set(expected) | set(actual)):
+        want, found = expected.get(key, Counter()), actual.get(key, Counter())
+        if want != found:
+            counts["placement_missing_rows"] += (want - found).total()
+            counts["placement_extra_rows"] += (found - want).total()
+            residue.append({"subject": subject, "site": key, "expected": list(want.elements()),
+                            "actual": list(found.elements())})
+            continue
+        counts["placement_exact_sites"] += 1
+        for (_, reason), n in want.items():
+            status = "candidate" if reason.startswith("candidate:") else "unknown" if reason else "linked"
+            counts[f"placement_{status}_rows"] += n
+    return counts, residue
+
+
 def candidate_strategy(link):
     strategy, target = link.get("strategy"), link.get("to")
     if (not isinstance(strategy, str) or not strategy.strip() or link.get("reason")
@@ -192,7 +283,7 @@ def run(base, cli, positions, selector):
     objects = json.loads((base / "native-tree-objects.json").read_bytes())
     refusals = {(r["subject"], r["file"]) for r in json.loads((base / "native-refusals.json").read_bytes())}
     pooled = Counter()
-    residue = []
+    residue, placement_residue = [], []
     replay = base / "public-link-rows"
     replay.mkdir(exist_ok=True)
     for i, pin in enumerate(json.loads((base / "pins-with-scopes.json").read_text()), 1):
@@ -205,7 +296,9 @@ def run(base, cli, positions, selector):
             root = Path(scratch)
             repo = base / "corpus" / str(i)
             prefixes = [Path(scope) for scope in pin.get("scopes", [pin.get("subpath", ".")])]
+            files = set()
             for file, raw in all_native.pinned_files(repo, pin["sha"], prefixes):
+                files.add(file.as_posix())
                 path = root / file
                 path.parent.mkdir(exist_ok=True, parents=True)
                 path.write_bytes(raw)
@@ -223,7 +316,8 @@ def run(base, cli, positions, selector):
         for link in graph["links"]:
             key, outcome = normalized_row(link)
             actual[key][outcome] += 1
-        expected = defaultdict(Counter)
+        expected, current = defaultdict(Counter), defaultdict(Counter)
+        groups = resource_groups(files, native_objects)
         paths = {(site["file"], site["ordinal"], tuple(site["field"])): site for site in native_sites}
         counts = Counter(native_sites=len(native_sites), partial_tree=int(bool(result.returncode)))
         for site in native_sites:
@@ -243,11 +337,14 @@ def run(base, cli, positions, selector):
                 bindings, reason = selector_targets(site, native_objects, selector, peer)
             else:
                 bindings, reason = object_targets(site, native_objects)
-            if bindings:
-                for binding in bindings:
-                    expected[key][(binding, "")] += 1
-            else:
-                expected[key][(("", ""), reason)] += 1
+            original = (Counter((binding, "") for binding in bindings) if bindings
+                        else Counter({(("", ""), reason): 1}))
+            expected[key].update(original)
+            placement = placement_outcomes(site, native_objects, selector, groups)
+            current[key].update(original if placement is None else placement)
+        placement_counts, differences = compare_placement(i, current, actual)
+        counts.update(placement_counts)
+        placement_residue.extend(differences)
         ungraded_keys = set()
         for key, want in expected.items():
             family = "g3" if key[2] in g3_edges else "legacy"
@@ -279,6 +376,7 @@ def run(base, cli, positions, selector):
         counts.update(score_link_rows(result.stdout, enumerate(graph["links"]), expected, ungraded_keys, refusals, i))
         pooled.update(counts)
         print(i, json.dumps(counts, sort_keys=True), flush=True)
+    (base / "placement-residue.json").write_text(json.dumps(placement_residue, indent=2) + "\n")
     (base / "native-tree-residue.json").write_text(json.dumps(residue, indent=2) + "\n")
     print("pooled", json.dumps(pooled, sort_keys=True), flush=True)
 

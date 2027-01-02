@@ -138,6 +138,95 @@ class NamedTargetTest(unittest.TestCase):
                          ([], "target-not-in-tree"))
 
 
+class PlacementTest(unittest.TestCase):
+    def setUp(self):
+        self.site = {"edge": "selects", "file": "a.yaml", "owner": {"apiVersion": "v1", "kind": "Service"},
+                     "target": {"matchLabels": {"app": "web"}}}
+        self.pod = {"file": "b.yaml", "owner": {"apiVersion": "v1", "kind": "Pod", "name": "p"},
+                    "pod_ports": ["http"], "pod_template": False, "labels": {"app": "web"}}
+        self.held = Counter({(("", ""), "needs-render"): 1})
+
+    def project(self, objects, groups=(), site=None):
+        def match(_, selector, candidates):
+            return [o for o in candidates if o["labels"] == selector["matchLabels"]], ""
+        with patch.object(graph, "labels_match", match):
+            return graph.placement_outcomes(site or self.site, objects, None, groups)
+
+    def test_selector_requires_same_file_or_one_plain_resource_set(self):
+        group = {"a.yaml", "b.yaml"}
+        self.assertEqual(self.project([self.pod]), self.held)
+        self.assertEqual(self.project([self.pod], [{"a.yaml"}, {"b.yaml"}]), self.held)
+        self.assertEqual(self.project([self.pod], [group]),
+                         Counter({(("b.yaml", "b.Pod/p"), "candidate:applied-together"): 1}))
+        peer = {**self.pod, "file": "a.yaml"}
+        self.assertEqual(self.project([peer]), Counter({(("a.yaml", "a.Pod/p"), "candidate:applied-together"): 1}))
+        for change in ({"labels": {"app": "other"}}, {"owner": {**peer["owner"], "namespace": "default"}}):
+            self.assertEqual(self.project([{**peer, **change}]), self.held)
+
+    def test_explicit_default_never_promotes_an_unplaced_pod(self):
+        placed = {**self.pod, "owner": {**self.pod["owner"], "namespace": "default"}}
+        owner = {**self.site, "owner": {**self.site["owner"], "namespace": "default"}}
+        self.assertEqual(self.project([self.pod], site=owner), self.held)
+        self.assertEqual(self.project([placed], site=owner), Counter({(("b.yaml", "b.Pod/default/p"), ""): 1}))
+        self.assertEqual(self.project([placed], [{"a.yaml", "b.yaml"}]), self.held)
+
+    def test_two_decodes_of_one_root_do_not_cover_a_missing_root(self):
+        doc = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization", "resources": ["a.yaml"]}
+        decoded = native.graph_object(1, Path("kustomization.yaml"), 1, doc)
+        with self.assertRaises(RuntimeError):
+            graph.resource_groups({"a.yaml", "kustomization.yaml", "other/kustomization.yaml"}, [decoded, decoded])
+
+    def test_unplaced_account_and_secret_are_only_candidates(self):
+        for edge, kind in (("service_account", "ServiceAccount"), ("secret_ref", "Secret"),
+                           ("config_map_ref", "ConfigMap")):
+            site = {**self.site, "edge": edge, "target": {"name": "x"}}
+            obj = {"file": "a.yaml", "owner": {"apiVersion": "v1", "kind": kind, "name": "x"}}
+            self.assertEqual(self.project([obj], site=site),
+                             Counter({(("a.yaml", f"a.{kind}/x"), "candidate:applied-together"): 1}))
+            for change in ({"kind": "Other"}, {"apiVersion": "example.org/v1"}, {"namespace": "n"}):
+                self.assertEqual(self.project([{**obj, "owner": {**obj["owner"], **change}}], site=site), self.held)
+
+    def test_unplaced_named_port_can_cross_files_with_both_conditions(self):
+        site = {**self.site, "edge": "target-port", "target": {**self.site["target"], "name": "http"}}
+        self.assertEqual(self.project([self.pod], site=site),
+                         Counter({(("b.yaml", "b.Pod/p"), "candidate:port-name"): 1}))
+        for change in ({"pod_ports": ["other"]}, {"labels": {"app": "other"}},
+                       {"owner": {**self.pod["owner"], "namespace": "n"}}):
+            self.assertNotEqual(self.project([{**self.pod, **change}], site=site),
+                                self.project([self.pod], site=site))
+
+    def test_resource_scope_refuses_ungraded_transforms_or_unread_sources(self):
+        obj = {"apiVersion": "kustomize.config.k8s.io/v1beta1", "kind": "Kustomization",
+               "resources": ["a.yaml", "b.yaml"]}
+        path = Path("dir/kustomization.yaml")
+        files = {"dir/a.yaml", "dir/b.yaml", str(path)}
+        def project(doc):
+            return graph.resource_groups(files, [native.graph_object(1, path, 1, doc)])
+        self.assertEqual(project(obj), [{"dir/a.yaml", "dir/b.yaml"}])
+        for change in ({"patches": [{}]}, {"commonLabels": {"x": "y"}}, {"resources": ["../outside.yaml"]},
+                       {"resources": ["missing.yaml"]}, {"apiVersion": "example.org/v1"}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                project({**obj, **change})
+        with self.assertRaises(RuntimeError):
+            graph.resource_groups(files, [])
+
+    def test_missing_duplicate_promoted_or_relabelled_endpoint_loses_credit(self):
+        key = ("a.yaml", "a.Service/web", "selects", 4)
+        end = ("b.yaml", "b.Pod/p")
+        outcome = (end, "candidate:applied-together")
+        expected = {key: Counter({outcome: 1})}
+        for observed in ([], [outcome, outcome], [(end, "")], [(end, "candidate:port-name")],
+                         [(("b.yaml", "b.Pod/other"), outcome[1])], [outcome]):
+            counts, residue = graph.compare_placement(1, expected, {key: Counter(observed)})
+            self.assertEqual(counts["placement_exact_sites"], int(observed == [outcome]))
+            self.assertEqual(bool(residue), observed != [outcome])
+            self.assertEqual(counts["placement_linked_rows"], 0)
+        counts, residue = graph.compare_placement(1, expected, {})
+        self.assertEqual(counts["placement_missing_rows"], 1)
+        counts, residue = graph.compare_placement(1, {}, expected)
+        self.assertEqual(counts["placement_extra_rows"], 1)
+
+
 class PublicLinkAuditTest(unittest.TestCase):
     def test_fanout_counts_each_native_agreeing_endpoint(self):
         origin = {"path": "service.yaml", "key": "service.Service/default/web"}
