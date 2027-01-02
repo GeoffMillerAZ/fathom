@@ -119,6 +119,7 @@ type RollupReport struct {
 // unresolved edge reads incomplete (unresolved-edge), so IncompleteUnits, the
 // count of units that stop the answer, counts it.
 // External units and non-Go targets cannot be dependents in the Go graph.
+// Python projects and unassigned Python files count their own incomplete units.
 // A workspace or unassigned script target is always incomplete. IncompleteUnits
 // counts these together, separately from the Go units. Helm chart answers
 // count only chart units and remain incomplete without load edges.
@@ -146,6 +147,7 @@ type goHeader struct {
 // file headers and every skipped path.
 type rollupInventory struct {
 	Files    []string
+	Python   map[string]pythonProject
 	Modules  map[string]string
 	NoModule map[string]string
 	Headers  map[string]goHeader
@@ -166,7 +168,7 @@ type rollupTree struct {
 	dups   map[string][]RollupCause
 }
 
-// Rollup reads every regular .go file under repo, at most maxFiles, and rolls
+// Rollup reads Go and Python files under repo, at most maxFiles, and rolls
 // their dependency edges up to unit edges. The member packages of an npm,
 // yarn or pnpm workspace at the root are units too, with declared edges and
 // their dependency drift. Helm charts record location membership only.
@@ -177,15 +179,17 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 		return RollupReport{}, err
 	}
 	var inputs []deps.Input
-	for _, name := range inv.Files {
-		if !strings.HasSuffix(name, ".go") {
-			continue
+	for _, source := range []struct{ suffix, dialect string }{{".go", "go"}, {".py", "python"}} {
+		for _, name := range inv.Files {
+			if !strings.HasSuffix(name, source.suffix) {
+				continue
+			}
+			if len(inputs) == maxFiles {
+				inv.Skipped = append(inv.Skipped, RollupSkip{Path: name, Reason: rollupFileLimit})
+				continue
+			}
+			inputs = append(inputs, deps.Input{Path: name, Dialect: source.dialect})
 		}
-		if len(inputs) == maxFiles {
-			inv.Skipped = append(inv.Skipped, RollupSkip{Path: name, Reason: "file-limit"})
-			continue
-		}
-		inputs = append(inputs, deps.Input{Path: name, Dialect: "go"})
 	}
 	var files []deps.FileDeps
 	if len(inputs) != 0 {
@@ -214,7 +218,7 @@ func Rollup(ctx context.Context, repo *os.Root, reader *deps.Reader, maxFiles in
 // path is listed with its reason. Go headers and go.mod module paths are read
 // with the per-file bound.
 func listRollupTree(ctx context.Context, repo *os.Root, fsys fs.FS) (rollupInventory, error) {
-	inv := rollupInventory{Modules: map[string]string{}, NoModule: map[string]string{}, Headers: map[string]goHeader{}, Manifests: map[string]rollupManifest{}}
+	inv := rollupInventory{Python: map[string]pythonProject{}, Modules: map[string]string{}, NoModule: map[string]string{}, Headers: map[string]goHeader{}, Manifests: map[string]rollupManifest{}}
 	visited := 0
 	err := fs.WalkDir(fsys, ".", func(name string, entry fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
@@ -257,6 +261,8 @@ func listRollupTree(ctx context.Context, repo *os.Root, fsys fs.FS) (rollupInven
 		case (path.Base(name) == rollupNPMManifest || name == rollupPnpmFile) && !slices.Contains(strings.Split(name, "/"), "node_modules"):
 			src, err := readFile(repo, name, lang.DefaultMaxFileBytes)
 			inv.Manifests[name] = rollupManifest{Src: src, Unread: err != nil}
+		case path.Base(name) == rollupPyManifest:
+			inv.Python[path.Dir(name)] = readPythonProject(repo, name)
 		case path.Base(name) == "go.mod":
 			// A read error or the size limit is unreadable; a go.mod read
 			// whole that declares no module path says exactly that.
@@ -422,6 +428,7 @@ func planRollup(inv rollupInventory) *rollupTree {
 	}
 	t.ruleSix()
 	t.ruleEight()
+	t.pythonProjects()
 	return t
 }
 
@@ -596,6 +603,14 @@ func (t *rollupTree) target(e deps.Edge) (string, bool) {
 		return u.ID, true
 	case deps.ResolvedFile:
 		if id, ok := t.unitOf[e.To]; ok {
+			// Go embeds a file, never the Python project that owns it.
+			if e.Kind == deps.KindEmbed && t.units[id].Kind == rollupPythonProject {
+				target := rollupFile + ":" + e.To
+				if t.units[target] == nil {
+					t.units[target] = &RollupUnit{ID: target, Kind: rollupFile, Key: e.To, Reason: rollupNotGoSource}
+				}
+				return target, true
+			}
 			return id, true
 		}
 		if strings.HasSuffix(e.To, ".go") {
@@ -686,13 +701,15 @@ func (t *rollupTree) roll(files []deps.FileDeps) RollupReport {
 		if len(u.Members) == 0 {
 			t.cause(u.ID, RollupCause{Code: rollupNoMembers})
 		}
+		// Each member occurs once. Avoid scanning the growing cause list
+		// for every unread path in a large, budget-limited project.
 		for _, m := range u.Members {
 			f, ok := read[m]
 			switch {
 			case !ok:
-				t.cause(u.ID, RollupCause{Code: rollupNotRead, Path: m})
+				u.Incomplete = append(u.Incomplete, RollupCause{Code: rollupNotRead, Path: m})
 			case !f.Complete:
-				t.cause(u.ID, RollupCause{Code: rollupMemberIncomplete, Path: m})
+				u.Incomplete = append(u.Incomplete, RollupCause{Code: rollupMemberIncomplete, Path: m})
 			}
 		}
 	}
@@ -806,15 +823,26 @@ func RollupDependents(report RollupReport, id string) *RollupDeps {
 		return u.Kind == rollupNPMPackage || u.Kind == rollupFile && slices.Contains(u.Incomplete, RollupCause{Code: rollupImportsUnread})
 	}
 	npm := strings.HasPrefix(id, rollupNPMPackage+":") || listed && isScript(report.Units[index[id]])
+	python := strings.HasPrefix(id, rollupPythonProject+":") || listed && isPythonUnit(report.Units[index[id]])
 	for _, u := range report.Units {
 		if u.Complete || u.Kind == rollupExternal || u.Kind == rollupHelmChart || !npm && u.Reason == rollupNotGoSource {
 			continue
 		}
-		if isScript(u) == npm {
+		if isScript(u) == npm && isPythonUnit(u) == python {
 			out.IncompleteUnits++
 		}
 	}
 	out.Complete = listed && out.IncompleteUnits == 0
+	if python {
+		// A missing importer can sit outside any known project. File-limit
+		// skips already have a listed unit with a not-read cause.
+		for _, skip := range report.Skipped {
+			if skip.Reason != rollupFileLimit && (skip.Subtree || strings.HasSuffix(skip.Path, ".py")) {
+				out.Complete = false
+				out.Incomplete = append(out.Incomplete, RollupCause{Code: rollupSkippedMember, Path: skip.Path})
+			}
+		}
+	}
 	if npm {
 		out.Complete, out.Incomplete = false, []RollupCause{{Code: rollupImportsUnread}}
 	}

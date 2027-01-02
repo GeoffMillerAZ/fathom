@@ -147,11 +147,6 @@
     "row": "LX-41"
   },
   {
-    "dialect": "python",
-    "capability": "unit",
-    "row": "LX-41"
-  },
-  {
     "dialect": "rust",
     "capability": "unit",
     "row": "LX-14"

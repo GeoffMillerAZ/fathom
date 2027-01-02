@@ -17,9 +17,9 @@ import (
 const rollupUsage = `usage:
   fathom-lang rollup [-root DIR] [-trust-unmeasured ID] [-max-files N] [-dependents UNIT]
 
-Roll the dependency reader's file edges up to unit edges (LX-41, bundle 1:
-Go packages, Go test units, Go modules and files). Every regular .go file
-under -root is read; a go-package holds a directory's non-test .go files, a
+Roll dependency edges up to units. The shared -max-files budget reads Go
+files first, then Python, then workspace scripts, in path order within each.
+A go-package holds a directory's non-test .go files, a
 go-test its _test.go files, and a file outside a go.mod, or in a testdata,
 vendor, dot or underscore directory, or in package documentation (which the
 Go tool ignores), is its own file unit with a reason. Ids are KIND:KEY. A
@@ -38,6 +38,15 @@ is complete only when every Go unit reads complete and no edge is unresolved
 (external units and non-Go file targets have no edge out and are not
 counted), which is wider than the exact reverse rule and sound. Output is
 JSON sorted by id.
+
+A python-project groups .py files by the nearest pyproject.toml with a
+static [project] name. Runs of dots, dashes and underscores become one dash
+in the lowercase key. An unreadable, invalid or unnamed manifest, duplicate
+name, or pyvenv.cfg stops the search. Unassigned files have individual file
+units with reasons. Import edges come from the Python dependency reader.
+A skipped Python source or subtree can hide an importer. It stops a
+complete Python reverse answer even outside any known project.
+Project membership says nothing about which files ship in a wheel.
 
 Each regular Chart.yaml starts a helm-chart unit keyed by its directory
 (. for the root). It lists regular files under that directory up to a nested
@@ -63,8 +72,8 @@ keep file targets (not-go-source). A target assigned to a package has no
 members of its own. Otherwise its incomplete list says no-workspace-member.
 
 Drift checks the wider member directory, including nested nonmember manifests.
-It reads .js .jsx .mjs .cjs .ts .tsx .mts .cts files within the shared Go and
-script budget (-max-files).
+It reads .js .jsx .mjs .cjs .ts .tsx .mts .cts files within the shared source
+file budget (-max-files).
 undeclared lists names no dependency list of the package declares, with file
 and line. unplaced lists names it does not declare that cannot be called
 undeclared: declared-at-root, unknown-alias or root-manifest-unread. unused
@@ -89,7 +98,7 @@ func cmdRollup(ctx context.Context, args []string, out io.Writer) error {
 	flags.SetOutput(io.Discard)
 	root := flags.String("root", ".", "repository root")
 	trust := flags.String("trust-unmeasured", "", "unmeasured dialect ID to trust")
-	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go and script files read")
+	maxFiles := flags.Int("max-files", lang.DefaultTreeBounds().Files, "most Go, Python and workspace script files read")
 	dependents := flags.String("dependents", "", "unit ID whose transitive dependents to print")
 	cache := treeCacheFlag(flags)
 	if err := flags.Parse(args); err != nil {

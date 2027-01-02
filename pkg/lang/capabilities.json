@@ -6228,8 +6228,24 @@
       },
       {
         "name": "unit",
-        "state": "unmeasured",
-        "reason": "No unit membership is proven against a native listing for this dialect."
+        "state": "partial",
+        "reason": "Static project names, directories and member paths agree with uv. Unknown membership keeps a file unit. Open part: Multi-member uv workspaces and projects requiring dynamic metadata are ungraded.",
+        "scope": "1314 Python files in 199 source directories across six named projects on three public pins.",
+        "coverage": {
+          "measure": "unit_directories",
+          "numerator": 6,
+          "denominator": 6,
+          "share": 1
+        },
+        "evidence": [
+          {
+            "path": "docs/bench/readings/library-excellence/lx-41-python-membership.md"
+          },
+          {
+            "path": "pkg/depgraph/compose/rollup_python_test.go",
+            "test": "TestRollupPythonProjects"
+          }
+        ]
       },
       {
         "name": "unresolved",
@@ -8517,6 +8533,11 @@
         "reading": "docs/bench/readings/library-excellence/lx-40-graph-views.md",
         "reason": "The LX-40 reread measured the Python dependency arcs with the LX-56 initializer arcs: M3 had no misses and M4 had zero unclassified items across 110 closures. LX-40d found 22 tree-complete closures that differ from the pinned native truth (F75-R3). Capped partial until the LX-40d Python reading with package-context truth is read.",
         "cap": "partial"
+      },
+      {
+        "view": "rollup",
+        "reading": "docs/bench/readings/library-excellence/lx-41-python-membership.md",
+        "reason": "Project membership is graded against uv. Edge and member file counts agree with the Python dependency reader and inherit its partial grade."
       },
       {
         "view": "review",
