@@ -382,6 +382,7 @@ export interface Archive_FileRow {
   "result": null | Archive_Result;
   "root": string;
   "row": "file";
+  "row_digest"?: string;
 }
 
 export interface Archive_FooterRow {
@@ -4676,10 +4677,12 @@ export interface Stoppers {
 
 export interface Stoppers_RankedStopper {
   "blocks": number;
+  "class"?: "may" | "cannot";
   "codes": string[];
   "id": string;
   "kind": "file" | "directory" | "external";
   "path": string;
+  "reasons"?: string[];
   "unblocks": number;
 }
 

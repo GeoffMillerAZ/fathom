@@ -385,6 +385,7 @@ Archive_FileRow = TypedDict("Archive_FileRow", {
     "result": Union[None, "Archive_Result"],
     "root": str,
     "row": Literal["file"],
+    "row_digest": NotRequired[str],
 })
 
 Archive_FooterRow = TypedDict("Archive_FooterRow", {
@@ -4679,10 +4680,12 @@ Stoppers = TypedDict("Stoppers", {
 
 Stoppers_RankedStopper = TypedDict("Stoppers_RankedStopper", {
     "blocks": int,
+    "class": NotRequired[Literal["may", "cannot"]],
     "codes": List[str],
     "id": str,
     "kind": Literal["file", "directory", "external"],
     "path": str,
+    "reasons": NotRequired[List[str]],
     "unblocks": int,
 })
 
